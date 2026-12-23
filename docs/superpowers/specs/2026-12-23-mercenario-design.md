@@ -2,6 +2,8 @@
 
 Pedida por Juan el 23 de diciembre de 2026. Parte de [documento-de-diseno.md](../../documento-de-diseno.md), secciones 4 a 6. Los detalles que el documento no fija son decisiones de Claude, corregibles.
 
+> Los nombres de este documento cambiaron al decidir que es un juego de fans de Conan: Karsum es Zamora, la Corona es Aquilonia, los Clanes son los de Cimmeria, la Sierpe es Set y el hechicero es Yara.
+
 ## Para qué
 
 Que se juegue distinto a la etapa de ladrón. Antes ibas solo y por la espalda; ahora vas de frente, con escudo y con gente a tu lado. Y que lo hecho en Karsum se note diez años después.

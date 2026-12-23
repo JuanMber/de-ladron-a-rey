@@ -69,7 +69,7 @@ const KNEELING: Record<LevelId, readonly [title: string, text: string]> = {
   callejon: ['El capitán está de rodillas', ''],
   caravana: ['El Tuerto está de rodillas', ''],
   mazmorras: ['El sacerdote suplica por su vida', ''],
-  torre: ['El hechicero está de rodillas', 'Mientras respire, su magia sigue.'],
+  torre: ['Yara está de rodillas', 'Mientras respire, su magia sigue.'],
   aldea: ['La Loba está de rodillas', ''],
   puente: ['El caballero de bronce está de rodillas', ''],
   foso: ['El simio gris ya no se levanta', 'La reja de la arena está abierta.'],
@@ -78,7 +78,7 @@ const KNEELING: Record<LevelId, readonly [title: string, text: string]> = {
 /** Lo que se lee ante el jefe caído, y los dos botones. */
 export function kneeling(w: World): { title: string; text: string; kill: string; spare: string } {
   const { id } = w.level;
-  const [title, text] = id === 'puente' && w.setup.against === 'clanes' ? ['Hakon está de rodillas', ''] as const : KNEELING[id];
+  const [title, text] = id === 'puente' && w.setup.against === 'clanes' ? ['Murtagh está de rodillas', ''] as const : KNEELING[id];
   if (id === 'aldea') return { title, text, kill: 'Rematarla', spare: 'Perdonarla' };
   return { title, text, kill: 'Rematarlo', spare: id === 'foso' ? 'Soltarlo' : 'Perdonarlo' };
 }

@@ -122,7 +122,7 @@ export const LEVELS: Readonly<Record<LevelId, Level>> = {
     ],
   },
   torre: {
-    id: 'torre', name: 'La torre', width: 4300, boss: 'sorcerer',
+    id: 'torre', name: 'La Torre del Elefante', width: 4300, boss: 'sorcerer',
     encounters: [
       { x: 900, stealth: true, foes: [
         { kind: 'cultist', from: 'right', z: 30, at: 30, looks: 1, patrols: true },

@@ -39,13 +39,13 @@ export const LOOKS: Record<Kind, Look> = {
   priest:  { skin: '#2a2a22', cloth: '#1c2b22', metal: '#b7a660', rim: '#a8c786', accent: '#3d5a34', weapon: 'staff', bulk: 1.06, head: 'serpent', cape: [92, '#20382a'], robe: true },
   sorcerer:{ skin: '#2c2b30', cloth: '#1a1922', metal: '#a9e08e', rim: '#a4e694', accent: '#2f3f3a', weapon: 'staff', bulk: 1.04, head: 'crown', cape: [100, '#14161c'], robe: true },
   soldier: { skin: '#22262e', cloth: '#26303e', metal: '#a3a89f', rim: '#9db2c6', accent: '#2f4d70', weapon: 'spear', bulk: 1.02, head: 'helm', cape: [54, '#263f5e'], plate: '#343b45', shield: ['#2a4665', 0.86] },
-  clansman:{ skin: '#4a3028', cloth: '#33241c', metal: '#a9a394', rim: '#c2a384', accent: '#7c4a20', weapon: 'axe', bulk: 1.18, head: 'mane', hair: '#5e2c17', beard: true, cape: [50, '#4b3a2a'] },
+  clansman:{ skin: '#4a3028', cloth: '#33241c', metal: '#a9a394', rim: '#c2a384', accent: '#7c4a20', weapon: 'axe', bulk: 1.18, head: 'mane', hair: '#17110f', beard: true, cape: [50, '#4b3a2a'] },
   merc:    { skin: '#6e4838', cloth: '#2b2a2e', metal: '#aab0b4', rim: '#a9b0b8', accent: '#4c4f55', weapon: 'sword', bulk: 1.05, head: 'wolf', hair: '#4a4c52', cape: [66, '#45474d'], plate: '#33353b' },
   wolf:    { skin: '#2d2f35', cloth: '#2d2f35', metal: '#2d2f35', rim: '#a4adb8', accent: '#1c1d22', weapon: 'claw', bulk: 1, head: 'hood' },
   torcher: { skin: '#2a2222', cloth: '#2f2822', metal: '#8b8275', rim: '#d39a62', accent: '#4a3a2c', weapon: 'torch', bulk: 0.92, head: 'hood', cape: [46, '#3b2f27'] },
   lieutenant: { skin: '#8a5c46', cloth: '#2a2b31', metal: '#c3c8ca', rim: '#c4ccd4', accent: '#5d6068', weapon: 'sword', bulk: 1, head: 'wolf', hair: '#8b8f96', cape: [100, '#7a7e86'], plate: '#3c3f47' },
   knight:  { skin: '#22262e', cloth: '#2b2a2c', metal: '#d0a45e', rim: '#dcb878', accent: '#274a74', weapon: 'spear', bulk: 1.2, head: 'crest', cape: [100, '#20395a'], plate: '#7a5a2e', shield: ['#7a5a2e', 1.12] },
-  warlord: { skin: '#553629', cloth: '#30211a', metal: '#b8b0a0', rim: '#d6a97c', accent: '#8a3f1a', weapon: 'axe', bulk: 1.3, head: 'mane', hair: '#8a3f1a', beard: true, cape: [78, '#5a4632'] },
+  warlord: { skin: '#553629', cloth: '#30211a', metal: '#b8b0a0', rim: '#d6a97c', accent: '#8a3f1a', weapon: 'axe', bulk: 1.3, head: 'mane', hair: '#1b1411', beard: true, cape: [78, '#5a4632'] },
   ape:     { skin: '#3a3a40', cloth: '#33343a', metal: '#5a5b62', rim: '#aeb4be', accent: '#2a2b30', weapon: 'claw', bulk: 1.55, head: 'ape', wild: true },
   general: { skin: '#1f1c20', cloth: '#1f1a1d', metal: '#b0a392', rim: '#d99a6a', accent: '#7c1b18', weapon: 'greatsword', bulk: 1.26, head: 'jaw', cape: [108, '#5b1313'], plate: '#2c2a30' },
   gate:    { skin: '#000', cloth: '#000', metal: '#000', rim: '#000', accent: '#000', weapon: 'claw', bulk: 1, head: 'hood' },
@@ -272,6 +272,8 @@ export function drawFigure(ctx: CanvasRenderingContext2D, f: Fighter, s: FigureS
     top.quadraticCurveTo(h.x - 16, h.y, h.x - 9, h.y + 11);
     top.quadraticCurveTo(h.x - 3, h.y - 3, h.x + 10, h.y - 5);
     part(top, look.hair ?? '#120b0b', '#c4773f');
+    // Ojos azules, de cimmerio.
+    ctx.fillStyle = '#7fb4e6'; ctx.fillRect(h.x + 5, h.y - 2.6, 3.6, 2.2);
   } else if (look.head === 'hood' || look.head === 'patch') {
     const hood = new Path2D();
     hood.moveTo(h.x + 11, h.y - 8);

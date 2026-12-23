@@ -42,8 +42,8 @@ export interface Campaign {
 export const FACTIONS: Readonly<Record<FactionId, { name: string; theirs: string }>> = {
   guardia: { name: 'La Guardia', theirs: 'la Guardia' },
   cuervos: { name: 'Los Cuervos', theirs: 'los Cuervos' },
-  corona: { name: 'La Corona', theirs: 'la Corona' },
-  clanes: { name: 'Los Clanes', theirs: 'los Clanes' },
+  corona: { name: 'Aquilonia', theirs: 'Aquilonia' },
+  clanes: { name: 'Cimmeria', theirs: 'los clanes' },
 };
 const FACTION_IDS = Object.keys(FACTIONS) as FactionId[];
 const STAGE_FACTIONS: Readonly<Record<StageId, readonly [FactionId, FactionId]>> = { ladron: ['guardia', 'cuervos'], mercenario: ['corona', 'clanes'] };
@@ -86,10 +86,10 @@ export const RISK = ['', 'Bajo', 'Medio', 'Alto', 'Mortal'] as const;
 export const NODES: readonly NodeInfo[] = [
   { id: 'callejon', stage: 'ladron', name: 'El callejón de la torre', what: 'Cinco patrullas entre tú y la bolsa del capitán.', risk: 2, gold: 40, owner: 'guardia', boss: 'Capitán de la guardia', at: [0.34, 0.60] },
   { id: 'caravana', stage: 'ladron', name: 'La caravana', what: 'Los Cuervos duermen junto a lo que robaron ayer.', risk: 2, gold: 60, owner: 'cuervos', boss: 'El Tuerto', at: [0.14, 0.40] },
-  { id: 'mazmorras', stage: 'ladron', name: 'Las mazmorras', what: 'Te encierran bajo el templo. Hay que salir.', risk: 3, gold: 50, owner: null, holder: 'El culto de la Sierpe', boss: 'Sacerdote serpiente', at: [0.24, 0.84] },
-  { id: 'torre', stage: 'ladron', name: 'La torre', what: 'Arriba vive el hechicero. Su magia muere con él.', risk: 4, gold: 100, owner: null, holder: 'El culto de la Sierpe', last: true, boss: 'El hechicero', at: [0.50, 0.30] },
+  { id: 'mazmorras', stage: 'ladron', name: 'Las mazmorras', what: 'Te encierran bajo el templo de Set. Hay que salir.', risk: 3, gold: 50, owner: null, holder: 'El culto de Set', boss: 'Sacerdote de Set', at: [0.24, 0.84] },
+  { id: 'torre', stage: 'ladron', name: 'La Torre del Elefante', what: 'Arriba vive Yara. Su magia muere con él.', risk: 4, gold: 100, owner: null, holder: 'Yara, el sacerdote', last: true, boss: 'Yara', at: [0.48, 0.30] },
   { id: 'aldea', stage: 'mercenario', name: 'La aldea', what: 'La Compañía del Lobo viene a quemar el granero. No lo dejes arder.', risk: 2, gold: 50, owner: null, holder: 'La Compañía del Lobo', boss: 'Brenna la Loba', at: [0.12, 0.62] },
-  { id: 'puente', stage: 'mercenario', name: 'El puente', what: 'Los dos reinos quieren cruzarlo. Elige quién lo cruza.', risk: 3, gold: 40, owner: null, holder: 'Nadie, todavía', bids: true, boss: 'El campeón del otro bando', at: [0.35, 0.5] },
+  { id: 'puente', stage: 'mercenario', name: 'El puente', what: 'Aquilonia quiere pasar y Cimmeria no la deja. Los clanes son tu gente. El oro no es de nadie.', risk: 3, gold: 40, owner: null, holder: 'Nadie, todavía', bids: true, boss: 'El campeón del otro bando', at: [0.35, 0.5] },
   { id: 'foso', stage: 'mercenario', name: 'El foso', what: 'Cuatro rondas en la arena. Nadie ha visto acabar la última.', risk: 3, gold: 70, owner: null, holder: 'Quien apuesta', boss: 'El simio gris', at: [0.30, 0.83] },
   { id: 'fortaleza', stage: 'mercenario', name: 'La fortaleza', what: 'El general Ulmar espera detrás de una puerta que nadie ha tirado.', risk: 4, gold: 100, owner: null, holder: 'La Compañía del Lobo', bids: true, last: true, boss: 'El general Ulmar', at: [0.47, 0.22] },
 ];
@@ -126,7 +126,7 @@ export const stageCleared = (c: Campaign): boolean => nodesOf(c).some((n) => n.l
 /** Compañeros: quién es, cuánto cobra por incursión y cuándo acepta. */
 export const COMPANIONS: Readonly<Record<CompanionId, { name: string; hint: string; kind: Kind; pay: number; when: (c: Campaign) => boolean }>> = {
   veterano: { name: 'Un veterano', hint: 'Espada y pocas palabras.', kind: 'merc', pay: 25, when: () => true },
-  capitan: { name: 'El capitán de Karsum', hint: 'Le perdonaste la vida. No lo ha olvidado.', kind: 'captain', pay: 35, when: (c) => c.done.callejon === 'spared' },
+  capitan: { name: 'El capitán de Zamora', hint: 'Le perdonaste la vida. No lo ha olvidado.', kind: 'captain', pay: 35, when: (c) => c.done.callejon === 'spared' },
   tuerto: { name: 'El Tuerto', hint: 'Le perdonaste la vida. Lanza cuchillos.', kind: 'chief', pay: 35, when: (c) => c.done.caravana === 'spared' },
   loba: { name: 'Brenna la Loba', hint: 'Prefiere tu oro al del general. La más rápida.', kind: 'lieutenant', pay: 45, when: (c) => c.done.aldea === 'spared' },
   gladiador: { name: 'El gladiador', hint: 'Libre por tu mano. Pega como un oso.', kind: 'clansman', pay: 30, when: (c) => c.sworn.includes('gladiador') },
@@ -148,7 +148,7 @@ export function bidsAt(c: Campaign, id: LevelId): Bid[] {
   }));
 }
 
-/** Diez años después: qué se conserva de Karsum y qué se convierte en otra cosa. */
+/** Diez años después: qué se conserva de Zamora y qué se convierte en otra cosa. */
 export function comeOfAge(before: Campaign): Campaign {
   const c = structuredClone(before);
   c.stage = 'mercenario';
@@ -158,7 +158,7 @@ export function comeOfAge(before: Campaign): Campaign {
     c.standing[to] = { favor: Math.trunc(s.favor / 2), fear: Math.trunc(s.fear / 2) };
   }
   c.wine = Math.max(2, c.wine);
-  c.log = ['Han pasado diez años. La Corona de Karsum y los Clanes están en guerra.'];
+  c.log = ['Han pasado diez años. Aquilonia empuja su frontera hacia el norte y los clanes de Cimmeria no ceden.'];
   return c;
 }
 
@@ -233,7 +233,7 @@ export function changesAt(c: Campaign, id: LevelId): Change[] {
   if (id === 'torre') {
     add(!isOpen(c, id), 'La puerta no cede. Termina dos incursiones para saber cómo entrar.', false);
     add(c.done.mazmorras === 'killed', 'Sin su sacerdote, se levantan menos muertos.', true);
-    add(c.done.mazmorras === 'spared', 'El sacerdote te contó cómo cansar al hechicero.', true);
+    add(c.done.mazmorras === 'spared', 'El sacerdote te contó cómo cansar a Yara.', true);
   }
   if (owner) add(is(c, owner, 'temen'), `Te temen: ${FACTIONS[owner].theirs} se quiebran antes.`, true);
   add(hunted(c), 'Un cazarrecompensas te sigue los pasos.', false);
@@ -324,11 +324,11 @@ const FATES: Record<LevelId, Record<Fate, string>> = {
   },
   mazmorras: {
     killed: 'El templo se queda sin sacerdote. Bajo tierra, los muertos vuelven a estar quietos.',
-    spared: 'El sacerdote habla: el hechicero sangra como todos.',
+    spared: 'El sacerdote habla: Yara sangra como todos.',
   },
   torre: {
-    killed: 'El hechicero ha muerto y su magia con él. Karsum duerme sin serpientes.',
-    spared: 'El hechicero ha muerto y su magia con él. Karsum duerme sin serpientes.',
+    killed: 'Yara ha muerto y su magia con él. Esta noche, en el Maul, se bebe a tu salud.',
+    spared: 'Yara ha muerto y su magia con él. Esta noche, en el Maul, se bebe a tu salud.',
   },
   aldea: {
     killed: 'La Loba ha muerto. La Compañía del Lobo busca a quién seguir.',
@@ -501,6 +501,13 @@ const num = (v: unknown, min: number, max: number, fallback: number): number =>
   typeof v === 'number' && Number.isFinite(v) ? Math.round(clamp(v, min, max)) : fallback;
 const rec = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' ? v as Record<string, unknown> : {});
 
+/** Las partidas de antes de que el juego fuera de Conan guardan los nombres viejos. */
+const OLD_NAMES: readonly (readonly [string, string])[] = [
+  ['La Corona de Karsum y los Clanes', 'Aquilonia y los clanes de Cimmeria'], ['Karsum', 'Zamora'], ['La Corona:', 'Aquilonia:'], ['Los Clanes:', 'Cimmeria:'],
+  ['El hechicero', 'Yara'], ['el hechicero', 'Yara'],
+];
+const rename = (t: string): string => OLD_NAMES.reduce((s, [from, to]) => s.replaceAll(from, to), t);
+
 /** Lo guardado puede venir roto o de otra versión: se queda lo que se entienda, o `null`. */
 export function sanitizeCampaign(raw: unknown): Campaign | null {
   const r = rec(raw);
@@ -531,6 +538,6 @@ export function sanitizeCampaign(raw: unknown): Campaign | null {
     raids: num(r.raids, 0, 9999, 0),
     broken: REALMS.find((f) => f === r.broken) ?? null,
     pending: NODES.find((n) => n.id === r.pending && done[n.id] && OFFERS[n.id].length)?.id ?? null,
-    log: Array.isArray(r.log) ? r.log.filter((t): t is string => typeof t === 'string').map((t) => t.slice(0, 200)).slice(0, MAX_LOG) : [],
+    log: Array.isArray(r.log) ? r.log.filter((t): t is string => typeof t === 'string').map((t) => rename(t).slice(0, 200)).slice(0, MAX_LOG) : [],
   };
 }

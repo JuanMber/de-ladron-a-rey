@@ -17,7 +17,18 @@ Opciones:
 - **B. Fan game gratuito:** usar Conan tal cual, sin cobrar. Sirve para aprender y para portfolio, no para vender.
 - **C. Buscar licencia:** solo si el proyecto crece mucho; no es el punto de partida.
 
-Decisión pendiente de Juan antes de producir arte final o página de tienda.
+**Decidido por Juan el 23 de diciembre de 2026: opción B, juego de fans gratuito.** Consecuencias:
+
+- No se vende, no lleva anuncios y no pide dinero. La sección 8 queda sin efecto.
+- El aviso de juego no oficial se ve en la pantalla de título y en el README.
+- Que sea gratis no da permiso: la marca sigue teniendo dueño y puede pedir que se retire. Por eso el título del juego y el del repositorio no llevan la palabra «Conan».
+- Los nombres salen solo de los relatos de Howard. Nada de películas, cómics, otros juegos ni autores posteriores. Ejemplo: «Arenjun», el nombre de la ciudad de los ladrones, lo añadió L. Sprague de Camp, así que no se usa.
+
+| De Howard | Inventado para el juego |
+|---|---|
+| Conan, Crom, Zamora, el Maul, la Torre del Elefante, Yara, Set, Aquilonia, Cimmeria, Tarantia, Numedides | El capitán, Los Cuervos y El Tuerto, el sacerdote de Set, La Compañía del Lobo, Brenna la Loba, el general Ulmar, Murtagh Dos Hachas, el caballero de bronce, el simio gris |
+
+Licencias: en el relato, Conan no mata a Yara con la espada ni hay un culto de Set en la ciudad; aquí sí. La guerra de la frontera también es inventada.
 
 ## 3. Pilares de diseño
 
@@ -85,17 +96,17 @@ Precio orientativo si sale comercial: 14,99-19,99 € en Steam, con demo de la p
 - **Vertical slice:** mapa con 4 nodos, etapa de ladrón completa, botín y reputación funcionando.
 - **Juego completo:** tres etapas, 8-12 territorios, jefes finales, cooperativo local solo si el prototipo lo pide y el alcance lo permite.
 
-Tecnología sugerida: Godot (2D sólido, gratuito, exporta a Steam) o el stack web que Juan ya usa si se quiere primero en navegador. Decisión tras el prototipo.
+Tecnología sugerida: Godot (2D sólido, gratuito, exporta a Steam) o el stack web que Juan ya usa si se quiere primero en navegador. Decidido el 23 de diciembre de 2026: navegador.
 
 ## 10. Riesgos
 
-- Derechos de Conan (ver sección 2): decidir antes de producir.
+- Derechos de Conan (ver sección 2): los dueños de la marca pueden pedir que se retire el juego aunque sea gratuito.
 - Animación 2D de calidad: es el coste principal. Mitigación: personajes grandes pero pocos, reutilización, arte pintado con animación por huesos.
 - Combate que no pese: se valida en el prototipo antes de construir el mapa.
 - Alcance: el mapa tienta a meter gestión; mantenerlo en una pantalla de decisiones.
 
-## 11. Decisiones pendientes
+## 11. Decisiones tomadas
 
-1. ¿Bárbaro original vendible o fan game de Conan gratuito?
-2. ¿Prototipo en navegador (rápido, como la escena paranormal) o directo en Godot?
-3. Nombre provisional del juego y del protagonista si es original.
+1. Juego de fans de Conan, gratuito.
+2. Navegador, no Godot.
+3. El juego se llama «De ladrón a rey» y el protagonista es Conan.

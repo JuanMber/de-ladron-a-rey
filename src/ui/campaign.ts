@@ -81,7 +81,7 @@ export class MapScreen {
     this.nodes.innerHTML = nodesOf(c).map((n) => {
       const fate = c.done[n.id];
       const state = !isOpen(c, n.id) ? 'Cerrada' : fate ? (n.id === 'torre' || fate === 'killed' ? 'Hecho: remate' : 'Hecho: perdón') : `Riesgo ${RISK[n.risk]!.toLowerCase()}`;
-      return `<button type="button" data-node="${n.id}" class="${fate ? 'done' : ''} ${isOpen(c, n.id) ? '' : 'shut'}" aria-pressed="${n.id === this.node}"
+      return `<button type="button" data-node="${n.id}" class="${fate ? 'done' : ''} ${isOpen(c, n.id) ? '' : 'shut'} ${n.at[0] > 0.45 ? 'edge' : ''}" aria-pressed="${n.id === this.node}"
         style="left:${n.at[0] * 100}%;top:${n.at[1] * 100}%"><i></i><span>${n.name}<small>${state}</small></span></button>`;
     }).join('');
     if (held) this.nodes.querySelector<HTMLElement>(`[data-node=${held}]`)?.focus({ preventScroll: true });
@@ -152,7 +152,7 @@ export class MapScreen {
     return `<h2>Memoria</h2>
       <dl>${factionsOf(c).map((f) => `<div><dt>${FACTIONS[f].name}</dt><dd>${mood(c, f)}</dd></div>`).join('')}
       ${c.stage === 'ladron' ? '<div><dt>El culto</dt><dd><b class="is-precio">Te quiere muerto</b></dd></div>' : ''}</dl>
-      ${c.log.length ? `<ul class="log">${c.log.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : '<p>Karsum aún no sabe quién eres.</p>'}`;
+      ${c.log.length ? `<ul class="log">${c.log.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : '<p>Zamora aún no sabe quién eres.</p>'}`;
   }
 }
 
@@ -160,7 +160,7 @@ const TITLES: Record<LevelId, readonly [killed: string, spared: string]> = {
   callejon: ['El capitán ha muerto', 'El capitán te debe la vida'],
   caravana: ['El Tuerto ha muerto', 'El Tuerto te debe la vida'],
   mazmorras: ['Sales por encima de un sacerdote', 'Sales con lo que sabía el sacerdote'],
-  torre: ['La torre es tuya', 'La torre es tuya'],
+  torre: ['La Torre del Elefante es tuya', 'La Torre del Elefante es tuya'],
   aldea: ['La Loba ha muerto', 'La Loba te debe la vida'],
   puente: ['El puente es tuyo', 'El puente es tuyo, y su campeón vive'],
   foso: ['El simio gris ha muerto', 'El simio gris corre libre'],
@@ -173,7 +173,7 @@ export function showSpoils(root: HTMLElement, c: Campaign, level: LevelId, repor
   const last = nodeOf(level).last && stageCleared(c) && (report?.first ?? false);
   const ending = level === 'torre'
     ? 'Aquí acaba la etapa de ladrón. Lo que dejas detrás decidirá quién quiera contratar tu espada.'
-    : 'Aquí acaba la etapa de mercenario. Hay dos reinos cansados, un ejército sin dueño y un trono. El resto aún no está escrito.';
+    : 'Aquí acaba la etapa de mercenario. Tienes un ejército sin dueño, y en Tarantia hay un rey, Numedides, al que ya no quiere nadie. El resto aún no está escrito.';
   root.innerHTML = `<div class="inner">
     <h2>${TITLES[level][c.done[level] === 'killed' ? 0 : 1]}</h2>
     ${last ? `<p>${ending}</p>` : ''}

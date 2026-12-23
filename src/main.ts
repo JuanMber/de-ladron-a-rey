@@ -197,7 +197,7 @@ function refreshHud(): void {
     if (fallen) {
       const burnt = world.ward?.hp === 0;
       setText('fallen-title', burnt ? 'El granero ha ardido' : 'Has caído');
-      setText('fallen-text', burnt ? 'Sin grano no hay invierno que aguante. Ni paga.' : 'Aquí no hay dioses que ayuden.');
+      setText('fallen-text', burnt ? 'Sin grano no hay invierno que aguante. Ni paga.' : 'Crom no ayuda a nadie.');
       setText('btn-retry', burnt ? 'Intentarlo otra vez' : 'Levantarse');
       $('btn-retry').focus({ preventScroll: true });
     }

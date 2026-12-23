@@ -68,7 +68,7 @@ function temple(ctx: Ctx, x: number, y: number): void {
   ctx.fillStyle = '#38323a'; ctx.fillRect(x - 46, y - 60, 92, 12);
 }
 
-/** Karsum y su comarca de noche, en un solo cuadro. */
+/** La ciudad de los ladrones y su comarca de noche, en un solo cuadro. */
 export function paintMap(): (ctx: Ctx, time: number) => void {
   const [c, ctx] = makeCanvas(VIEW_W * 2, VIEW_H * 2);
   ctx.scale(2, 2);

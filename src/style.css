@@ -54,6 +54,8 @@ h2 { font-weight: 700; font-size: clamp(28px, 8cqh, 64px); line-height: 1; }
 .keys dd { display: flex; gap: 4px; }
 .tally dd { font-weight: 600; }
 
+#legal { display: none; position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; padding: 8px 6vw; font-size: 14px; line-height: 1.25; color: var(--dim); background: rgba(14, 9, 12, .8); }
+[data-mode=title] #legal { display: block; }
 #hud { position: absolute; inset: 0; pointer-events: none; }
 .hero { position: absolute; left: 2.4cqw; top: 3.4cqh; width: 32cqw; display: grid; gap: 1cqh; }
 .bar { position: relative; height: max(2.9cqh, 10px); background: rgba(12, 8, 10, .8); border: 1px solid #6d4d33; }
@@ -191,6 +193,9 @@ h2 { font-weight: 700; font-size: clamp(28px, 8cqh, 64px); line-height: 1; }
 #pads [data-b=dodge] { right: 0; top: -14px; }
 #pads [data-b=drink] { left: 0; top: -4px; width: 60px; height: 60px; }
 
+/* Junto al panel no cabe un nombre largo en una línea. */
+#nodes .edge span { width: min-content; min-width: 5.6em; white-space: normal; line-height: 1.05; }
+
 /* Vertical en el móvil: la escena arriba y los mandos debajo. */
 @media (max-aspect-ratio: 1/1) {
   #game { place-items: start center; }
@@ -213,6 +218,7 @@ h2 { font-weight: 700; font-size: clamp(28px, 8cqh, 64px); line-height: 1; }
   #panel .go { box-shadow: none; }
   #nodes button { font-size: 13px; gap: 0; }
   #nodes small { display: none; }
+  #nodes .edge span { width: auto; white-space: nowrap; }
   #nosave { left: 0; right: 0; bottom: 0; }
   [data-mode=map] #tools { display: none; }
 }

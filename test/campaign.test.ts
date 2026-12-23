@@ -112,6 +112,10 @@ describe('partida guardada', () => {
     const c = take(after(newCampaign(), raid('callejon', { ending: 'killed', finished: 5 })), OFFERS.callejon[0]!);
     expect(sanitizeCampaign(JSON.parse(JSON.stringify(c)))).toEqual(c);
   });
+  it('una partida de antes del cambio de nombres los muestra nuevos', () => {
+    const c = sanitizeCampaign({ ...newCampaign(), log: ['El hechicero ha muerto y su magia con él. Karsum duerme sin serpientes.', 'La Corona: ahora te temen.'] })!;
+    expect(c.log).toEqual(['Yara ha muerto y su magia con él. Zamora duerme sin serpientes.', 'Aquilonia: ahora te temen.']);
+  });
 
   it('lo roto se descarta o se corrige', () => {
     for (const bad of [null, 'x', 3, [], {}, { version: 2 }]) expect(sanitizeCampaign(bad)).toBeNull();

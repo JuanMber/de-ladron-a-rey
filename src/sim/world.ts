@@ -46,7 +46,7 @@ function setPhase(w: World, phase: World['phase']): void {
   w.phaseT = 0;
 }
 
-/** Los niveles se escriben contra la Corona; si el enemigo son los Clanes, se cambian los soldados. */
+/** Los niveles se escriben contra Aquilonia; si el enemigo es Cimmeria, se cambian los soldados. */
 const CLAN: Partial<Record<Kind, Kind>> = { soldier: 'clansman', knight: 'warlord' };
 
 /** Lo que de verdad te espera, con los cambios que trae el mapa. */

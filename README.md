@@ -1,9 +1,9 @@
 # De ladrón a rey
 
-*Título provisional.*
+Juego de fans de Conan, gratuito y no oficial. Se juega en el navegador.
 
 Beat'em up 2D de espada y brujería. Cada nivel es una incursión corta sobre un
-mapa de reinos que reacciona a lo que haces, y tu personaje envejece por tres
+mapa de reinos que reacciona a lo que haces, y Conan envejece por tres
 etapas (ladrón, mercenario y rey) que cambian cómo se juega.
 
 - [Documento de diseño](docs/documento-de-diseno.md)
@@ -15,16 +15,16 @@ etapas (ladrón, mercenario y rey) que cambian cómo se juega.
 
 Dos etapas, cada una con su mapa de cuatro nodos y su manera de pelear.
 
-**Ladrón, en Karsum.** Vas solo y por la espalda.
+**Ladrón, en Zamora.** Vas solo y por la espalda.
 
 | Nodo | Controla | Jefe | Lo propio |
 |---|---|---|---|
 | El callejón de la torre | La Guardia | Capitán de la guardia | Asalto directo |
 | La caravana | Los Cuervos | El Tuerto | Campamento dormido, arqueros |
-| Las mazmorras | El culto de la Sierpe | Sacerdote serpiente | Entras sin armas; muertos que se levantan |
-| La torre | El culto de la Sierpe | El hechicero | Se abre tras dos incursiones; cierra la etapa |
+| Las mazmorras | El culto de Set | Sacerdote de Set | Entras sin armas; muertos que se levantan |
+| La Torre del Elefante | Yara | Yara | Se abre tras dos incursiones; cierra la etapa |
 
-**Mercenario, en la frontera, diez años después.** Vas de frente, con escudo y con gente.
+**Mercenario, entre Aquilonia y Cimmeria, diez años después.** Vas de frente, con escudo y con gente.
 
 | Nodo | Tipo | Jefe | Lo propio |
 |---|---|---|---|
@@ -84,8 +84,12 @@ npm test        # pruebas
 npm run build   # deja el juego en un solo archivo: dist/index.html
 ```
 
-## Decisiones pendientes
+## Derechos
 
-- Bárbaro original vendible o fan game gratuito de Conan.
-- Seguir en navegador o pasar a Godot.
-- Nombre del juego y del protagonista, si es original.
+Juego de fans sin ánimo de lucro: no se vende, no lleva anuncios y no pide dinero.
+No tiene relación con los dueños de la marca Conan (Conan Properties International)
+ni cuenta con su permiso. Conan y su mundo son creación de Robert E. Howard.
+
+El juego toma nombres solo de los relatos de Howard, no de películas, cómics, otros
+juegos ni autores posteriores. Todo el dibujo y el sonido se hacen aquí. Qué es de
+Howard y qué es inventado está en la [sección 2 del documento de diseño](docs/documento-de-diseno.md).
