@@ -1,0 +1,248 @@
+import { ATTACKS, KINDS, RULES } from './tuning';
+import type { AttackId, Fighter, Kind, State, World } from './types';
+import { scare, scareNearby } from './morale';
+
+export const DEPTH = 110;
+
+export function createFighter(id: number, kind: Kind, x: number, z: number, encounter: number): Fighter {
+  const k = KINDS[kind];
+  return {
+    id, kind, encounter, x, z, vx: 0, vz: 0,
+    facing: kind === 'hero' ? 1 : -1,
+    hp: k.hp, maxHp: k.hp,
+    stamina: RULES.stamina, rested: 999, exhausted: false,
+    shield: k.shield,
+    state: 'idle', t: 0, duration: 0,
+    attack: null, swing: 0, swungAt: -999, hitIds: [],
+    hitsTaken: 0, sinceHit: 999, armor: 0, safe: 0,
+    thrown: false, partner: null,
+    morale: k.morale, mood: 'firm',
+    cooldown: 0, engaged: 0, drift: 1, walked: 0,
+  };
+}
+
+/** Azar determinista (mulberry32): la misma semilla da la misma partida. */
+export function random(w: World): number {
+  w.rng = (w.rng + 0x6d2b79f5) | 0;
+  let t = Math.imul(w.rng ^ (w.rng >>> 15), 1 | w.rng);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+export function setState(f: Fighter, state: State, duration = 0): void {
+  f.state = state;
+  f.t = 0;
+  f.duration = duration;
+  if (state !== 'attack') f.attack = null;
+}
+
+export const isFree = (f: Fighter): boolean => f.state === 'idle' || f.state === 'walk' || f.state === 'block';
+
+/** Sigue siendo una amenaza: ni muerto, ni rendido, ni huyendo. */
+export const isFighting = (f: Fighter): boolean =>
+  f.mood !== 'flee' && f.mood !== 'surrender' && !['dead', 'gone', 'finished', 'kneel', 'surrender'].includes(f.state);
+
+export const isGone = (f: Fighter): boolean => f.state === 'dead' || f.state === 'gone' || f.state === 'finished';
+
+/** Fotogramas reales de un golpe con los ajustes actuales. */
+export function timing(w: World, f: Fighter, id: AttackId): { windup: number; active: number; total: number } {
+  const a = ATTACKS[id];
+  // Quien duda, tarda más en decidirse a golpear.
+  const nerve = f.mood === 'doubt' ? 1.25 : 1;
+  const windup = Math.max(1, Math.round(a.windup * (f.kind === 'hero' ? w.tuning.heroWindup : w.tuning.foeWindup * nerve)));
+  return { windup, active: a.active, total: windup + a.active + a.recovery };
+}
+
+export function spend(w: World, f: Fighter, cost: number): void {
+  f.stamina -= cost;
+  f.rested = 0;
+  if (f.stamina <= 0) {
+    f.stamina = 0;
+    if (!f.exhausted) {
+      f.exhausted = true;
+      w.events.push({ type: 'exhausted', id: f.id, x: f.x, z: f.z });
+    }
+  }
+}
+
+export function recoverStamina(w: World, f: Fighter): void {
+  f.rested++;
+  if (f.rested < RULES.regenDelay || f.state === 'block' || f.state === 'attack') return;
+  f.stamina = Math.min(RULES.stamina, f.stamina + w.tuning.staminaRegen);
+  if (f.exhausted && f.stamina >= RULES.recoverAt) f.exhausted = false;
+}
+
+export function startAttack(w: World, f: Fighter, id: AttackId): void {
+  setState(f, 'attack');
+  f.attack = id;
+  f.hitIds = [];
+  if (f.kind === 'hero') spend(w, f, ATTACKS[id].stamina);
+}
+
+export function impact(w: World, hitstop: number, shake: number): void {
+  w.hitstop = Math.max(w.hitstop, Math.round(hitstop * w.tuning.hitstop));
+  w.shake = Math.max(w.shake, shake * w.tuning.shake);
+}
+
+/** Suelta un agarre, sea quien sea quien lo pida. Nadie se queda congelado. */
+export function release(w: World, f: Fighter): void {
+  if (f.partner === null) return;
+  const other = f.partner === w.hero.id ? w.hero : w.foes.find((e) => e.id === f.partner);
+  f.partner = null;
+  if (!other) return;
+  other.partner = null;
+  if (other.state === 'held' || other.state === 'grab') setState(other, 'stagger', 24);
+}
+
+export function kill(w: World, f: Fighter, by: 'blade' | 'finisher'): void {
+  f.hp = 0;
+  release(w, f);
+  if (f.kind === 'captain' && by === 'blade') {
+    setState(f, 'kneel');
+    f.vx = 0;
+    w.events.push({ type: 'kneel', id: f.id, x: f.x, z: f.z });
+    return;
+  }
+  setState(f, by === 'finisher' ? 'finished' : 'dead');
+  w.events.push({ type: 'death', id: f.id, x: f.x, z: f.z });
+  if (f.kind !== 'hero') scareNearby(w, f, by === 'finisher' ? w.tuning.fearOnFinish : 12);
+}
+
+function topple(w: World, f: Fighter): void {
+  setState(f, 'down', RULES.downFrames);
+  w.events.push({ type: 'fall', id: f.id, x: f.x, z: f.z });
+}
+
+/** ¿Protege algo de este golpe? Solo cuenta lo que viene de frente. */
+function isFront(attacker: Fighter, victim: Fighter): boolean {
+  return Math.sign(attacker.x - victim.x || victim.facing) === victim.facing;
+}
+
+/** Resuelve un golpe que ya ha llegado a su objetivo. */
+export function strike(w: World, attacker: Fighter, victim: Fighter, id: AttackId): void {
+  const a = ATTACKS[id];
+  const dir: 1 | -1 = victim.x >= attacker.x ? 1 : -1;
+  const at = { id: victim.id, x: (attacker.x + victim.x * 2) / 3, z: victim.z, dir };
+  const push = a.knockback * w.tuning.knockback;
+  let damage =
+    id === 'light' ? w.tuning.lightDamage :
+    id === 'heavy' ? w.tuning.heavyDamage :
+    a.damage * w.tuning.foeDamage;
+
+  if (victim.state === 'block' && isFront(attacker, victim)) {
+    spend(w, victim, damage * RULES.blockCostPerDamage);
+    victim.vx = dir * push * 0.6;
+    if (victim.exhausted) {
+      setState(victim, 'stagger', 46);
+      w.events.push({ type: 'guardBreak', ...at });
+      impact(w, a.hitstop + 4, 9);
+    } else {
+      victim.t = 0;
+      w.events.push({ type: 'block', ...at });
+      impact(w, Math.ceil(a.hitstop * 0.6), 3);
+    }
+    return;
+  }
+
+  // El escudo cubre mientras espera o prepara el golpe, no mientras golpea.
+  const covered = victim.state === 'idle' || victim.state === 'walk' ||
+    (victim.state === 'attack' && victim.attack !== null && victim.t < timing(w, victim, victim.attack).windup);
+  if (victim.shield > 0 && covered && isFront(attacker, victim)) {
+    victim.shield -= a.shieldDamage;
+    if (victim.shield <= 0) {
+      victim.shield = 0;
+      setState(victim, 'stagger', 78);
+      victim.vx = dir * push;
+      w.events.push({ type: 'shieldBreak', ...at });
+      impact(w, 14, 14);
+      scare(w, victim, 25);
+    } else {
+      victim.vx = dir * push * 0.35;
+      w.events.push({ type: 'clang', ...at });
+      impact(w, a.topples ? 7 : 4, a.topples ? 6 : 2);
+      if (!a.topples) {
+        // El acero rebota: castiga insistir con golpes ligeros.
+        setState(attacker, 'stagger', 20);
+        attacker.vx = -dir * 3;
+      }
+    }
+    return;
+  }
+
+  if (victim.exhausted) damage *= RULES.exhaustedDamage;
+  victim.hp -= damage;
+  w.events.push({ type: 'hit', ...at, damage, heavy: a.topples });
+  impact(w, a.hitstop, a.topples ? 11 : 4);
+  if (victim.kind === 'hero') w.stats.hitsTaken++;
+
+  if (victim.hp <= 0) {
+    victim.vx = dir * push * 1.3;
+    kill(w, victim, 'blade');
+    return;
+  }
+  if (victim.kind !== 'hero' && victim.hp < victim.maxHp * 0.3 && victim.hp + damage >= victim.maxHp * 0.3) scare(w, victim, 18);
+  if (victim.state === 'surrender') return;
+
+  victim.hitsTaken = victim.sinceHit < RULES.comboWindow ? victim.hitsTaken + 1 : 1;
+  victim.sinceHit = 0;
+
+  const holdsFirm = !a.topples && (victim.armor > 0 || (KINDS[victim.kind].sturdy && victim.state === 'attack'));
+  if (holdsFirm) return;
+
+  release(w, victim);
+  victim.vx = dir * push;
+  if (a.topples) {
+    topple(w, victim);
+  } else if (victim.kind !== 'hero' && victim.hitsTaken >= RULES.comboLimit) {
+    // Fin del intercambio: sale empujado y vuelve con ganas de devolverla.
+    victim.vx = dir * push * 2.4;
+    victim.armor = 55;
+    victim.hitsTaken = 0;
+    victim.cooldown = 0;
+    setState(victim, 'stagger', 16);
+  } else {
+    setState(victim, 'stagger', victim.kind === 'hero' ? 22 : 24);
+  }
+}
+
+/** Busca a quién alcanza el golpe en curso este fotograma. */
+export function resolveAttack(w: World, f: Fighter, targets: Fighter[]): void {
+  if (f.state !== 'attack' || !f.attack) return;
+  const id = f.attack;
+  const { windup, active } = timing(w, f, id);
+  if (f.t === windup) w.events.push({ type: 'swing', id: f.id, attack: id, x: f.x, z: f.z });
+  if (f.t < windup || f.t >= windup + active) return;
+  for (const v of targets) {
+    if (f.hitIds.includes(v.id) || isGone(v) || v.safe > 0) continue;
+    if (v.state === 'kneel' || v.state === 'down' || v.state === 'held') continue;
+    const ahead = (v.x - f.x) * f.facing;
+    if (ahead < -14 || ahead > ATTACKS[id].reach || Math.abs(v.z - f.z) > RULES.depth) continue;
+    f.hitIds.push(v.id);
+    strike(w, f, v, id);
+    if (f.state !== 'attack') return;
+  }
+}
+
+/** Inercia, fricción y contadores que corren en cualquier estado. */
+export function tick(f: Fighter): void {
+  f.t++;
+  f.sinceHit++;
+  if (f.armor > 0) f.armor--;
+  if (f.safe > 0) f.safe--;
+  f.x += f.vx;
+  f.z = Math.min(DEPTH, Math.max(0, f.z + f.vz));
+  const friction = f.state === 'down' || f.state === 'dead' ? 0.9 : 0.8;
+  f.vx *= friction;
+  f.vz *= friction;
+  if (Math.abs(f.vx) < 0.05) f.vx = 0;
+  if (Math.abs(f.vz) < 0.05) f.vz = 0;
+  if (f.state === 'stagger' && f.t >= f.duration) {
+    setState(f, 'idle');
+    if (f.kind === 'hero') f.safe = Math.max(f.safe, RULES.safeAfterHit);
+  }
+  if (f.state === 'down' && f.t >= f.duration) {
+    f.thrown = false;
+    f.safe = f.kind === 'hero' ? 40 : 12;
+    setState(f, 'idle');
+  }
+}
