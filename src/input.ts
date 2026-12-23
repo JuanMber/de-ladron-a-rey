@@ -7,7 +7,7 @@ const MOVE: Record<string, readonly [number, number]> = {
   ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1],
 };
 const BUTTONS: Record<string, Button> = {
-  KeyJ: 'light', KeyK: 'heavy', KeyL: 'block', Space: 'dodge', KeyI: 'grab',
+  KeyJ: 'light', KeyK: 'heavy', KeyL: 'block', Space: 'dodge', KeyI: 'grab', KeyQ: 'drink',
 };
 
 /** Junta teclado y pantalla táctil. Cada pulsación se entrega una sola vez. */
@@ -63,6 +63,7 @@ export class Controls {
       heavy: this.pressed.has('heavy'),
       dodge: this.pressed.has('dodge'),
       grab: this.pressed.has('grab'),
+      drink: this.pressed.has('drink'),
     };
     this.pressed.clear();
     return input;

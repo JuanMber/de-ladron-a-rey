@@ -1,26 +1,39 @@
-import { LEVEL_W, VIEW_W } from '../sim/world';
+import { LEVELS } from '../sim/levels';
+import { VIEW_W } from '../sim/world';
 import { css, fbm, makeCanvas, mix, seeded, strokes, type RGB } from './paint';
 
 export const VIEW_H = 540;
 /** Altura en pantalla de la línea del fondo del callejón. */
 export const GROUND = 394;
-const CHUNK = 1000;
+export const CHUNK = 1000;
+const LEVEL_W = LEVELS.callejon.width;
 const TOWER_X = 4480;
 
-const NIGHT: RGB = [20, 24, 33];
-const STORM: RGB = [62, 72, 82];
-const BONE: RGB = [226, 196, 150];
-const EMBER: RGB = [206, 104, 44];
-const BLOODSKY: RGB = [112, 38, 28];
+export interface SkyLook { night: RGB; storm: RGB; bone: RGB; ember: RGB; horizon: RGB; seed: number }
+export const STORM_SKY: SkyLook = {
+  night: [20, 24, 33], storm: [62, 72, 82], bone: [226, 196, 150], ember: [206, 104, 44], horizon: [112, 38, 28], seed: 0,
+};
 
 export interface Torch { x: number; y: number }
 
 export interface Scene {
+  /** Con relámpagos y truenos. */
+  stormy: boolean;
   draw(ctx: CanvasRenderingContext2D, camX: number, time: number, flash: number): void;
+  /** Lluvia, polvo y viñeta: por encima de los personajes. */
+  front(ctx: CanvasRenderingContext2D, camX: number, time: number): void;
 }
 
 /** Cielo de tormenta: nubes iluminadas desde el horizonte y repintadas a pinceladas. */
-function paintSky(): HTMLCanvasElement {
+const skies = new Map<SkyLook, HTMLCanvasElement>();
+export function skyOf(look: SkyLook): HTMLCanvasElement {
+  let c = skies.get(look);
+  if (!c) { c = paintSky(look); skies.set(look, c); }
+  return c;
+}
+
+function paintSky(look: SkyLook): HTMLCanvasElement {
+  const { night: NIGHT, storm: STORM, bone: BONE, ember: EMBER, horizon: BLOODSKY, seed } = look;
   const W = 1200;
   const H = 440;
   const sw = W / 4;
@@ -31,12 +44,12 @@ function paintSky(): HTMLCanvasElement {
   for (let y = 0; y < sh; y++) {
     for (let x = 0; x < sw; x++) {
       const v = y / sh;
-      const wx = fbm(x * 0.018, y * 0.03, 3) * 2.2;
-      const d = fbm(x * 0.022 + wx, y * 0.045 + wx * 0.6);
+      const wx = fbm(x * 0.018 + seed, y * 0.03, 3) * 2.2;
+      const d = fbm(x * 0.022 + wx + seed, y * 0.045 + wx * 0.6);
       const toL = Math.atan2(lightY - y, lightX - x);
       const lx = x + Math.cos(toL) * 5;
       const ly = y + Math.sin(toL) * 5;
-      const d2 = fbm(lx * 0.022 + wx, ly * 0.045 + wx * 0.6);
+      const d2 = fbm(lx * 0.022 + wx + seed, ly * 0.045 + wx * 0.6);
       const dist = Math.hypot((x - lightX) / sw, (y - lightY) / sh);
       const glow = Math.max(0, 1 - dist * 1.25);
       let c = mix(NIGHT, BLOODSKY, v * v * 0.9);
@@ -80,7 +93,7 @@ function paintSky(): HTMLCanvasElement {
 }
 
 /** Tejados lejanos, a contraluz. */
-function paintCity(): HTMLCanvasElement {
+export function paintCity(): HTMLCanvasElement {
   const [c, ctx] = makeCanvas(2300, 260);
   const rnd = seeded(21);
   for (const [base, col, hMin, hMax] of [[120, [70, 42, 38], 30, 90], [175, [38, 27, 30], 30, 100]] as const) {
@@ -107,7 +120,7 @@ function paintCity(): HTMLCanvasElement {
 }
 
 /** La torre del hechicero: se ve desde el principio y crece al acercarse. */
-function paintTower(): HTMLCanvasElement {
+export function paintTower(): HTMLCanvasElement {
   const W = 420;
   const H = 620;
   const [c, ctx] = makeCanvas(W, H);
@@ -380,8 +393,8 @@ function paintGround(ctx: CanvasRenderingContext2D, x0: number): void {
   ctx.fillRect(x0, GROUND - 2, CHUNK, 28);
 }
 
-export function createScene(density: number): Scene {
-  const sky = paintSky();
+export function paintAlley(density: number): Scene {
+  const sky = skyOf(STORM_SKY);
   const city = paintCity();
   const tower = paintTower();
   const houses = planHouses();
@@ -399,22 +412,9 @@ export function createScene(density: number): Scene {
     paintGround(ctx, i * CHUNK);
     chunks.push(c);
   }
-  const [vig, vctx] = makeCanvas(VIEW_W / 2, VIEW_H / 2);
-  const vg = vctx.createRadialGradient(VIEW_W / 4, VIEW_H / 4, 110, VIEW_W / 4, VIEW_H / 4, 300);
-  vg.addColorStop(0, 'rgba(8,6,10,0)');
-  vg.addColorStop(1, 'rgba(8,6,10,.72)');
-  vctx.fillStyle = vg;
-  vctx.fillRect(0, 0, VIEW_W, VIEW_H);
-  const [glow, gctx] = makeCanvas(256, 256);
-  const gg = gctx.createRadialGradient(128, 128, 4, 128, 128, 128);
-  gg.addColorStop(0, 'rgba(255,170,80,.55)');
-  gg.addColorStop(0.35, 'rgba(230,110,40,.2)');
-  gg.addColorStop(1, 'rgba(230,110,40,0)');
-  gctx.fillStyle = gg;
-  gctx.fillRect(0, 0, 256, 256);
-  vignette = vig;
-
   return {
+    stormy: true,
+    front(ctx, camX, time) { rain(ctx, camX, time); vignette(ctx); },
     draw(ctx, camX, time, flash) {
       const p = Math.min(1, camX / (LEVEL_W - VIEW_W));
       ctx.drawImage(sky, 20 + p * 210, 0, 960, 430, 0, 0, VIEW_W, 430);
@@ -430,35 +430,74 @@ export function createScene(density: number): Scene {
       for (let i = first; i < chunks.length && i * CHUNK < camX + VIEW_W; i++) {
         ctx.drawImage(chunks[i]!, i * CHUNK - camX, 0, CHUNK, VIEW_H);
       }
-      for (const t of torches) {
-        const x = t.x - camX;
-        if (x < -160 || x > VIEW_W + 160) continue;
-        const f = 0.85 + 0.15 * Math.sin(time * 11 + t.x) * Math.sin(time * 7.3 + t.x * 2);
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = f;
-        ctx.drawImage(glow, x - 130, t.y - 130, 260, 260);
-        ctx.globalAlpha = f * 0.6;
-        ctx.drawImage(glow, x - 120, GROUND - 14, 240, 70);
-        ctx.globalAlpha = 1;
-        ctx.globalCompositeOperation = 'source-over';
-        for (const [w, h, col] of [[9, 25, '#c4491c'], [6, 17, '#f09a3a'], [3, 9, '#fff0c0']] as const) {
-          const lean = Math.sin(time * 9 + t.x) * 3;
-          ctx.fillStyle = col;
-          ctx.beginPath();
-          ctx.moveTo(x - w, t.y + 4);
-          ctx.quadraticCurveTo(x - w, t.y - h * 0.4, x + lean, t.y - h * f);
-          ctx.quadraticCurveTo(x + w, t.y - h * 0.4, x + w, t.y + 4);
-          ctx.fill();
-        }
-      }
+      drawFires(ctx, torches, camX, time);
     },
   };
 }
 
-let vignette: HTMLCanvasElement | null = null;
+const FLAMES = {
+  fire: { glow: ['rgba(255,170,80,.55)', 'rgba(230,110,40,.2)', 'rgba(230,110,40,0)'], tongues: ['#c4491c', '#f09a3a', '#fff0c0'] },
+  witch: { glow: ['rgba(150,240,120,.5)', 'rgba(70,160,70,.2)', 'rgba(60,150,60,0)'], tongues: ['#2f7a34', '#7fd45c', '#eaffd0'] },
+} as const;
+export type Flame = keyof typeof FLAMES;
+const glows = new Map<Flame, HTMLCanvasElement>();
 
-/** Lluvia y viñeta: por encima de los personajes. */
-export function drawWeather(ctx: CanvasRenderingContext2D, camX: number, time: number): void {
+function glowOf(kind: Flame): HTMLCanvasElement {
+  let c = glows.get(kind);
+  if (c) return c;
+  const [canvas, ctx] = makeCanvas(256, 256);
+  const g = ctx.createRadialGradient(128, 128, 4, 128, 128, 128);
+  FLAMES[kind].glow.forEach((col, i) => g.addColorStop([0, 0.35, 1][i]!, col));
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 256);
+  c = canvas;
+  glows.set(kind, c);
+  return c;
+}
+
+export function drawFires(ctx: CanvasRenderingContext2D, fires: readonly Torch[], camX: number, time: number, kind: Flame = 'fire', size = 1): void {
+  const glow = glowOf(kind);
+  const [a, b, c] = FLAMES[kind].tongues;
+  for (const t of fires) {
+    const x = t.x - camX;
+    if (x < -160 || x > VIEW_W + 160) continue;
+    const f = 0.85 + 0.15 * Math.sin(time * 11 + t.x) * Math.sin(time * 7.3 + t.x * 2);
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = f;
+    ctx.drawImage(glow, x - 130 * size, t.y - 130 * size, 260 * size, 260 * size);
+    ctx.globalAlpha = f * 0.6;
+    ctx.drawImage(glow, x - 120 * size, GROUND - 14, 240 * size, 70);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    for (const [w0, h0, col] of [[9, 25, a], [6, 17, b], [3, 9, c]] as const) {
+      const w = w0 * size;
+      const h = h0 * size;
+      const lean = Math.sin(time * 9 + t.x) * 3 * size;
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.moveTo(x - w, t.y + 4);
+      ctx.quadraticCurveTo(x - w, t.y - h * 0.4, x + lean, t.y - h * f);
+      ctx.quadraticCurveTo(x + w, t.y - h * 0.4, x + w, t.y + 4);
+      ctx.fill();
+    }
+  }
+}
+
+let vig: HTMLCanvasElement | null = null;
+export function vignette(ctx: CanvasRenderingContext2D): void {
+  if (!vig) {
+    const [c, v] = makeCanvas(VIEW_W / 2, VIEW_H / 2);
+    const g = v.createRadialGradient(VIEW_W / 4, VIEW_H / 4, 110, VIEW_W / 4, VIEW_H / 4, 300);
+    g.addColorStop(0, 'rgba(8,6,10,0)');
+    g.addColorStop(1, 'rgba(8,6,10,.72)');
+    v.fillStyle = g;
+    v.fillRect(0, 0, VIEW_W, VIEW_H);
+    vig = c;
+  }
+  ctx.drawImage(vig, 0, 0, VIEW_W, VIEW_H);
+}
+
+export function rain(ctx: CanvasRenderingContext2D, camX: number, time: number): void {
   ctx.strokeStyle = 'rgba(206,196,190,.16)';
   ctx.lineWidth = 1.2;
   ctx.beginPath();
@@ -470,5 +509,17 @@ export function drawWeather(ctx: CanvasRenderingContext2D, camX: number, time: n
     ctx.lineTo(x - 6, y + 24);
   }
   ctx.stroke();
-  if (vignette) ctx.drawImage(vignette, 0, 0, VIEW_W, VIEW_H);
+}
+
+/** Motas que flotan: ascuas, polvo o ceniza. */
+export function motes(ctx: CanvasRenderingContext2D, camX: number, time: number, color: string, n: number, rise: number): void {
+  ctx.fillStyle = color;
+  const wrap = (v: number, m: number): number => ((v % m) + m) % m;
+  for (let i = 0; i < n; i++) {
+    const x = wrap(i * 211.3 + time * (14 + (i % 5) * 9) + Math.sin(time + i) * 18 - camX * (0.8 + (i % 3) * 0.2), VIEW_W);
+    const y = wrap(i * 137.9 - time * rise * (0.6 + (i % 4) * 0.3), VIEW_H);
+    ctx.globalAlpha = 0.35 + 0.35 * Math.sin(time * 2 + i * 1.7);
+    ctx.beginPath(); ctx.arc(x, y, 1 + (i % 3) * 0.6, 0, 7); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
 }

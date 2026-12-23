@@ -5,6 +5,8 @@ export class Sound {
   private ctx: AudioContext | null = null;
   private out: GainNode | null = null;
   private noise: AudioBuffer | null = null;
+  private storm: GainNode | null = null;
+  private raining = true;
   muted = false;
 
   /** El navegador solo deja sonar tras un gesto de quien juega. */
@@ -42,7 +44,8 @@ export class Sound {
     const f = ctx.createBiquadFilter();
     f.type = 'bandpass'; f.frequency.value = 1500; f.Q.value = 0.4;
     const g = ctx.createGain();
-    g.gain.value = 0.035;
+    g.gain.value = this.raining ? 0.035 : 0;
+    this.storm = g;
     s.connect(f).connect(g).connect(out);
     s.start();
   }
@@ -86,13 +89,32 @@ export class Sound {
     this.burst(5200, 0.06, vol * 2, 'highpass');
   }
 
+  /** Bajo techo y en la estepa no se oye llover. */
+  setRain(on: boolean): void {
+    this.raining = on;
+    if (this.storm) this.storm.gain.value = on ? 0.035 : 0;
+  }
+
+  coins(): void { for (const f of [2100, 2640, 3180]) this.tone(f, f * 0.99, 0.18, 0.06, 'triangle'); }
+
   thunder(): void { this.burst(180, 2.6, 0.5, 'lowpass', 0.5, 0.3, 0.5); }
 
   play(events: readonly SimEvent[]): void {
     if (!this.ctx) return;
     for (const e of events) {
       switch (e.type) {
+        case 'alarm': this.tone(220, 150, 0.3, 0.35, 'sawtooth'); break;
+        case 'robbed': this.coins(); break;
+        case 'drink': this.burst(500, 0.18, 0.3, 'bandpass', 3, 0.6); break;
+        case 'weaponBreak': this.steel(0.2); this.burst(1600, 0.3, 0.7); break;
+        case 'collapse': this.tone(90, 40, 0.25, 0.4); this.burst(500, 0.2, 0.35); break;
+        case 'cast': this.tone(180, 420, 0.4, 0.28, 'triangle'); this.burst(2600, 0.4, 0.14, 'bandpass', 3, 1.6); break;
+        case 'erupt': this.burst(700, 0.45, 0.55, 'lowpass', 0.8, 0.25); this.tone(70, 40, 0.4, 0.5); break;
+        case 'blink': case 'vanish': this.tone(700, 160, 0.35, 0.2, 'triangle'); break;
+        case 'summon': this.tone(62, 88, 0.9, 0.4, 'sawtooth'); break;
+        case 'shove': this.burst(520, 0.16, 0.5); break;
         case 'swing': {
+          if (e.attack === 'shoot') { this.tone(320, 120, 0.12, 0.3, 'triangle'); break; }
           const big = e.attack === 'heavy' || e.attack === 'smash' || e.attack === 'execute';
           this.burst(big ? 700 : 1500, big ? 0.26 : 0.14, big ? 0.35 : 0.22, 'bandpass', 1.4, 0.45);
           break;

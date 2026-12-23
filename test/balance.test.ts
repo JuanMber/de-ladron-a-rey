@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_TUNING } from '../src/sim/tuning';
+import { newCampaign, setupRaid } from '../src/campaign/campaign';
+import { LEVELS, type LevelId } from '../src/sim/levels';
 import { createWorld } from '../src/sim/world';
-import { masher, play, reader } from './bots';
+import { masher, play, reader, thief } from './bots';
 
 const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8].map((s) => s * 99);
 const fresh = (seed: number) => createWorld(seed, { ...DEFAULT_TUNING });
@@ -29,4 +31,19 @@ describe('equilibrio (partidas automáticas)', () => {
     const b = play(fresh(42), reader, 3);
     expect(a.w.stats).toEqual(b.w.stats);
   });
+
+  // El callejón ya se comprueba arriba con más rigor.
+  for (const id of ['caravana', 'mazmorras', 'torre'] as const satisfies readonly LevelId[]) {
+    const raid = (seed: number) => createWorld(seed, { ...DEFAULT_TUNING }, LEVELS[id], setupRaid(newCampaign(), id));
+    const few = SEEDS.slice(0, 5);
+    it(`${id}: machacar no basta y leer al enemigo sí`, () => {
+      expect(few.filter((s) => play(raid(s), masher, 5).finished).length).toBeLessThanOrEqual(1);
+      expect(few.filter((s) => play(raid(s), reader, 8).finished).length).toBeGreaterThanOrEqual(4);
+    }, 30000);
+    it(`${id}: también se puede entrar robando`, () => {
+      const rs = few.map((s) => play(raid(s), thief, 8));
+      expect(rs.filter((r) => r.finished).length).toBeGreaterThanOrEqual(4);
+      if (id !== 'torre') expect(rs.every((r) => r.w.stats.robbed > 0)).toBe(true);
+    }, 30000);
+  }
 });

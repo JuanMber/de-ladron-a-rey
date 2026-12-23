@@ -1,10 +1,10 @@
-import { KINDS, RULES } from './tuning';
+import { RULES } from './tuning';
 import type { Fighter, World } from './types';
 import { isFighting, isGone, release, setState } from './fighter';
 
 /** Quita moral y aplica las consecuencias: dudar, huir o rendirse. */
 export function scare(w: World, f: Fighter, amount: number): void {
-  const base = KINDS[f.kind].morale;
+  const base = f.baseMorale;
   if (base === Infinity || !isFighting(f) || f.hp <= 0) return;
   f.morale -= amount;
   if (f.morale <= 0) {
@@ -20,7 +20,7 @@ export function scare(w: World, f: Fighter, amount: number): void {
 
 function breakDown(w: World, f: Fighter): void {
   const alone = !w.foes.some((o) => o !== f && isFighting(o));
-  const runs = f.kind === 'bandit' || (f.kind === 'guard' && !alone && f.hp > f.maxHp * 0.6);
+  const runs = f.kind === 'bandit' || f.kind === 'archer' || (f.kind === 'guard' && !alone && f.hp > f.maxHp * 0.6);
   release(w, f);
   f.engaged = 0;
   f.mood = runs ? 'flee' : 'surrender';
@@ -38,7 +38,7 @@ export function scareNearby(w: World, source: Fighter, amount: number): void {
 
 /** El valor vuelve poco a poco si nadie lo sigue quebrando. */
 export function recoverMorale(f: Fighter): void {
-  const base = KINDS[f.kind].morale;
+  const base = f.baseMorale;
   if (base === Infinity || !isFighting(f)) return;
   f.morale = Math.min(base, f.morale + 0.035);
   if (f.mood === 'doubt' && f.morale > base * 0.65) f.mood = 'firm';

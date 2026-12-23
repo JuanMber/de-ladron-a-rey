@@ -3,68 +3,77 @@
 <head>
 <meta charset="utf-8">
 <title>De ladrón a rey</title>
-<meta name="claude:search" content="Prototipo jugable de un beat'em up 2D de espada y brujería en el navegador. Controlas a un ladrón bárbaro que pelea contra la guardia, bandidos, brutos con escudo y un capitán en un callejón nocturno bajo la tormenta, al pie de una torre. Se juega con teclado o en pantalla táctil e incluye un panel para ajustar el peso del combate. Recuerda a Golden Axe.">
+<meta name="claude:search" content="Beat'em up 2D de espada y brujería en el navegador, etapa de ladrón jugable. Desde un mapa con cuatro nodos (el callejón, la caravana, las mazmorras y la torre del hechicero) eliges incursiones con sigilo, robos, jefes que rematas o perdonas, botín a elegir y dos bandos que recuerdan lo que haces. Se juega con teclado o en pantalla táctil y guarda la partida. Recuerda a Golden Axe.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#120d10">
 </head>
 <body>
 <main id="game">
   <div id="stage">
-    <canvas id="screen" aria-label="El callejón de la torre"></canvas>
+    <canvas id="screen" aria-label="Escena del juego"></canvas>
 
     <div id="hud" hidden>
       <div class="hero">
         <div class="bar life" role="meter" aria-label="Vida" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div>
         <div class="bar breath" role="meter" aria-label="Estamina" aria-valuemin="0" aria-valuemax="100"><b></b></div>
+        <p class="kit"><span id="arm"></span><span id="wine"></span></p>
       </div>
       <div class="boss" hidden>
-        <span>Capitán de la guardia</span>
-        <div class="bar life" role="meter" aria-label="Vida del capitán" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div>
+        <span id="boss-name"></span>
+        <div class="bar life" role="meter" aria-label="Vida del jefe" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div>
       </div>
       <p id="hint" aria-live="polite"></p>
     </div>
 
     <section id="title" class="sheet">
       <h1>De ladrón a rey</h1>
-      <p class="sub">El callejón de la torre</p>
-      <button id="btn-start" class="go" type="button" disabled>Pintando el cielo</button>
+      <p class="sub">Primera etapa: ladrón</p>
+      <div class="row"><button id="btn-start" class="go" type="button" disabled>Pintando el cielo</button><button id="btn-new" type="button" hidden>Nueva partida</button></div>
       <p class="turn">Gira el móvil para verlo más grande.</p>
       <dl class="keys">
         <div><dt>Moverse</dt><dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dd></div>
         <div><dt>Golpe ligero</dt><dd><kbd>J</kbd></dd></div>
         <div><dt>Golpe pesado</dt><dd><kbd>K</kbd></dd></div>
-        <div><dt>Bloquear</dt><dd><kbd>L</kbd></dd></div>
-        <div><dt>Agarrar y rematar</dt><dd><kbd>I</kbd></dd></div>
+        <div><dt>Bloquear, o agacharse</dt><dd><kbd>L</kbd></dd></div>
+        <div><dt>Agarrar, robar, rematar</dt><dd><kbd>I</kbd></dd></div>
         <div><dt>Esquivar</dt><dd><kbd>Espacio</kbd></dd></div>
+        <div><dt>Beber vino</dt><dd><kbd>Q</kbd></dd></div>
       </dl>
     </section>
 
     <section id="paused" class="sheet" hidden>
       <h2>En pausa</h2>
       <button id="btn-resume" class="go" type="button">Seguir</button>
-      <button id="btn-restart" type="button">Empezar de nuevo</button>
+      <button id="btn-flee" type="button">Huir al mapa</button>
     </section>
 
     <section id="fallen" class="sheet" hidden>
       <h2>Has caído</h2>
       <p>Aquí no hay dioses que ayuden.</p>
-      <button id="btn-retry" class="go" type="button">Levantarse</button>
+      <div class="row"><button id="btn-retry" class="go" type="button">Levantarse</button><button id="btn-giveup" type="button">Huir al mapa</button></div>
     </section>
 
     <section id="choice" hidden>
-      <h2>El capitán está de rodillas</h2>
+      <h2 id="choice-title"></h2>
+      <p id="choice-text"></p>
       <div>
         <button id="btn-kill" type="button"><kbd>I</kbd> Rematarlo</button>
         <button id="btn-spare" type="button"><kbd>L</kbd> Perdonarlo</button>
       </div>
     </section>
 
-    <section id="end" class="sheet" hidden>
-      <h2 id="end-title"></h2>
-      <p id="end-text"></p>
-      <dl class="tally"></dl>
-      <button id="btn-again" class="go" type="button">Jugar otra vez</button>
+    <section id="loading" class="sheet" hidden>
+      <p>Camino de</p>
+      <h2 id="loading-text"></h2>
     </section>
+
+    <div id="nodes" role="group" aria-label="Mapa de Karsum" hidden></div>
+  </div>
+
+  <div id="deck">
+    <section id="panel" aria-label="Detalles del mapa" hidden></section>
+    <section id="spoils" aria-label="Botín" hidden></section>
+    <p id="nosave" role="status" hidden>Este navegador no deja guardar la partida. Se perderá al cerrar.</p>
   </div>
 
   <nav id="tools" hidden>
@@ -81,6 +90,7 @@
       <button type="button" data-b="block">Bloquear</button>
       <button type="button" data-b="light">Ligero</button>
       <button type="button" data-b="dodge">Esquivar</button>
+      <button type="button" data-b="drink">Vino</button>
     </div>
   </div>
 </main>

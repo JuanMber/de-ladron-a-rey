@@ -1,13 +1,13 @@
-import { ATTACKS } from '../src/sim/tuning';
+import { ATTACKS, KINDS, WEAPONS } from '../src/sim/tuning';
 import { isFighting, isGone, timing } from '../src/sim/fighter';
 import type { Fighter, Input, World } from '../src/sim/types';
-import { canFinish, grabTarget, heldFoe, retry, step } from '../src/sim/world';
+import { canFinish, canSpare, grabTarget, heldFoe, retry, step } from '../src/sim/world';
 import { input } from './helpers';
 
 export type Bot = (w: World) => Input;
 
 const nearest = (w: World): Fighter | null =>
-  w.foes.filter((f) => isFighting(f) || (f.mood === 'flee' && !isGone(f)))
+  w.foes.filter((f) => (isFighting(f) && f.state !== 'down') || (f.mood === 'flee' && !isGone(f)))
     .sort((a, b) => Math.abs(a.x - w.hero.x) - Math.abs(b.x - w.hero.x))[0] ?? null;
 
 const approach = (w: World, f: Fighter, dist: number): Partial<Input> => {
@@ -29,14 +29,23 @@ export const masher: Bot = (w) => {
 /** Lee al enemigo como lo haría una persona con reflejos normales: reacciona 14 fotogramas tarde. */
 export const reader: Bot = (w) => {
   const h = w.hero;
-  if (w.phase === 'choice') return input({ block: w.phaseT % 60 > 50 });
+  if (w.phase === 'choice') return input(canSpare(w) ? { block: w.phaseT % 60 > 50 } : { grab: w.phaseT % 60 === 50 });
+  if (w.phase === 'walk' && w.wine > 0 && h.hp < h.maxHp * 0.5) return input({ drink: w.frame % 60 === 0 });
   const f = nearest(w);
   if (!f) return input({ x: 1 });
   const held = heldFoe(w);
   if (held) return input({ grab: h.t > 12 && w.frame % 6 === 0 });
 
+  const fire = w.hazards.find((z) => z.t > 14 && z.t < 60 && Math.abs(z.x - h.x) < 58 && Math.abs(z.z - h.z) < 34);
+  if (fire) return input({ x: h.x - w.camX < 200 ? 1 : h.x - w.camX > 760 ? -1 : Math.sign(h.x - fire.x) || 1, z: h.z > 55 ? -1 : 1, dodge: fire.t > 36 && h.state !== 'dodge' });
+  const shot = w.shots.find((s) => s.life < 200 && (h.x - s.x) * s.vx > 0 && Math.abs(h.x - s.x) < 130 && Math.abs(s.z - h.z) < 34);
+  if (shot) {
+    if (shot.kind !== 'bolt') return input({ block: true, x: -Math.sign(shot.vx) });
+    return Math.abs(h.x - shot.x) < 70 ? input({ dodge: h.state !== 'dodge', x: -Math.sign(shot.vx) }) : input({ z: h.z > 55 ? -1 : 1 });
+  }
+
   const threat = w.foes.find((o) => {
-    if (o.state !== 'attack' || !o.attack || o.t < 14) return false;
+    if (o.state !== 'attack' || !o.attack || ATTACKS[o.attack].ranged || o.t < 14) return false;
     const { windup, active } = timing(w, o, o.attack);
     return o.t < windup + active && Math.abs(o.x - h.x) < ATTACKS[o.attack].reach + 40 && Math.abs(o.z - h.z) < 34;
   });
@@ -46,14 +55,31 @@ export const reader: Bot = (w) => {
     if (ATTACKS[threat.attack!].topples) return left < 8 ? input({ dodge: h.state !== 'dodge', x: -toward, z: h.z > 55 ? -1 : 1 }) : input();
     return input({ block: true, x: toward });
   }
+  const crowd = w.foes.some((o) => isFighting(o) && Math.abs(o.x - h.x) < 150 && o.state !== 'down');
+  if (h.hp < h.maxHp * 0.4 && w.wine > 0 && !crowd) return input({ drink: w.frame % 30 === 0 });
   if (h.exhausted || h.stamina < 30) return input({ x: -Math.sign(f.x - h.x) * 0.8 });
   const target = grabTarget(w);
-  if (target && canFinish(target) && isFighting(target)) return input({ grab: w.frame % 8 === 0 });
-  const close = Math.abs(f.x - h.x) < 100 && Math.abs(f.z - h.z) < 16;
-  if (!close) return input(approach(w, f, 85));
+  if (target && canFinish(w, target) && isFighting(target)) return input({ grab: w.frame % 8 === 0 });
+  const reach = 85 * WEAPONS[w.weapon].reach;
+  const close = Math.abs(f.x - h.x) < reach + 15 && Math.abs(f.z - h.z) < 16;
+  if (!close) return input(approach(w, f, reach));
+  // Contra un jefe, dos golpes y fuera.
+  if (KINDS[f.kind].boss && f.hitsTaken >= 2 && f.sinceHit < 50) return input({ x: -Math.sign(f.x - h.x) * 0.8 });
   if (f.safe > 0 || f.state === 'down' || f.armor > 0) return input({ x: -Math.sign(f.x - h.x) * 0.5 });
-  const heavy = f.shield > 0 || f.state === 'stagger' && f.duration > 40;
-  return input({ ...approach(w, f, 85), heavy: heavy && w.frame % 10 === 0, light: !heavy && h.stamina > 45 && w.frame % 10 === 0 });
+  const heavy = f.shield > 0 || (f.kind === 'undead' && f.hp <= 28) || (f.state === 'stagger' && f.duration > 40);
+  return input({ ...approach(w, f, reach), heavy: heavy && w.frame % 10 === 0, light: !heavy && h.stamina > 45 && w.frame % 10 === 0 });
+};
+
+/** Como `reader`, pero primero intenta robar por la espalda a quien no le ha visto. */
+export const thief: Bot = (w) => {
+  if (w.phase !== 'prowl') return reader(w);
+  const h = w.hero;
+  const f = w.foes.filter((o) => !isGone(o) && !o.aware).sort((a, b) => a.x - b.x)[0];
+  if (!f) return input({ x: 1 });
+  if (f.facing === -1 && f.x - h.x < 420) return input({ block: true, x: f.x - h.x < 345 ? -1 : 0 });
+  if (grabTarget(w) === f) return input({ block: true, grab: w.frame % 8 === 0 });
+  const dz = f.z - h.z;
+  return input({ block: f.x - h.x < 420, x: f.x - h.x > 55 ? 1 : 0, z: Math.abs(dz) > 6 ? Math.sign(dz) : 0 });
 };
 
 export interface Result { finished: boolean; deaths: number; seconds: number; furthest: number; w: World }

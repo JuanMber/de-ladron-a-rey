@@ -1,7 +1,10 @@
 import { DEFAULT_TUNING, type Tuning } from '../src/sim/tuning';
 import type { Fighter, Input, Kind, SimEvent, World } from '../src/sim/types';
 import { createFighter } from '../src/sim/fighter';
-import { createWorld, ENCOUNTERS, NO_INPUT, step } from '../src/sim/world';
+import { LEVELS } from '../src/sim/levels';
+import { createWorld, NO_INPUT, step } from '../src/sim/world';
+
+const ENCOUNTERS = LEVELS.callejon.encounters;
 
 export const input = (over: Partial<Input> = {}): Input => ({ ...NO_INPUT, ...over });
 
@@ -10,7 +13,7 @@ export function arena(foes: { kind: Kind; dx: number; z?: number }[], tuning: Pa
   const w = createWorld(7, { ...DEFAULT_TUNING, ...tuning });
   const x = ENCOUNTERS[0]!.x;
   w.phase = 'fight';
-  w.camX = x - 400;
+  w.camX = w.lockX = x - 400;
   w.hero.x = x;
   w.hero.z = 50;
   for (const s of foes) {

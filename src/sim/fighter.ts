@@ -1,4 +1,4 @@
-import { ATTACKS, KINDS, RULES } from './tuning';
+import { ATTACKS, KINDS, RULES, WEAPONS, type AttackSpec } from './tuning';
 import type { AttackId, Fighter, Kind, State, World } from './types';
 import { scare, scareNearby } from './morale';
 
@@ -16,8 +16,10 @@ export function createFighter(id: number, kind: Kind, x: number, z: number, enco
     attack: null, swing: 0, swungAt: -999, hitIds: [],
     hitsTaken: 0, sinceHit: 999, armor: 0, safe: 0,
     thrown: false, partner: null,
-    morale: k.morale, mood: 'firm',
+    morale: k.morale, baseMorale: k.morale, mood: 'firm',
     cooldown: 0, engaged: 0, drift: 1, walked: 0,
+    aware: true, suspicion: 0, post: x, patrols: false, round: id * 47,
+    risen: false, illusion: false, stage: 0,
   };
 }
 
@@ -36,17 +38,29 @@ export function setState(f: Fighter, state: State, duration = 0): void {
   if (state !== 'attack') f.attack = null;
 }
 
-export const isFree = (f: Fighter): boolean => f.state === 'idle' || f.state === 'walk' || f.state === 'block';
+export const isFree = (f: Fighter): boolean => f.state === 'idle' || f.state === 'walk' || f.state === 'block' || f.state === 'sneak';
 
 /** Sigue siendo una amenaza: ni muerto, ni rendido, ni huyendo. */
 export const isFighting = (f: Fighter): boolean =>
-  f.mood !== 'flee' && f.mood !== 'surrender' && !['dead', 'gone', 'finished', 'kneel', 'surrender'].includes(f.state);
+  f.mood !== 'flee' && f.mood !== 'surrender' && !['dead', 'out', 'gone', 'finished', 'kneel', 'surrender'].includes(f.state);
 
-export const isGone = (f: Fighter): boolean => f.state === 'dead' || f.state === 'gone' || f.state === 'finished';
+export const isGone = (f: Fighter): boolean => f.state === 'dead' || f.state === 'gone' || f.state === 'finished' || f.state === 'out';
+
+/** El golpe tal como lo da este luchador: el arma del héroe cambia los números. */
+export function specOf(w: World, f: Fighter, id: AttackId): AttackSpec {
+  const a = ATTACKS[id];
+  if (f.kind !== 'hero' || w.weapon === 'sword') return a;
+  const m = WEAPONS[w.weapon];
+  return {
+    ...a,
+    windup: a.windup * m.windup, recovery: Math.round(a.recovery * m.recovery), reach: a.reach * m.reach,
+    stamina: a.stamina * m.stamina, shieldDamage: a.shieldDamage * m.shieldDamage,
+  };
+}
 
 /** Fotogramas reales de un golpe con los ajustes actuales. */
 export function timing(w: World, f: Fighter, id: AttackId): { windup: number; active: number; total: number } {
-  const a = ATTACKS[id];
+  const a = specOf(w, f, id);
   // Quien duda, tarda más en decidirse a golpear.
   const nerve = f.mood === 'doubt' ? 1.25 : 1;
   const windup = Math.max(1, Math.round(a.windup * (f.kind === 'hero' ? w.tuning.heroWindup : w.tuning.foeWindup * nerve)));
@@ -76,7 +90,7 @@ export function startAttack(w: World, f: Fighter, id: AttackId): void {
   setState(f, 'attack');
   f.attack = id;
   f.hitIds = [];
-  if (f.kind === 'hero') spend(w, f, ATTACKS[id].stamina);
+  if (f.kind === 'hero') spend(w, f, specOf(w, f, id).stamina);
 }
 
 export function impact(w: World, hitstop: number, shake: number): void {
@@ -94,10 +108,24 @@ export function release(w: World, f: Fighter): void {
   if (other.state === 'held' || other.state === 'grab') setState(other, 'stagger', 24);
 }
 
-export function kill(w: World, f: Fighter, by: 'blade' | 'finisher'): void {
-  f.hp = 0;
+export function vanish(w: World, f: Fighter): void {
+  w.events.push({ type: 'vanish', id: f.id, x: f.x, z: f.z });
+  setState(f, 'gone');
+}
+
+export function kill(w: World, f: Fighter, by: 'blade' | 'finisher', heavy = false): void {
   release(w, f);
-  if (f.kind === 'captain' && by === 'blade') {
+  if (f.illusion) { f.hp = 0; vanish(w, f); return; }
+  if (KINDS[f.kind].rises && !f.risen && by === 'blade' && !heavy && w.phase !== 'choice') {
+    // Vuelve a levantarse: a los muertos hay que tumbarlos o rematarlos.
+    f.risen = true;
+    f.hp = f.maxHp * 0.6;
+    setState(f, 'down', RULES.undeadRest);
+    w.events.push({ type: 'collapse', id: f.id, x: f.x, z: f.z });
+    return;
+  }
+  f.hp = 0;
+  if (KINDS[f.kind].boss && by === 'blade') {
     setState(f, 'kneel');
     f.vx = 0;
     w.events.push({ type: 'kneel', id: f.id, x: f.x, z: f.z });
@@ -105,6 +133,7 @@ export function kill(w: World, f: Fighter, by: 'blade' | 'finisher'): void {
   }
   setState(f, by === 'finisher' ? 'finished' : 'dead');
   w.events.push({ type: 'death', id: f.id, x: f.x, z: f.z });
+  if (f.kind !== 'hero') w.stats.killed++;
   if (f.kind !== 'hero') scareNearby(w, f, by === 'finisher' ? w.tuning.fearOnFinish : 12);
 }
 
@@ -114,23 +143,50 @@ function topple(w: World, f: Fighter): void {
 }
 
 /** ¿Protege algo de este golpe? Solo cuenta lo que viene de frente. */
-function isFront(attacker: Fighter, victim: Fighter): boolean {
-  return Math.sign(attacker.x - victim.x || victim.facing) === victim.facing;
+function isFront(fromX: number, victim: Fighter): boolean {
+  return Math.sign(fromX - victim.x || victim.facing) === victim.facing;
 }
 
-/** Resuelve un golpe que ya ha llegado a su objetivo. */
+/** El arma se gasta con cada golpe que acierta; al romperse queda la espada vieja. */
+function wear(w: World): void {
+  if (w.weapon === 'sword' || --w.uses > 0) return;
+  w.weapon = 'sword';
+  w.uses = Infinity;
+  w.events.push({ type: 'weaponBreak', id: w.hero.id, x: w.hero.x, z: w.hero.z });
+}
+
+export interface Blow {
+  id: AttackId;
+  /** De dónde viene, para saber si da de frente y hacia dónde empuja. */
+  fromX: number;
+  attacker?: Fighter;
+  damage?: number;
+  /** La magia no se para con una espada. */
+  magic?: boolean;
+}
+
 export function strike(w: World, attacker: Fighter, victim: Fighter, id: AttackId): void {
-  const a = ATTACKS[id];
-  const dir: 1 | -1 = victim.x >= attacker.x ? 1 : -1;
-  const at = { id: victim.id, x: (attacker.x + victim.x * 2) / 3, z: victim.z, dir };
+  hurt(w, victim, { id, fromX: attacker.x, attacker });
+  if (attacker.kind === 'hero') wear(w);
+}
+
+/** Resuelve un golpe, una flecha o un conjuro que ya ha llegado a su objetivo. */
+export function hurt(w: World, victim: Fighter, blow: Blow): void {
+  const { id, fromX, attacker } = blow;
+  if (victim.illusion) { kill(w, victim, 'blade'); return; }
+  const a = attacker ? specOf(w, attacker, id) : ATTACKS[id];
+  const dir: 1 | -1 = victim.x >= fromX ? 1 : -1;
+  const at = { id: victim.id, x: (fromX + victim.x * 2) / 3, z: victim.z, dir };
+  if (Math.abs(fromX - victim.x) > 200) at.x = victim.x;
   const push = a.knockback * w.tuning.knockback;
   let damage =
-    id === 'light' ? w.tuning.lightDamage :
-    id === 'heavy' ? w.tuning.heavyDamage :
-    a.damage * w.tuning.foeDamage;
+    id === 'light' ? w.tuning.lightDamage * WEAPONS[w.weapon].damage :
+    id === 'heavy' ? w.tuning.heavyDamage * WEAPONS[w.weapon].damage :
+    (blow.damage ?? a.damage) * w.tuning.foeDamage;
+  if (!victim.aware) damage *= RULES.ambush;
 
-  if (victim.state === 'block' && isFront(attacker, victim)) {
-    spend(w, victim, damage * RULES.blockCostPerDamage);
+  if (victim.state === 'block' && !blow.magic && isFront(fromX, victim)) {
+    spend(w, victim, damage * RULES.blockCostPerDamage * (victim.kind === 'hero' ? w.setup.blockCost : 1));
     victim.vx = dir * push * 0.6;
     if (victim.exhausted) {
       setState(victim, 'stagger', 46);
@@ -147,7 +203,7 @@ export function strike(w: World, attacker: Fighter, victim: Fighter, id: AttackI
   // El escudo cubre mientras espera o prepara el golpe, no mientras golpea.
   const covered = victim.state === 'idle' || victim.state === 'walk' ||
     (victim.state === 'attack' && victim.attack !== null && victim.t < timing(w, victim, victim.attack).windup);
-  if (victim.shield > 0 && covered && isFront(attacker, victim)) {
+  if (victim.shield > 0 && covered && isFront(fromX, victim)) {
     victim.shield -= a.shieldDamage;
     if (victim.shield <= 0) {
       victim.shield = 0;
@@ -160,7 +216,7 @@ export function strike(w: World, attacker: Fighter, victim: Fighter, id: AttackI
       victim.vx = dir * push * 0.35;
       w.events.push({ type: 'clang', ...at });
       impact(w, a.topples ? 7 : 4, a.topples ? 6 : 2);
-      if (!a.topples) {
+      if (!a.topples && attacker) {
         // El acero rebota: castiga insistir con golpes ligeros.
         setState(attacker, 'stagger', 20);
         attacker.vx = -dir * 3;
@@ -177,7 +233,7 @@ export function strike(w: World, attacker: Fighter, victim: Fighter, id: AttackI
 
   if (victim.hp <= 0) {
     victim.vx = dir * push * 1.3;
-    kill(w, victim, 'blade');
+    kill(w, victim, 'blade', a.topples);
     return;
   }
   if (victim.kind !== 'hero' && victim.hp < victim.maxHp * 0.3 && victim.hp + damage >= victim.maxHp * 0.3) scare(w, victim, 18);
@@ -200,6 +256,12 @@ export function strike(w: World, attacker: Fighter, victim: Fighter, id: AttackI
     victim.hitsTaken = 0;
     victim.cooldown = 0;
     setState(victim, 'stagger', 16);
+    if (KINDS[victim.kind].boss && attacker) {
+      // Un jefe no se deja acorralar: al tercer golpe te aparta de un empellón.
+      setState(attacker, 'stagger', 28);
+      attacker.vx = -dir * 12;
+      w.events.push({ type: 'shove', id: attacker.id, x: attacker.x, z: attacker.z });
+    }
   } else {
     setState(victim, 'stagger', victim.kind === 'hero' ? 22 : 24);
   }
@@ -209,6 +271,7 @@ export function strike(w: World, attacker: Fighter, victim: Fighter, id: AttackI
 export function resolveAttack(w: World, f: Fighter, targets: Fighter[]): void {
   if (f.state !== 'attack' || !f.attack) return;
   const id = f.attack;
+  if (ATTACKS[id].ranged) return;
   const { windup, active } = timing(w, f, id);
   if (f.t === windup) w.events.push({ type: 'swing', id: f.id, attack: id, x: f.x, z: f.z });
   if (f.t < windup || f.t >= windup + active) return;
@@ -216,7 +279,7 @@ export function resolveAttack(w: World, f: Fighter, targets: Fighter[]): void {
     if (f.hitIds.includes(v.id) || isGone(v) || v.safe > 0) continue;
     if (v.state === 'kneel' || v.state === 'down' || v.state === 'held') continue;
     const ahead = (v.x - f.x) * f.facing;
-    if (ahead < -14 || ahead > ATTACKS[id].reach || Math.abs(v.z - f.z) > RULES.depth) continue;
+    if (ahead < -14 || ahead > specOf(w, f, id).reach || Math.abs(v.z - f.z) > RULES.depth) continue;
     f.hitIds.push(v.id);
     strike(w, f, v, id);
     if (f.state !== 'attack') return;

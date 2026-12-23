@@ -2,7 +2,7 @@
  * Todos los números que deciden cómo se siente el combate.
  * Tiempos en fotogramas (60 por segundo), distancias en píxeles de mundo.
  */
-import type { AttackId, Kind } from './types';
+import type { AttackId, Kind, Setup, WeaponId } from './types';
 
 /** Lo que se puede ajustar en vivo desde el panel. */
 export interface Tuning {
@@ -85,6 +85,8 @@ export interface AttackSpec {
   topples: boolean;
   /** Avance por fotograma mientras el golpe está activo. */
   lunge: number;
+  /** No golpea con el cuerpo: lanza o conjura algo al llegar al momento activo. */
+  ranged?: boolean;
 }
 
 /** El daño del héroe viene de `Tuning`; aquí vale 0. */
@@ -97,10 +99,52 @@ export const ATTACKS: Readonly<Record<AttackId, AttackSpec>> = {
   cut:     { windup: 27, active: 4, recovery: 16, damage: 14, reach: 126, stamina: 0,  knockback: 6,  shieldDamage: 0,  hitstop: 6,  topples: false, lunge: 5 },
   sweep:   { windup: 18, active: 5, recovery: 40, damage: 16, reach: 132, stamina: 0,  knockback: 9,  shieldDamage: 0,  hitstop: 8,  topples: false, lunge: 6 },
   execute: { windup: 50, active: 6, recovery: 54, damage: 32, reach: 146, stamina: 0,  knockback: 15, shieldDamage: 0,  hitstop: 14, topples: true,  lunge: 9 },
+  claw:    { windup: 36, active: 5, recovery: 40, damage: 12, reach: 96,  stamina: 0,  knockback: 5,  shieldDamage: 0,  hitstop: 5,  topples: false, lunge: 3 },
+  pierce:  { windup: 30, active: 5, recovery: 32, damage: 15, reach: 158, stamina: 0,  knockback: 7,  shieldDamage: 0,  hitstop: 6,  topples: false, lunge: 5 },
+  shoot:      { windup: 54, active: 1, recovery: 34, damage: 11, reach: 700, stamina: 0, knockback: 5, shieldDamage: 0, hitstop: 5, topples: false, lunge: 0, ranged: true },
+  throwKnife: { windup: 34, active: 1, recovery: 26, damage: 9,  reach: 520, stamina: 0, knockback: 4, shieldDamage: 0, hitstop: 4, topples: false, lunge: 0, ranged: true },
+  serpents:   { windup: 46, active: 1, recovery: 54, damage: 18, reach: 620, stamina: 0, knockback: 6, shieldDamage: 0, hitstop: 8, topples: false, lunge: 0, ranged: true },
+  bolt:       { windup: 44, active: 1, recovery: 40, damage: 15, reach: 700, stamina: 0, knockback: 7, shieldDamage: 0, hitstop: 7, topples: false, lunge: 0, ranged: true },
+  eruption:   { windup: 50, active: 1, recovery: 66, damage: 20, reach: 700, stamina: 0, knockback: 6, shieldDamage: 0, hitstop: 9, topples: false, lunge: 0, ranged: true },
 };
+
+/** Cada arma cambia los golpes del héroe; los números son multiplicadores. */
+export interface WeaponSpec {
+  name: string;
+  hint: string;
+  uses: number;
+  windup: number;
+  recovery: number;
+  damage: number;
+  reach: number;
+  stamina: number;
+  shieldDamage: number;
+  /** Vida (0-1) por debajo de la que se puede rematar. */
+  finishAt: number;
+}
+
+export const WEAPONS: Readonly<Record<WeaponId, WeaponSpec>> = {
+  sword:  { name: 'Espada vieja', hint: 'Equilibrada. No se rompe.', uses: Infinity, windup: 1, recovery: 1, damage: 1, reach: 1, stamina: 1, shieldDamage: 1, finishAt: 0.35 },
+  axe:    { name: 'Hacha', hint: 'Lenta. Un golpe pesado parte un escudo.', uses: 60, windup: 1.25, recovery: 1.1, damage: 1.35, reach: 1, stamina: 1.2, shieldDamage: 2.2, finishAt: 0.35 },
+  spear:  { name: 'Lanza', hint: 'Llega más lejos que nadie.', uses: 55, windup: 1.1, recovery: 1.1, damage: 1, reach: 1.38, stamina: 1, shieldDamage: 0.8, finishAt: 0.35 },
+  dagger: { name: 'Daga', hint: 'Rápida y corta. Remata antes.', uses: 90, windup: 0.65, recovery: 0.72, damage: 0.66, reach: 0.8, stamina: 0.8, shieldDamage: 0.6, finishAt: 0.5 },
+};
+
+export const DEFAULT_SETUP: Readonly<Setup> = {
+  weapon: 'sword', uses: Infinity, maxHp: 100, blockCost: 1, sight: 1, wine: 1,
+  guardMorale: 1, crowMorale: 1, hunter: false, fewerFoes: false, bossHp: 1,
+};
+
+export type Side = 'guardia' | 'cuervos' | 'culto';
 
 export interface KindSpec {
   name: string;
+  side: Side | null;
+  boss?: boolean;
+  /** Prefiere pelear de lejos, a esta distancia. */
+  keeps?: number;
+  /** Se levanta una vez si no se le tumba con un golpe pesado o un remate. */
+  rises?: boolean;
   hp: number;
   speed: number;
   shield: number;
@@ -117,11 +161,18 @@ export interface KindSpec {
 }
 
 export const KINDS: Readonly<Record<Kind, KindSpec>> = {
-  hero:    { name: 'El ladrón', hp: 100, speed: 3.3, shield: 0,  morale: Infinity, sturdy: false, attacks: [], cooldown: [0, 0], hover: 0, scale: 1.08 },
-  guard:   { name: 'Guardia', hp: 46, speed: 2.0, shield: 0,  morale: 65, sturdy: false, attacks: ['slash'], cooldown: [50, 110], hover: 190, scale: 1 },
-  bandit:  { name: 'Bandido', hp: 32, speed: 3.1, shield: 0,  morale: 45, sturdy: false, attacks: ['stab'], cooldown: [45, 95], hover: 240, scale: 0.96 },
-  brute:   { name: 'Bruto', hp: 95, speed: 1.4, shield: 62, morale: 95, sturdy: true, attacks: ['smash'], cooldown: [55, 110], hover: 170, scale: 1.3 },
-  captain: { name: 'Capitán de la guardia', hp: 210, speed: 2.4, shield: 0, morale: Infinity, sturdy: true, attacks: ['cut', 'execute'], cooldown: [35, 80], hover: 180, scale: 1.18 },
+  hero:    { name: 'El ladrón', side: null, hp: 100, speed: 3.3, shield: 0,  morale: Infinity, sturdy: false, attacks: [], cooldown: [0, 0], hover: 0, scale: 1.08 },
+  guard:   { name: 'Guardia', side: 'guardia', hp: 46, speed: 2.0, shield: 0,  morale: 65, sturdy: false, attacks: ['slash'], cooldown: [50, 110], hover: 190, scale: 1 },
+  bandit:  { name: 'Bandido', side: 'cuervos', hp: 32, speed: 3.1, shield: 0,  morale: 45, sturdy: false, attacks: ['stab'], cooldown: [45, 95], hover: 240, scale: 0.96 },
+  brute:   { name: 'Bruto', side: null, hp: 95, speed: 1.4, shield: 62, morale: 95, sturdy: true, attacks: ['smash'], cooldown: [55, 110], hover: 170, scale: 1.3 },
+  captain: { name: 'Capitán de la guardia', side: 'guardia', boss: true, hp: 210, speed: 2.4, shield: 0, morale: Infinity, sturdy: true, attacks: ['cut', 'execute'], cooldown: [35, 80], hover: 180, scale: 1.18 },
+  archer:  { name: 'Arquero', side: 'cuervos', keeps: 360, hp: 28, speed: 2.3, shield: 0, morale: 50, sturdy: false, attacks: ['shoot'], cooldown: [70, 130], hover: 360, scale: 0.98 },
+  cultist: { name: 'Cultista', side: 'culto', hp: 42, speed: 2.5, shield: 0, morale: 130, sturdy: false, attacks: ['stab'], cooldown: [40, 90], hover: 200, scale: 1 },
+  undead:  { name: 'Muerto viviente', side: 'culto', rises: true, hp: 36, speed: 1.15, shield: 0, morale: Infinity, sturdy: true, attacks: ['claw'], cooldown: [30, 70], hover: 130, scale: 1 },
+  hunter:  { name: 'Cazarrecompensas', side: null, hp: 78, speed: 2.5, shield: 0, morale: 110, sturdy: false, attacks: ['pierce'], cooldown: [40, 85], hover: 210, scale: 1.08 },
+  chief:   { name: 'El Tuerto', side: 'cuervos', boss: true, hp: 190, speed: 3, shield: 0, morale: Infinity, sturdy: true, attacks: ['cut', 'throwKnife', 'execute'], cooldown: [30, 70], hover: 230, scale: 1.12 },
+  priest:  { name: 'Sacerdote serpiente', side: 'culto', boss: true, keeps: 330, hp: 190, speed: 2, shield: 0, morale: Infinity, sturdy: true, attacks: ['serpents', 'stab'], cooldown: [55, 100], hover: 330, scale: 1.12 },
+  sorcerer:{ name: 'El hechicero', side: 'culto', boss: true, keeps: 380, hp: 195, speed: 1.8, shield: 0, morale: Infinity, sturdy: true, attacks: ['bolt', 'eruption'], cooldown: [45, 85], hover: 380, scale: 1.2 },
 };
 
 export const RULES = {
@@ -147,14 +198,27 @@ export const RULES = {
   grabMiss: 30,
   holdFrames: 90,
   holdDistance: 50,
-  finishAt: 0.35,
   finishFrames: 62,
   finishImpact: 32,
   throwDamage: 12,
   downFrames: 52,
   safeAfterHit: 26,
-  /** Vida que recupera el héroe al limpiar un encuentro (ocupa el sitio del vino). */
-  breather: 40,
+  /** Vida que recupera el héroe al limpiar un encuentro por sí solo; el resto lo pone el vino. */
+  breather: 25,
   fearRadius: 460,
   bufferFrames: 10,
+  wineHeal: 45,
+  drinkFrames: 44,
+  drinkAt: 28,
+  /** Cada trago suma; por encima del límite, el suelo se mueve. */
+  drunkPerDrink: 900,
+  drunkAt: 1100,
+  sneakSpeed: 1.5,
+  sight: 330,
+  hearing: 180,
+  ambush: 2,
+  undeadRest: 230,
+  hazardWarn: 46,
+  hazardActive: 14,
+  hazardRadius: 46,
 } as const;

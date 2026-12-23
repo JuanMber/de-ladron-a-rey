@@ -1,6 +1,8 @@
 import { ATTACKS, KINDS, RULES } from './tuning';
-import type { AttackId, Fighter, World } from './types';
-import { DEPTH, isFighting, isFree, random, setState, startAttack, timing } from './fighter';
+import type { AttackId, Fighter, Kind, World } from './types';
+import { createFighter, DEPTH, isFighting, isFree, isGone, random, setState, startAttack, timing } from './fighter';
+import { unleash } from './magic';
+import { watch } from './stealth';
 
 function walk(f: Fighter, dx: number, dz: number, speed: number): void {
   const len = Math.hypot(dx, dz);
@@ -17,17 +19,21 @@ function walk(f: Fighter, dx: number, dz: number, speed: number): void {
   if (f.state !== 'walk') setState(f, 'walk');
 }
 
-function chooseAttack(w: World, f: Fighter): AttackId {
-  const options = KINDS[f.kind].attacks;
-  if (options.length === 1) return options[0]!;
-  // El capitán arriesga más con el golpe grande cuando va perdiendo.
-  const big = f.hp < f.maxHp * 0.5 ? 0.45 : 0.3;
-  return random(w) < big ? options[1]! : options[0]!;
+function chooseAttack(w: World, f: Fighter, dist: number): AttackId {
+  const roll = random(w);
+  switch (f.kind) {
+    // Los jefes arriesgan más con el golpe grande cuando van perdiendo.
+    case 'captain': return roll < (f.hp < f.maxHp * 0.5 ? 0.45 : 0.3) ? 'execute' : 'cut';
+    case 'chief': return dist > 190 ? 'throwKnife' : roll < 0.28 ? 'execute' : 'cut';
+    case 'priest': return dist < 115 ? 'stab' : 'serpents';
+    case 'sorcerer': return f.illusion || roll < 0.5 ? 'bolt' : 'eruption';
+    default: return KINDS[f.kind].attacks[0]!;
+  }
 }
 
 function newCooldown(w: World, f: Fighter): number {
   const [min, max] = KINDS[f.kind].cooldown;
-  const pace = f.mood === 'doubt' ? 1.7 : f.kind === 'captain' && f.hp < f.maxHp * 0.5 ? 0.6 : 1;
+  const pace = f.illusion ? 1.8 : f.mood === 'doubt' ? 1.7 : KINDS[f.kind].boss && f.hp < f.maxHp * 0.5 ? 0.65 : 1;
   return Math.round((min + random(w) * (max - min)) * pace);
 }
 
@@ -38,18 +44,86 @@ function captainGuards(w: World, f: Fighter): boolean {
   return h.state === 'attack' && h.attack === 'light' && h.t < 3 && Math.abs(h.x - f.x) < 150 && random(w) < 0.3;
 }
 
+function join(w: World, kind: Kind, x: number, z: number): Fighter {
+  const f = createFighter(w.nextId++, kind, x, z, w.encounter);
+  if (KINDS[kind].side === 'cuervos') f.baseMorale = f.morale = f.baseMorale * w.setup.crowMorale;
+  f.facing = w.hero.x >= x ? 1 : -1;
+  f.cooldown = 50;
+  w.foes.push(f);
+  return f;
+}
+
+function raise(w: World, n: number): void {
+  for (let i = 0; i < n; i++) {
+    const side = i % 2 ? 1 : -1;
+    const x = Math.min(w.lockX + 880, Math.max(w.lockX + 80, w.hero.x + side * (190 + random(w) * 120)));
+    const u = join(w, 'undead', x, random(w) * DEPTH);
+    u.risen = true; // Los invocados no se levantan otra vez.
+    setState(u, 'down', 70 + i * 20);
+    w.events.push({ type: 'summon', id: u.id, x: u.x, z: u.z });
+  }
+}
+
+function blink(w: World, f: Fighter): void {
+  w.events.push({ type: 'blink', id: f.id, x: f.x, z: f.z });
+  const left = w.hero.x - w.lockX > 480;
+  f.x = w.lockX + (left ? 120 + random(w) * 120 : 720 + random(w) * 120);
+  f.z = random(w) * DEPTH;
+  f.facing = w.hero.x >= f.x ? 1 : -1;
+  // En el hechicero, `post` guarda cuándo fue el último salto.
+  f.post = w.frame;
+  f.cooldown = Math.max(f.cooldown, 30);
+  setState(f, 'idle');
+  w.events.push({ type: 'blink', id: f.id, x: f.x, z: f.z });
+}
+
+function mirror(w: World, f: Fighter): void {
+  for (const at of [0.2, 0.8]) {
+    const c = join(w, 'sorcerer', w.lockX + 960 * at, 20 + random(w) * 70);
+    c.illusion = true;
+    c.hp = 1;
+    c.cooldown = 60 + random(w) * 60;
+    w.events.push({ type: 'blink', id: c.id, x: c.x, z: c.z });
+  }
+  blink(w, f);
+}
+
+/** Lo que los jefes hacen al ir perdiendo. */
+function bossTurn(w: World, f: Fighter): void {
+  if (f.illusion) return;
+  const left = f.hp / f.maxHp;
+  if (f.kind === 'chief' && f.stage === 0 && left < 0.55) {
+    f.stage = 1;
+    w.events.push({ type: 'summon', id: f.id, x: f.x, z: f.z });
+    join(w, 'bandit', w.lockX - 60, 25);
+    join(w, 'bandit', w.lockX + 1020, 85);
+  } else if (f.kind === 'priest') {
+    if (f.stage === 0 && left < 0.65) { f.stage = 1; raise(w, 2); }
+    else if (f.stage === 1 && left < 0.3) { f.stage = 2; raise(w, 1); }
+  } else if (f.kind === 'sorcerer') {
+    if (f.stage === 0 && left < 0.75) { f.stage = 1; mirror(w, f); }
+    else if (f.stage === 1 && left < 0.5) { f.stage = 2; raise(w, w.setup.fewerFoes ? 1 : 2); }
+    else if (f.stage === 2 && left < 0.28) { f.stage = 3; mirror(w, f); }
+    else if (w.frame - f.post > 210 && Math.abs(w.hero.x - f.x) < 150) blink(w, f);
+  }
+}
+
 export function think(w: World, f: Fighter): void {
   const spec = KINDS[f.kind];
   const h = w.hero;
   const dx = h.x - f.x;
   const dz = h.z - f.z;
+  const dist = Math.abs(dx);
   const side: 1 | -1 = dx >= 0 ? 1 : -1;
 
+  if (!f.aware) { watch(w, f); return; }
+
   if (f.state === 'attack' && f.attack) {
-    const { total } = timing(w, f, f.attack);
+    const { windup, total } = timing(w, f, f.attack);
+    if (ATTACKS[f.attack].ranged && f.t === windup) unleash(w, f);
     if (f.t < total) return;
-    // El tajo del capitán encadena con un barrido si el héroe sigue cerca.
-    if (f.attack === 'cut' && Math.abs(dx) < 170 && Math.abs(dz) < 40 && random(w) < 0.65) {
+    // El tajo de los jefes encadena con un barrido si el héroe sigue cerca.
+    if (f.attack === 'cut' && dist < 170 && Math.abs(dz) < 40 && random(w) < 0.65) {
       f.facing = side;
       startAttack(w, f, 'sweep');
       return;
@@ -87,19 +161,39 @@ export function think(w: World, f: Fighter): void {
 
   f.facing = side;
   if (f.cooldown > 0) f.cooldown--;
+  // Acorralado, el sacerdote muerde: no se le puede machacar en un rincón.
+  if (f.kind === 'priest' && dist < 135) f.cooldown = Math.max(0, f.cooldown - 3);
   if (w.phase !== 'fight') {
     if (f.state === 'walk') setState(f, 'idle');
     return;
+  }
+  // Nadie pelea desde fuera de la pantalla: primero entra.
+  if (f.x < w.lockX + 24 || f.x > w.lockX + 936) {
+    f.facing = f.x < w.lockX + 480 ? 1 : -1;
+    walk(f, f.facing * 100, (h.z - f.z) * 0.3, spec.speed);
+    return;
+  }
+  if (spec.boss) {
+    const before = f.x;
+    bossTurn(w, f);
+    if (f.x !== before) return;
   }
   if (captainGuards(w, f)) {
     setState(f, 'block');
     return;
   }
 
-  // Turnos: solo unos pocos atacan a la vez; el resto acecha.
-  const busy = w.foes.filter((o) => o !== f && o.engaged > 0 && isFighting(o)).length;
+  // Turnos: solo unos pocos atacan a la vez; el resto acecha. Los de lejos llevan su propia cuenta.
+  const far = spec.keeps !== undefined;
+  const busy = w.foes.filter((o) => o !== f && o.engaged > 0 && isFighting(o) && !isGone(o) && (KINDS[o.kind].keeps !== undefined) === far).length;
+  const limit = far ? Math.min(2, w.tuning.maxAttackers) : w.tuning.maxAttackers;
   const reachable = !['down', 'finish'].includes(h.state) && h.safe < 10;
-  if (f.engaged === 0 && f.cooldown <= 0 && busy < w.tuning.maxAttackers && reachable) f.engaged = 1;
+  if (f.engaged === 0 && f.cooldown <= 0 && busy < limit && reachable) f.engaged = 1;
+
+  if (far) {
+    fightFromAfar(w, f, dz, dist, side);
+    return;
+  }
 
   if (f.engaged > 0) {
     f.engaged++;
@@ -108,10 +202,14 @@ export function think(w: World, f: Fighter): void {
       f.cooldown = newCooldown(w, f);
       return;
     }
+    if (f.kind === 'chief' && f.engaged === 2 && dist > 230 && dist < 520 && Math.abs(dz) < 60 && random(w) < 0.6) {
+      startAttack(w, f, 'throwKnife');
+      return;
+    }
     const reach = ATTACKS[spec.attacks[0]!].reach;
     const want = reach * 0.78;
-    if (Math.abs(dx) <= reach * 0.9 && Math.abs(dz) <= 12) {
-      startAttack(w, f, chooseAttack(w, f));
+    if (dist <= reach * 0.9 && Math.abs(dz) <= 12) {
+      startAttack(w, f, chooseAttack(w, f, dist));
       return;
     }
     walk(f, dx - side * want, dz, spec.speed);
@@ -127,14 +225,36 @@ export function think(w: World, f: Fighter): void {
   else if (f.state === 'walk') setState(f, 'idle');
 }
 
+/** Arqueros y magos: buscan distancia y línea, y sufren si los acorralas. */
+function fightFromAfar(w: World, f: Fighter, dz: number, dist: number, side: 1 | -1): void {
+  const spec = KINDS[f.kind];
+  const inside = Math.min(w.lockX + 900, Math.max(w.lockX + 60, f.x));
+  if (f.engaged > 0) {
+    f.engaged++;
+    const ready = f.kind === 'archer' ? Math.abs(dz) < 14 && dist > 150 : true;
+    if (Math.abs(f.x - inside) < 2 && (ready || f.engaged > 120)) {
+      startAttack(w, f, chooseAttack(w, f, dist));
+      return;
+    }
+  }
+  const keep = spec.keeps!;
+  let tx = f.x;
+  if (dist < keep * 0.6) tx = f.x - side * 90;
+  else if (dist > keep * 1.35) tx = f.x + side * 90;
+  tx = Math.min(w.lockX + 900, Math.max(w.lockX + 60, tx));
+  const tz = f.kind === 'archer' ? dz : dz * 0.4;
+  if (Math.abs(tx - f.x) > 4 || Math.abs(tz) > 10) walk(f, tx - f.x, tz, spec.speed * (dist < 140 ? 1 : 0.75));
+  else if (f.state === 'walk') setState(f, 'idle');
+}
+
 /** Evita que los cuerpos se amontonen en el mismo sitio. */
 export function separate(foes: Fighter[]): void {
   for (let i = 0; i < foes.length; i++) {
     const a = foes[i]!;
-    if (!isFree(a) || a.mood === 'flee') continue;
+    if (!isFree(a) || a.mood === 'flee' || !a.aware) continue;
     for (let j = i + 1; j < foes.length; j++) {
       const b = foes[j]!;
-      if (!isFree(b) || b.mood === 'flee') continue;
+      if (!isFree(b) || b.mood === 'flee' || !b.aware) continue;
       const dx = b.x - a.x;
       const dz = b.z - a.z;
       if (Math.abs(dx) > 58 || Math.abs(dz) > 26) continue;

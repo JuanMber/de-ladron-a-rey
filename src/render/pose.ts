@@ -41,7 +41,16 @@ const great: Swing = {
   back: p({ hip: 86, hx: -12, lean: -0.38, head: 0.2, s1: 3.0, e1: 4.0, w: 4.75, s2: 2.7, e2: 3.6, f1x: 14, f2x: -32 }),
   hit: p({ hip: 58, hx: 26, lean: 0.78, head: -0.35, s1: 0.95, e1: 1.0, w: 0.98, s2: 0.8, e2: 1.0, f1x: 62, f2x: -40 }),
 };
+const bow: Swing = {
+  back: p({ hip: 78, hx: -4, lean: -0.06, s1: 1.5, e1: 1.55, w: 1.57, s2: 0.2, e2: 2.2, f2x: -34 }),
+  hit: p({ hip: 78, hx: 0, lean: 0.02, s1: 1.5, e1: 1.55, w: 1.57, s2: -0.9, e2: -0.4, f2x: -34 }),
+};
+const cast: Swing = {
+  back: p({ hip: 86, hx: -6, lean: -0.28, head: -0.2, s1: 2.7, e1: 3.0, w: 3.1, s2: 2.4, e2: 2.9, f1x: 16, f2x: -20 }),
+  hit: p({ hip: 72, hx: 14, lean: 0.34, s1: 1.5, e1: 1.5, w: 1.7, s2: 1.3, e2: 1.4, f1x: 40, f2x: -32 }),
+};
 const swings: Record<AttackId, Swing> = {
+  claw: chop, pierce: thrust, shoot: bow, throwKnife: chop, serpents: cast, bolt: cast, eruption: cast,
   light: chop, heavy: great, slash: chop, stab: thrust, smash: great, cut: chop, sweep: rising, execute: great,
 };
 const lightVariants = [chop, rising, thrust] as const;
@@ -94,7 +103,16 @@ export function poseFor(w: World, f: Fighter, time: number): { pose: Pose; rate:
       if (f.mood === 'flee') return { pose: stride(f, p({ lean: 0.5, head: -0.3, s1: -0.6, e1: 0.4, w: -0.9 }), 40, 0.055), rate: 0.6 };
       if (f.exhausted) return { pose: stride(f, p({ hip: 72, lean: 0.5, head: 0.3, s1: 0.1, e1: 0.3, w: 0.5 }), 20, 0.07), rate: 0.35 };
       if (f.mood === 'doubt') return { pose: stride(f, p({ lean: -0.12, s1: 0.8, e1: 1.7, w: 1.9 }), 20, 0.07), rate: 0.4 };
+      if (f.kind === 'undead') return { pose: stride(f, p({ hip: 74, lean: 0.4, head: 0.3, s1: 1.2, e1: 1.6, w: 1.4 }), 20, 0.09), rate: 0.3 };
       return { pose: stride(f, p(WALK_ARMS), 30, 0.062), rate: 0.55 };
+    }
+    case 'sneak': {
+      const low = p({ hip: 54, lean: 0.72, head: -0.5, s1: -0.3, e1: 0.9, w: 1.3, s2: 0.7, e2: 1.5 });
+      return { pose: stride(f, low, 20, 0.09), rate: 0.35 };
+    }
+    case 'drink': {
+      const up = f.t > 8 && f.t < RULES.drinkFrames - 8;
+      return { pose: up ? p({ hip: 80, lean: -0.2, head: -0.4, s1: 1.7, e1: 3.0, w: 0, s2: 0.2, e2: 0.4 }) : base, rate: 0.25 };
     }
     case 'block': {
       const shove = Math.max(0, 1 - f.t / 10);
@@ -129,10 +147,11 @@ export function poseFor(w: World, f: Fighter, time: number): { pose: Pose; rate:
       const kick = Math.sin(time * 18) * 6;
       return { pose: p({ hip: 88, lean: -0.22, head: -0.45, s1: 1.4, e1: 2.7, w: 0.4, s2: 1.6, e2: 2.7, f1x: 10 + kick, f1y: 8, f2x: -14 - kick, f2y: 5 }), rate: 0.4 };
     }
-    case 'finished': case 'dead': return { pose: down, rate: 0.13 };
+    case 'finished': case 'dead': case 'out': return { pose: down, rate: 0.13 };
     case 'kneel': return { pose: { ...kneel, lean: kneel.lean + breathe * 0.012 }, rate: 0.12 };
     case 'surrender': return { pose: { ...surrender, lean: surrender.lean + Math.sin(time * 9 + f.id) * 0.015 }, rate: 0.16 };
     default:
+      if (f.kind === 'undead') return { pose: p({ hip: 74, lean: 0.4, head: 0.25 + breathe * 0.02, s1: 0.9, e1: 1.5, w: 1.2, s2: 0.5, e2: 1.1 }), rate: 0.15 };
       if (f.exhausted) return { pose: p({ hip: 70 + breathe * 2, lean: 0.55 + breathe * 0.02, head: 0.35, s1: 0.1, e1: 0.25, w: 0.35, s2: 0.3, e2: 0.5 }), rate: 0.2 };
       return { pose: { ...base, hip: base.hip + breathe, e1: base.e1 + breathe * 0.02 }, rate: 0.3 };
   }

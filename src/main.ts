@@ -3,34 +3,24 @@ import '@fontsource/grenze/latin-700.css';
 import '@fontsource/grenze/latin-400.css';
 import './style.css';
 import { Sound } from './audio';
+import { flee, newCampaign, nodeOf, outcomeOf, settle, setupRaid, take, type Campaign, type Report } from './campaign/campaign';
+import { loadCampaign, saveCampaign } from './campaign/save';
 import { Controls } from './input';
 import { FixedStep } from './loop';
 import { View } from './render/view';
+import { LEVELS, type LevelId } from './sim/levels';
+import { KINDS, WEAPONS } from './sim/tuning';
 import type { World } from './sim/types';
-import { createWorld, NO_INPUT, retry, sparedCount, step } from './sim/world';
+import { canSpare, createWorld, isDrunk, NO_INPUT, retry, sparedCount, step } from './sim/world';
+import { MapScreen, showSpoils } from './ui/campaign';
+import { hintFor, KNEELING, wineHint } from './ui/hints';
 import { buildPanel, loadTuning } from './ui/panel';
 import { bindTouch } from './ui/touch';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 
-const HINTS: Record<'keys' | 'touch', readonly string[]> = {
-  keys: [
-    'Cuando el arma brille, bloquea con L o esquiva con Espacio',
-    'A los heridos, agárralos con I y remátalos: los demás lo verán',
-    'El acero ligero rebota en el escudo. Rómpelo con el golpe pesado, K',
-    'Vigila tu aliento: quien se agota, cae',
-    'Brillo rojo: no lo pares, esquívalo',
-  ],
-  touch: [
-    'Cuando el arma brille, bloquea o esquiva',
-    'A los heridos, agárralos y remátalos: los demás lo verán',
-    'El acero ligero rebota en el escudo. Rómpelo con el golpe pesado',
-    'Vigila tu aliento: quien se agota, cae',
-    'Brillo rojo: no lo pares, esquívalo',
-  ],
-};
-
-type Mode = 'title' | 'play' | 'paused';
+/** `spoils`: la incursión ha acabado y se reparte el botín. */
+type Mode = 'title' | 'map' | 'loading' | 'play' | 'paused' | 'spoils';
 
 const tuning = loadTuning();
 const controls = new Controls();
@@ -39,41 +29,104 @@ const clock = new FixedStep();
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const viewOpts = { calm, grabLabel: '[I]' };
 
+let campaign: Campaign | null = loadCampaign();
 let world: World = createWorld(1, tuning);
 world.hero.x = 640; // En el título, el héroe posa a la derecha del texto.
 let mode: Mode = 'title';
 let touching = false;
 let hintLeft = 0;
+let wineTold = false;
 let view: View;
+let map: MapScreen;
 
 function useTouch(): void {
   if (touching) return;
   touching = true;
   viewOpts.grabLabel = '';
   document.body.classList.add('touching');
-  $('touch').hidden = mode === 'title';
+  $('touch').hidden = !inRaid();
 }
+
+const inRaid = (): boolean => mode === 'play' || mode === 'paused';
 
 function setMode(next: Mode): void {
   mode = next;
+  document.body.dataset.mode = next;
   controls.releaseAll();
   clock.reset();
   $('title').hidden = next !== 'title';
   $('paused').hidden = next !== 'paused';
-  $('hud').hidden = next === 'title';
-  $('tools').hidden = next === 'title';
-  $('touch').hidden = !touching || next === 'title';
+  $('loading').hidden = next !== 'loading';
+  $('nodes').hidden = next !== 'map';
+  $('panel').hidden = next !== 'map';
+  $('hud').hidden = !inRaid();
+  $('tools').hidden = next === 'title' || next === 'loading' || next === 'spoils';
+  $('btn-pause').hidden = !inRaid();
+  $('btn-tune').hidden = !inRaid();
+  $('touch').hidden = !touching || !inRaid();
+  if (!inRaid()) { $('fallen').hidden = true; $('choice').hidden = true; $('tune').hidden = true; }
   sound.pause(next === 'paused');
   if (next === 'paused') $('btn-resume').focus({ preventScroll: true });
-  else (document.activeElement as HTMLElement | null)?.blur();
+  else if (next === 'play') (document.activeElement as HTMLElement | null)?.blur();
 }
 
-function begin(): void {
-  world = createWorld((Math.random() * 1e9) | 0, tuning);
-  view.reset();
-  hintLeft = 0;
-  sound.unlock();
-  setMode('play');
+function store(c: Campaign): void {
+  campaign = c;
+  $('nosave').hidden = saveCampaign(c);
+}
+
+function toMap(): void {
+  const c = campaign ?? newCampaign();
+  store(c);
+  sound.setRain(true);
+  setMode('map');
+  // Se cerró la página con botín por elegir: se elige ahora.
+  if (c.pending) spoils(c, c.pending, null);
+  else map.show(c);
+}
+
+function enter(id: LevelId): void {
+  const c = campaign!;
+  $('loading-text').textContent = nodeOf(id).name;
+  setMode('loading');
+  // Un respiro para que el aviso se vea antes de pintar el decorado.
+  requestAnimationFrame(() => setTimeout(() => {
+    world = createWorld((Math.random() * 1e9) | 0, tuning, LEVELS[id], setupRaid(c, id));
+    view.load(id);
+    sound.setRain(view.stormy);
+    hintLeft = 0;
+    wineTold = false;
+    $('btn-spare').hidden = !canSpare(world);
+    $('choice-title').textContent = KNEELING[id][0];
+    $('choice-text').textContent = KNEELING[id][1];
+    setMode('play');
+  }, 40));
+}
+
+function leaveRaid(): void {
+  store(flee(campaign!, world));
+  toMap();
+}
+
+function finishRaid(): void {
+  const report = settle(campaign!, outcomeOf(world));
+  store(report.campaign);
+  sound.coins();
+  spoils(report.campaign, world.level.id, report);
+}
+
+function spoils(c: Campaign, level: LevelId, report: Report | null): void {
+  const s = world.stats;
+  const secs = Math.round(s.frames / 60);
+  const tally: [string, string | number][] = [
+    ['Tiempo', `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`],
+    ['Remates', s.finished], ['Perdonados', sparedCount(world)], ['Veces que caíste', s.deaths],
+  ];
+  setMode('spoils');
+  showSpoils($('spoils'), c, level, report, tally, (offer) => {
+    if (offer) store(take(campaign!, offer));
+    toMap();
+  });
 }
 
 function togglePanel(open = $('tune').hidden): void {
@@ -81,7 +134,8 @@ function togglePanel(open = $('tune').hidden): void {
   if (!open) (document.activeElement as HTMLElement | null)?.blur();
 }
 
-function say(text: string, frames: number): void {
+function say(text: string, frames = 330): void {
+  if (!text) return;
   $('hint').textContent = text;
   hintLeft = frames;
 }
@@ -90,7 +144,11 @@ function advance(): void {
   step(world, mode === 'play' ? controls.sample() : NO_INPUT);
   if (mode === 'title') world.camX = 0;
   sound.play(world.events);
-  for (const e of world.events) if (e.type === 'encounter') say(HINTS[touching ? 'touch' : 'keys'][e.index] ?? '', 330);
+  for (const e of world.events) if (e.type === 'encounter') say(hintFor(world.level.id, e.index, touching));
+  if (!wineTold && world.wine > 0 && world.phase === 'fight' && world.hero.hp < world.hero.maxHp * 0.45) {
+    wineTold = true;
+    say(wineHint(touching), 260);
+  }
   view.step(world, world.events);
   if (hintLeft > 0) hintLeft--;
 }
@@ -101,20 +159,27 @@ const setBar = (bar: Element, k: number): void => {
   bar.setAttribute('aria-valuenow', String(Math.round(v * 100)));
 };
 
+const setText = (id: string, text: string): void => { const el = $(id); if (el.textContent !== text) el.textContent = text; };
+
 const heroLife = document.querySelector('.hero .life')!;
 const heroBreath = document.querySelector('.hero .breath')!;
 const boss = document.querySelector<HTMLElement>('.boss')!;
 
 function refreshHud(): void {
+  if (!inRaid()) return;
   const h = world.hero;
   setBar(heroLife, h.hp / h.maxHp);
   setBar(heroBreath, h.stamina / 100);
   heroBreath.classList.toggle('out', h.exhausted);
-  const captain = world.foes.find((f) => f.kind === 'captain');
-  const showBoss = !!captain && world.phase === 'fight';
-  boss.hidden = !showBoss;
-  if (captain) setBar(boss.querySelector('.bar')!, captain.hp / captain.maxHp);
-  $('hint').classList.toggle('on', hintLeft > 0 && world.phase === 'fight');
+  setText('arm', WEAPONS[world.weapon].name + (Number.isFinite(world.uses) ? ` (${world.uses})` : ''));
+  setText('wine', `Vino ${world.wine}${isDrunk(world) ? ', borracho' : ''}`);
+  const chief = world.foes.find((f) => KINDS[f.kind].boss && !f.illusion);
+  boss.hidden = !chief || world.phase !== 'fight';
+  if (chief) {
+    setText('boss-name', KINDS[chief.kind].name);
+    setBar(boss.querySelector('.bar')!, chief.hp / chief.maxHp);
+  }
+  $('hint').classList.toggle('on', hintLeft > 0 && (world.phase === 'fight' || world.phase === 'prowl'));
 
   const playing = mode === 'play';
   const fallen = playing && world.phase === 'dead' && world.phaseT > 75;
@@ -123,37 +188,34 @@ function refreshHud(): void {
     if (fallen) $('btn-retry').focus({ preventScroll: true });
   }
   $('choice').hidden = !(playing && world.phase === 'choice' && !world.ending && world.phaseT > 40);
-  const ended = playing && world.phase === 'end';
-  if ($('end').hidden === ended) {
-    $('end').hidden = !ended;
-    if (ended) showEnd();
-  }
-}
-
-function showEnd(): void {
-  const killed = world.ending === 'killed';
-  $('end-title').textContent = killed ? 'La guardia te teme' : 'La guardia te debe una vida';
-  $('end-text').textContent = killed
-    ? 'Mañana habrá precio por tu cabeza y menos valientes dispuestos a cobrarlo.'
-    : 'El capitán contará lo ocurrido. Habrá quien te llame débil y quien te abra una puerta.';
-  const s = world.stats;
-  const secs = Math.round(s.frames / 60);
-  const rows: [string, string | number][] = [
-    ['Tiempo', `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`],
-    ['Remates', s.finished], ['Huyeron', s.fled], ['Perdonados', sparedCount(world)], ['Veces que caíste', s.deaths],
-  ];
-  document.querySelector('.tally')!.innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
-  $('btn-again').focus({ preventScroll: true });
+  if (playing && world.phase === 'end') finishRaid();
 }
 
 let last = 0;
 function frame(now: number): void {
   const ms = last ? now - last : 0;
   last = now;
-  if (mode !== 'paused') for (let n = clock.advance(ms); n > 0; n--) advance();
-  view.draw(world);
-  refreshHud();
+  if (mode === 'map') view.drawMap();
+  else if (mode !== 'loading') {
+    if (mode !== 'paused') for (let n = clock.advance(ms); n > 0; n--) advance();
+    // Quien vuelve con botín pendiente no viene de ninguna incursión: se queda el mapa detrás.
+    if (mode === 'spoils' && world.phase !== 'end') view.drawMap();
+    else view.draw(world);
+    refreshHud();
+  }
   requestAnimationFrame(frame);
+}
+
+/** Pide confirmar en el propio botón antes de borrar o abandonar algo. */
+function confirmFirst(id: string, ask: string, act: () => void): void {
+  const b = $(id);
+  const label = b.textContent!;
+  let armed = 0;
+  b.addEventListener('click', () => {
+    if (armed) { clearTimeout(armed); armed = 0; b.textContent = label; act(); return; }
+    b.textContent = ask;
+    armed = window.setTimeout(() => { armed = 0; b.textContent = label; }, 4000);
+  });
 }
 
 function bind(): void {
@@ -165,7 +227,7 @@ function bind(): void {
       else if (mode === 'paused') setMode('play');
       return;
     }
-    if (e.code === 'KeyT' && mode !== 'title') { togglePanel(); return; }
+    if (e.code === 'KeyT' && inRaid()) { togglePanel(); return; }
     const on = document.activeElement;
     // Con el foco en un botón o deslizador, las teclas son para él.
     if (on instanceof HTMLButtonElement && (e.code === 'Space' || e.code === 'Enter')) return;
@@ -178,16 +240,17 @@ function bind(): void {
   addEventListener('blur', leave);
   document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); });
 
-  $('btn-start').addEventListener('click', begin);
-  $('btn-again').addEventListener('click', begin);
-  $('btn-restart').addEventListener('click', begin);
+  $('btn-start').addEventListener('click', () => { sound.unlock(); toMap(); });
+  confirmFirst('btn-new', 'Se borrará la partida. ¿Seguro?', () => { sound.unlock(); campaign = null; toMap(); });
   $('btn-resume').addEventListener('click', () => { sound.unlock(); setMode('play'); });
+  confirmFirst('btn-flee', 'Pierdes el botín. ¿Huir?', leaveRaid);
+  $('btn-giveup').addEventListener('click', leaveRaid);
   $('btn-retry').addEventListener('click', () => {
     retry(world);
     view.reset();
     controls.releaseAll();
-    ($('btn-retry')).blur();
-    say(HINTS[touching ? 'touch' : 'keys'][world.encounter] ?? '', 330);
+    $('btn-retry').blur();
+    say(hintFor(world.level.id, world.encounter, touching));
   });
   $('btn-pause').addEventListener('click', () => { if (world.phase !== 'end') setMode(mode === 'paused' ? 'play' : 'paused'); });
   $('btn-tune').addEventListener('click', () => { togglePanel(); $('btn-tune').blur(); });
@@ -204,11 +267,13 @@ function bind(): void {
   });
   bindTouch($('touch'), controls);
   buildPanel($('tune'), tuning, () => togglePanel(false));
+  map = new MapScreen($('nodes'), $('panel'), { enter, change: (c) => { store(c); sound.coins(); } });
 }
 
 function boot(): void {
   view = new View($<HTMLCanvasElement>('screen'), viewOpts);
-  view.onLightning = () => { if (mode === 'play') sound.thunder(); };
+  view.load('callejon');
+  view.onLightning = () => { if (inRaid()) sound.thunder(); };
   const fit = (): void => view.resize($('stage').clientWidth);
   new ResizeObserver(fit).observe($('stage'));
   fit();
@@ -216,11 +281,14 @@ function boot(): void {
   if (matchMedia('(pointer: coarse)').matches) useTouch();
   const start = $<HTMLButtonElement>('btn-start');
   start.disabled = false;
-  start.textContent = 'Empezar';
+  start.textContent = campaign ? 'Seguir' : 'Empezar';
+  $('btn-new').hidden = !campaign;
   requestAnimationFrame(frame);
 }
 
-if (import.meta.env.DEV) Object.assign(window, { juego: { get world() { return world; }, get view() { return view; } } });
+if (import.meta.env.DEV) {
+  Object.assign(window, { juego: { get world() { return world; }, get view() { return view; }, get campaign() { return campaign; }, set campaign(c) { campaign = c; toMap(); }, enter } });
+}
 
 // Deja que se vea el título antes de pintar el escenario, que tarda un instante.
 requestAnimationFrame(() => setTimeout(boot, 30));

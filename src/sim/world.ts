@@ -1,56 +1,40 @@
-import { ATTACKS, KINDS, RULES, type Tuning } from './tuning';
-import type { Action, Fighter, Input, Kind, World } from './types';
+import { DEFAULT_SETUP, KINDS, RULES, WEAPONS, type Tuning } from './tuning';
+import type { Action, Fighter, Input, Setup, World } from './types';
 import {
   createFighter, DEPTH, impact, isFighting, isFree, isGone, kill, recoverStamina, release,
-  resolveAttack, setState, spend, startAttack, tick, timing,
+  resolveAttack, setState, specOf, spend, startAttack, tick, timing, vanish,
 } from './fighter';
 import { recoverMorale, scare } from './morale';
 import { separate, think } from './ai';
+import { LEVELS, type Encounter, type Level, type Spawn } from './levels';
+import { stepMagic } from './magic';
+import { alarm, behind } from './stealth';
 
 export const VIEW_W = 960;
-export const LEVEL_W = 5000;
 /** Dónde queda el héroe en pantalla. */
 const LEAD = 400;
+/** A qué distancia aparece en escena un encuentro de sigilo, y cuándo queda atrás. */
+const PROWL_FROM = 620;
+const PROWL_PAST = 640;
 
-interface Spawn { kind: Kind; from: 'left' | 'right'; z: number; far?: number }
-export interface Encounter { x: number; foes: readonly Spawn[] }
+export const NO_INPUT: Readonly<Input> = { x: 0, z: 0, block: false, light: false, heavy: false, dodge: false, grab: false, drink: false };
 
-export const ENCOUNTERS: readonly Encounter[] = [
-  { x: 800, foes: [
-    { kind: 'guard', from: 'right', z: 40 },
-    { kind: 'guard', from: 'right', z: 85, far: 160 },
-  ] },
-  { x: 1650, foes: [
-    { kind: 'bandit', from: 'right', z: 30 },
-    { kind: 'bandit', from: 'left', z: 80 },
-    { kind: 'guard', from: 'right', z: 70, far: 180 },
-  ] },
-  { x: 2500, foes: [
-    { kind: 'brute', from: 'right', z: 55 },
-    { kind: 'bandit', from: 'left', z: 25, far: 120 },
-  ] },
-  { x: 3350, foes: [
-    { kind: 'guard', from: 'right', z: 20 },
-    { kind: 'brute', from: 'right', z: 75, far: 120 },
-    { kind: 'bandit', from: 'left', z: 45 },
-    { kind: 'guard', from: 'left', z: 95, far: 160 },
-  ] },
-  { x: 4300, foes: [
-    { kind: 'captain', from: 'right', z: 55 },
-    { kind: 'guard', from: 'right', z: 95, far: 140 },
-  ] },
-];
-
-export const NO_INPUT: Readonly<Input> = { x: 0, z: 0, block: false, light: false, heavy: false, dodge: false, grab: false };
-
-export function createWorld(seed: number, tuning: Tuning): World {
-  return {
-    tuning, rng: seed | 0, frame: 0, hitstop: 0, shake: 0, camX: 0,
-    hero: createFighter(0, 'hero', 260, 60, -1),
-    foes: [], encounter: 0, phase: 'walk', phaseT: 0, ending: null,
-    buffer: null, blockHeld: false, events: [], nextId: 1,
-    stats: { frames: 0, deaths: 0, finished: 0, fled: 0, hitsTaken: 0 },
+export function createWorld(seed: number, tuning: Tuning, level: Level = LEVELS.callejon, setup: Setup = DEFAULT_SETUP): World {
+  const { weapon, uses, wine } = setup;
+  const w: World = {
+    tuning, level, setup, rng: seed | 0, frame: 0, hitstop: 0, shake: 0, camX: 0, lockX: 0,
+    hero: createHero(260, setup), weapon, uses, wine, drunk: 0,
+    foes: [], shots: [], hazards: [], encounter: 0, phase: 'walk', phaseT: 0, ending: null,
+    buffer: null, blockHeld: false, events: [], nextId: 1, checkpoint: { weapon, uses, wine },
+    stats: { frames: 0, deaths: 0, finished: 0, killed: 0, fled: 0, hitsTaken: 0, robbed: 0, unseen: 0 },
   };
+  return w;
+}
+
+function createHero(x: number, setup: Setup): Fighter {
+  const h = createFighter(0, 'hero', x, 60, -1);
+  h.hp = h.maxHp = setup.maxHp;
+  return h;
 }
 
 function setPhase(w: World, phase: World['phase']): void {
@@ -58,17 +42,35 @@ function setPhase(w: World, phase: World['phase']): void {
   w.phaseT = 0;
 }
 
+/** Lo que de verdad te espera, con los cambios que trae el mapa. */
+function lineup(w: World, e: Encounter): Spawn[] {
+  const foes = w.setup.fewerFoes ? e.foes.filter((s) => !s.spare) : [...e.foes];
+  const open = w.level.encounters.filter((o) => !o.stealth);
+  if (w.setup.hunter && e === open[1]) foes.push({ kind: 'hunter', from: 'left', z: 60, far: 220 });
+  return foes;
+}
+
 function startEncounter(w: World): void {
-  const e = ENCOUNTERS[w.encounter]!;
+  const e = w.level.encounters[w.encounter]!;
   const cam = e.x - LEAD;
-  for (const s of e.foes) {
+  w.checkpoint = { weapon: w.weapon, uses: w.uses, wine: w.wine };
+  for (const s of lineup(w, e)) {
     const far = s.far ?? 0;
-    const x = s.from === 'right' ? cam + VIEW_W + 60 + far : cam - 60 - far;
+    const x = e.stealth ? e.x + (s.at ?? 0) : s.from === 'right' ? cam + VIEW_W + 60 + far : cam - 60 - far;
     const f = createFighter(w.nextId++, s.kind, x, s.z, w.encounter);
+    const { side, boss } = KINDS[s.kind];
+    f.baseMorale = f.morale *= side === 'guardia' ? w.setup.guardMorale : side === 'cuervos' ? w.setup.crowMorale : 1;
+    if (boss) f.hp = f.maxHp = f.maxHp * w.setup.bossHp;
     f.cooldown = 40 + far / 3;
+    if (e.stealth) {
+      f.aware = false;
+      f.facing = s.looks ?? 1;
+      f.patrols = s.patrols ?? false;
+    }
     w.foes.push(f);
   }
-  setPhase(w, 'fight');
+  w.lockX = cam;
+  setPhase(w, e.stealth ? 'prowl' : 'fight');
   w.events.push({ type: 'encounter', index: w.encounter });
 }
 
@@ -76,8 +78,16 @@ function startEncounter(w: World): void {
 export function retry(w: World): void {
   if (w.phase !== 'dead') return;
   w.foes = w.foes.filter((f) => f.encounter !== w.encounter);
-  const h = createFighter(0, 'hero', ENCOUNTERS[w.encounter]!.x, 60, -1);
-  w.hero = h;
+  w.shots = [];
+  w.hazards = [];
+  const e = w.level.encounters[w.encounter]!;
+  const x = e.stealth ? e.x - PROWL_FROM + 60 : e.x;
+  w.hero = createHero(x, w.setup);
+  w.camX = Math.max(0, x - LEAD);
+  w.weapon = w.checkpoint.weapon;
+  w.uses = w.checkpoint.uses;
+  w.wine = Math.max(1, w.checkpoint.wine);
+  w.drunk = 0;
   w.buffer = null;
   w.hitstop = 0;
   w.shake = 0;
@@ -89,8 +99,8 @@ export function heldFoe(w: World): Fighter | null {
   return w.hero.partner === null ? null : w.foes.find((f) => f.id === w.hero.partner) ?? null;
 }
 
-export function canFinish(f: Fighter): boolean {
-  return f.kind !== 'captain' && (f.mood === 'surrender' || f.hp <= f.maxHp * RULES.finishAt);
+export function canFinish(w: World, f: Fighter): boolean {
+  return !KINDS[f.kind].boss && (f.mood === 'surrender' || f.hp <= f.maxHp * WEAPONS[w.weapon].finishAt);
 }
 
 /** A quién agarraría el héroe ahora mismo; también sirve para el aviso en pantalla. */
@@ -101,7 +111,9 @@ export function grabTarget(w: World): Fighter | null {
   for (const f of w.foes) {
     if (isGone(f) || f.state === 'kneel' || f.state === 'down' || f.state === 'held' || f.safe > 0) continue;
     if (f.shield > 0 && f.state !== 'surrender') continue;
-    if (f.kind === 'captain' && f.state !== 'stagger') continue;
+    if (KINDS[f.kind].boss && (f.illusion || f.state !== 'stagger')) continue;
+    // A quien no te ha visto, solo por la espalda.
+    if (!f.aware && !behind(w, f)) continue;
     const ahead = (f.x - h.x) * h.facing;
     if (ahead < -10 || ahead > RULES.grabReach || Math.abs(f.z - h.z) > RULES.depth + 6) continue;
     if (ahead < bestD) { best = f; bestD = ahead; }
@@ -146,7 +158,7 @@ function heroAct(w: World, input: Input): void {
   switch (h.state) {
     case 'attack': {
       const { windup, active, total } = timing(w, h, h.attack!);
-      if (h.t >= windup && h.t < windup + active) h.x += h.facing * ATTACKS[h.attack!].lunge;
+      if (h.t >= windup && h.t < windup + active) h.x += h.facing * specOf(w, h, h.attack!).lunge;
       if (h.t >= total) setState(h, 'idle');
       else return;
       break;
@@ -158,7 +170,12 @@ function heroAct(w: World, input: Input): void {
     case 'reach': {
       if (h.t === RULES.grabWindup) {
         const foe = grabTarget(w);
-        if (foe) {
+        if (foe && !foe.aware) {
+          // Una mano en la boca y otra en la bolsa.
+          setState(foe, 'out');
+          w.stats.robbed++;
+          w.events.push({ type: 'robbed', id: foe.id, x: foe.x, z: foe.z });
+        } else if (foe) {
           h.partner = foe.id;
           foe.partner = h.id;
           foe.engaged = 0;
@@ -178,7 +195,7 @@ function heroAct(w: World, input: Input): void {
       const foe = heldFoe(w);
       if (!foe) { h.partner = null; setState(h, 'idle'); return; }
       const a = take('grab', 'heavy', 'light');
-      if (a && canFinish(foe)) startFinish(w, foe);
+      if (a && canFinish(w, foe)) startFinish(w, foe);
       else if (a) throwFoe(w, foe);
       else if (h.t >= h.duration) { release(w, h); setState(h, 'idle'); }
       return;
@@ -197,10 +214,27 @@ function heroAct(w: World, input: Input): void {
       if (h.t >= h.duration) { h.partner = null; setState(h, 'idle'); }
       return;
     }
-    case 'idle': case 'walk': case 'block': break;
+    case 'drink':
+      if (h.t === RULES.drinkAt) {
+        w.wine--;
+        h.hp = Math.min(h.maxHp, h.hp + RULES.wineHeal);
+        w.drunk += RULES.drunkPerDrink;
+        w.events.push({ type: 'drink', id: h.id, x: h.x, z: h.z });
+        if (isDrunk(w)) w.events.push({ type: 'drunk', id: h.id, x: h.x, z: h.z });
+      }
+      if (h.t < RULES.drinkFrames) return;
+      setState(h, 'idle');
+      break;
+    case 'idle': case 'walk': case 'block': case 'sneak': break;
     default: return;
   }
 
+  if (take('drink')) {
+    if (w.wine > 0) setState(h, 'drink');
+    else w.events.push({ type: 'noWine', id: h.id, x: h.x, z: h.z });
+    return;
+  }
+  const calm = w.phase === 'walk' || w.phase === 'prowl';
   if (!h.exhausted) {
     const a = take('light', 'heavy', 'dodge', 'grab');
     if (a) {
@@ -222,25 +256,37 @@ function heroAct(w: World, input: Input): void {
       }
       return;
     }
-    if (input.block) {
+    if (input.block && !calm) {
       if (h.state !== 'block') setState(h, 'block');
       if (Math.abs(input.x) > 0.5) h.facing = input.x > 0 ? 1 : -1;
       return;
     }
   }
 
-  const len = Math.hypot(input.x, input.z);
-  if (len > 0.2) {
-    const speed = KINDS.hero.speed * (h.exhausted ? 0.55 : 1) * Math.min(1, len);
-    const mx = (input.x / len) * speed;
-    const mz = (input.z / len) * speed * 0.65;
+  // Borracho: los pies van por su cuenta.
+  const sway = isDrunk(w) ? 0.75 : 0;
+  const ix = input.x + Math.sin(w.frame * 0.043) * sway * 0.6;
+  const iz = input.z + Math.sin(w.frame * 0.031 + 1) * sway;
+  const len = Math.hypot(ix, iz);
+  const sneaking = calm && input.block;
+  if (sneaking && Math.hypot(input.x, input.z) <= 0.2) {
+    if (h.state !== 'sneak') setState(h, 'sneak');
+    return;
+  }
+  if (len > 0.2 && Math.hypot(input.x, input.z) > 0.2) {
+    const speed = (sneaking ? RULES.sneakSpeed : KINDS.hero.speed * (h.exhausted ? 0.55 : 1)) * Math.min(1, len);
+    const mx = (ix / len) * speed;
+    const mz = (iz / len) * speed * 0.65;
     h.x += mx;
     h.z = Math.min(DEPTH, Math.max(0, h.z + mz));
     if (Math.abs(input.x) > 0.2) h.facing = input.x > 0 ? 1 : -1;
     h.walked += Math.hypot(mx, mz);
-    if (h.state !== 'walk') setState(h, 'walk');
+    const gait = sneaking ? 'sneak' : 'walk';
+    if (h.state !== gait) setState(h, gait);
   } else if (h.state !== 'idle') setState(h, 'idle');
 }
+
+export const isDrunk = (w: World): boolean => w.drunk > RULES.drunkAt;
 
 function dodgeGlide(h: Fighter): void {
   if (h.state !== 'dodge') return;
@@ -266,29 +312,54 @@ function plough(w: World): void {
   }
 }
 
+/** Al hechicero no se le perdona: mientras viva, su magia sigue. */
+export const canSpare = (w: World): boolean => w.level.boss !== 'sorcerer';
+
 function choose(w: World, input: Input, blockPressed: boolean): void {
-  const captain = w.foes.find((f) => f.kind === 'captain');
-  if (!captain || w.ending || w.phaseT < 45) return;
+  const boss = w.foes.find((f) => f.state === 'kneel');
+  if (!boss || w.ending || w.phaseT < 45) return;
   if (w.buffer?.action === 'grab') {
     const h = w.hero;
     w.buffer = null;
     w.ending = 'killed';
     w.phaseT = 45;
-    h.facing = captain.x >= h.x ? 1 : -1;
-    h.x = captain.x - h.facing * RULES.holdDistance;
-    h.z = captain.z;
-    startFinish(w, captain);
-  } else if (blockPressed && input.block) {
+    h.facing = boss.x >= h.x ? 1 : -1;
+    h.x = boss.x - h.facing * RULES.holdDistance;
+    h.z = boss.z;
+    startFinish(w, boss);
+  } else if (blockPressed && input.block && canSpare(w)) {
     w.ending = 'spared';
     w.phaseT = 45;
     setState(w.hero, 'idle');
   }
 }
 
+/** Cae el jefe: su magia se deshace y a los suyos se les acaban las ganas. */
+function bossFalls(w: World): void {
+  w.shots = [];
+  w.hazards = [];
+  setPhase(w, 'choice');
+  for (const f of w.foes) {
+    if (isGone(f)) continue;
+    if (f.illusion) vanish(w, f);
+    else if (f.kind === 'undead') kill(w, f, 'blade', true);
+    else scare(w, f, 999);
+  }
+  release(w, w.hero);
+}
+
+function clearEncounter(w: World, unseen: boolean): void {
+  if (unseen) w.stats.unseen++;
+  w.events.push({ type: 'clear', index: w.encounter, unseen });
+  w.hero.hp = Math.min(w.hero.maxHp, w.hero.hp + RULES.breather);
+  w.encounter++;
+  setPhase(w, 'walk');
+}
+
 function moveCamera(w: World): void {
   const target = w.phase === 'fight' || w.phase === 'dead'
-    ? ENCOUNTERS[w.encounter]!.x - LEAD
-    : Math.max(w.camX, Math.min(LEVEL_W - VIEW_W, w.hero.x - LEAD));
+    ? w.lockX
+    : Math.max(w.camX, Math.min(w.level.width - VIEW_W, w.hero.x - LEAD));
   w.camX += (target - w.camX) * 0.1;
 }
 
@@ -297,7 +368,7 @@ export function step(w: World, input: Input): void {
   w.events = [];
   const blockPressed = input.block && !w.blockHeld;
   w.blockHeld = input.block;
-  const pressed: Action | null = input.dodge ? 'dodge' : input.grab ? 'grab' : input.heavy ? 'heavy' : input.light ? 'light' : null;
+  const pressed: Action | null = input.dodge ? 'dodge' : input.grab ? 'grab' : input.drink ? 'drink' : input.heavy ? 'heavy' : input.light ? 'light' : null;
   if (pressed) w.buffer = { action: pressed, ttl: RULES.bufferFrames };
   w.shake = w.shake > 0.2 ? w.shake * 0.88 : 0;
 
@@ -307,6 +378,7 @@ export function step(w: World, input: Input): void {
 
   w.frame++;
   w.phaseT++;
+  if (w.drunk > 0) w.drunk--;
   if (w.phase !== 'end') w.stats.frames++;
   const h = w.hero;
 
@@ -328,7 +400,7 @@ export function step(w: World, input: Input): void {
     const attacking = f.state === 'attack' && f.attack;
     if (attacking) {
       const { windup, active } = timing(w, f, attacking);
-      if (f.t >= windup && f.t < windup + active) f.x += f.facing * ATTACKS[attacking].lunge;
+      if (f.t >= windup && f.t < windup + active) f.x += f.facing * specOf(w, f, attacking).lunge;
     }
     tick(f);
     if (f.state === 'held') {
@@ -340,41 +412,42 @@ export function step(w: World, input: Input): void {
   }
   separate(w.foes);
   plough(w);
+  stepMagic(w);
 
+  const unaware = w.phase === 'prowl' ? w.foes.filter((f) => !f.aware) : [];
   resolveAttack(w, h, w.foes);
+  // Un golpe se oye: atacar a quien no te ha visto da la alarma.
+  const struck = unaware.find((f) => f.sinceHit === 0 || (f.state === 'dead' && f.t === 0));
+  if (struck) alarm(w, struck);
   for (const f of w.foes) resolveAttack(w, f, [h]);
 
   if (w.phase === 'fight') {
-    const cam = ENCOUNTERS[w.encounter]!.x - LEAD;
+    const cam = w.lockX;
     h.x = Math.min(cam + VIEW_W - 45, Math.max(cam + 45, h.x));
     for (const f of w.foes) {
       if (f.encounter !== w.encounter || f.mood === 'flee' || isGone(f)) continue;
       const inside = f.x > cam + 30 && f.x < cam + VIEW_W - 30;
-      if (!inside && ['stagger', 'down', 'held', 'surrender', 'kneel'].includes(f.state)) f.x = Math.min(cam + VIEW_W - 30, Math.max(cam + 30, f.x));
+      if (!inside && ['stagger', 'down', 'held', 'surrender', 'kneel', 'attack', 'block'].includes(f.state)) f.x = Math.min(cam + VIEW_W - 30, Math.max(cam + 30, f.x));
     }
-    const captain = w.foes.find((f) => f.state === 'kneel');
     if (h.hp <= 0) setPhase(w, 'dead');
-    else if (captain) {
-      // Cae su capitán: a los suyos se les acaban las ganas.
-      for (const f of w.foes) scare(w, f, 999);
-      release(w, h);
-      setPhase(w, 'choice');
-    } else if (!w.foes.some((f) => f.encounter === w.encounter && isFighting(f))) {
-      w.events.push({ type: 'clear', index: w.encounter });
-      h.hp = Math.min(h.maxHp, h.hp + RULES.breather);
-      w.encounter++;
-      setPhase(w, 'walk');
+    else if (w.foes.some((f) => f.state === 'kneel')) bossFalls(w);
+    else if (!w.foes.some((f) => f.encounter === w.encounter && isFighting(f))) clearEncounter(w, false);
+  } else if (w.phase === 'walk' || w.phase === 'prowl') {
+    h.x = Math.min(w.level.width - 60, Math.max(w.camX + 45, h.x));
+    const next = w.level.encounters[w.encounter];
+    if (w.phase === 'walk') {
+      if (next && h.x >= next.x - (next.stealth ? PROWL_FROM : 0)) startEncounter(w);
+    } else if (next && (h.x > next.x + PROWL_PAST || !w.foes.some((f) => f.encounter === w.encounter && !isGone(f)))) {
+      // Nadie te vio: o los dejaste durmiendo, o pasaste de largo.
+      for (const f of w.foes) if (f.encounter === w.encounter && !isGone(f)) setState(f, 'gone');
+      clearEncounter(w, true);
     }
-  } else if (w.phase === 'walk') {
-    h.x = Math.min(LEVEL_W - 60, Math.max(w.camX + 45, h.x));
-    const next = ENCOUNTERS[w.encounter];
-    if (next && h.x >= next.x) startEncounter(w);
   } else if (w.phase === 'choice' && w.ending && w.phaseT > 45 + 110) setPhase(w, 'end');
 
   moveCamera(w);
 }
 
-/** Enemigos que se rindieron y siguen vivos, más el capitán si se le perdonó. */
+/** Enemigos que se rindieron y siguen vivos, más el jefe si se le perdonó. */
 export function sparedCount(w: World): number {
   return w.foes.filter((f) => f.state === 'surrender').length + (w.ending === 'spared' ? 1 : 0);
 }

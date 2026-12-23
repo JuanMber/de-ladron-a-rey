@@ -5,7 +5,7 @@ import { GROUND } from './scene';
 interface Bit {
   x: number; y: number; vx: number; vy: number; floor: number;
   life: number; max: number; size: number; color: string;
-  kind: 'blood' | 'spark' | 'dust' | 'chunk'; spin: number;
+  kind: 'blood' | 'spark' | 'dust' | 'chunk' | 'smoke'; spin: number;
 }
 interface Stain { x: number; y: number; r: number; life: number }
 interface Word { id: number; text: string; life: number; color: string }
@@ -24,12 +24,12 @@ export class Effects {
   private spray(kind: Bit['kind'], n: number, x: number, z: number, h: number, dir: number, power: number, color: string): void {
     const floor = GROUND + z;
     for (let i = 0; i < n; i++) {
-      const up = kind === 'dust' ? rand(-1.4, -0.1) : rand(-6, -0.5) * Math.sqrt(power);
+      const up = kind === 'smoke' ? rand(-2.6, -0.6) : kind === 'dust' ? rand(-1.4, -0.1) : rand(-6, -0.5) * Math.sqrt(power);
       this.bits.push({
         x: x + rand(-6, 6), y: floor - h + rand(-10, 10), floor: floor + rand(-6, 8),
         vx: dir * rand(0.5, 7) * power + rand(-1.4, 1.4), vy: up,
-        life: 0, max: kind === 'spark' ? rand(9, 20) : kind === 'dust' ? rand(22, 40) : 90,
-        size: kind === 'dust' ? rand(6, 15) : kind === 'chunk' ? rand(5, 13) : rand(1.6, 4.6),
+        life: 0, max: kind === 'spark' ? rand(9, 20) : kind === 'dust' || kind === 'smoke' ? rand(22, 46) : 90,
+        size: kind === 'dust' || kind === 'smoke' ? rand(6, 15) : kind === 'chunk' ? rand(5, 13) : rand(1.6, 4.6),
         color, kind, spin: rand(-0.3, 0.3),
       });
     }
@@ -44,6 +44,12 @@ export class Effects {
 
   handle(w: World, events: readonly SimEvent[]): void {
     for (const e of events) {
+      if (e.type === 'erupt') {
+        const green = e.kind === 'serpent';
+        this.spray('spark', 14, e.x, e.z, 14, 0, 1.6, green ? '#b8f08a' : '#d8ff9a');
+        this.spray('smoke', 8, e.x, e.z, 16, 0, 1, green ? 'rgba(96,160,80,.4)' : 'rgba(150,220,110,.4)');
+        continue;
+      }
       if (!('id' in e)) continue;
       const kind = e.id === 0 ? 'hero' : w.foes.find((f) => f.id === e.id)?.kind ?? 'guard';
       const chest = 112 * KINDS[kind].scale;
@@ -82,7 +88,27 @@ export class Effects {
         case 'doubt': this.say(e.id, 'Duda'); break;
         case 'flee': this.say(e.id, 'Huye'); break;
         case 'surrender': this.say(e.id, 'Se rinde'); break;
-        case 'swing': case 'death': case 'grab': case 'kneel': break;
+        case 'alarm': this.say(e.id, '¡Ahí está!', '#ff9a6a'); break;
+        case 'robbed':
+          this.spray('spark', 10, e.x, e.z, chest - 30, 0, 0.8, '#ffd76a');
+          this.say(e.id, 'Bolsa robada', '#ffd76a');
+          break;
+        case 'drink': this.say(0, 'Vino', '#e88a7a'); break;
+        case 'drunk': this.say(0, 'El suelo se mueve', '#e88a7a'); break;
+        case 'noWine': this.say(0, 'No queda vino', '#c5a988'); break;
+        case 'weaponBreak':
+          this.spray('chunk', 14, e.x + w.hero.facing * 40, e.z, chest, w.hero.facing, 1, '#8a8078');
+          this.say(0, 'Arma rota', '#ff9a6a');
+          break;
+        case 'collapse': this.spray('dust', 10, e.x, e.z, 10, 0, 1, 'rgba(150,140,110,.34)'); break;
+        case 'summon':
+          if (kind === 'undead') this.spray('smoke', 16, e.x, e.z, 12, 0, 1, 'rgba(120,190,96,.34)');
+          else this.say(e.id, '¡A mí los Cuervos!', '#f0dcb8');
+          break;
+        case 'blink': case 'vanish': this.spray('smoke', 22, e.x, e.z, chest - 30, 0, 1, 'rgba(120,200,110,.4)'); break;
+        case 'cast': this.spray('spark', 12, e.x, e.z, chest + 40, 0, 1, '#c4f09a'); break;
+        case 'shove': this.spray('dust', 9, e.x, e.z, 8, 0, 1, 'rgba(150,120,100,.34)'); break;
+        case 'rise': case 'swing': case 'death': case 'grab': case 'kneel': break;
       }
     }
   }
@@ -90,7 +116,7 @@ export class Effects {
   step(): void {
     for (const b of this.bits) {
       b.life++;
-      if (b.kind === 'dust') { b.x += b.vx * 0.5; b.y += b.vy; b.vx *= 0.94; b.vy *= 0.95; b.size += 0.35; continue; }
+      if (b.kind === 'dust' || b.kind === 'smoke') { b.x += b.vx * 0.5; b.y += b.vy; b.vx *= 0.94; b.vy *= 0.95; b.size += 0.35; continue; }
       if (b.y >= b.floor && b.vy >= 0) {
         if (b.kind === 'blood') {
           this.stains.push({ x: b.x, y: b.floor, r: b.size * rand(1, 2.4), life: 1500 });
@@ -123,7 +149,7 @@ export class Effects {
     ctx.lineCap = 'round';
     for (const b of this.bits) {
       const x = b.x - camX;
-      if (b.kind === 'dust') {
+      if (b.kind === 'dust' || b.kind === 'smoke') {
         ctx.globalAlpha = 1 - b.life / b.max;
         ctx.fillStyle = b.color;
         ctx.beginPath(); ctx.ellipse(x, b.y, b.size, b.size * 0.55, 0, 0, 7); ctx.fill();

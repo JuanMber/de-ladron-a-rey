@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_TUNING, KINDS, sanitizeTuning } from '../src/sim/tuning';
 import { isFighting, kill, startAttack } from '../src/sim/fighter';
 import { scare } from '../src/sim/morale';
-import { createWorld, ENCOUNTERS, retry, sparedCount } from '../src/sim/world';
+import { LEVELS } from '../src/sim/levels';
+import { createWorld, retry, sparedCount } from '../src/sim/world';
 import { arena, press, run } from './helpers';
+
+const ENCOUNTERS = LEVELS.callejon.encounters;
 
 describe('moral', () => {
   it('un remate cerca hace dudar al guardia y huir al bandido', () => {

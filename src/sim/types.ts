@@ -1,12 +1,19 @@
+import type { Level } from './levels';
 import type { Tuning } from './tuning';
 
-export type Kind = 'hero' | 'guard' | 'bandit' | 'brute' | 'captain';
-export type AttackId = 'light' | 'heavy' | 'slash' | 'stab' | 'smash' | 'cut' | 'sweep' | 'execute';
+export type Kind =
+  | 'hero' | 'guard' | 'bandit' | 'brute' | 'captain'
+  | 'archer' | 'cultist' | 'undead' | 'hunter'
+  | 'chief' | 'priest' | 'sorcerer';
+export type AttackId =
+  | 'light' | 'heavy' | 'slash' | 'stab' | 'smash' | 'cut' | 'sweep' | 'execute'
+  | 'claw' | 'pierce' | 'shoot' | 'throwKnife' | 'serpents' | 'bolt' | 'eruption';
+export type WeaponId = 'sword' | 'axe' | 'spear' | 'dagger';
 
 export type State =
-  | 'idle' | 'walk' | 'attack' | 'block' | 'dodge' | 'stagger' | 'down'
+  | 'idle' | 'walk' | 'sneak' | 'attack' | 'block' | 'dodge' | 'stagger' | 'down' | 'drink'
   | 'reach' | 'grab' | 'held' | 'finish' | 'finished'
-  | 'surrender' | 'kneel' | 'dead' | 'gone';
+  | 'surrender' | 'kneel' | 'dead' | 'out' | 'gone';
 
 export type Mood = 'firm' | 'doubt' | 'flee' | 'surrender';
 
@@ -51,12 +58,29 @@ export interface Fighter {
   /** A quién sujeta, o quién le sujeta. */
   partner: number | null;
   morale: number;
+  /** Moral de partida, ya con lo que el mapa le haya quitado. */
+  baseMorale: number;
   mood: Mood;
   cooldown: number;
   engaged: number;
   drift: number;
   /** Distancia caminada, para animar los pasos. */
   walked: number;
+  /** Ya sabe que estás ahí. */
+  aware: boolean;
+  /** 0 a 1: cuánto le falta para verte. */
+  suspicion: number;
+  /** Puesto que vigila y si se pasea. */
+  post: number;
+  patrols: boolean;
+  /** Reloj de la ronda. */
+  round: number;
+  /** Muerto que ya se ha levantado una vez. */
+  risen: boolean;
+  /** Copia del hechicero: se deshace al tocarla. */
+  illusion: boolean;
+  /** Pasos ya dados por un jefe (llamar refuerzos, copias...). */
+  stage: number;
 }
 
 export interface Input {
@@ -67,29 +91,96 @@ export interface Input {
   heavy: boolean;
   dodge: boolean;
   grab: boolean;
+  drink: boolean;
 }
 
-export type Action = 'light' | 'heavy' | 'dodge' | 'grab';
+export type Action = 'light' | 'heavy' | 'dodge' | 'grab' | 'drink';
 
+export interface Projectile {
+  id: number;
+  kind: 'arrow' | 'knife' | 'bolt';
+  x: number;
+  z: number;
+  vx: number;
+  vz: number;
+  damage: number;
+  life: number;
+}
+
+/** Magia que brota del suelo: avisa, estalla y se apaga. */
+export interface Hazard {
+  id: number;
+  kind: 'serpent' | 'fire';
+  x: number;
+  z: number;
+  /** Fotogramas desde que apareció; negativo si aún espera su turno. */
+  t: number;
+  damage: number;
+  hit: boolean;
+}
+
+type At = { x: number; z: number };
 export type SimEvent =
-  | { type: 'swing'; id: number; attack: AttackId; x: number; z: number }
-  | { type: 'hit'; id: number; x: number; z: number; dir: 1 | -1; damage: number; heavy: boolean }
-  | { type: 'block' | 'clang' | 'guardBreak' | 'shieldBreak'; id: number; x: number; z: number; dir: 1 | -1 }
-  | { type: 'finisher' | 'death' | 'surrender' | 'flee' | 'doubt' | 'grab' | 'throw' | 'fall' | 'dodge' | 'exhausted' | 'kneel'; id: number; x: number; z: number }
+  | { type: 'swing'; id: number; attack: AttackId } & At
+  | { type: 'hit'; id: number; dir: 1 | -1; damage: number; heavy: boolean } & At
+  | { type: 'block' | 'clang' | 'guardBreak' | 'shieldBreak'; id: number; dir: 1 | -1 } & At
+  | {
+    type: 'finisher' | 'death' | 'surrender' | 'flee' | 'doubt' | 'grab' | 'throw' | 'fall' | 'dodge' | 'exhausted' | 'kneel'
+    | 'robbed' | 'alarm' | 'drink' | 'drunk' | 'noWine' | 'weaponBreak' | 'collapse' | 'rise' | 'summon' | 'blink' | 'vanish' | 'cast' | 'shove';
+    id: number;
+  } & At
+  | { type: 'erupt'; kind: Hazard['kind'] } & At
   | { type: 'encounter'; index: number }
-  | { type: 'clear'; index: number };
+  | { type: 'clear'; index: number; unseen: boolean };
 
-export type Phase = 'walk' | 'fight' | 'choice' | 'dead' | 'end';
+/** `prowl`: hay enemigos delante que aún no te han visto. */
+export type Phase = 'walk' | 'prowl' | 'fight' | 'choice' | 'dead' | 'end';
+
+/** Lo que llevas puesto y lo que el mapa ha cambiado antes de entrar. */
+export interface Setup {
+  weapon: WeaponId;
+  /** Golpes que aguanta el arma antes de romperse. */
+  uses: number;
+  maxHp: number;
+  /** Cuánto cuesta parar golpes (1 es lo normal). */
+  blockCost: number;
+  /** Alcance de la vista enemiga (1 es lo normal). */
+  sight: number;
+  wine: number;
+  /** Moral de cada bando (1 es lo normal). */
+  guardMorale: number;
+  crowMorale: number;
+  /** Un cazarrecompensas va a por ti. */
+  hunter: boolean;
+  /** Encuentros con un enemigo menos. */
+  fewerFoes: boolean;
+  bossHp: number;
+}
+
+export interface Stats {
+  frames: number; deaths: number; finished: number; killed: number; fled: number; hitsTaken: number; robbed: number; unseen: number;
+}
 
 export interface World {
   tuning: Tuning;
+  level: Level;
+  setup: Setup;
   rng: number;
   frame: number;
   hitstop: number;
   shake: number;
   camX: number;
+  /** Donde se clava la cámara durante la pelea. */
+  lockX: number;
   hero: Fighter;
+  weapon: WeaponId;
+  uses: number;
+  wine: number;
+  /** Fotogramas de borrachera acumulados. */
+  drunk: number;
   foes: Fighter[];
+  shots: Projectile[];
+  hazards: Hazard[];
   /** Encuentro actual o el siguiente por empezar. */
   encounter: number;
   phase: Phase;
@@ -99,5 +190,7 @@ export interface World {
   blockHeld: boolean;
   events: SimEvent[];
   nextId: number;
-  stats: { frames: number; deaths: number; finished: number; fled: number; hitsTaken: number };
+  /** Lo que se llevaba al empezar el encuentro, para reintentarlo igual. */
+  checkpoint: { weapon: WeaponId; uses: number; wine: number };
+  stats: Stats;
 }

@@ -1,11 +1,14 @@
-import { ATTACKS, KINDS } from '../sim/tuning';
-import { isFighting, timing } from '../sim/fighter';
+import type { LevelId } from '../sim/levels';
+import { ATTACKS, KINDS, RULES } from '../sim/tuning';
+import { isFighting, isGone, timing } from '../sim/fighter';
 import type { Fighter, SimEvent, World } from '../sim/types';
 import { canFinish, grabTarget, heldFoe, VIEW_W } from '../sim/world';
 import { Effects } from './fx';
 import { drawFigure, joints, weaponLength } from './figure';
 import { blend, poseFor, type Pose } from './pose';
-import { createScene, drawWeather, GROUND, VIEW_H, type Scene } from './scene';
+import { GROUND, VIEW_H, type Scene } from './scene';
+import { paintMap } from './map';
+import { paintLevel } from './themes';
 
 interface Anim { pose: Pose; trail: { x: number; y: number; bx: number; by: number }[]; sway: number; lastX: number }
 
@@ -13,7 +16,9 @@ export interface ViewOptions { calm: boolean; grabLabel: string }
 
 export class View {
   private readonly ctx: CanvasRenderingContext2D;
-  private readonly scene: Scene;
+  private scene!: Scene;
+  private painted: LevelId | null = null;
+  private map: ReturnType<typeof paintMap> | null = null;
   private readonly anims = new Map<Fighter, Anim>();
   readonly fx = new Effects();
   private time = 0;
@@ -24,8 +29,17 @@ export class View {
 
   constructor(private readonly canvas: HTMLCanvasElement, private readonly opts: ViewOptions) {
     this.ctx = canvas.getContext('2d', { alpha: false })!;
-    this.scene = createScene(Math.min(1.5, window.devicePixelRatio || 1));
   }
+
+  /** Pinta el decorado de una incursión. Tarda: conviene avisar antes. */
+  load(id: LevelId): void {
+    this.reset();
+    if (this.painted === id) return;
+    this.scene = paintLevel(id, Math.min(1.5, window.devicePixelRatio || 1));
+    this.painted = id;
+  }
+
+  get stormy(): boolean { return this.scene.stormy; }
 
   resize(cssWidth: number): void {
     const px = Math.min(1920, Math.max(480, Math.round(cssWidth * Math.min(2, window.devicePixelRatio || 1))));
@@ -40,7 +54,7 @@ export class View {
   /** Un paso de animación por cada paso de simulación. */
   step(w: World, events: readonly SimEvent[]): void {
     this.time += 1 / 60;
-    if (!this.opts.calm) {
+    if (!this.opts.calm && this.scene.stormy) {
       this.nextFlash -= 1 / 60;
       if (this.nextFlash <= 0) { this.flash = 1; this.nextFlash = 7 + Math.random() * 9; this.onLightning(); }
       this.flash = this.flash > 0.03 ? this.flash * (Math.random() < 0.12 ? 1.25 : 0.9) : 0;
@@ -83,7 +97,7 @@ export class View {
     if (cutting) {
       const j = joints(a.pose);
       const s = this.scaleOf(f);
-      const len = weaponLength(f.kind);
+      const len = weaponLength(f.kind, f.kind === 'hero' ? w.weapon : undefined);
       const px = (lx: number): number => f.x + lx * s * f.facing;
       const py = (ly: number): number => GROUND + f.z + (ly - a.pose.lift) * s;
       a.trail.push({
@@ -92,6 +106,15 @@ export class View {
       });
       if (a.trail.length > 7) a.trail.shift();
     } else if (a.trail.length) a.trail.shift();
+  }
+
+  /** Mientras se mira el mapa: mismo lienzo, sin mundo. */
+  drawMap(): void {
+    this.map ??= paintMap();
+    this.time += 1 / 60;
+    const k = this.canvas.width / VIEW_W;
+    this.ctx.setTransform(k, 0, 0, k, 0, 0);
+    this.map(this.ctx, this.opts.calm ? 0 : this.time);
   }
 
   draw(w: World): void {
@@ -110,21 +133,23 @@ export class View {
     const camX = w.camX;
     this.scene.draw(ctx, camX, this.time, this.flash);
     this.fx.drawGround(ctx, camX);
+    this.hazards(w);
 
     const all = [w.hero, ...w.foes]
       .filter((f) => f.state !== 'gone' && f.x > camX - 160 && f.x < camX + VIEW_W + 160)
       .sort((a, b) => layer(a) - layer(b));
     for (const f of all) this.shadow(f, camX);
     for (const f of all) this.figure(w, f);
+    this.shots(w);
     this.fx.drawAir(ctx, camX);
     for (const f of all) this.marker(w, f);
-    drawWeather(ctx, camX, this.time);
+    this.scene.front(ctx, camX, this.time);
     if (w.phase === 'walk' && w.encounter > 0 && w.phaseT > 60) this.goArrow();
   }
 
   private shadow(f: Fighter, camX: number): void {
     const { ctx } = this;
-    const lying = f.state === 'down' || f.state === 'dead' || f.state === 'finished';
+    const lying = isLying(f) || f.state === 'down';
     const s = this.scaleOf(f);
     ctx.fillStyle = 'rgba(6,4,7,.55)';
     ctx.beginPath();
@@ -166,7 +191,8 @@ export class View {
     // Invulnerable tras un golpe: parpadeo suave.
     if (f.kind === 'hero' && f.safe > 0 && f.state !== 'dodge' && f.state !== 'finish' && Math.floor(this.time * 14) % 2) ctx.globalAlpha = 0.6;
     if (isOld(f)) ctx.globalAlpha = 0.85;
-    drawFigure(ctx, f, { pose: a.pose, tell, danger, flash, time: this.time + f.id * 0.7, sway: a.sway });
+    if (f.illusion) ctx.globalAlpha = 0.62 + 0.12 * Math.sin(this.time * 9 + f.id);
+    drawFigure(ctx, f, { pose: a.pose, tell, danger, flash, time: this.time + f.id * 0.7, sway: a.sway, weapon: f.kind === 'hero' ? w.weapon : undefined });
     ctx.restore();
   }
 
@@ -175,10 +201,11 @@ export class View {
     const x = f.x - w.camX;
     const top = GROUND + f.z - 186 * this.scaleOf(f);
     ctx.textAlign = 'center';
-    if (f.kind !== 'hero' && f.kind !== 'captain' && isFighting(f) && f.sinceHit < 150) {
+    if (!f.aware && !isGone(f)) this.eye(x, top - 6, f.suspicion);
+    if (f.kind !== 'hero' && !KINDS[f.kind].boss && isFighting(f) && f.sinceHit < 150) {
       ctx.fillStyle = 'rgba(10,7,10,.8)';
       ctx.fillRect(x - 27, top - 2, 54, 7);
-      ctx.fillStyle = canFinish(f) ? '#e8a24e' : '#a3231b';
+      ctx.fillStyle = canFinish(w, f) ? '#e8a24e' : '#a3231b';
       ctx.fillRect(x - 25, top, 50 * Math.max(0, f.hp / f.maxHp), 3);
     }
     const word = this.fx.words.find((q) => q.id === f.id);
@@ -188,8 +215,9 @@ export class View {
       ctx.globalAlpha = 1;
     }
     const held = heldFoe(w);
-    if (held === f && w.hero.state === 'grab') this.label(`${this.opts.grabLabel}  ${canFinish(f) ? 'Rematar' : 'Lanzar'}`, x, top - 34, '#ffd79a', 22);
-    else if (!held && w.phase === 'fight' && grabTarget(w) === f && canFinish(f)) this.label(`${this.opts.grabLabel}  Agarrar`, x, top - 34, '#ffd79a', 22);
+    if (held === f && w.hero.state === 'grab') this.label(`${this.opts.grabLabel}  ${canFinish(w, f) ? 'Rematar' : 'Lanzar'}`, x, top - 34, '#ffd79a', 22);
+    else if (!held && !f.aware && grabTarget(w) === f) this.label(`${this.opts.grabLabel}  Robar`, x, top - 34, '#ffd79a', 22);
+    else if (!held && w.phase === 'fight' && grabTarget(w) === f && canFinish(w, f)) this.label(`${this.opts.grabLabel}  Agarrar`, x, top - 34, '#ffd79a', 22);
   }
 
   private label(text: string, x: number, y: number, color: string, size: number): void {
@@ -201,6 +229,99 @@ export class View {
     ctx.strokeText(text, x, y);
     ctx.fillStyle = color;
     ctx.fillText(text, x, y);
+  }
+
+  /** Ojo que se va abriendo: cuánto le falta a un centinela para verte. */
+  private eye(x: number, y: number, k: number): void {
+    const { ctx } = this;
+    const open = 3 + k * 6;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = 'rgba(12,8,10,.85)';
+    ctx.fillStyle = k > 0.66 ? '#ff7a45' : k > 0.05 ? '#f0c070' : '#a89a88';
+    ctx.beginPath();
+    ctx.moveTo(-14, 0); ctx.quadraticCurveTo(0, -open * 1.6, 14, 0); ctx.quadraticCurveTo(0, open * 1.6, -14, 0);
+    ctx.stroke(); ctx.fill();
+    ctx.fillStyle = '#140c0c';
+    ctx.beginPath(); ctx.arc(0, 0, Math.min(4, open * 0.7), 0, 7); ctx.fill();
+    ctx.restore();
+  }
+
+  private hazards(w: World): void {
+    const { ctx } = this;
+    for (const z of w.hazards) {
+      if (z.t < 0) continue;
+      const x = z.x - w.camX;
+      const y = GROUND + z.z;
+      const warn = Math.min(1, z.t / RULES.hazardWarn);
+      const r = RULES.hazardRadius;
+      const past = z.t - RULES.hazardWarn;
+      const fade = past > RULES.hazardActive ? Math.max(0, 1 - (past - RULES.hazardActive) / 24) : 1;
+      ctx.globalAlpha = fade;
+      ctx.fillStyle = `rgba(40,90,30,${0.25 + warn * 0.35})`;
+      ctx.strokeStyle = `rgba(190,250,130,${0.35 + warn * 0.6})`;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.42, 0, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(x, y, r * warn, r * 0.42 * warn, 0, 0, 7); ctx.stroke();
+      if (past >= 0) {
+        const up = Math.min(1, past / 5) * fade;
+        if (z.kind === 'fire') {
+          for (const [o, h, col] of [[-16, 74, '#3f7a2c'], [14, 88, '#4f9434'], [0, 112, '#8fd85a'], [-3, 66, '#e4ffc0']] as const) {
+            const lean = Math.sin(this.time * 14 + o) * 7;
+            ctx.fillStyle = col;
+            ctx.beginPath(); ctx.moveTo(x + o - 15, y + 4);
+            ctx.quadraticCurveTo(x + o - 15, y - h * 0.4 * up, x + o + lean, y - h * up);
+            ctx.quadraticCurveTo(x + o + 15, y - h * 0.4 * up, x + o + 15, y + 4); ctx.fill();
+          }
+        } else this.serpent(x, y, up);
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  /** Una serpiente que se yergue del suelo y muerde. */
+  private serpent(x: number, y: number, up: number): void {
+    const { ctx } = this;
+    const h = 82 * up;
+    ctx.lineCap = 'round';
+    for (const [wd, col, o] of [[17, '#a9c878', 1.5], [14, '#2c4a28', 0]] as const) {
+      ctx.strokeStyle = col;
+      ctx.lineWidth = wd;
+      ctx.beginPath(); ctx.moveTo(x - 14 + o, y - o); ctx.bezierCurveTo(x + 34 + o, y - h * 0.3, x - 34 + o, y - h * 0.6, x + 6 + o, y - h - o); ctx.stroke();
+    }
+    ctx.fillStyle = '#2c4a28';
+    ctx.beginPath(); ctx.ellipse(x + 12, y - h - 2, 15, 9, 0.35, 0, 7); ctx.fill();
+    ctx.fillStyle = '#f0d060';
+    ctx.beginPath(); ctx.arc(x + 15, y - h - 5, 2.4, 0, 7); ctx.fill();
+  }
+
+  private shots(w: World): void {
+    const { ctx } = this;
+    for (const s of w.shots) {
+      const x = s.x - w.camX;
+      const y = GROUND + s.z - 104;
+      ctx.fillStyle = 'rgba(6,4,7,.4)';
+      ctx.beginPath(); ctx.ellipse(x, GROUND + s.z, s.kind === 'bolt' ? 16 : 18, 4, 0, 0, 7); ctx.fill();
+      if (s.kind === 'bolt') {
+        const g = ctx.createRadialGradient(x, y, 2, x, y, 34);
+        g.addColorStop(0, '#f2ffdc'); g.addColorStop(0.3, 'rgba(170,240,110,.85)'); g.addColorStop(1, 'rgba(90,180,70,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(x, y, 34, 0, 7); ctx.fill();
+        for (let i = 1; i < 5; i++) { ctx.fillStyle = `rgba(160,230,110,${0.3 - i * 0.06})`; ctx.beginPath(); ctx.arc(x - Math.sign(s.vx) * i * 15, y + Math.sin(this.time * 20 + i) * 4, 13 - i * 2, 0, 7); ctx.fill(); }
+        continue;
+      }
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(Math.sign(s.vx), 1);
+      if (s.kind === 'knife') ctx.rotate(this.time * 24);
+      const len = s.kind === 'arrow' ? 48 : 26;
+      ctx.fillStyle = '#0e0b0e'; ctx.fillRect(-len / 2, 0, len, 4);
+      ctx.fillStyle = '#d9c9a0'; ctx.fillRect(-len / 2, -1.5, len, 3);
+      ctx.fillStyle = '#e8ecee';
+      ctx.beginPath(); ctx.moveTo(len / 2 - 4, -5); ctx.lineTo(len / 2 + 9, 0); ctx.lineTo(len / 2 - 4, 5); ctx.fill();
+      ctx.restore();
+    }
   }
 
   private goArrow(): void {
@@ -220,6 +341,7 @@ export class View {
   }
 }
 
-const isOld = (f: Fighter): boolean => (f.state === 'dead' || f.state === 'finished') && f.t > 60;
+const isLying = (f: Fighter): boolean => f.state === 'dead' || f.state === 'finished' || f.state === 'out';
+const isOld = (f: Fighter): boolean => isLying(f) && f.t > 60;
 /** Los caídos se pintan debajo de los que siguen en pie. */
-const layer = (f: Fighter): number => (f.state === 'dead' || f.state === 'finished' ? -500 : 0) + f.z;
+const layer = (f: Fighter): number => (isLying(f) ? -500 : 0) + f.z;
