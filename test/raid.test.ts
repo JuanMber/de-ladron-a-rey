@@ -87,7 +87,7 @@ describe('sigilo', () => {
 
 describe('flechas y magia', () => {
   const shot = (kind: 'arrow' | 'bolt') => (w: World): void => {
-    w.shots.push({ id: 99, kind, x: w.hero.x + 120, z: w.hero.z, vx: -9, vz: 0, damage: 12, life: 100 });
+    w.shots.push({ id: 99, kind, x: w.hero.x + 120, z: w.hero.z, vx: -9, vz: 0, damage: 12, life: 100, ally: false });
   };
 
   it('la flecha se para de frente, la magia no', () => {

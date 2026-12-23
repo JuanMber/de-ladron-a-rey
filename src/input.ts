@@ -10,11 +10,15 @@ const BUTTONS: Record<string, Button> = {
   KeyJ: 'light', KeyK: 'heavy', KeyL: 'block', Space: 'dodge', KeyI: 'grab', KeyQ: 'drink',
 };
 
+/** Con un solo pulgar no se llega a los dos botones a la vez: Ligero justo después de Bloquear cuenta como junto. */
+const THUMB_GRACE = 22;
+
 /** Junta teclado y pantalla táctil. Cada pulsación se entrega una sola vez. */
 export class Controls {
   private readonly keys = new Set<string>();
   private readonly pressed = new Set<Action>();
   private touchBlock = false;
+  private sinceBlock = Infinity;
   private stick = { x: 0, z: 0 };
 
   /** Devuelve si la tecla es del juego, para no dejar que mueva la página. */
@@ -36,7 +40,11 @@ export class Controls {
     else this.pressed.add(b);
   }
 
-  touchUp(b: Button): void { if (b === 'block') this.touchBlock = false; }
+  touchUp(b: Button): void {
+    if (b !== 'block') return;
+    this.touchBlock = false;
+    this.sinceBlock = 0;
+  }
 
   setStick(x: number, z: number): void { this.stick = { x, z }; }
 
@@ -45,6 +53,7 @@ export class Controls {
     this.keys.clear();
     this.pressed.clear();
     this.touchBlock = false;
+    this.sinceBlock = Infinity;
     this.stick = { x: 0, z: 0 };
   }
 
@@ -55,10 +64,11 @@ export class Controls {
       const m = MOVE[k];
       if (m) { x += m[0]; z += m[1]; }
     }
+    const paired = ++this.sinceBlock <= THUMB_GRACE && this.pressed.has('light');
     const input: Input = {
       x: Math.max(-1, Math.min(1, x)),
       z: Math.max(-1, Math.min(1, z)),
-      block: this.touchBlock || this.keys.has('KeyL'),
+      block: this.touchBlock || paired || this.keys.has('KeyL'),
       light: this.pressed.has('light'),
       heavy: this.pressed.has('heavy'),
       dodge: this.pressed.has('dodge'),

@@ -1,10 +1,10 @@
 import { ATTACKS, KINDS, RULES } from './tuning';
 import type { AttackId, Fighter, Kind, World } from './types';
 import { createFighter, DEPTH, isFighting, isFree, isGone, random, setState, startAttack, timing } from './fighter';
-import { unleash } from './magic';
+import { unleash, volley } from './magic';
 import { watch } from './stealth';
 
-function walk(f: Fighter, dx: number, dz: number, speed: number): void {
+export function walk(f: Fighter, dx: number, dz: number, speed: number): void {
   const len = Math.hypot(dx, dz);
   if (len < 3) {
     if (f.state === 'walk') setState(f, 'idle');
@@ -26,6 +26,10 @@ function chooseAttack(w: World, f: Fighter, dist: number): AttackId {
     case 'captain': return roll < (f.hp < f.maxHp * 0.5 ? 0.45 : 0.3) ? 'execute' : 'cut';
     case 'chief': return dist > 190 ? 'throwKnife' : roll < 0.28 ? 'execute' : 'cut';
     case 'priest': return dist < 115 ? 'stab' : 'serpents';
+    case 'lieutenant': case 'warlord': return roll < (f.hp < f.maxHp * 0.5 ? 0.4 : 0.25) ? 'execute' : 'cut';
+    case 'knight': return roll < 0.35 ? 'execute' : 'pierce';
+    case 'ape': return dist < 150 && roll < 0.55 ? 'chop' : roll < 0.78 ? 'pound' : 'smash';
+    case 'general': return f.stage >= 1 && roll > 0.86 ? 'signal' : roll < (f.hp < f.maxHp * 0.5 ? 0.42 : 0.3) ? 'execute' : 'cut';
     case 'sorcerer': return f.illusion || roll < 0.5 ? 'bolt' : 'eruption';
     default: return KINDS[f.kind].attacks[0]!;
   }
@@ -37,16 +41,18 @@ function newCooldown(w: World, f: Fighter): number {
   return Math.round((min + random(w) * (max - min)) * pace);
 }
 
-/** El capitán lee al héroe y levanta la espada ante golpes ligeros. */
-function captainGuards(w: World, f: Fighter): boolean {
+/** Los buenos esgrimistas leen al héroe y levantan la espada ante golpes ligeros. */
+function guards(w: World, f: Fighter): boolean {
   const h = w.hero;
-  if (f.kind !== 'captain' || f.engaged > 0 || f.cooldown <= 0) return false;
-  return h.state === 'attack' && h.attack === 'light' && h.t < 3 && Math.abs(h.x - f.x) < 150 && random(w) < 0.3;
+  const chance = KINDS[f.kind].guards;
+  if (!chance || f.engaged > 0 || f.cooldown <= 0) return false;
+  return h.state === 'attack' && h.attack === 'light' && h.t < 3 && Math.abs(h.x - f.x) < 150 && random(w) < chance;
 }
 
-function join(w: World, kind: Kind, x: number, z: number): Fighter {
+/** Un refuerzo entra en la pelea en curso. */
+export function join(w: World, kind: Kind, x: number, z: number): Fighter {
   const f = createFighter(w.nextId++, kind, x, z, w.encounter);
-  if (KINDS[kind].side === 'cuervos') f.baseMorale = f.morale = f.baseMorale * w.setup.crowMorale;
+  f.baseMorale = f.morale = f.baseMorale * (w.setup.morale[KINDS[kind].side!] ?? 1);
   f.facing = w.hero.x >= x ? 1 : -1;
   f.cooldown = 50;
   w.foes.push(f);
@@ -97,6 +103,33 @@ function bossTurn(w: World, f: Fighter): void {
     w.events.push({ type: 'summon', id: f.id, x: f.x, z: f.z });
     join(w, 'bandit', w.lockX - 60, 25);
     join(w, 'bandit', w.lockX + 1020, 85);
+  } else if (f.kind === 'lieutenant') {
+    if ((f.stage === 0 && left < 0.7) || (f.stage === 1 && left < 0.35)) {
+      f.stage++;
+      w.events.push({ type: 'howl', id: f.id, x: f.x, z: f.z });
+      join(w, 'wolf', w.lockX - 60, 25);
+      if (!w.setup.fewerFoes) join(w, 'wolf', w.lockX + 1020, 85);
+    }
+  } else if (f.kind === 'warlord' || f.kind === 'knight') {
+    if (f.stage === 0 && left < 0.5) {
+      f.stage = 1;
+      w.events.push({ type: 'summon', id: f.id, x: f.x, z: f.z });
+      join(w, f.kind === 'knight' ? 'soldier' : 'clansman', w.lockX + 1020, 85);
+    }
+  } else if (f.kind === 'general') {
+    if (f.stage === 0 && left < 0.75) { f.stage = 1; f.post = w.frame - 300; }
+    else if (f.stage === 1 && left < 0.5) {
+      f.stage = 2;
+      w.events.push({ type: 'summon', id: f.id, x: f.x, z: f.z });
+      join(w, 'merc', w.lockX - 60, 25);
+      if (!w.setup.fewerFoes) join(w, 'merc', w.lockX + 1020, 85);
+    } else if (f.stage === 2 && left < 0.25) f.stage = 3;
+    // En el general, `post` guarda cuándo cayó la última lluvia de flechas.
+    else if (f.stage >= 1 && w.frame - f.post > (f.stage >= 3 ? 330 : 460)) {
+      f.post = w.frame;
+      w.events.push({ type: 'signal', id: f.id, x: f.x, z: f.z });
+      volley(w, f.stage + 2);
+    }
   } else if (f.kind === 'priest') {
     if (f.stage === 0 && left < 0.65) { f.stage = 1; raise(w, 2); }
     else if (f.stage === 1 && left < 0.3) { f.stage = 2; raise(w, 1); }
@@ -108,9 +141,66 @@ function bossTurn(w: World, f: Fighter): void {
   }
 }
 
+/** A quién se enfrenta: al héroe, salvo que un aliado le quede más a mano. */
+function preyOf(w: World, f: Fighter): Fighter {
+  const now = f.prey ? w.allies.find((a) => a.id === f.prey) : w.hero;
+  if (now && !isGone(now) && (f.engaged > 0 || f.state === 'attack')) return now;
+  let best = w.hero;
+  let least = Infinity;
+  for (const c of [w.hero, ...w.allies]) {
+    if (isGone(c)) continue;
+    const crowd = w.foes.filter((o) => o !== f && o.prey === (c === w.hero ? 0 : c.id) && isFighting(o)).length;
+    const score = Math.abs(c.x - f.x) + Math.abs(c.z - f.z) + crowd * 110 - (c === w.hero ? 60 : 0) - ((c === w.hero ? 0 : c.id) === f.prey ? 70 : 0);
+    if (score < least) { least = score; best = c; }
+  }
+  f.prey = best === w.hero ? 0 : best.id;
+  return best;
+}
+
+/** Sigue con el golpe empezado. Devuelve si aún está en ello. */
+export function carryOn(w: World, f: Fighter, h: Fighter): boolean {
+  if (f.state !== 'attack' || !f.attack) return false;
+  const { windup, total } = timing(w, f, f.attack);
+  if (ATTACKS[f.attack].ranged && f.t === windup) unleash(w, f, h);
+  if (f.attack === 'burn' && f.t === windup) scorch(w, f);
+  if (f.t < total) return true;
+  // El tajo de los jefes encadena con un barrido si su presa sigue cerca.
+  if (f.attack === 'cut' && Math.abs(h.x - f.x) < 170 && Math.abs(h.z - f.z) < 40 && random(w) < 0.65) {
+    f.facing = h.x >= f.x ? 1 : -1;
+    startAttack(w, f, 'sweep');
+    return true;
+  }
+  f.engaged = 0;
+  f.cooldown = newCooldown(w, f);
+  setState(f, 'idle');
+  return true;
+}
+
+const BURN_FROM = 92;
+
+function scorch(w: World, f: Fighter): void {
+  const { ward } = w;
+  if (!ward || ward.hp <= 0 || Math.abs(ward.x - f.x) > BURN_FROM + 30) return;
+  ward.hp = Math.max(0, ward.hp - RULES.wardBurn);
+  w.events.push({ type: ward.hp > 0 ? 'wardHit' : 'wardLost', id: f.id, x: ward.x, z: ward.z });
+}
+
+/** El incendiario va a lo suyo mientras no le estorben. Devuelve si le toca. */
+function torchWard(w: World, f: Fighter, spec: (typeof KINDS)[Kind]): boolean {
+  const { ward } = w;
+  if (!spec.arson || !ward || ward.hp <= 0 || f.sinceHit < 110) return false;
+  const side = f.x < ward.x ? 1 : -1;
+  if (Math.abs(ward.x - f.x) > BURN_FROM || Math.abs(ward.z - f.z) > 40) { walk(f, ward.x - side * (BURN_FROM - 12) - f.x, ward.z + (f.id % 3) * 14 - f.z, spec.speed); f.facing = side; return true; }
+  f.facing = side;
+  if (f.cooldown <= 0) startAttack(w, f, 'burn');
+  else if (f.state === 'walk') setState(f, 'idle');
+  return true;
+}
+
 export function think(w: World, f: Fighter): void {
   const spec = KINDS[f.kind];
-  const h = w.hero;
+  if (spec.still) return;
+  const h = preyOf(w, f);
   const dx = h.x - f.x;
   const dz = h.z - f.z;
   const dist = Math.abs(dx);
@@ -118,21 +208,7 @@ export function think(w: World, f: Fighter): void {
 
   if (!f.aware) { watch(w, f); return; }
 
-  if (f.state === 'attack' && f.attack) {
-    const { windup, total } = timing(w, f, f.attack);
-    if (ATTACKS[f.attack].ranged && f.t === windup) unleash(w, f);
-    if (f.t < total) return;
-    // El tajo de los jefes encadena con un barrido si el héroe sigue cerca.
-    if (f.attack === 'cut' && dist < 170 && Math.abs(dz) < 40 && random(w) < 0.65) {
-      f.facing = side;
-      startAttack(w, f, 'sweep');
-      return;
-    }
-    f.engaged = 0;
-    f.cooldown = newCooldown(w, f);
-    setState(f, 'idle');
-    return;
-  }
+  if (carryOn(w, f, h)) return;
   if (f.state === 'block') {
     // Tras parar, abre la guardia y responde.
     if (f.t < 26) return;
@@ -178,14 +254,15 @@ export function think(w: World, f: Fighter): void {
     bossTurn(w, f);
     if (f.x !== before) return;
   }
-  if (captainGuards(w, f)) {
+  if (torchWard(w, f, spec)) return;
+  if (guards(w, f)) {
     setState(f, 'block');
     return;
   }
 
   // Turnos: solo unos pocos atacan a la vez; el resto acecha. Los de lejos llevan su propia cuenta.
   const far = spec.keeps !== undefined;
-  const busy = w.foes.filter((o) => o !== f && o.engaged > 0 && isFighting(o) && !isGone(o) && (KINDS[o.kind].keeps !== undefined) === far).length;
+  const busy = w.foes.filter((o) => o !== f && o.engaged > 0 && o.prey === f.prey && isFighting(o) && !isGone(o) && (KINDS[o.kind].keeps !== undefined) === far).length;
   const limit = far ? Math.min(2, w.tuning.maxAttackers) : w.tuning.maxAttackers;
   const reachable = !['down', 'finish'].includes(h.state) && h.safe < 10;
   if (f.engaged === 0 && f.cooldown <= 0 && busy < limit && reachable) f.engaged = 1;
@@ -204,6 +281,10 @@ export function think(w: World, f: Fighter): void {
     }
     if (f.kind === 'chief' && f.engaged === 2 && dist > 230 && dist < 520 && Math.abs(dz) < 60 && random(w) < 0.6) {
       startAttack(w, f, 'throwKnife');
+      return;
+    }
+    if (spec.charges && f.engaged === 2 && dist > 210 && dist < 540 && Math.abs(dz) < 34 && random(w) < 0.55) {
+      startAttack(w, f, 'charge');
       return;
     }
     const reach = ATTACKS[spec.attacks[0]!].reach;

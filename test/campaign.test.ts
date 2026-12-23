@@ -17,7 +17,7 @@ describe('el mapa recuerda', () => {
     const c = after(newCampaign(), raid('callejon', { ending: 'killed', finished: 4 }));
     expect(attitudes(c, 'guardia')).toEqual(['precio', 'temen']);
     expect(setupRaid(c, 'caravana').hunter).toBe(true);
-    expect(setupRaid(c, 'callejon').guardMorale).toBeLessThan(0.6);
+    expect(setupRaid(c, 'callejon').morale.guardia).toBeLessThan(0.6);
   });
 
   it('perdonar al capitán y a los suyos: te contratan y te devuelven tus armas en las mazmorras', () => {

@@ -51,6 +51,9 @@ const cast: Swing = {
 };
 const swings: Record<AttackId, Swing> = {
   claw: chop, pierce: thrust, shoot: bow, throwKnife: chop, serpents: cast, bolt: cast, eruption: cast,
+  bash: { back: p({ hip: 70, hx: -10, lean: -0.05, s1: -0.6, e1: 0.4, w: 1.0, s2: 1.0, e2: 2.2, f2x: -36 }), hit: p({ hip: 66, hx: 26, lean: 0.48, s1: -0.9, e1: 0.1, w: 0.6, s2: 1.5, e2: 1.6, f1x: 52, f2x: -42 }) },
+  chop: great, bite: chop, burn: thrust, pound: cast, signal: { back: cast.back, hit: cast.back },
+  charge: { back: p({ hip: 62, hx: -18, lean: 0.55, s1: -0.9, e1: -0.2, w: -0.6, s2: 0.4, e2: 1.2, f1x: 20, f2x: -44 }), hit: p({ hip: 62, hx: 24, lean: 0.95, head: -0.6, s1: 1.2, e1: 1.5, w: 1.5, s2: 1.0, e2: 1.8, f1x: 50, f2x: -50 }) },
   light: chop, heavy: great, slash: chop, stab: thrust, smash: great, cut: chop, sweep: rising, execute: great,
 };
 const lightVariants = [chop, rising, thrust] as const;
@@ -103,6 +106,7 @@ export function poseFor(w: World, f: Fighter, time: number): { pose: Pose; rate:
       if (f.mood === 'flee') return { pose: stride(f, p({ lean: 0.5, head: -0.3, s1: -0.6, e1: 0.4, w: -0.9 }), 40, 0.055), rate: 0.6 };
       if (f.exhausted) return { pose: stride(f, p({ hip: 72, lean: 0.5, head: 0.3, s1: 0.1, e1: 0.3, w: 0.5 }), 20, 0.07), rate: 0.35 };
       if (f.mood === 'doubt') return { pose: stride(f, p({ lean: -0.12, s1: 0.8, e1: 1.7, w: 1.9 }), 20, 0.07), rate: 0.4 };
+      if (f.kind === 'ape') return { pose: stride(f, p({ hip: 66, lean: 0.62, head: -0.5, s1: 0.5, e1: 0.4, w: 0.4 }), 30, 0.06), rate: 0.4 };
       if (f.kind === 'undead') return { pose: stride(f, p({ hip: 74, lean: 0.4, head: 0.3, s1: 1.2, e1: 1.6, w: 1.4 }), 20, 0.09), rate: 0.3 };
       return { pose: stride(f, p(WALK_ARMS), 30, 0.062), rate: 0.55 };
     }
@@ -151,6 +155,7 @@ export function poseFor(w: World, f: Fighter, time: number): { pose: Pose; rate:
     case 'kneel': return { pose: { ...kneel, lean: kneel.lean + breathe * 0.012 }, rate: 0.12 };
     case 'surrender': return { pose: { ...surrender, lean: surrender.lean + Math.sin(time * 9 + f.id) * 0.015 }, rate: 0.16 };
     default:
+      if (f.kind === 'ape') return { pose: p({ hip: 66 + breathe, lean: 0.6 + breathe * 0.01, head: -0.5, s1: 0.45, e1: 0.2, w: 0.2, s2: 0.2, e2: 0.1, f1x: 28, f2x: -30 }), rate: 0.2 };
       if (f.kind === 'undead') return { pose: p({ hip: 74, lean: 0.4, head: 0.25 + breathe * 0.02, s1: 0.9, e1: 1.5, w: 1.2, s2: 0.5, e2: 1.1 }), rate: 0.15 };
       if (f.exhausted) return { pose: p({ hip: 70 + breathe * 2, lean: 0.55 + breathe * 0.02, head: 0.35, s1: 0.1, e1: 0.25, w: 0.35, s2: 0.3, e2: 0.5 }), rate: 0.2 };
       return { pose: { ...base, hip: base.hip + breathe, e1: base.e1 + breathe * 0.02 }, rate: 0.3 };

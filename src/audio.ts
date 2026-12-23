@@ -112,9 +112,17 @@ export class Sound {
         case 'erupt': this.burst(700, 0.45, 0.55, 'lowpass', 0.8, 0.25); this.tone(70, 40, 0.4, 0.5); break;
         case 'blink': case 'vanish': this.tone(700, 160, 0.35, 0.2, 'triangle'); break;
         case 'summon': this.tone(62, 88, 0.9, 0.4, 'sawtooth'); break;
+        case 'howl': this.tone(330, 620, 0.9, 0.26, 'triangle'); break;
+        case 'signal': this.tone(196, 262, 0.7, 0.3, 'sawtooth'); break;
+        case 'thud': this.tone(95, 42, 0.22, 0.7); this.burst(420, 0.14, 0.5); break;
+        case 'gateBreak': this.tone(80, 26, 0.9, 1); this.burst(1200, 0.7, 0.9); break;
+        case 'wardHit': this.burst(900, 0.5, 0.4, 'bandpass', 0.8, 0.5); break;
+        case 'wardLost': this.burst(500, 1.6, 0.9); break;
+        case 'fallen': this.tone(150, 60, 0.4, 0.4, 'triangle'); break;
         case 'shove': this.burst(520, 0.16, 0.5); break;
         case 'swing': {
           if (e.attack === 'shoot') { this.tone(320, 120, 0.12, 0.3, 'triangle'); break; }
+          if (e.attack === 'bite') { this.tone(140, 90, 0.2, 0.3, 'sawtooth'); break; }
           const big = e.attack === 'heavy' || e.attack === 'smash' || e.attack === 'execute';
           this.burst(big ? 700 : 1500, big ? 0.26 : 0.14, big ? 0.35 : 0.22, 'bandpass', 1.4, 0.45);
           break;

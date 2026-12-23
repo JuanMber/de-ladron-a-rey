@@ -1,14 +1,17 @@
 import type { Level } from './levels';
-import type { Tuning } from './tuning';
+import type { Side, Tuning } from './tuning';
 
 export type Kind =
   | 'hero' | 'guard' | 'bandit' | 'brute' | 'captain'
   | 'archer' | 'cultist' | 'undead' | 'hunter'
-  | 'chief' | 'priest' | 'sorcerer';
+  | 'chief' | 'priest' | 'sorcerer'
+  | 'soldier' | 'clansman' | 'merc' | 'wolf' | 'torcher'
+  | 'lieutenant' | 'knight' | 'warlord' | 'ape' | 'general' | 'gate';
 export type AttackId =
   | 'light' | 'heavy' | 'slash' | 'stab' | 'smash' | 'cut' | 'sweep' | 'execute'
-  | 'claw' | 'pierce' | 'shoot' | 'throwKnife' | 'serpents' | 'bolt' | 'eruption';
-export type WeaponId = 'sword' | 'axe' | 'spear' | 'dagger';
+  | 'claw' | 'pierce' | 'shoot' | 'throwKnife' | 'serpents' | 'bolt' | 'eruption'
+  | 'bash' | 'chop' | 'bite' | 'burn' | 'charge' | 'pound' | 'signal';
+export type WeaponId = 'sword' | 'axe' | 'spear' | 'dagger' | 'mace' | 'greatsword';
 
 export type State =
   | 'idle' | 'walk' | 'sneak' | 'attack' | 'block' | 'dodge' | 'stagger' | 'down' | 'drink'
@@ -81,6 +84,12 @@ export interface Fighter {
   illusion: boolean;
   /** Pasos ya dados por un jefe (llamar refuerzos, copias...). */
   stage: number;
+  /** Lucha a tu lado. */
+  ally: boolean;
+  /** Compañero contratado: si cae, se levanta al acabar la pelea. */
+  companion: boolean;
+  /** A quién ha elegido un enemigo; 0 es el héroe. */
+  prey: number;
 }
 
 export interface Input {
@@ -105,12 +114,14 @@ export interface Projectile {
   vz: number;
   damage: number;
   life: number;
+  /** La lanzó un aliado: solo hiere a enemigos. */
+  ally: boolean;
 }
 
-/** Magia que brota del suelo: avisa, estalla y se apaga. */
+/** Lo que brota del suelo o cae del cielo: avisa, estalla y se apaga. */
 export interface Hazard {
   id: number;
-  kind: 'serpent' | 'fire';
+  kind: 'serpent' | 'fire' | 'arrows' | 'quake';
   x: number;
   z: number;
   /** Fotogramas desde que apareció; negativo si aún espera su turno. */
@@ -126,7 +137,8 @@ export type SimEvent =
   | { type: 'block' | 'clang' | 'guardBreak' | 'shieldBreak'; id: number; dir: 1 | -1 } & At
   | {
     type: 'finisher' | 'death' | 'surrender' | 'flee' | 'doubt' | 'grab' | 'throw' | 'fall' | 'dodge' | 'exhausted' | 'kneel'
-    | 'robbed' | 'alarm' | 'drink' | 'drunk' | 'noWine' | 'weaponBreak' | 'collapse' | 'rise' | 'summon' | 'blink' | 'vanish' | 'cast' | 'shove';
+    | 'robbed' | 'alarm' | 'drink' | 'drunk' | 'noWine' | 'weaponBreak' | 'collapse' | 'rise' | 'summon' | 'blink' | 'vanish' | 'cast' | 'shove'
+    | 'fallen' | 'howl' | 'signal' | 'thud' | 'gateBreak' | 'wardHit' | 'wardLost';
     id: number;
   } & At
   | { type: 'erupt'; kind: Hazard['kind'] } & At
@@ -147,15 +159,27 @@ export interface Setup {
   /** Alcance de la vista enemiga (1 es lo normal). */
   sight: number;
   wine: number;
-  /** Moral de cada bando (1 es lo normal). */
-  guardMorale: number;
-  crowMorale: number;
+  /** Moral de cada bando; lo que falte vale 1. */
+  morale: Partial<Record<Side, number>>;
   /** Un cazarrecompensas va a por ti. */
   hunter: boolean;
   /** Encuentros con un enemigo menos. */
   fewerFoes: boolean;
   bossHp: number;
+  /** Etapa de mercenario: lleva escudo y no se agacha. */
+  veteran: boolean;
+  /** Compañero contratado para esta incursión. */
+  companion: Kind | null;
+  /** Tropa del reino que paga. */
+  squad: Kind | null;
+  /** Reino contra el que se lucha, donde el nivel deja elegir. */
+  against: 'corona' | 'clanes';
+  /** Lo que queda de la puerta de la fortaleza (1 es entera). */
+  gate: number;
 }
+
+/** Lo que hay que defender. */
+export interface Ward { x: number; z: number; hp: number; maxHp: number }
 
 export interface Stats {
   frames: number; deaths: number; finished: number; killed: number; fled: number; hitsTaken: number; robbed: number; unseen: number;
@@ -179,6 +203,8 @@ export interface World {
   /** Fotogramas de borrachera acumulados. */
   drunk: number;
   foes: Fighter[];
+  allies: Fighter[];
+  ward: Ward | null;
   shots: Projectile[];
   hazards: Hazard[];
   /** Encuentro actual o el siguiente por empezar. */
@@ -188,9 +214,11 @@ export interface World {
   ending: 'killed' | 'spared' | null;
   buffer: { action: Action; ttl: number } | null;
   blockHeld: boolean;
+  /** Fotogramas desde que se bajó la guardia. */
+  guard: number;
   events: SimEvent[];
   nextId: number;
   /** Lo que se llevaba al empezar el encuentro, para reintentarlo igual. */
-  checkpoint: { weapon: WeaponId; uses: number; wine: number };
+  checkpoint: { weapon: WeaponId; uses: number; wine: number; ward: number };
   stats: Stats;
 }

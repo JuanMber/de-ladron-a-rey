@@ -87,6 +87,8 @@ export interface AttackSpec {
   lunge: number;
   /** No golpea con el cuerpo: lanza o conjura algo al llegar al momento activo. */
   ranged?: boolean;
+  /** Fotogramas que deja aturdido, si no son los normales. */
+  stun?: number;
 }
 
 /** El daño del héroe viene de `Tuning`; aquí vale 0. */
@@ -105,6 +107,13 @@ export const ATTACKS: Readonly<Record<AttackId, AttackSpec>> = {
   throwKnife: { windup: 34, active: 1, recovery: 26, damage: 9,  reach: 520, stamina: 0, knockback: 4, shieldDamage: 0, hitstop: 4, topples: false, lunge: 0, ranged: true },
   serpents:   { windup: 46, active: 1, recovery: 54, damage: 18, reach: 620, stamina: 0, knockback: 6, shieldDamage: 0, hitstop: 8, topples: false, lunge: 0, ranged: true },
   bolt:       { windup: 44, active: 1, recovery: 40, damage: 15, reach: 700, stamina: 0, knockback: 7, shieldDamage: 0, hitstop: 7, topples: false, lunge: 0, ranged: true },
+  bash:    { windup: 6,  active: 4, recovery: 20, damage: 0,  reach: 92,  stamina: 18, knockback: 9,  shieldDamage: 16, hitstop: 7,  topples: false, lunge: 5, stun: 46 },
+  chop:    { windup: 40, active: 5, recovery: 40, damage: 18, reach: 128, stamina: 0,  knockback: 9,  shieldDamage: 0,  hitstop: 8,  topples: false, lunge: 4 },
+  bite:    { windup: 24, active: 9, recovery: 30, damage: 8,  reach: 74,  stamina: 0,  knockback: 4,  shieldDamage: 0,  hitstop: 4,  topples: false, lunge: 9 },
+  burn:    { windup: 34, active: 4, recovery: 30, damage: 9,  reach: 84,  stamina: 0,  knockback: 4,  shieldDamage: 0,  hitstop: 4,  topples: false, lunge: 1 },
+  charge:  { windup: 46, active: 24, recovery: 52, damage: 24, reach: 82, stamina: 0,  knockback: 15, shieldDamage: 0,  hitstop: 13, topples: true,  lunge: 15 },
+  pound:      { windup: 48, active: 1, recovery: 56, damage: 17, reach: 420, stamina: 0, knockback: 7, shieldDamage: 0, hitstop: 9, topples: false, lunge: 0, ranged: true },
+  signal:     { windup: 40, active: 1, recovery: 34, damage: 12, reach: 900, stamina: 0, knockback: 4, shieldDamage: 0, hitstop: 5, topples: false, lunge: 0, ranged: true },
   eruption:   { windup: 50, active: 1, recovery: 66, damage: 20, reach: 700, stamina: 0, knockback: 6, shieldDamage: 0, hitstop: 9, topples: false, lunge: 0, ranged: true },
 };
 
@@ -121,6 +130,8 @@ export interface WeaponSpec {
   shieldDamage: number;
   /** Vida (0-1) por debajo de la que se puede rematar. */
   finishAt: number;
+  /** Ocupa las dos manos: no deja llevar escudo. */
+  twoHands?: boolean;
 }
 
 export const WEAPONS: Readonly<Record<WeaponId, WeaponSpec>> = {
@@ -128,14 +139,17 @@ export const WEAPONS: Readonly<Record<WeaponId, WeaponSpec>> = {
   axe:    { name: 'Hacha', hint: 'Lenta. Un golpe pesado parte un escudo.', uses: 60, windup: 1.25, recovery: 1.1, damage: 1.35, reach: 1, stamina: 1.2, shieldDamage: 2.2, finishAt: 0.35 },
   spear:  { name: 'Lanza', hint: 'Llega más lejos que nadie.', uses: 55, windup: 1.1, recovery: 1.1, damage: 1, reach: 1.38, stamina: 1, shieldDamage: 0.8, finishAt: 0.35 },
   dagger: { name: 'Daga', hint: 'Rápida y corta. Remata antes.', uses: 90, windup: 0.65, recovery: 0.72, damage: 0.66, reach: 0.8, stamina: 0.8, shieldDamage: 0.6, finishAt: 0.5 },
+  mace:   { name: 'Maza', hint: 'Rompe escudos y tumba guardias.', uses: 75, windup: 1.12, recovery: 1.08, damage: 1.2, reach: 0.95, stamina: 1.1, shieldDamage: 2.8, finishAt: 0.35 },
+  greatsword: { name: 'Mandoble', hint: 'Largo y brutal, pero sin escudo.', uses: 70, windup: 1.3, recovery: 1.15, damage: 1.6, reach: 1.28, stamina: 1.3, shieldDamage: 1.7, finishAt: 0.4, twoHands: true },
 };
 
 export const DEFAULT_SETUP: Readonly<Setup> = {
   weapon: 'sword', uses: Infinity, maxHp: 100, blockCost: 1, sight: 1, wine: 1,
-  guardMorale: 1, crowMorale: 1, hunter: false, fewerFoes: false, bossHp: 1,
+  morale: {}, hunter: false, fewerFoes: false, bossHp: 1,
+  veteran: false, companion: null, squad: null, against: 'clanes', gate: 1,
 };
 
-export type Side = 'guardia' | 'cuervos' | 'culto';
+export type Side = 'guardia' | 'cuervos' | 'culto' | 'corona' | 'clanes' | 'lobo' | 'fieras';
 
 export interface KindSpec {
   name: string;
@@ -145,6 +159,16 @@ export interface KindSpec {
   keeps?: number;
   /** Se levanta una vez si no se le tumba con un golpe pesado o un remate. */
   rises?: boolean;
+  /** Animal: ni se agarra ni se rinde, huye. */
+  beast?: boolean;
+  /** Probabilidad de parar un golpe ligero que ve venir. */
+  guards?: number;
+  /** Carga desde lejos. */
+  charges?: boolean;
+  /** Va a por lo que defiendes, no a por ti. */
+  arson?: boolean;
+  /** No se mueve ni pelea: es una puerta. */
+  still?: boolean;
   hp: number;
   speed: number;
   shield: number;
@@ -165,7 +189,7 @@ export const KINDS: Readonly<Record<Kind, KindSpec>> = {
   guard:   { name: 'Guardia', side: 'guardia', hp: 46, speed: 2.0, shield: 0,  morale: 65, sturdy: false, attacks: ['slash'], cooldown: [50, 110], hover: 190, scale: 1 },
   bandit:  { name: 'Bandido', side: 'cuervos', hp: 32, speed: 3.1, shield: 0,  morale: 45, sturdy: false, attacks: ['stab'], cooldown: [45, 95], hover: 240, scale: 0.96 },
   brute:   { name: 'Bruto', side: null, hp: 95, speed: 1.4, shield: 62, morale: 95, sturdy: true, attacks: ['smash'], cooldown: [55, 110], hover: 170, scale: 1.3 },
-  captain: { name: 'Capitán de la guardia', side: 'guardia', boss: true, hp: 210, speed: 2.4, shield: 0, morale: Infinity, sturdy: true, attacks: ['cut', 'execute'], cooldown: [35, 80], hover: 180, scale: 1.18 },
+  captain: { name: 'Capitán de la guardia', side: 'guardia', boss: true, guards: 0.3, hp: 210, speed: 2.4, shield: 0, morale: Infinity, sturdy: true, attacks: ['cut', 'execute'], cooldown: [35, 80], hover: 180, scale: 1.18 },
   archer:  { name: 'Arquero', side: 'cuervos', keeps: 360, hp: 28, speed: 2.3, shield: 0, morale: 50, sturdy: false, attacks: ['shoot'], cooldown: [70, 130], hover: 360, scale: 0.98 },
   cultist: { name: 'Cultista', side: 'culto', hp: 42, speed: 2.5, shield: 0, morale: 130, sturdy: false, attacks: ['stab'], cooldown: [40, 90], hover: 200, scale: 1 },
   undead:  { name: 'Muerto viviente', side: 'culto', rises: true, hp: 36, speed: 1.15, shield: 0, morale: Infinity, sturdy: true, attacks: ['claw'], cooldown: [30, 70], hover: 130, scale: 1 },
@@ -173,6 +197,17 @@ export const KINDS: Readonly<Record<Kind, KindSpec>> = {
   chief:   { name: 'El Tuerto', side: 'cuervos', boss: true, hp: 190, speed: 3, shield: 0, morale: Infinity, sturdy: true, attacks: ['cut', 'throwKnife', 'execute'], cooldown: [30, 70], hover: 230, scale: 1.12 },
   priest:  { name: 'Sacerdote serpiente', side: 'culto', boss: true, keeps: 330, hp: 190, speed: 2, shield: 0, morale: Infinity, sturdy: true, attacks: ['serpents', 'stab'], cooldown: [55, 100], hover: 330, scale: 1.12 },
   sorcerer:{ name: 'El hechicero', side: 'culto', boss: true, keeps: 380, hp: 195, speed: 1.8, shield: 0, morale: Infinity, sturdy: true, attacks: ['bolt', 'eruption'], cooldown: [45, 85], hover: 380, scale: 1.2 },
+  soldier: { name: 'Lancero de la Corona', side: 'corona', hp: 50, speed: 1.9, shield: 36, morale: 80, sturdy: false, attacks: ['pierce'], cooldown: [55, 110], hover: 200, scale: 1.03 },
+  clansman:{ name: 'Guerrero de los Clanes', side: 'clanes', hp: 74, speed: 2.7, shield: 0, morale: 95, sturdy: true, attacks: ['chop'], cooldown: [50, 100], hover: 190, scale: 1.1 },
+  merc:    { name: 'Mercenario del Lobo', side: 'lobo', guards: 0.2, hp: 62, speed: 2.4, shield: 0, morale: 85, sturdy: false, attacks: ['slash'], cooldown: [40, 85], hover: 180, scale: 1.05 },
+  wolf:    { name: 'Lobo', side: 'lobo', beast: true, hp: 26, speed: 4.3, shield: 0, morale: 55, sturdy: false, attacks: ['bite'], cooldown: [55, 115], hover: 270, scale: 1 },
+  torcher: { name: 'Incendiario', side: 'lobo', arson: true, hp: 34, speed: 1.9, shield: 0, morale: 60, sturdy: false, attacks: ['burn'], cooldown: [45, 80], hover: 200, scale: 0.98 },
+  lieutenant: { name: 'Brenna la Loba', side: 'lobo', boss: true, guards: 0.25, hp: 245, speed: 3.1, shield: 0, morale: Infinity, sturdy: true, attacks: ['cut', 'execute'], cooldown: [32, 72], hover: 210, scale: 1.12 },
+  knight:  { name: 'El caballero de bronce', side: 'corona', boss: true, hp: 190, speed: 2, shield: 110, morale: Infinity, sturdy: true, attacks: ['pierce', 'execute'], cooldown: [38, 80], hover: 190, scale: 1.2 },
+  warlord: { name: 'Hakon Dos Hachas', side: 'clanes', boss: true, hp: 245, speed: 2.8, shield: 0, morale: Infinity, sturdy: true, attacks: ['cut', 'execute'], cooldown: [36, 78], hover: 190, scale: 1.24 },
+  ape:     { name: 'El simio gris', side: 'fieras', boss: true, charges: true, hp: 310, speed: 2.8, shield: 0, morale: Infinity, sturdy: true, attacks: ['chop', 'smash', 'pound', 'charge'], cooldown: [38, 80], hover: 220, scale: 1.36 },
+  general: { name: 'El general Ulmar', side: 'lobo', boss: true, charges: true, guards: 0.22, hp: 270, speed: 2.5, shield: 0, morale: Infinity, sturdy: true, attacks: ['cut', 'execute', 'charge', 'signal'], cooldown: [32, 70], hover: 190, scale: 1.24 },
+  gate:    { name: 'La puerta', side: null, still: true, hp: 190, speed: 0, shield: 0, morale: Infinity, sturdy: true, attacks: [], cooldown: [0, 0], hover: 0, scale: 1 },
 };
 
 export const RULES = {
@@ -221,4 +256,17 @@ export const RULES = {
   hazardWarn: 46,
   hazardActive: 14,
   hazardRadius: 46,
+  /** Con escudo, parar un golpe corriente cansa esto; los que tumban cansan igual. */
+  shieldBlock: 0.65,
+  /** Margen tras soltar el bloqueo en el que el golpe ligero aún es un empellón por si las teclas no llegan a la vez. */
+  bashAfter: 9,
+  /** Los aliados estorban y rematan poco: la pelea sigue siendo tuya. */
+  allyDamage: 0.4,
+  allyReturns: 0.5,
+  squad: 2,
+  wardHp: 100,
+  wardBurn: 7,
+  /** El acero ligero apenas araña una puerta. */
+  gateLight: 0.3,
+  volleyEvery: 250,
 } as const;

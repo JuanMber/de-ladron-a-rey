@@ -1,14 +1,17 @@
 import type { LevelId } from '../sim/levels';
 import { ATTACKS, KINDS, RULES } from '../sim/tuning';
-import { isFighting, isGone, timing } from '../sim/fighter';
+import { isFighting, isGone, shielded, timing } from '../sim/fighter';
 import type { Fighter, SimEvent, World } from '../sim/types';
 import { canFinish, grabTarget, heldFoe, VIEW_W } from '../sim/world';
 import { Effects } from './fx';
+import { drawWolf } from './beast';
 import { drawFigure, joints, weaponLength } from './figure';
+import { drawGate, drawGatePost, drawWard } from './siege';
 import { blend, poseFor, type Pose } from './pose';
 import { GROUND, VIEW_H, type Scene } from './scene';
-import { paintMap } from './map';
-import { paintLevel } from './themes';
+import { paintFrontier, paintMap } from './map';
+import type { StageId } from '../campaign/campaign';
+import { paintLevel } from './backdrop';
 
 interface Anim { pose: Pose; trail: { x: number; y: number; bx: number; by: number }[]; sway: number; lastX: number }
 
@@ -18,7 +21,7 @@ export class View {
   private readonly ctx: CanvasRenderingContext2D;
   private scene!: Scene;
   private painted: LevelId | null = null;
-  private map: ReturnType<typeof paintMap> | null = null;
+  private readonly maps: Partial<Record<StageId, ReturnType<typeof paintMap>>> = {};
   private readonly anims = new Map<Fighter, Anim>();
   readonly fx = new Effects();
   private time = 0;
@@ -62,9 +65,9 @@ export class View {
     }
     this.fx.handle(w, events);
     // En la pausa de impacto las posturas se congelan con la acción.
-    if (w.hitstop > 0) { for (const f of [w.hero, ...w.foes]) this.anim(w, f); return; }
+    if (w.hitstop > 0) { for (const f of everyone(w)) this.anim(w, f); return; }
     this.fx.step();
-    for (const f of [w.hero, ...w.foes]) {
+    for (const f of everyone(w)) {
       const a = this.anim(w, f);
       const { pose, rate } = poseFor(w, f, this.time);
       a.pose = blend(a.pose, pose, rate);
@@ -73,7 +76,7 @@ export class View {
       a.sway += (Math.max(-6, Math.min(9, v * 2.6)) - a.sway) * 0.15;
       this.trace(w, f, a);
     }
-    const alive = new Set<Fighter>([w.hero, ...w.foes]);
+    const alive = new Set<Fighter>(everyone(w));
     for (const f of this.anims.keys()) if (!alive.has(f)) this.anims.delete(f);
   }
 
@@ -94,7 +97,7 @@ export class View {
       const { windup, active } = timing(w, f, f.attack);
       cutting = f.t >= windup - 1 && f.t < windup + active + 3;
     }
-    if (cutting) {
+    if (cutting && f.kind !== 'wolf') {
       const j = joints(a.pose);
       const s = this.scaleOf(f);
       const len = weaponLength(f.kind, f.kind === 'hero' ? w.weapon : undefined);
@@ -109,12 +112,12 @@ export class View {
   }
 
   /** Mientras se mira el mapa: mismo lienzo, sin mundo. */
-  drawMap(): void {
-    this.map ??= paintMap();
+  drawMap(stage: StageId): void {
+    const map = this.maps[stage] ??= stage === 'ladron' ? paintMap() : paintFrontier();
     this.time += 1 / 60;
     const k = this.canvas.width / VIEW_W;
     this.ctx.setTransform(k, 0, 0, k, 0, 0);
-    this.map(this.ctx, this.opts.calm ? 0 : this.time);
+    map(this.ctx, this.opts.calm ? 0 : this.time);
   }
 
   draw(w: World): void {
@@ -133,18 +136,22 @@ export class View {
     const camX = w.camX;
     this.scene.draw(ctx, camX, this.time, this.flash);
     this.fx.drawGround(ctx, camX);
+    if (w.ward) drawWard(ctx, w.ward, camX, this.opts.calm ? 0 : this.time, w.phase === 'fight');
     this.hazards(w);
+    const gate = w.foes.find((f) => f.kind === 'gate');
+    if (gate) drawGate(ctx, gate, camX);
 
-    const all = [w.hero, ...w.foes]
-      .filter((f) => f.state !== 'gone' && f.x > camX - 160 && f.x < camX + VIEW_W + 160)
+    const all = everyone(w)
+      .filter((f) => f.kind !== 'gate' && f.state !== 'gone' && f.x > camX - 160 && f.x < camX + VIEW_W + 160)
       .sort((a, b) => layer(a) - layer(b));
     for (const f of all) this.shadow(f, camX);
     for (const f of all) this.figure(w, f);
     this.shots(w);
     this.fx.drawAir(ctx, camX);
     for (const f of all) this.marker(w, f);
+    if (gate) drawGatePost(ctx, gate, camX);
     this.scene.front(ctx, camX, this.time);
-    if (w.phase === 'walk' && w.encounter > 0 && w.phaseT > 60) this.goArrow();
+    if (w.phase === 'walk' && !w.level.encounters[w.encounter]?.wait && w.encounter > 0 && w.phaseT > 60) this.goArrow();
   }
 
   private shadow(f: Fighter, camX: number): void {
@@ -153,8 +160,10 @@ export class View {
     const s = this.scaleOf(f);
     ctx.fillStyle = 'rgba(6,4,7,.55)';
     ctx.beginPath();
-    ctx.ellipse(f.x - camX - (lying ? 60 * f.facing * s : 0), GROUND + f.z + 2, (lying ? 82 : 42) * s, 8 * s, 0, 0, 7);
+    ctx.ellipse(f.x - camX - (lying ? (f.kind === 'wolf' ? 0 : 60) * f.facing * s : 0), GROUND + f.z + 2, (lying ? 82 : f.kind === 'wolf' ? 56 : 42) * s, 8 * s, 0, 0, 7);
     ctx.fill();
+    // Un aro cálido a los pies distingue a los tuyos en el barullo.
+    if (f.ally && !lying) { ctx.strokeStyle = 'rgba(255,196,110,.75)'; ctx.lineWidth = 2.5; ctx.stroke(); }
   }
 
   private figure(w: World, f: Fighter): void {
@@ -176,7 +185,7 @@ export class View {
     }
     let tell = 0;
     let danger = false;
-    if (f.kind !== 'hero' && f.state === 'attack' && f.attack) {
+    if (f.kind !== 'hero' && !f.ally && f.state === 'attack' && f.attack) {
       const { windup } = timing(w, f, f.attack);
       danger = ATTACKS[f.attack].topples;
       const left = windup - f.t;
@@ -192,20 +201,21 @@ export class View {
     if (f.kind === 'hero' && f.safe > 0 && f.state !== 'dodge' && f.state !== 'finish' && Math.floor(this.time * 14) % 2) ctx.globalAlpha = 0.6;
     if (isOld(f)) ctx.globalAlpha = 0.85;
     if (f.illusion) ctx.globalAlpha = 0.62 + 0.12 * Math.sin(this.time * 9 + f.id);
-    drawFigure(ctx, f, { pose: a.pose, tell, danger, flash, time: this.time + f.id * 0.7, sway: a.sway, weapon: f.kind === 'hero' ? w.weapon : undefined });
+    if (f.kind === 'wolf') drawWolf(ctx, f, { flash, tell, time: this.time + f.id * 0.7 });
+    else drawFigure(ctx, f, { pose: a.pose, tell, danger, flash, time: this.time + f.id * 0.7, sway: a.sway, weapon: f.kind === 'hero' ? w.weapon : undefined, veteran: w.setup.veteran, shield: f.kind === 'hero' && shielded(w) });
     ctx.restore();
   }
 
   private marker(w: World, f: Fighter): void {
     const { ctx } = this;
     const x = f.x - w.camX;
-    const top = GROUND + f.z - 186 * this.scaleOf(f);
+    const top = GROUND + f.z - (f.kind === 'wolf' ? 104 : 186) * this.scaleOf(f);
     ctx.textAlign = 'center';
     if (!f.aware && !isGone(f)) this.eye(x, top - 6, f.suspicion);
-    if (f.kind !== 'hero' && !KINDS[f.kind].boss && isFighting(f) && f.sinceHit < 150) {
+    if (f.kind !== 'hero' && (f.ally || !KINDS[f.kind].boss) && isFighting(f) && !isGone(f) && f.sinceHit < 150) {
       ctx.fillStyle = 'rgba(10,7,10,.8)';
       ctx.fillRect(x - 27, top - 2, 54, 7);
-      ctx.fillStyle = canFinish(w, f) ? '#e8a24e' : '#a3231b';
+      ctx.fillStyle = f.ally ? '#d9b25a' : canFinish(w, f) && !KINDS[f.kind].beast ? '#e8a24e' : '#a3231b';
       ctx.fillRect(x - 25, top, 50 * Math.max(0, f.hp / f.maxHp), 3);
     }
     const word = this.fx.words.find((q) => q.id === f.id);
@@ -259,12 +269,15 @@ export class View {
       const past = z.t - RULES.hazardWarn;
       const fade = past > RULES.hazardActive ? Math.max(0, 1 - (past - RULES.hazardActive) / 24) : 1;
       ctx.globalAlpha = fade;
-      ctx.fillStyle = `rgba(40,90,30,${0.25 + warn * 0.35})`;
-      ctx.strokeStyle = `rgba(190,250,130,${0.35 + warn * 0.6})`;
+      const steel = z.kind === 'arrows' || z.kind === 'quake';
+      ctx.fillStyle = steel ? `rgba(70,28,18,${0.25 + warn * 0.35})` : `rgba(40,90,30,${0.25 + warn * 0.35})`;
+      ctx.strokeStyle = steel ? `rgba(255,170,110,${0.35 + warn * 0.6})` : `rgba(190,250,130,${0.35 + warn * 0.6})`;
       ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.42, 0, 0, 7); ctx.fill(); ctx.stroke();
       ctx.beginPath(); ctx.ellipse(x, y, r * warn, r * 0.42 * warn, 0, 0, 7); ctx.stroke();
-      if (past >= 0) {
+      if (z.kind === 'arrows') this.arrows(z.id, x, y, past);
+      else if (z.kind === 'quake') { if (past >= 0) this.rubble(z.id, x, y, Math.min(1, past / 5) * fade); }
+      else if (past >= 0) {
         const up = Math.min(1, past / 5) * fade;
         if (z.kind === 'fire') {
           for (const [o, h, col] of [[-16, 74, '#3f7a2c'], [14, 88, '#4f9434'], [0, 112, '#8fd85a'], [-3, 66, '#e4ffc0']] as const) {
@@ -277,6 +290,33 @@ export class View {
         } else this.serpent(x, y, up);
       }
       ctx.globalAlpha = 1;
+    }
+  }
+
+  /** Flechas que caen y se quedan clavadas. */
+  private arrows(id: number, x: number, y: number, past: number): void {
+    const { ctx } = this;
+    const high = Math.max(0, -past) * 26;
+    if (high > 420) return;
+    for (let i = 0; i < 7; i++) {
+      const ox = ((id * 37 + i * 53) % 74) - 37;
+      const oy = ((id * 19 + i * 29) % 24) - 12;
+      ctx.save(); ctx.translate(x + ox + high * 0.22, y + oy - high); ctx.rotate(1.35);
+      ctx.fillStyle = '#120d0e'; ctx.fillRect(-46, 0, 46, 3.6);
+      ctx.fillStyle = '#d3b98c'; ctx.fillRect(-46, -1.4, 46, 2.6);
+      ctx.fillStyle = '#e9e2d2'; ctx.fillRect(-46, -4, 10, 8);
+      ctx.restore();
+    }
+  }
+
+  private rubble(id: number, x: number, y: number, up: number): void {
+    const { ctx } = this;
+    for (const [i, [ox, h, w]] of ([[-26, 34, 20], [22, 42, 22], [0, 62, 26]] as const).entries()) {
+      const lean = ((id + i) % 3) * 5 - 5;
+      ctx.fillStyle = ['#4a3a34', '#5b463c', '#382c2b'][i]!;
+      ctx.beginPath(); ctx.moveTo(x + ox - w, y + 5); ctx.lineTo(x + ox + lean, y - h * up); ctx.lineTo(x + ox + w, y + 5); ctx.fill();
+      ctx.fillStyle = 'rgba(240,170,110,.45)';
+      ctx.beginPath(); ctx.moveTo(x + ox + lean, y - h * up); ctx.lineTo(x + ox + w, y + 5); ctx.lineTo(x + ox + w - 6, y + 5); ctx.fill();
     }
   }
 
@@ -341,6 +381,7 @@ export class View {
   }
 }
 
+const everyone = (w: World): Fighter[] => [w.hero, ...w.allies, ...w.foes];
 const isLying = (f: Fighter): boolean => f.state === 'dead' || f.state === 'finished' || f.state === 'out';
 const isOld = (f: Fighter): boolean => isLying(f) && f.t > 60;
 /** Los caídos se pintan debajo de los que siguen en pie. */

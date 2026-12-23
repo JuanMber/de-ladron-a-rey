@@ -142,6 +142,6 @@ describe('ajustes guardados', () => {
     expect(Object.keys(t).sort()).toEqual(Object.keys(DEFAULT_TUNING).sort());
   });
   it('todos los tipos de enemigo tienen ataques', () => {
-    for (const [k, v] of Object.entries(KINDS)) if (k !== 'hero') expect(v.attacks.length).toBeGreaterThan(0);
+    for (const [k, v] of Object.entries(KINDS)) if (k !== 'hero' && !v.still) expect(v.attacks.length).toBeGreaterThan(0);
   });
 });

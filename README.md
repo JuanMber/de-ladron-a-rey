@@ -9,10 +9,13 @@ etapas (ladrón, mercenario y rey) que cambian cómo se juega.
 - [Documento de diseño](docs/documento-de-diseno.md)
 - [Diseño del prototipo de combate](docs/superpowers/specs/2026-12-23-prototipo-combate-design.md)
 - [Diseño del vertical slice](docs/superpowers/specs/2026-12-23-vertical-slice-design.md)
+- [Diseño de la etapa de mercenario](docs/superpowers/specs/2026-12-23-mercenario-design.md)
 
-## Estado: vertical slice, etapa de ladrón
+## Estado: etapas de ladrón y mercenario
 
-Un mapa con cuatro nodos, y un mapa que recuerda:
+Dos etapas, cada una con su mapa de cuatro nodos y su manera de pelear.
+
+**Ladrón, en Karsum.** Vas solo y por la espalda.
 
 | Nodo | Controla | Jefe | Lo propio |
 |---|---|---|---|
@@ -21,13 +24,23 @@ Un mapa con cuatro nodos, y un mapa que recuerda:
 | Las mazmorras | El culto de la Sierpe | Sacerdote serpiente | Entras sin armas; muertos que se levantan |
 | La torre | El culto de la Sierpe | El hechicero | Se abre tras dos incursiones; cierra la etapa |
 
-- **Reputación:** cada bando te teme, te contrata o pone precio a tu cabeza. Cambia su moral, los precios, los contratos y si te sigue un cazarrecompensas.
-- **Jefes:** rematarlos o perdonarlos cambia otros nodos.
-- **Botín:** una de tres cosas la primera vez que terminas cada nodo. Las armas se gastan.
-- **Sigilo:** por la espalda se roba sin matar, y paga más.
+**Mercenario, en la frontera, diez años después.** Vas de frente, con escudo y con gente.
 
-La partida se guarda en el navegador. Faltan por decisión: trepar, los aliados como
-recompensa, antorcha, cuerda y veneno, y las etapas de mercenario y rey.
+| Nodo | Tipo | Jefe | Lo propio |
+|---|---|---|---|
+| La aldea | Defensa | Brenna la Loba | Oleadas; si arde el granero, pierdes |
+| El puente | Batalla | El campeón del otro bando | Eliges para qué reino luchas |
+| El foso | Arena | El simio gris | Lobos y fieras; se entra solo |
+| La fortaleza | Asalto | El general Ulmar | Derribas la puerta bajo las flechas; cierra la etapa |
+
+- **Reputación:** cada bando te teme, te contrata o pone precio a tu cabeza. Cambia su moral, los precios, los contratos y si te sigue un cazarrecompensas.
+- **Jefes:** rematarlos o perdonarlos cambia otros nodos. Los que perdonas pueden acabar luchando contigo.
+- **Botín:** una de tres cosas la primera vez que terminas cada nodo. Las armas se gastan.
+- **Sigilo** (ladrón): por la espalda se roba sin matar, y paga más.
+- **Escudo, armas pesadas, compañeros y tropas** (mercenario).
+
+La partida se guarda en el navegador. Desde el título se puede empezar directamente de
+mercenario. Faltan por decisión: trepar, antorcha, cuerda y veneno, y la etapa de rey.
 
 ## Jugar
 
@@ -42,7 +55,8 @@ npm run dev
 |---|---|
 | Moverse | WASD o flechas |
 | Golpe ligero / pesado | J / K |
-| Bloquear; fuera de la pelea, ir agachado | L |
+| Bloquear; de ladrón y fuera de la pelea, ir agachado | L |
+| Empellón con el escudo, de mercenario | L y J a la vez |
 | Agarrar; otra vez para rematar o lanzar. Por la espalda, robar | I |
 | Esquivar | Espacio |
 | Beber vino | Q |
@@ -63,7 +77,7 @@ daños, estamina, vida y miedo.
 - `src/campaign`: las reglas del mapa: reputación, botín, precios y consecuencias.
 - `src/sim`: las reglas del combate, sin nada de pantalla. Los niveles son datos en [`levels.ts`](src/sim/levels.ts).
 - `src/render`, `src/audio.ts`, `src/ui`: lo que se ve, se oye y se toca. Arte y sonido provisionales.
-- `test`: pruebas de las reglas y partidas automáticas. Comprueban que leer al enemigo termina los cuatro nodos y que machacar un botón no basta.
+- `test`: pruebas de las reglas y partidas automáticas. Comprueban que leer al enemigo termina todos los nodos y que machacar un botón no basta.
 
 ```bash
 npm test        # pruebas

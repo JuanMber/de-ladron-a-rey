@@ -6,9 +6,11 @@ import { input } from './helpers';
 
 export type Bot = (w: World) => Input;
 
+const rank = (w: World, f: Fighter): number =>
+  Math.abs(f.x - w.hero.x) + (KINDS[f.kind].still ? 3000 : 0) - (w.ward && KINDS[f.kind].arson && f.x > w.lockX ? 1500 : 0);
 const nearest = (w: World): Fighter | null =>
   w.foes.filter((f) => (isFighting(f) && f.state !== 'down') || (f.mood === 'flee' && !isGone(f)))
-    .sort((a, b) => Math.abs(a.x - w.hero.x) - Math.abs(b.x - w.hero.x))[0] ?? null;
+    .sort((a, b) => rank(w, a) - rank(w, b))[0] ?? null;
 
 const approach = (w: World, f: Fighter, dist: number): Partial<Input> => {
   const dx = f.x - w.hero.x;
@@ -37,6 +39,7 @@ export const reader: Bot = (w) => {
   if (held) return input({ grab: h.t > 12 && w.frame % 6 === 0 });
 
   const fire = w.hazards.find((z) => z.t > 14 && z.t < 60 && Math.abs(z.x - h.x) < 58 && Math.abs(z.z - h.z) < 34);
+  if (fire?.kind === 'arrows' && w.setup.veteran && h.stamina > 25) return input({ block: true });
   if (fire) return input({ x: h.x - w.camX < 200 ? 1 : h.x - w.camX > 760 ? -1 : Math.sign(h.x - fire.x) || 1, z: h.z > 55 ? -1 : 1, dodge: fire.t > 36 && h.state !== 'dodge' });
   const shot = w.shots.find((s) => s.life < 200 && (h.x - s.x) * s.vx > 0 && Math.abs(h.x - s.x) < 130 && Math.abs(s.z - h.z) < 34);
   if (shot) {
@@ -66,7 +69,7 @@ export const reader: Bot = (w) => {
   // Contra un jefe, dos golpes y fuera.
   if (KINDS[f.kind].boss && f.hitsTaken >= 2 && f.sinceHit < 50) return input({ x: -Math.sign(f.x - h.x) * 0.8 });
   if (f.safe > 0 || f.state === 'down' || f.armor > 0) return input({ x: -Math.sign(f.x - h.x) * 0.5 });
-  const heavy = f.shield > 0 || (f.kind === 'undead' && f.hp <= 28) || (f.state === 'stagger' && f.duration > 40);
+  const heavy = f.shield > 0 || KINDS[f.kind].still || (f.kind === 'undead' && f.hp <= 28) || (f.state === 'stagger' && f.duration > 40);
   return input({ ...approach(w, f, reach), heavy: heavy && w.frame % 10 === 0, light: !heavy && h.stamina > 45 && w.frame % 10 === 0 });
 };
 

@@ -24,6 +24,19 @@ describe('controles', () => {
     c.releaseAll();
     expect(c.sample()).toMatchObject({ x: 0, z: 0, block: false });
   });
+  it('con el pulgar, Ligero justo después de Bloquear cuenta como los dos a la vez; más tarde, no', () => {
+    const after = (samples: number): boolean => {
+      const c = new Controls();
+      c.touchDown('block');
+      c.sample();
+      c.touchUp('block');
+      for (let i = 0; i < samples; i++) c.sample();
+      c.touchDown('light');
+      return c.sample().block;
+    };
+    expect(after(12)).toBe(true);
+    expect(after(40)).toBe(false);
+  });
   it('no captura teclas ajenas al juego', () => {
     expect(new Controls().keyDown('Tab')).toBe(false);
   });

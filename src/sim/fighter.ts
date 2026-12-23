@@ -20,6 +20,7 @@ export function createFighter(id: number, kind: Kind, x: number, z: number, enco
     cooldown: 0, engaged: 0, drift: 1, walked: 0,
     aware: true, suspicion: 0, post: x, patrols: false, round: id * 47,
     risen: false, illusion: false, stage: 0,
+    ally: false, companion: false, prey: 0,
   };
 }
 
@@ -57,6 +58,9 @@ export function specOf(w: World, f: Fighter, id: AttackId): AttackSpec {
     stamina: a.stamina * m.stamina, shieldDamage: a.shieldDamage * m.shieldDamage,
   };
 }
+
+/** El héroe lleva escudo y le queda una mano para él. */
+export const shielded = (w: World): boolean => w.setup.veteran && !WEAPONS[w.weapon].twoHands;
 
 /** Fotogramas reales de un golpe con los ajustes actuales. */
 export function timing(w: World, f: Fighter, id: AttackId): { windup: number; active: number; total: number } {
@@ -116,6 +120,13 @@ export function vanish(w: World, f: Fighter): void {
 export function kill(w: World, f: Fighter, by: 'blade' | 'finisher', heavy = false): void {
   release(w, f);
   if (f.illusion) { f.hp = 0; vanish(w, f); return; }
+  if (f.ally) {
+    f.hp = 0;
+    f.engaged = 0;
+    setState(f, f.companion ? 'out' : 'dead');
+    w.events.push({ type: f.companion ? 'fallen' : 'death', id: f.id, x: f.x, z: f.z });
+    return;
+  }
   if (KINDS[f.kind].rises && !f.risen && by === 'blade' && !heavy && w.phase !== 'choice') {
     // Vuelve a levantarse: a los muertos hay que tumbarlos o rematarlos.
     f.risen = true;
@@ -163,6 +174,10 @@ export interface Blow {
   damage?: number;
   /** La magia no se para con una espada. */
   magic?: boolean;
+  /** Cae de arriba: el escudo lo para mire donde mire. */
+  overhead?: boolean;
+  /** Lo lanza alguien de los tuyos. */
+  ally?: boolean;
 }
 
 export function strike(w: World, attacker: Fighter, victim: Fighter, id: AttackId): void {
@@ -174,6 +189,10 @@ export function strike(w: World, attacker: Fighter, victim: Fighter, id: AttackI
 export function hurt(w: World, victim: Fighter, blow: Blow): void {
   const { id, fromX, attacker } = blow;
   if (victim.illusion) { kill(w, victim, 'blade'); return; }
+  if (KINDS[victim.kind].still) { batter(w, victim, blow); return; }
+  // Solo se nota en la mano lo que das o recibes tú, no lo que pasa entre los demás.
+  const felt = victim.kind === 'hero' || attacker?.kind === 'hero';
+  const jolt = (stop: number, shake: number): void => { if (felt) impact(w, stop, shake); };
   const a = attacker ? specOf(w, attacker, id) : ATTACKS[id];
   const dir: 1 | -1 = victim.x >= fromX ? 1 : -1;
   const at = { id: victim.id, x: (fromX + victim.x * 2) / 3, z: victim.z, dir };
@@ -182,20 +201,23 @@ export function hurt(w: World, victim: Fighter, blow: Blow): void {
   let damage =
     id === 'light' ? w.tuning.lightDamage * WEAPONS[w.weapon].damage :
     id === 'heavy' ? w.tuning.heavyDamage * WEAPONS[w.weapon].damage :
-    (blow.damage ?? a.damage) * w.tuning.foeDamage;
+    id === 'bash' ? w.tuning.lightDamage * 0.5 :
+    (blow.damage ?? a.damage) * (blow.ally || attacker?.ally ? RULES.allyDamage : w.tuning.foeDamage);
   if (!victim.aware) damage *= RULES.ambush;
 
-  if (victim.state === 'block' && !blow.magic && isFront(fromX, victim)) {
-    spend(w, victim, damage * RULES.blockCostPerDamage * (victim.kind === 'hero' ? w.setup.blockCost : 1));
+  const braced = victim.kind === 'hero' && shielded(w);
+  if (victim.state === 'block' && !blow.magic && (isFront(fromX, victim) || (blow.overhead && braced))) {
+    spend(w, victim, damage * RULES.blockCostPerDamage * (victim.kind === 'hero' ? w.setup.blockCost : 1) * (braced && !a.topples ? RULES.shieldBlock : 1));
     victim.vx = dir * push * 0.6;
-    if (victim.exhausted) {
+    // El empellón abre cualquier guardia.
+    if (victim.exhausted || id === 'bash') {
       setState(victim, 'stagger', 46);
       w.events.push({ type: 'guardBreak', ...at });
-      impact(w, a.hitstop + 4, 9);
+      jolt(a.hitstop + 4, 9);
     } else {
       victim.t = 0;
       w.events.push({ type: 'block', ...at });
-      impact(w, Math.ceil(a.hitstop * 0.6), 3);
+      jolt(Math.ceil(a.hitstop * 0.6), 3);
     }
     return;
   }
@@ -210,12 +232,12 @@ export function hurt(w: World, victim: Fighter, blow: Blow): void {
       setState(victim, 'stagger', 78);
       victim.vx = dir * push;
       w.events.push({ type: 'shieldBreak', ...at });
-      impact(w, 14, 14);
+      jolt(14, 14);
       scare(w, victim, 25);
     } else {
       victim.vx = dir * push * 0.35;
       w.events.push({ type: 'clang', ...at });
-      impact(w, a.topples ? 7 : 4, a.topples ? 6 : 2);
+      jolt(a.topples ? 7 : 4, a.topples ? 6 : 2);
       if (!a.topples && attacker) {
         // El acero rebota: castiga insistir con golpes ligeros.
         setState(attacker, 'stagger', 20);
@@ -228,7 +250,7 @@ export function hurt(w: World, victim: Fighter, blow: Blow): void {
   if (victim.exhausted) damage *= RULES.exhaustedDamage;
   victim.hp -= damage;
   w.events.push({ type: 'hit', ...at, damage, heavy: a.topples });
-  impact(w, a.hitstop, a.topples ? 11 : 4);
+  jolt(a.hitstop, a.topples ? 11 : 4);
   if (victim.kind === 'hero') w.stats.hitsTaken++;
 
   if (victim.hp <= 0) {
@@ -242,7 +264,7 @@ export function hurt(w: World, victim: Fighter, blow: Blow): void {
   victim.hitsTaken = victim.sinceHit < RULES.comboWindow ? victim.hitsTaken + 1 : 1;
   victim.sinceHit = 0;
 
-  const holdsFirm = !a.topples && (victim.armor > 0 || (KINDS[victim.kind].sturdy && victim.state === 'attack'));
+  const holdsFirm = !a.topples && id !== 'bash' && (victim.armor > 0 || (KINDS[victim.kind].sturdy && victim.state === 'attack'));
   if (holdsFirm) return;
 
   release(w, victim);
@@ -263,8 +285,25 @@ export function hurt(w: World, victim: Fighter, blow: Blow): void {
       w.events.push({ type: 'shove', id: attacker.id, x: attacker.x, z: attacker.z });
     }
   } else {
-    setState(victim, 'stagger', victim.kind === 'hero' ? 22 : 24);
+    setState(victim, 'stagger', a.stun ?? (victim.kind === 'hero' ? 22 : 24));
   }
+}
+
+/** Una puerta no se aturde ni se asusta: solo cede. */
+function batter(w: World, gate: Fighter, { id, attacker, fromX }: Blow): void {
+  if (!attacker) return;
+  const mine = attacker.kind === 'hero';
+  const heft = WEAPONS[w.weapon];
+  const damage = !mine ? 3 : id === 'heavy' ? w.tuning.heavyDamage * Math.max(heft.damage, heft.shieldDamage * 0.6) : w.tuning.lightDamage * RULES.gateLight * heft.damage;
+  gate.hp -= damage;
+  gate.sinceHit = 0;
+  w.events.push({ type: 'thud', id: gate.id, x: (gate.x + fromX) / 2, z: attacker.z });
+  if (mine) impact(w, id === 'heavy' ? 9 : 3, id === 'heavy' ? 9 : 2);
+  if (gate.hp > 0) return;
+  gate.hp = 0;
+  setState(gate, 'dead');
+  w.events.push({ type: 'gateBreak', id: gate.id, x: gate.x, z: 55 });
+  impact(w, 14, 18);
 }
 
 /** Busca a quién alcanza el golpe en curso este fotograma. */

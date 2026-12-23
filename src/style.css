@@ -100,7 +100,7 @@ h2 { font-weight: 700; font-size: clamp(28px, 8cqh, 64px); line-height: 1; }
   content: ''; width: 20px; height: 20px; transform: rotate(45deg); background: #2a1814; border: 3px solid #f0b468;
   box-shadow: 0 0 0 3px rgba(12, 8, 10, .75);
 }
-#nodes button:hover i::before { background: #7d4220; }
+#nodes [aria-pressed=false]:hover i::before { background: #7d4220; }
 #nodes [aria-pressed=true] i::before { width: 28px; height: 28px; background: var(--ember); border-color: #ffe2b0; }
 #nodes .done i::before { border-color: #a38b72; }
 #nodes .shut i::before { border-color: #7c9a68; background: #131a13; }
@@ -138,6 +138,10 @@ h2 { font-weight: 700; font-size: clamp(28px, 8cqh, 64px); line-height: 1; }
 #panel small { display: block; color: var(--dim); font-size: 15px; line-height: 1.2; }
 #panel .shop button { flex: none; font-size: 16px; padding: 0 12px; }
 #panel [aria-disabled=true] { color: #97806a; border-color: #4e382a; background: none; cursor: not-allowed; }
+.bids { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.bids button { display: grid; gap: 2px; text-align: left; padding: 7px 10px; line-height: 1.15; background: none; }
+.bids button:last-child { grid-column: 1 / -1; }
+.bids [aria-pressed=true] { background: #4a2a18; border-color: var(--ember); box-shadow: inset 0 0 0 1px var(--ember); }
 #panel .log li { border-top: 1px solid #3a2a22; padding-top: 6px; line-height: 1.3; }
 
 #spoils { position: absolute; inset: 0; background: rgba(14, 9, 12, .84); display: grid; }
@@ -225,6 +229,7 @@ h2 { font-weight: 700; font-size: clamp(28px, 8cqh, 64px); line-height: 1; }
   .sheet kbd { line-height: 18px; font-size: 13px; }
   button.go { font-size: 18px; min-height: 44px; }
 }
+@media (max-height: 430px) { [data-mode=map] #tools { right: auto; left: calc((100vw - min(100vw, 100vh * 16 / 9)) / 2 + 10px); } }
 .touching .keys, .touching #choice kbd { display: none; }
 @media (max-aspect-ratio: 1/1) and (max-width: 760px) { .tally { gap: 0 14px; font-size: 14px; } .sheet > p { font-size: 15px; line-height: 1.2; } }
 @media (prefers-reduced-motion: reduce) { .bar i, #hint { transition: none; } }

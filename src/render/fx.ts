@@ -1,4 +1,4 @@
-import type { SimEvent, World } from '../sim/types';
+import type { Kind, SimEvent, World } from '../sim/types';
 import { KINDS } from '../sim/tuning';
 import { GROUND } from './scene';
 
@@ -11,6 +11,8 @@ interface Stain { x: number; y: number; r: number; life: number }
 interface Word { id: number; text: string; life: number; color: string }
 
 const rand = (a: number, b: number): number => a + Math.random() * (b - a);
+
+const CALLS: Partial<Record<Kind, string>> = { chief: '¡A mí los Cuervos!', knight: '¡Lanceros!', warlord: '¡Hermanos!', general: '¡Compañía, a mí!' };
 
 /** Todo lo que salta, salpica o se escribe en el aire. Solo adorno: nunca cambia el combate. */
 export class Effects {
@@ -46,12 +48,13 @@ export class Effects {
     for (const e of events) {
       if (e.type === 'erupt') {
         const green = e.kind === 'serpent';
+        if (e.kind === 'arrows' || e.kind === 'quake') { this.spray(e.kind === 'quake' ? 'chunk' : 'dust', 10, e.x, e.z, 10, 0, 1, e.kind === 'quake' ? '#5b463c' : 'rgba(150,120,100,.34)'); continue; }
         this.spray('spark', 14, e.x, e.z, 14, 0, 1.6, green ? '#b8f08a' : '#d8ff9a');
         this.spray('smoke', 8, e.x, e.z, 16, 0, 1, green ? 'rgba(96,160,80,.4)' : 'rgba(150,220,110,.4)');
         continue;
       }
       if (!('id' in e)) continue;
-      const kind = e.id === 0 ? 'hero' : w.foes.find((f) => f.id === e.id)?.kind ?? 'guard';
+      const kind = e.id === 0 ? 'hero' : [...w.foes, ...w.allies].find((f) => f.id === e.id)?.kind ?? 'guard';
       const chest = 112 * KINDS[kind].scale;
       switch (e.type) {
         case 'hit':
@@ -103,11 +106,17 @@ export class Effects {
         case 'collapse': this.spray('dust', 10, e.x, e.z, 10, 0, 1, 'rgba(150,140,110,.34)'); break;
         case 'summon':
           if (kind === 'undead') this.spray('smoke', 16, e.x, e.z, 12, 0, 1, 'rgba(120,190,96,.34)');
-          else this.say(e.id, '¡A mí los Cuervos!', '#f0dcb8');
+          else this.say(e.id, CALLS[kind] ?? '¡A mí!', '#f0dcb8');
           break;
         case 'blink': case 'vanish': this.spray('smoke', 22, e.x, e.z, chest - 30, 0, 1, 'rgba(120,200,110,.4)'); break;
         case 'cast': this.spray('spark', 12, e.x, e.z, chest + 40, 0, 1, '#c4f09a'); break;
         case 'shove': this.spray('dust', 9, e.x, e.z, 8, 0, 1, 'rgba(150,120,100,.34)'); break;
+        case 'howl': this.say(e.id, '¡Lobos!', '#f0dcb8'); break;
+        case 'signal': if (e.id > 0) this.say(e.id, '¡Arqueros!', '#ff9a6a'); break;
+        case 'fallen': this.say(e.id, 'Ha caído', '#ff9a6a'); break;
+        case 'thud': this.spray('chunk', 5, e.x, e.z, chest, -1, 0.8, '#6b4630'); this.spray('dust', 3, e.x, e.z, 60, -1, 0.7, 'rgba(150,120,100,.3)'); break;
+        case 'gateBreak': for (const z of [10, 50, 95]) { this.spray('chunk', 22, e.x, z, 110, 1, 1.5, '#5a3d2c'); this.spray('dust', 10, e.x, z, 40, 0, 1.4, 'rgba(150,120,100,.4)'); } break;
+        case 'wardHit': case 'wardLost': this.spray('spark', 16, e.x, e.z, 60, 0, 1.4, '#ffb45a'); this.spray('smoke', 6, e.x, e.z, 90, 0, 1, 'rgba(60,48,46,.45)'); break;
         case 'rise': case 'swing': case 'death': case 'grab': case 'kneel': break;
       }
     }

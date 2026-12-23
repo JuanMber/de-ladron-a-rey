@@ -1,6 +1,6 @@
 import type { Kind } from './types';
 
-export type LevelId = 'callejon' | 'caravana' | 'mazmorras' | 'torre';
+export type LevelId = 'callejon' | 'caravana' | 'mazmorras' | 'torre' | 'aldea' | 'puente' | 'foso' | 'fortaleza';
 
 export interface Spawn {
   kind: Kind;
@@ -20,6 +20,10 @@ export interface Encounter {
   x: number;
   /** Empieza sin que te hayan visto. */
   stealth?: boolean;
+  /** Oleada: empieza sola en el mismo sitio, pasados estos fotogramas. */
+  wait?: number;
+  /** Caen flechas mientras dura. */
+  volley?: boolean;
   foes: readonly Spawn[];
 }
 
@@ -28,6 +32,8 @@ export interface Level {
   name: string;
   width: number;
   boss: Kind;
+  /** Dónde está lo que hay que defender. */
+  ward?: number;
   encounters: readonly Encounter[];
 }
 
@@ -136,6 +142,116 @@ export const LEVELS: Readonly<Record<LevelId, Level>> = {
       ] },
       { x: 3650, foes: [
         { kind: 'sorcerer', from: 'right', z: 55 },
+      ] },
+    ],
+  },
+  aldea: {
+    id: 'aldea', name: 'La aldea', width: 3300, boss: 'lieutenant', ward: 2760,
+    encounters: [
+      { x: 800, foes: [
+        { kind: 'wolf', from: 'right', z: 30 },
+        { kind: 'wolf', from: 'left', z: 80, far: 60 },
+        { kind: 'merc', from: 'right', z: 60, far: 120 },
+      ] },
+      { x: 1650, foes: [
+        { kind: 'merc', from: 'right', z: 30 },
+        { kind: 'merc', from: 'right', z: 85, far: 140 },
+        { kind: 'archer', from: 'right', z: 60, far: 220, spare: true },
+      ] },
+      { x: 2500, foes: [
+        { kind: 'torcher', from: 'right', z: 30 },
+        { kind: 'torcher', from: 'right', z: 80, far: 260 },
+        { kind: 'merc', from: 'left', z: 50, far: 40 },
+      ] },
+      { x: 2500, wait: 170, foes: [
+        { kind: 'torcher', from: 'left', z: 30 },
+        { kind: 'torcher', from: 'right', z: 60, far: 160 },
+        { kind: 'wolf', from: 'right', z: 90, far: 40 },
+        { kind: 'merc', from: 'right', z: 25, far: 240, spare: true },
+      ] },
+      { x: 2500, wait: 190, foes: [
+        { kind: 'lieutenant', from: 'right', z: 55 },
+        { kind: 'torcher', from: 'right', z: 20, far: 420 },
+        { kind: 'merc', from: 'left', z: 85, far: 200 },
+      ] },
+    ],
+  },
+  puente: {
+    id: 'puente', name: 'El puente', width: 4300, boss: 'knight',
+    encounters: [
+      { x: 800, foes: [
+        { kind: 'soldier', from: 'right', z: 30 },
+        { kind: 'soldier', from: 'right', z: 80, far: 60 },
+        { kind: 'archer', from: 'right', z: 55, far: 200, spare: true },
+      ] },
+      { x: 1700, foes: [
+        { kind: 'soldier', from: 'right', z: 25 },
+        { kind: 'merc', from: 'right', z: 60, far: 70 },
+        { kind: 'soldier', from: 'right', z: 95, far: 160 },
+        { kind: 'wolf', from: 'left', z: 45, far: 40 },
+      ] },
+      { x: 2650, volley: true, foes: [
+        { kind: 'soldier', from: 'right', z: 35 },
+        { kind: 'brute', from: 'right', z: 75, far: 90 },
+        { kind: 'merc', from: 'right', z: 20, far: 210, spare: true },
+      ] },
+      { x: 3600, foes: [
+        { kind: 'knight', from: 'right', z: 55 },
+        { kind: 'soldier', from: 'right', z: 20, far: 120 },
+        { kind: 'archer', from: 'right', z: 90, far: 200 },
+      ] },
+    ],
+  },
+  foso: {
+    id: 'foso', name: 'El foso', width: 960, boss: 'ape',
+    encounters: [
+      { x: 400, foes: [
+        { kind: 'wolf', from: 'right', z: 25 },
+        { kind: 'wolf', from: 'left', z: 85 },
+        { kind: 'wolf', from: 'right', z: 60, far: 200 },
+      ] },
+      { x: 400, wait: 170, foes: [
+        { kind: 'clansman', from: 'right', z: 55 },
+        { kind: 'merc', from: 'left', z: 40, far: 80 },
+        { kind: 'wolf', from: 'left', z: 85, far: 220 },
+      ] },
+      { x: 400, wait: 170, foes: [
+        { kind: 'brute', from: 'right', z: 50 },
+        { kind: 'wolf', from: 'left', z: 20, far: 60 },
+        { kind: 'wolf', from: 'left', z: 90, far: 160 },
+      ] },
+      { x: 400, wait: 210, foes: [
+        { kind: 'ape', from: 'right', z: 55 },
+      ] },
+    ],
+  },
+  fortaleza: {
+    id: 'fortaleza', name: 'La fortaleza', width: 4700, boss: 'general',
+    encounters: [
+      { x: 800, foes: [
+        { kind: 'soldier', from: 'right', z: 30 },
+        { kind: 'merc', from: 'right', z: 80, far: 80 },
+        { kind: 'soldier', from: 'right', z: 55, far: 200, spare: true },
+      ] },
+      { x: 1650, foes: [
+        { kind: 'brute', from: 'right', z: 50 },
+        { kind: 'merc', from: 'right', z: 90, far: 120 },
+        { kind: 'wolf', from: 'left', z: 20, far: 60 },
+        { kind: 'archer', from: 'right', z: 30, far: 220, spare: true },
+      ] },
+      { x: 2350, volley: true, foes: [
+        { kind: 'gate', from: 'right', z: 55, at: 400 },
+        { kind: 'merc', from: 'left', z: 50, far: 260 },
+      ] },
+      { x: 3250, foes: [
+        { kind: 'merc', from: 'right', z: 30 },
+        { kind: 'soldier', from: 'right', z: 75, far: 60 },
+        { kind: 'soldier', from: 'right', z: 20, far: 180, spare: true },
+        { kind: 'merc', from: 'left', z: 90, far: 140 },
+      ] },
+      { x: 4150, foes: [
+        { kind: 'general', from: 'right', z: 55 },
+        { kind: 'merc', from: 'right', z: 95, far: 160 },
       ] },
     ],
   },

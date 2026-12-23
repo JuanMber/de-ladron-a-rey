@@ -1,4 +1,4 @@
-import { RULES } from './tuning';
+import { KINDS, RULES } from './tuning';
 import type { Fighter, World } from './types';
 import { isFighting, isGone, release, setState } from './fighter';
 
@@ -20,7 +20,7 @@ export function scare(w: World, f: Fighter, amount: number): void {
 
 function breakDown(w: World, f: Fighter): void {
   const alone = !w.foes.some((o) => o !== f && isFighting(o));
-  const runs = f.kind === 'bandit' || f.kind === 'archer' || (f.kind === 'guard' && !alone && f.hp > f.maxHp * 0.6);
+  const runs = KINDS[f.kind].beast || f.kind === 'torcher' || f.kind === 'bandit' || f.kind === 'archer' || (f.kind === 'guard' && !alone && f.hp > f.maxHp * 0.6);
   release(w, f);
   f.engaged = 0;
   f.mood = runs ? 'flee' : 'surrender';

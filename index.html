@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>De ladrón a rey</title>
-<meta name="claude:search" content="Beat'em up 2D de espada y brujería en el navegador, etapa de ladrón jugable. Desde un mapa con cuatro nodos (el callejón, la caravana, las mazmorras y la torre del hechicero) eliges incursiones con sigilo, robos, jefes que rematas o perdonas, botín a elegir y dos bandos que recuerdan lo que haces. Se juega con teclado o en pantalla táctil y guarda la partida. Recuerda a Golden Axe.">
+<meta name="claude:search" content="Beat'em up 2D de espada y brujería en el navegador, etapas de ladrón y de mercenario jugables. En la primera, sigilo, robos y una torre de hechicero. En la segunda, escudo, armas pesadas, compañeros, contratos de dos reinos en guerra y el asalto a una fortaleza. Cada una tiene un mapa con cuatro nodos, jefes que rematas o perdonas, botín a elegir y bandos que recuerdan lo que haces. Se juega con teclado o en pantalla táctil y guarda la partida. Recuerda a Golden Axe.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#120d10">
 </head>
@@ -27,14 +27,15 @@
 
     <section id="title" class="sheet">
       <h1>De ladrón a rey</h1>
-      <p class="sub">Primera etapa: ladrón</p>
-      <div class="row"><button id="btn-start" class="go" type="button" disabled>Pintando el cielo</button><button id="btn-new" type="button" hidden>Nueva partida</button></div>
+      <p class="sub">Primero ladrón, después mercenario</p>
+      <div class="row"><button id="btn-start" class="go" type="button" disabled>Pintando el cielo</button><button id="btn-new" type="button" hidden>Nueva partida</button><button id="btn-war" type="button">Empezar de mercenario</button></div>
       <p class="turn">Gira el móvil para verlo más grande.</p>
       <dl class="keys">
         <div><dt>Moverse</dt><dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dd></div>
         <div><dt>Golpe ligero</dt><dd><kbd>J</kbd></dd></div>
         <div><dt>Golpe pesado</dt><dd><kbd>K</kbd></dd></div>
         <div><dt>Bloquear, o agacharse</dt><dd><kbd>L</kbd></dd></div>
+        <div><dt>Empellón, con escudo</dt><dd><kbd>L</kbd><kbd>J</kbd></dd></div>
         <div><dt>Agarrar, robar, rematar</dt><dd><kbd>I</kbd></dd></div>
         <div><dt>Esquivar</dt><dd><kbd>Espacio</kbd></dd></div>
         <div><dt>Beber vino</dt><dd><kbd>Q</kbd></dd></div>
@@ -48,8 +49,8 @@
     </section>
 
     <section id="fallen" class="sheet" hidden>
-      <h2>Has caído</h2>
-      <p>Aquí no hay dioses que ayuden.</p>
+      <h2 id="fallen-title">Has caído</h2>
+      <p id="fallen-text">Aquí no hay dioses que ayuden.</p>
       <div class="row"><button id="btn-retry" class="go" type="button">Levantarse</button><button id="btn-giveup" type="button">Huir al mapa</button></div>
     </section>
 
@@ -67,7 +68,7 @@
       <h2 id="loading-text"></h2>
     </section>
 
-    <div id="nodes" role="group" aria-label="Mapa de Karsum" hidden></div>
+    <div id="nodes" role="group" aria-label="Mapa" hidden></div>
   </div>
 
   <div id="deck">

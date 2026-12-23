@@ -1,4 +1,5 @@
 import type { LevelId } from '../sim/levels';
+import type { World } from '../sim/types';
 
 /** Un consejo por encuentro: [con teclado, con pantalla táctil]. */
 type Hint = readonly [keys: string, touch: string];
@@ -33,14 +34,51 @@ const HINTS: Record<LevelId, readonly (Hint | null)[]> = {
     null,
     ['Su magia no se bloquea: esquívala. Las copias se deshacen al tocarlas', 'Su magia no se bloquea: esquívala. Las copias se deshacen al tocarlas'],
   ],
+  aldea: [
+    ['Ahora llevas escudo. Con L levantado, J da un empellón que abre guardias', 'Ahora llevas escudo. Bloquear y luego Ligero da un empellón que abre guardias'],
+    ['Los tuyos llevan un aro a los pies. No puedes herirlos', 'Los tuyos llevan un aro a los pies. No puedes herirlos'],
+    ['Van a por el granero. Un golpe basta para que te miren a ti', 'Van a por el granero. Un golpe basta para que te miren a ti'],
+    null,
+    ['Brenna llama a sus lobos cuando sangra', 'Brenna llama a sus lobos cuando sangra'],
+  ],
+  puente: [
+    ['El empellón abre a los que se cubren: L y J', 'El empellón abre a los que se cubren: Bloquear y Ligero'],
+    null,
+    ['Lluvia de flechas: sal del círculo o levanta el escudo', 'Lluvia de flechas: sal del círculo o levanta el escudo'],
+    ['Brillo rojo: no lo pares, esquívalo', 'Brillo rojo: no lo pares, esquívalo'],
+  ],
+  foso: [
+    ['Los lobos saltan. Páralos con el escudo y pega después', 'Los lobos saltan. Páralos con el escudo y pega después'],
+    null,
+    null,
+    ['El simio carga de lejos y rompe el suelo. No te quedes delante', 'El simio carga de lejos y rompe el suelo. No te quedes delante'],
+  ],
+  fortaleza: [
+    null,
+    null,
+    ['A la puerta, golpe pesado: K. El ligero apenas la araña', 'A la puerta, golpe pesado. El ligero apenas la araña'],
+    null,
+    ['Ulmar carga y pide flechas a los suyos. No te quedes quieto', 'Ulmar carga y pide flechas a los suyos. No te quedes quieto'],
+  ],
 };
 
 export const hintFor = (id: LevelId, encounter: number, touch: boolean): string => HINTS[id][encounter]?.[touch ? 1 : 0] ?? '';
 export const wineHint = (touch: boolean): string => (touch ? 'Un trago de vino cura. Muchos seguidos emborrachan' : 'Q: un trago de vino cura. Muchos seguidos emborrachan');
 
-export const KNEELING: Record<LevelId, readonly [title: string, text: string]> = {
+const KNEELING: Record<LevelId, readonly [title: string, text: string]> = {
   callejon: ['El capitán está de rodillas', ''],
   caravana: ['El Tuerto está de rodillas', ''],
   mazmorras: ['El sacerdote suplica por su vida', ''],
   torre: ['El hechicero está de rodillas', 'Mientras respire, su magia sigue.'],
+  aldea: ['La Loba está de rodillas', ''],
+  puente: ['El caballero de bronce está de rodillas', ''],
+  foso: ['El simio gris ya no se levanta', 'La reja de la arena está abierta.'],
+  fortaleza: ['El general está de rodillas', 'La Compañía mira qué haces.'],
 };
+/** Lo que se lee ante el jefe caído, y los dos botones. */
+export function kneeling(w: World): { title: string; text: string; kill: string; spare: string } {
+  const { id } = w.level;
+  const [title, text] = id === 'puente' && w.setup.against === 'clanes' ? ['Hakon está de rodillas', ''] as const : KNEELING[id];
+  if (id === 'aldea') return { title, text, kill: 'Rematarla', spare: 'Perdonarla' };
+  return { title, text, kill: 'Rematarlo', spare: id === 'foso' ? 'Soltarlo' : 'Perdonarlo' };
+}

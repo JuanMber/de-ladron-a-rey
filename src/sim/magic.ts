@@ -1,28 +1,39 @@
 import { ATTACKS, RULES } from './tuning';
-import type { Fighter, Hazard, Projectile, World } from './types';
-import { DEPTH, hurt } from './fighter';
+import type { AttackId, Fighter, Hazard, Projectile, World } from './types';
+import { DEPTH, hurt, isFighting, isGone, random, shielded } from './fighter';
 
-function shoot(w: World, f: Fighter, kind: Projectile['kind'], speed: number, damage: number, spread = 0): void {
-  const flight = Math.max(20, Math.abs(w.hero.x - f.x) / speed);
-  const aim = Math.max(-1.2, Math.min(1.2, (w.hero.z - f.z) / flight));
-  w.shots.push({ id: w.nextId++, kind, x: f.x + f.facing * 46, z: f.z, vx: f.facing * speed, vz: aim + spread, damage, life: 210 });
+function shoot(w: World, f: Fighter, h: Fighter, kind: Projectile['kind'], speed: number, damage: number, spread = 0): void {
+  const flight = Math.max(20, Math.abs(h.x - f.x) / speed);
+  const aim = Math.max(-1.2, Math.min(1.2, (h.z - f.z) / flight));
+  w.shots.push({ id: w.nextId++, kind, x: f.x + f.facing * 46, z: f.z, vx: f.facing * speed, vz: aim + spread, damage, life: 210, ally: f.ally });
 }
 
+/** Qué golpe es cada cosa que brota. */
+const HARM: Record<Hazard['kind'], AttackId> = { serpent: 'serpents', fire: 'eruption', arrows: 'signal', quake: 'pound' };
+
 function sprout(w: World, kind: Hazard['kind'], x: number, z: number, delay: number): void {
-  w.hazards.push({ id: w.nextId++, kind, x, z, t: -delay, damage: ATTACKS[kind === 'fire' ? 'eruption' : 'serpents'].damage, hit: false });
+  w.hazards.push({ id: w.nextId++, kind, x, z, t: -delay, damage: ATTACKS[HARM[kind]].damage, hit: false });
+}
+
+/** Lluvia de flechas: la primera cae donde estás; las otras, alrededor. */
+export function volley(w: World, n = 4): void {
+  const h = w.hero;
+  for (let i = 0; i < n; i++) {
+    const x = i ? h.x + (random(w) - 0.5) * 360 : h.x;
+    sprout(w, 'arrows', Math.min(w.lockX + 900, Math.max(w.lockX + 60, x)), i ? random(w) * DEPTH : h.z, i * 12);
+  }
 }
 
 /** El momento en que la flecha sale o el conjuro se suelta. */
-export function unleash(w: World, f: Fighter): void {
-  const h = w.hero;
+export function unleash(w: World, f: Fighter, h: Fighter = w.hero): void {
   const id = f.attack!;
   const damage = ATTACKS[id].damage * (f.illusion ? 0.5 : 1);
   switch (id) {
-    case 'shoot': shoot(w, f, 'arrow', 9.5, damage); break;
-    case 'throwKnife': shoot(w, f, 'knife', 11, damage); break;
+    case 'shoot': shoot(w, f, h, 'arrow', 9.5, damage); break;
+    case 'throwKnife': shoot(w, f, h, 'knife', 11, damage); break;
     case 'bolt':
-      shoot(w, f, 'bolt', 5.6, damage);
-      if (f.stage >= 2 && !f.illusion) { shoot(w, f, 'bolt', 5.2, damage, 0.55); shoot(w, f, 'bolt', 5.2, damage, -0.55); }
+      shoot(w, f, h, 'bolt', 5.6, damage);
+      if (f.stage >= 2 && !f.illusion) { shoot(w, f, h, 'bolt', 5.2, damage, 0.55); shoot(w, f, h, 'bolt', 5.2, damage, -0.55); }
       break;
     case 'serpents': {
       // Una fila de serpientes que avanza por el suelo hacia donde estabas.
@@ -34,6 +45,11 @@ export function unleash(w: World, f: Fighter): void {
     case 'eruption':
       for (let i = 0; i < (f.stage >= 2 ? 4 : 3); i++) sprout(w, 'fire', h.x, h.z, i * 30);
       break;
+    case 'pound':
+      // El suelo se abre en línea delante del simio.
+      for (let i = 0; i < 4; i++) sprout(w, 'quake', f.x + f.facing * (90 + i * 88), f.z, i * 9);
+      break;
+    case 'signal': volley(w, f.stage >= 3 ? 6 : 4); w.events.push({ type: 'signal', id: f.id, x: f.x, z: f.z }); break;
     default: break;
   }
   if (id === 'bolt' || id === 'serpents' || id === 'eruption') w.events.push({ type: 'cast', id: f.id, x: f.x, z: f.z });
@@ -47,12 +63,15 @@ export function stepMagic(w: World): void {
     s.x += s.vx;
     s.z += s.vz;
     if (s.z < -8 || s.z > DEPTH + 8 || s.x < w.camX - 160 || s.x > w.camX + 1120) s.life = 0;
-    if (s.life > 0 && open && Math.abs(s.x - h.x) < 26 && Math.abs(s.z - h.z) < 18) {
-      s.life = 0;
-      const id = s.kind === 'arrow' ? 'shoot' : s.kind === 'knife' ? 'throwKnife' : 'bolt';
-      hurt(w, h, { id, fromX: h.x - Math.sign(s.vx) * 20, damage: s.damage, magic: s.kind === 'bolt' });
-      break;
-    }
+    if (s.life <= 0) continue;
+    const near = (v: Fighter): boolean => Math.abs(s.x - v.x) < 26 && Math.abs(s.z - v.z) < 18;
+    const others = (s.ally ? w.foes : w.allies).filter((v) => !isGone(v) && isFighting(v) && v.safe <= 0 && v.state !== 'down');
+    const struck = !s.ally && open && near(h) ? h : others.find(near);
+    if (!struck) continue;
+    s.life = 0;
+    const id = s.kind === 'arrow' ? 'shoot' : s.kind === 'knife' ? 'throwKnife' : 'bolt';
+    hurt(w, struck, { id, fromX: struck.x - Math.sign(s.vx) * 20, damage: s.damage, magic: s.kind === 'bolt', ally: s.ally });
+    if (struck === h) break;
   }
   w.shots = w.shots.filter((s) => s.life > 0);
 
@@ -66,7 +85,9 @@ export function stepMagic(w: World): void {
     const r = RULES.hazardRadius;
     if (((h.x - z.x) / r) ** 2 + ((h.z - z.z) / (r * 0.55)) ** 2 > 1) continue;
     z.hit = true;
-    hurt(w, h, { id: z.kind === 'fire' ? 'eruption' : 'serpents', fromX: z.x === h.x ? h.x + h.facing : z.x, damage: z.damage, magic: true });
+    // Con la espada no se para una lluvia de flechas: hace falta escudo.
+    const steel = z.kind === 'arrows';
+    hurt(w, h, { id: HARM[z.kind], fromX: z.x === h.x ? h.x + h.facing : z.x, damage: z.damage, magic: !(steel && shielded(w)), overhead: steel });
   }
   w.hazards = w.hazards.filter((z) => z.t < RULES.hazardWarn + RULES.hazardActive + 24);
 }

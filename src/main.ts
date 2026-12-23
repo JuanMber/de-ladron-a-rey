@@ -3,7 +3,7 @@ import '@fontsource/grenze/latin-700.css';
 import '@fontsource/grenze/latin-400.css';
 import './style.css';
 import { Sound } from './audio';
-import { flee, newCampaign, nodeOf, outcomeOf, settle, setupRaid, take, type Campaign, type Report } from './campaign/campaign';
+import { comeOfAge, flee, newCampaign, nodeOf, outcomeOf, settle, setupRaid, take, veteranCampaign, type Campaign, type Realm, type Report } from './campaign/campaign';
 import { loadCampaign, saveCampaign } from './campaign/save';
 import { Controls } from './input';
 import { FixedStep } from './loop';
@@ -13,7 +13,7 @@ import { KINDS, WEAPONS } from './sim/tuning';
 import type { World } from './sim/types';
 import { canSpare, createWorld, isDrunk, NO_INPUT, retry, sparedCount, step } from './sim/world';
 import { MapScreen, showSpoils } from './ui/campaign';
-import { hintFor, KNEELING, wineHint } from './ui/hints';
+import { hintFor, kneeling, wineHint } from './ui/hints';
 import { buildPanel, loadTuning } from './ui/panel';
 import { bindTouch } from './ui/touch';
 
@@ -85,20 +85,29 @@ function toMap(): void {
   else map.show(c);
 }
 
-function enter(id: LevelId): void {
+/** El ladrón cierra su etapa y empieza la de mercenario. */
+function grow(): void {
+  store(comeOfAge(campaign!));
+  toMap();
+}
+
+function enter(id: LevelId, realm: Realm | null = null): void {
   const c = campaign!;
   $('loading-text').textContent = nodeOf(id).name;
   setMode('loading');
   // Un respiro para que el aviso se vea antes de pintar el decorado.
   requestAnimationFrame(() => setTimeout(() => {
-    world = createWorld((Math.random() * 1e9) | 0, tuning, LEVELS[id], setupRaid(c, id));
+    world = createWorld((Math.random() * 1e9) | 0, tuning, LEVELS[id], setupRaid(c, id, realm));
     view.load(id);
     sound.setRain(view.stormy);
     hintLeft = 0;
     wineTold = false;
     $('btn-spare').hidden = !canSpare(world);
-    $('choice-title').textContent = KNEELING[id][0];
-    $('choice-text').textContent = KNEELING[id][1];
+    const kneel = kneeling(world);
+    $('choice-title').textContent = kneel.title;
+    $('choice-text').textContent = kneel.text;
+    $('btn-kill').lastChild!.textContent = ` ${kneel.kill}`;
+    $('btn-spare').lastChild!.textContent = ` ${kneel.spare}`;
     setMode('play');
   }, 40));
 }
@@ -123,9 +132,9 @@ function spoils(c: Campaign, level: LevelId, report: Report | null): void {
     ['Remates', s.finished], ['Perdonados', sparedCount(world)], ['Veces que caíste', s.deaths],
   ];
   setMode('spoils');
-  showSpoils($('spoils'), c, level, report, tally, (offer) => {
+  showSpoils($('spoils'), c, level, report, tally, (offer, older) => {
     if (offer) store(take(campaign!, offer));
-    toMap();
+    if (older) grow(); else toMap();
   });
 }
 
@@ -185,7 +194,13 @@ function refreshHud(): void {
   const fallen = playing && world.phase === 'dead' && world.phaseT > 75;
   if ($('fallen').hidden === fallen) {
     $('fallen').hidden = !fallen;
-    if (fallen) $('btn-retry').focus({ preventScroll: true });
+    if (fallen) {
+      const burnt = world.ward?.hp === 0;
+      setText('fallen-title', burnt ? 'El granero ha ardido' : 'Has caído');
+      setText('fallen-text', burnt ? 'Sin grano no hay invierno que aguante. Ni paga.' : 'Aquí no hay dioses que ayuden.');
+      setText('btn-retry', burnt ? 'Intentarlo otra vez' : 'Levantarse');
+      $('btn-retry').focus({ preventScroll: true });
+    }
   }
   $('choice').hidden = !(playing && world.phase === 'choice' && !world.ending && world.phaseT > 40);
   if (playing && world.phase === 'end') finishRaid();
@@ -195,11 +210,11 @@ let last = 0;
 function frame(now: number): void {
   const ms = last ? now - last : 0;
   last = now;
-  if (mode === 'map') view.drawMap();
+  if (mode === 'map') view.drawMap(campaign!.stage);
   else if (mode !== 'loading') {
     if (mode !== 'paused') for (let n = clock.advance(ms); n > 0; n--) advance();
     // Quien vuelve con botín pendiente no viene de ninguna incursión: se queda el mapa detrás.
-    if (mode === 'spoils' && world.phase !== 'end') view.drawMap();
+    if (mode === 'spoils' && world.phase !== 'end') view.drawMap(campaign!.stage);
     else view.draw(world);
     refreshHud();
   }
@@ -242,6 +257,9 @@ function bind(): void {
 
   $('btn-start').addEventListener('click', () => { sound.unlock(); toMap(); });
   confirmFirst('btn-new', 'Se borrará la partida. ¿Seguro?', () => { sound.unlock(); campaign = null; toMap(); });
+  const war = (): void => { sound.unlock(); store(veteranCampaign()); toMap(); };
+  if (campaign) confirmFirst('btn-war', 'Se borrará la partida. ¿Seguro?', war);
+  else $('btn-war').addEventListener('click', war);
   $('btn-resume').addEventListener('click', () => { sound.unlock(); setMode('play'); });
   confirmFirst('btn-flee', 'Pierdes el botín. ¿Huir?', leaveRaid);
   $('btn-giveup').addEventListener('click', leaveRaid);
@@ -267,7 +285,7 @@ function bind(): void {
   });
   bindTouch($('touch'), controls);
   buildPanel($('tune'), tuning, () => togglePanel(false));
-  map = new MapScreen($('nodes'), $('panel'), { enter, change: (c) => { store(c); sound.coins(); } });
+  map = new MapScreen($('nodes'), $('panel'), { enter, grow, change: (c) => { store(c); sound.coins(); } });
 }
 
 function boot(): void {
@@ -283,6 +301,7 @@ function boot(): void {
   start.disabled = false;
   start.textContent = campaign ? 'Seguir' : 'Empezar';
   $('btn-new').hidden = !campaign;
+  $('btn-war').hidden = campaign?.stage === 'mercenario';
   requestAnimationFrame(frame);
 }
 

@@ -1,8 +1,8 @@
-import { LEVELS, type LevelId } from '../sim/levels';
+import { LEVELS } from '../sim/levels';
 import { VIEW_W } from '../sim/world';
 import { css, fbm, makeCanvas, mix, seeded, strokes, type RGB } from './paint';
 import {
-  CHUNK, drawFires, GROUND, motes, paintAlley, paintCity, paintTower, rain, skyOf, STORM_SKY, VIEW_H, vignette,
+  CHUNK, drawFires, GROUND, motes, paintCity, paintTower, rain, skyOf, STORM_SKY, VIEW_H, vignette,
   type Scene, type SkyLook, type Torch,
 } from './scene';
 
@@ -13,7 +13,7 @@ export const DUSK_SKY: SkyLook = {
 };
 
 /** Pinta el suelo y lo que toca el suelo en tramos, para no tener un lienzo gigante. */
-function inChunks(width: number, density: number, paint: (ctx: Ctx, x0: number, first: boolean) => void): (ctx: Ctx, camX: number) => void {
+export function inChunks(width: number, density: number, paint: (ctx: Ctx, x0: number, first: boolean) => void): (ctx: Ctx, camX: number) => void {
   const res = Math.min(2, Math.max(1, density));
   const chunks: HTMLCanvasElement[] = [];
   for (let i = 0; i * CHUNK < width; i++) {
@@ -31,7 +31,7 @@ function inChunks(width: number, density: number, paint: (ctx: Ctx, x0: number, 
 }
 
 /** Losas en perspectiva; casan entre tramos porque se siembran por fila. */
-function slabs(ctx: Ctx, x0: number, dark: RGB, light: RGB, size: number, shine: string): void {
+export function slabs(ctx: Ctx, x0: number, dark: RGB, light: RGB, size: number, shine: string): void {
   let y = GROUND;
   let row = 0;
   while (y < VIEW_H) {
@@ -55,7 +55,7 @@ function slabs(ctx: Ctx, x0: number, dark: RGB, light: RGB, size: number, shine:
   }
 }
 
-function edge(ctx: Ctx, x0: number, depth = 26, a = 0.85): void {
+export function edge(ctx: Ctx, x0: number, depth = 26, a = 0.85): void {
   const g = ctx.createLinearGradient(0, GROUND - 2, 0, GROUND + depth);
   g.addColorStop(0, `rgba(8,6,9,${a})`);
   g.addColorStop(1, 'rgba(8,6,9,0)');
@@ -65,7 +65,7 @@ function edge(ctx: Ctx, x0: number, depth = 26, a = 0.85): void {
 
 /* ---------- La caravana: estepa al anochecer ---------- */
 
-function hills(w: number, h: number, seed: number, base: number, amp: number, lit: RGB, dark: RGB): HTMLCanvasElement {
+export function hills(w: number, h: number, seed: number, base: number, amp: number, lit: RGB, dark: RGB): HTMLCanvasElement {
   const [c, ctx] = makeCanvas(w, h);
   const top = (x: number): number => base - fbm(x * 0.004 + seed, seed, 4) * amp;
   ctx.beginPath();
@@ -85,7 +85,7 @@ function hills(w: number, h: number, seed: number, base: number, amp: number, li
   return c;
 }
 
-function tent(ctx: Ctx, x: number, w: number, h: number, dye: string): void {
+export function tent(ctx: Ctx, x: number, w: number, h: number, dye: string): void {
   ctx.fillStyle = dye;
   ctx.beginPath();
   ctx.moveTo(x, GROUND + 4); ctx.quadraticCurveTo(x + w * 0.3, GROUND - h * 0.45, x + w * 0.46, GROUND - h);
@@ -105,7 +105,7 @@ function tent(ctx: Ctx, x: number, w: number, h: number, dye: string): void {
   ctx.beginPath(); ctx.moveTo(x + w * 0.42, GROUND - h - 20); ctx.lineTo(x + w * 0.5, GROUND - h + 12); ctx.moveTo(x + w * 0.52, GROUND - h - 18); ctx.lineTo(x + w * 0.42, GROUND - h + 12); ctx.stroke();
 }
 
-function wagon(ctx: Ctx, x: number, covered: boolean): void {
+export function wagon(ctx: Ctx, x: number, covered: boolean): void {
   const wheel = (cx: number, r: number): void => {
     ctx.strokeStyle = '#120c0d'; ctx.lineWidth = 9; ctx.beginPath(); ctx.arc(cx, GROUND - r + 6, r, 0, 7); ctx.stroke();
     ctx.strokeStyle = '#7a4d31'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, GROUND - r + 6, r, 3.4, 6.4); ctx.stroke();
@@ -133,7 +133,7 @@ function wagon(ctx: Ctx, x: number, covered: boolean): void {
   wheel(x + 44, 32); wheel(x + 166, 32);
 }
 
-function deadTree(ctx: Ctx, x: number, h: number, seed: number): void {
+export function deadTree(ctx: Ctx, x: number, h: number, seed: number): void {
   const rnd = seeded(seed);
   ctx.lineCap = 'round';
   const grow = (px: number, py: number, a: number, len: number, w: number): void => {
@@ -149,7 +149,7 @@ function deadTree(ctx: Ctx, x: number, h: number, seed: number): void {
   grow(x, GROUND + 6, -1.6 + (rnd() - 0.5) * 0.4, h, 13);
 }
 
-function paintSteppe(density: number): Scene {
+export function paintSteppe(density: number): Scene {
   const { width } = LEVELS.caravana;
   const sky = skyOf(DUSK_SKY);
   const far = hills(1700, 260, 3, 150, 130, [122, 74, 66], [62, 44, 54]);
@@ -213,7 +213,7 @@ function paintSteppe(density: number): Scene {
 
 /* ---------- Bajo techo: mazmorras y torre ---------- */
 
-function masonry(ctx: Ctx, x0: number, dark: RGB, light: RGB, seed: number): void {
+export function masonry(ctx: Ctx, x0: number, dark: RGB, light: RGB, seed: number): void {
   const g = ctx.createLinearGradient(0, 0, 0, GROUND);
   g.addColorStop(0, css(mix(dark, [6, 5, 8], 0.8))); g.addColorStop(0.5, css(mix(dark, light, 0.3))); g.addColorStop(1, css(dark));
   ctx.fillStyle = g;
@@ -234,7 +234,7 @@ function masonry(ctx: Ctx, x0: number, dark: RGB, light: RGB, seed: number): voi
   }
 }
 
-const arch = (ctx: Ctx, x: number, w: number, top: number, bottom: number): void => {
+export const arch = (ctx: Ctx, x: number, w: number, top: number, bottom: number): void => {
   ctx.beginPath();
   ctx.moveTo(x, bottom); ctx.lineTo(x, top + w * 0.55);
   ctx.quadraticCurveTo(x + w * 0.04, top + w * 0.12, x + w / 2, top);
@@ -242,7 +242,7 @@ const arch = (ctx: Ctx, x: number, w: number, top: number, bottom: number): void
   ctx.lineTo(x + w, bottom); ctx.closePath();
 };
 
-function pillar(ctx: Ctx, x: number, w: number, dark: string, light: string, rim: string): void {
+export function pillar(ctx: Ctx, x: number, w: number, dark: string, light: string, rim: string): void {
   const g = ctx.createLinearGradient(x, 0, x + w, 0);
   g.addColorStop(0, dark); g.addColorStop(0.65, light); g.addColorStop(1, dark);
   ctx.fillStyle = g;
@@ -279,7 +279,7 @@ function chain(ctx: Ctx, x: number, len: number, hook: boolean): void {
   if (hook) { ctx.strokeStyle = '#6d625a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x + 7, len + 8, 9, 3.1, 7.4); ctx.stroke(); }
 }
 
-function paintDungeon(density: number): Scene {
+export function paintDungeon(density: number): Scene {
   const { width } = LEVELS.mazmorras;
   const torches: Torch[] = [];
   const witch: Torch[] = [];
@@ -335,7 +335,7 @@ function paintDungeon(density: number): Scene {
   };
 }
 
-function paintTowerHall(density: number): Scene {
+export function paintTowerHall(density: number): Scene {
   const { width } = LEVELS.torre;
   const sky = skyOf(STORM_SKY);
   const city = paintCity();
@@ -404,13 +404,4 @@ function paintTowerHall(density: number): Scene {
     },
     front(ctx, camX, time) { motes(ctx, camX, time, '#b8f090', 30, 20); vignette(ctx); },
   };
-}
-
-export function paintLevel(id: LevelId, density: number): Scene {
-  switch (id) {
-    case 'callejon': return paintAlley(density);
-    case 'caravana': return paintSteppe(density);
-    case 'mazmorras': return paintDungeon(density);
-    case 'torre': return paintTowerHall(density);
-  }
 }
