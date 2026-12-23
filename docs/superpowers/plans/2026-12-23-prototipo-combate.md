@@ -31,13 +31,13 @@
 
 ## Tareas (cada una: prueba que falla, código, prueba que pasa, commit)
 
-- [ ] **1. Golpes y estamina.** Un golpe acierta solo en sus fotogramas activos, una vez por enemigo, de frente y en la misma línea de profundidad. Congela la acción (`hitstop`) y empuja. Atacar, bloquear y esquivar gastan estamina; a cero quedas agotado y recibes más daño. El tercer golpe ligero seguido separa al enemigo: no hay combo infinito.
-- [ ] **2. Defensa y agarre.** El bloqueo solo cubre de frente y se rompe sin estamina. La esquiva tiene invulnerabilidad parcial. El escudo del bruto para golpes ligeros y se rompe con pesados. Agarrar a un enemigo débil permite rematar; si no, se le lanza. El remate no gasta estamina.
-- [ ] **3. Moral e IA.** Un remate cerca asusta. Con poca moral dudan; sin moral, el bandido huye y los demás huyen o se rinden. No atacan más enemigos a la vez que `maxAttackers`.
-- [ ] **4. Nivel.** Cinco encuentros con cámara fija, reintento desde el encuentro actual, capitán que cae de rodillas y elección entre rematar y perdonar.
-- [ ] **5. Pantalla, entrada, sonido y panel.** Comprobado en Chromium con capturas de escritorio y móvil.
-- [ ] **6. Equilibrio.** Partidas automáticas con varias semillas: quien solo machaca el golpe ligero pierde; quien lee al enemigo gana.
-- [ ] **7. Entrega.** README con controles, compilación en un HTML, prueba automática en GitHub y enlace jugable.
+- [x] **1. Golpes y estamina.** Un golpe acierta solo en sus fotogramas activos, una vez por enemigo, de frente y en la misma línea de profundidad. Congela la acción (`hitstop`) y empuja. Atacar, bloquear y esquivar gastan estamina; a cero quedas agotado y recibes más daño. El tercer golpe ligero seguido separa al enemigo: no hay combo infinito.
+- [x] **2. Defensa y agarre.** El bloqueo solo cubre de frente y se rompe sin estamina. La esquiva tiene invulnerabilidad parcial. El escudo del bruto para golpes ligeros y se rompe con pesados. Agarrar a un enemigo débil permite rematar; si no, se le lanza. El remate no gasta estamina.
+- [x] **3. Moral e IA.** Un remate cerca asusta. Con poca moral dudan; sin moral, el bandido huye y los demás huyen o se rinden. No atacan más enemigos a la vez que `maxAttackers`.
+- [x] **4. Nivel.** Cinco encuentros con cámara fija, reintento desde el encuentro actual, capitán que cae de rodillas y elección entre rematar y perdonar.
+- [x] **5. Pantalla, entrada, sonido y panel.** Comprobado en Chromium con capturas de escritorio y móvil.
+- [x] **6. Equilibrio.** Partidas automáticas con varias semillas: quien solo machaca el golpe ligero pierde; quien lee al enemigo gana.
+- [x] **7. Entrega.** README con controles, compilación en un HTML, prueba automática en GitHub y enlace jugable.
 
 ## Casos que el diseño no menciona y tienen su prueba
 

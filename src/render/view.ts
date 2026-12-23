@@ -1,0 +1,225 @@
+import { ATTACKS, KINDS } from '../sim/tuning';
+import { isFighting, timing } from '../sim/fighter';
+import type { Fighter, SimEvent, World } from '../sim/types';
+import { canFinish, grabTarget, heldFoe, VIEW_W } from '../sim/world';
+import { Effects } from './fx';
+import { drawFigure, joints, weaponLength } from './figure';
+import { blend, poseFor, type Pose } from './pose';
+import { createScene, drawWeather, GROUND, VIEW_H, type Scene } from './scene';
+
+interface Anim { pose: Pose; trail: { x: number; y: number; bx: number; by: number }[]; sway: number; lastX: number }
+
+export interface ViewOptions { calm: boolean; grabLabel: string }
+
+export class View {
+  private readonly ctx: CanvasRenderingContext2D;
+  private readonly scene: Scene;
+  private readonly anims = new Map<Fighter, Anim>();
+  readonly fx = new Effects();
+  private time = 0;
+  private flash = 0;
+  private nextFlash = 4;
+  /** Avisa de los truenos para que suenen. */
+  onLightning: () => void = () => {};
+
+  constructor(private readonly canvas: HTMLCanvasElement, private readonly opts: ViewOptions) {
+    this.ctx = canvas.getContext('2d', { alpha: false })!;
+    this.scene = createScene(Math.min(1.5, window.devicePixelRatio || 1));
+  }
+
+  resize(cssWidth: number): void {
+    const px = Math.min(1920, Math.max(480, Math.round(cssWidth * Math.min(2, window.devicePixelRatio || 1))));
+    const h = Math.round((px * VIEW_H) / VIEW_W);
+    if (this.canvas.width === px && this.canvas.height === h) return;
+    this.canvas.width = px;
+    this.canvas.height = h;
+  }
+
+  reset(): void { this.anims.clear(); this.fx.clear(); }
+
+  /** Un paso de animación por cada paso de simulación. */
+  step(w: World, events: readonly SimEvent[]): void {
+    this.time += 1 / 60;
+    if (!this.opts.calm) {
+      this.nextFlash -= 1 / 60;
+      if (this.nextFlash <= 0) { this.flash = 1; this.nextFlash = 7 + Math.random() * 9; this.onLightning(); }
+      this.flash = this.flash > 0.03 ? this.flash * (Math.random() < 0.12 ? 1.25 : 0.9) : 0;
+      this.flash = Math.min(1, this.flash);
+    }
+    this.fx.handle(w, events);
+    // En la pausa de impacto las posturas se congelan con la acción.
+    if (w.hitstop > 0) { for (const f of [w.hero, ...w.foes]) this.anim(w, f); return; }
+    this.fx.step();
+    for (const f of [w.hero, ...w.foes]) {
+      const a = this.anim(w, f);
+      const { pose, rate } = poseFor(w, f, this.time);
+      a.pose = blend(a.pose, pose, rate);
+      const v = (f.x - a.lastX) * f.facing;
+      a.lastX = f.x;
+      a.sway += (Math.max(-6, Math.min(9, v * 2.6)) - a.sway) * 0.15;
+      this.trace(w, f, a);
+    }
+    const alive = new Set<Fighter>([w.hero, ...w.foes]);
+    for (const f of this.anims.keys()) if (!alive.has(f)) this.anims.delete(f);
+  }
+
+  private anim(w: World, f: Fighter): Anim {
+    let a = this.anims.get(f);
+    if (!a) {
+      a = { pose: poseFor(w, f, this.time).pose, trail: [], sway: 0, lastX: f.x };
+      this.anims.set(f, a);
+    }
+    return a;
+  }
+
+  private scaleOf(f: Fighter): number { return KINDS[f.kind].scale * (0.93 + (f.z / 110) * 0.12); }
+
+  private trace(w: World, f: Fighter, a: Anim): void {
+    let cutting = f.state === 'finish' && f.t > 26 && f.t < 38;
+    if (f.state === 'attack' && f.attack) {
+      const { windup, active } = timing(w, f, f.attack);
+      cutting = f.t >= windup - 1 && f.t < windup + active + 3;
+    }
+    if (cutting) {
+      const j = joints(a.pose);
+      const s = this.scaleOf(f);
+      const len = weaponLength(f.kind);
+      const px = (lx: number): number => f.x + lx * s * f.facing;
+      const py = (ly: number): number => GROUND + f.z + (ly - a.pose.lift) * s;
+      a.trail.push({
+        x: px(j.hand.x + j.tipDir.x * len), y: py(j.hand.y + j.tipDir.y * len),
+        bx: px(j.hand.x + j.tipDir.x * len * 0.35), by: py(j.hand.y + j.tipDir.y * len * 0.35),
+      });
+      if (a.trail.length > 7) a.trail.shift();
+    } else if (a.trail.length) a.trail.shift();
+  }
+
+  draw(w: World): void {
+    const { ctx } = this;
+    const k = this.canvas.width / VIEW_W;
+    ctx.setTransform(k, 0, 0, k, 0, 0);
+    const shake = this.opts.calm ? 0 : w.shake;
+    const sx = Math.sin(w.shake * 7.3 + w.hitstop * 2.1) * shake * 0.7;
+    const sy = Math.cos(w.shake * 5.1 + w.hitstop * 2.9) * shake * 0.45;
+    // Margen para que la sacudida no enseñe los bordes.
+    const zoom = 1 + shake * 0.0022;
+    ctx.translate(VIEW_W / 2 + sx, VIEW_H / 2 + sy);
+    ctx.scale(zoom, zoom);
+    ctx.translate(-VIEW_W / 2, -VIEW_H / 2);
+
+    const camX = w.camX;
+    this.scene.draw(ctx, camX, this.time, this.flash);
+    this.fx.drawGround(ctx, camX);
+
+    const all = [w.hero, ...w.foes]
+      .filter((f) => f.state !== 'gone' && f.x > camX - 160 && f.x < camX + VIEW_W + 160)
+      .sort((a, b) => layer(a) - layer(b));
+    for (const f of all) this.shadow(f, camX);
+    for (const f of all) this.figure(w, f);
+    this.fx.drawAir(ctx, camX);
+    for (const f of all) this.marker(w, f);
+    drawWeather(ctx, camX, this.time);
+    if (w.phase === 'walk' && w.encounter > 0 && w.phaseT > 60) this.goArrow();
+  }
+
+  private shadow(f: Fighter, camX: number): void {
+    const { ctx } = this;
+    const lying = f.state === 'down' || f.state === 'dead' || f.state === 'finished';
+    const s = this.scaleOf(f);
+    ctx.fillStyle = 'rgba(6,4,7,.55)';
+    ctx.beginPath();
+    ctx.ellipse(f.x - camX - (lying ? 60 * f.facing * s : 0), GROUND + f.z + 2, (lying ? 82 : 42) * s, 8 * s, 0, 0, 7);
+    ctx.fill();
+  }
+
+  private figure(w: World, f: Fighter): void {
+    const { ctx } = this;
+    const a = this.anim(w, f);
+    const s = this.scaleOf(f);
+    if (a.trail.length > 1) {
+      ctx.save();
+      const hot = f.kind === 'hero' ? '255,214,160' : '214,224,234';
+      for (let i = 1; i < a.trail.length; i++) {
+        const p = a.trail[i - 1]!;
+        const q = a.trail[i]!;
+        ctx.fillStyle = `rgba(${hot},${(i / a.trail.length) * 0.55})`;
+        ctx.beginPath();
+        ctx.moveTo(p.bx - w.camX, p.by); ctx.lineTo(p.x - w.camX, p.y); ctx.lineTo(q.x - w.camX, q.y); ctx.lineTo(q.bx - w.camX, q.by);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+    let tell = 0;
+    let danger = false;
+    if (f.kind !== 'hero' && f.state === 'attack' && f.attack) {
+      const { windup } = timing(w, f, f.attack);
+      danger = ATTACKS[f.attack].topples;
+      const left = windup - f.t;
+      if (left > 0 && left < 18) tell = 1 - left / 18;
+    }
+    // Quien recibe el golpe tiembla mientras dura la pausa.
+    const flash = this.fx.flashes.get(f.id) ?? 0;
+    const jolt = w.hitstop > 0 && flash > 0.2 && !this.opts.calm ? (w.hitstop % 2 ? 4 : -4) : 0;
+    ctx.save();
+    ctx.translate(f.x - w.camX + jolt, GROUND + f.z);
+    ctx.scale(s * f.facing, s);
+    // Invulnerable tras un golpe: parpadeo suave.
+    if (f.kind === 'hero' && f.safe > 0 && f.state !== 'dodge' && f.state !== 'finish' && Math.floor(this.time * 14) % 2) ctx.globalAlpha = 0.6;
+    if (isOld(f)) ctx.globalAlpha = 0.85;
+    drawFigure(ctx, f, { pose: a.pose, tell, danger, flash, time: this.time + f.id * 0.7, sway: a.sway });
+    ctx.restore();
+  }
+
+  private marker(w: World, f: Fighter): void {
+    const { ctx } = this;
+    const x = f.x - w.camX;
+    const top = GROUND + f.z - 186 * this.scaleOf(f);
+    ctx.textAlign = 'center';
+    if (f.kind !== 'hero' && f.kind !== 'captain' && isFighting(f) && f.sinceHit < 150) {
+      ctx.fillStyle = 'rgba(10,7,10,.8)';
+      ctx.fillRect(x - 27, top - 2, 54, 7);
+      ctx.fillStyle = canFinish(f) ? '#e8a24e' : '#a3231b';
+      ctx.fillRect(x - 25, top, 50 * Math.max(0, f.hp / f.maxHp), 3);
+    }
+    const word = this.fx.words.find((q) => q.id === f.id);
+    if (word) {
+      ctx.globalAlpha = Math.min(1, word.life / 25);
+      this.label(word.text, x, top - 12 - (95 - word.life) * 0.12, word.color, 21);
+      ctx.globalAlpha = 1;
+    }
+    const held = heldFoe(w);
+    if (held === f && w.hero.state === 'grab') this.label(`${this.opts.grabLabel}  ${canFinish(f) ? 'Rematar' : 'Lanzar'}`, x, top - 34, '#ffd79a', 22);
+    else if (!held && w.phase === 'fight' && grabTarget(w) === f && canFinish(f)) this.label(`${this.opts.grabLabel}  Agarrar`, x, top - 34, '#ffd79a', 22);
+  }
+
+  private label(text: string, x: number, y: number, color: string, size: number): void {
+    const { ctx } = this;
+    ctx.font = `600 ${size}px Grenze, Georgia, serif`;
+    ctx.lineWidth = 5;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(12,8,10,.85)';
+    ctx.strokeText(text, x, y);
+    ctx.fillStyle = color;
+    ctx.fillText(text, x, y);
+  }
+
+  private goArrow(): void {
+    const { ctx } = this;
+    const push = Math.abs(Math.sin(this.time * 3)) * 10;
+    ctx.save();
+    ctx.translate(880 + push, 250);
+    ctx.fillStyle = '#f0b468';
+    ctx.strokeStyle = 'rgba(12,8,10,.8)';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(-34, -7); ctx.lineTo(6, -7); ctx.lineTo(2, -22); ctx.lineTo(36, 0); ctx.lineTo(2, 22); ctx.lineTo(6, 7); ctx.lineTo(-34, 7);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+const isOld = (f: Fighter): boolean => (f.state === 'dead' || f.state === 'finished') && f.t > 60;
+/** Los caídos se pintan debajo de los que siguen en pie. */
+const layer = (f: Fighter): number => (f.state === 'dead' || f.state === 'finished' ? -500 : 0) + f.z;

@@ -1,0 +1,144 @@
+import type { SimEvent, World } from '../sim/types';
+import { KINDS } from '../sim/tuning';
+import { GROUND } from './scene';
+
+interface Bit {
+  x: number; y: number; vx: number; vy: number; floor: number;
+  life: number; max: number; size: number; color: string;
+  kind: 'blood' | 'spark' | 'dust' | 'chunk'; spin: number;
+}
+interface Stain { x: number; y: number; r: number; life: number }
+interface Word { id: number; text: string; life: number; color: string }
+
+const rand = (a: number, b: number): number => a + Math.random() * (b - a);
+
+/** Todo lo que salta, salpica o se escribe en el aire. Solo adorno: nunca cambia el combate. */
+export class Effects {
+  private bits: Bit[] = [];
+  private stains: Stain[] = [];
+  readonly words: Word[] = [];
+  readonly flashes = new Map<number, number>();
+
+  clear(): void { this.bits = []; this.stains = []; this.words.length = 0; this.flashes.clear(); }
+
+  private spray(kind: Bit['kind'], n: number, x: number, z: number, h: number, dir: number, power: number, color: string): void {
+    const floor = GROUND + z;
+    for (let i = 0; i < n; i++) {
+      const up = kind === 'dust' ? rand(-1.4, -0.1) : rand(-6, -0.5) * Math.sqrt(power);
+      this.bits.push({
+        x: x + rand(-6, 6), y: floor - h + rand(-10, 10), floor: floor + rand(-6, 8),
+        vx: dir * rand(0.5, 7) * power + rand(-1.4, 1.4), vy: up,
+        life: 0, max: kind === 'spark' ? rand(9, 20) : kind === 'dust' ? rand(22, 40) : 90,
+        size: kind === 'dust' ? rand(6, 15) : kind === 'chunk' ? rand(5, 13) : rand(1.6, 4.6),
+        color, kind, spin: rand(-0.3, 0.3),
+      });
+    }
+    if (this.bits.length > 420) this.bits.splice(0, this.bits.length - 420);
+  }
+
+  private say(id: number, text: string, color = '#f0dcb8'): void {
+    const old = this.words.findIndex((w) => w.id === id);
+    if (old >= 0) this.words.splice(old, 1);
+    this.words.push({ id, text, life: 95, color });
+  }
+
+  handle(w: World, events: readonly SimEvent[]): void {
+    for (const e of events) {
+      if (!('id' in e)) continue;
+      const kind = e.id === 0 ? 'hero' : w.foes.find((f) => f.id === e.id)?.kind ?? 'guard';
+      const chest = 112 * KINDS[kind].scale;
+      switch (e.type) {
+        case 'hit':
+          this.flashes.set(e.id, 1);
+          this.spray('blood', e.heavy ? 26 : 10, e.x, e.z, chest, e.dir, e.heavy ? 1.35 : 0.8, '#8e1712');
+          this.spray('spark', e.heavy ? 8 : 4, e.x, e.z, chest, e.dir, 1, '#ffe2b0');
+          break;
+        case 'block':
+          this.spray('spark', 14, e.x, e.z, chest, -e.dir, 1, '#ffd890');
+          break;
+        case 'clang':
+          this.spray('spark', 18, e.x, e.z, chest - 14, -e.dir, 1.2, '#ffd890');
+          break;
+        case 'guardBreak':
+          this.spray('spark', 26, e.x, e.z, chest, e.dir, 1.4, '#ff9a5a');
+          this.say(e.id, 'Guardia rota', '#ff9a6a');
+          break;
+        case 'shieldBreak':
+          this.spray('chunk', 18, e.x, e.z, chest - 10, e.dir, 1.2, '#5a3d2c');
+          this.spray('spark', 20, e.x, e.z, chest, e.dir, 1.4, '#ffd890');
+          this.say(e.id, 'Escudo roto');
+          break;
+        case 'finisher':
+          this.flashes.set(e.id, 1);
+          this.spray('blood', 60, e.x + w.hero.facing * 22, e.z, chest - 26, w.hero.facing, 1.7, '#9c1a13');
+          break;
+        case 'throw': case 'fall':
+          this.spray('dust', 9, e.x, e.z, 4, 0, 1, 'rgba(150,120,100,.34)');
+          break;
+        case 'dodge':
+          this.spray('dust', 6, e.x, e.z, 3, 0, 1, 'rgba(150,120,100,.3)');
+          break;
+        case 'exhausted': if (e.id === 0) this.say(0, 'Sin aliento', '#ff9a6a'); break;
+        case 'doubt': this.say(e.id, 'Duda'); break;
+        case 'flee': this.say(e.id, 'Huye'); break;
+        case 'surrender': this.say(e.id, 'Se rinde'); break;
+        case 'swing': case 'death': case 'grab': case 'kneel': break;
+      }
+    }
+  }
+
+  step(): void {
+    for (const b of this.bits) {
+      b.life++;
+      if (b.kind === 'dust') { b.x += b.vx * 0.5; b.y += b.vy; b.vx *= 0.94; b.vy *= 0.95; b.size += 0.35; continue; }
+      if (b.y >= b.floor && b.vy >= 0) {
+        if (b.kind === 'blood') {
+          this.stains.push({ x: b.x, y: b.floor, r: b.size * rand(1, 2.4), life: 1500 });
+          b.life = b.max;
+        } else { b.vx *= 0.7; b.vy = 0; b.y = b.floor; b.spin *= 0.6; }
+        continue;
+      }
+      b.x += b.vx;
+      b.y += b.vy;
+      b.vy += b.kind === 'spark' ? 0.12 : 0.42;
+      b.vx *= 0.985;
+    }
+    this.bits = this.bits.filter((b) => b.life < b.max);
+    for (const s of this.stains) s.life--;
+    this.stains = this.stains.filter((s) => s.life > 0).slice(-240);
+    for (const [id, v] of this.flashes) { if (v < 0.08) this.flashes.delete(id); else this.flashes.set(id, v * 0.72); }
+    for (let i = this.words.length - 1; i >= 0; i--) if (--this.words[i]!.life <= 0) this.words.splice(i, 1);
+  }
+
+  drawGround(ctx: CanvasRenderingContext2D, camX: number): void {
+    for (const s of this.stains) {
+      ctx.fillStyle = `rgba(84,12,12,${Math.min(0.75, s.life / 300)})`;
+      ctx.beginPath();
+      ctx.ellipse(s.x - camX, s.y, s.r * 2, s.r * 0.7, 0, 0, 7);
+      ctx.fill();
+    }
+  }
+
+  drawAir(ctx: CanvasRenderingContext2D, camX: number): void {
+    ctx.lineCap = 'round';
+    for (const b of this.bits) {
+      const x = b.x - camX;
+      if (b.kind === 'dust') {
+        ctx.globalAlpha = 1 - b.life / b.max;
+        ctx.fillStyle = b.color;
+        ctx.beginPath(); ctx.ellipse(x, b.y, b.size, b.size * 0.55, 0, 0, 7); ctx.fill();
+        ctx.globalAlpha = 1;
+      } else if (b.kind === 'chunk') {
+        ctx.save();
+        ctx.translate(x, b.y); ctx.rotate(b.life * b.spin);
+        ctx.globalAlpha = Math.min(1, (b.max - b.life) / 20);
+        ctx.fillStyle = b.color; ctx.fillRect(-b.size / 2, -b.size / 5, b.size, b.size / 2.4);
+        ctx.restore();
+      } else {
+        ctx.strokeStyle = b.color;
+        ctx.lineWidth = b.kind === 'spark' ? 1.8 : b.size;
+        ctx.beginPath(); ctx.moveTo(x, b.y); ctx.lineTo(x - b.vx * 1.6, b.y - b.vy * 1.6); ctx.stroke();
+      }
+    }
+  }
+}

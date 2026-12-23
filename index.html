@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>De ladrón a rey</title>
+<meta name="claude:search" content="Prototipo jugable de un beat'em up 2D de espada y brujería en el navegador. Controlas a un ladrón bárbaro que pelea contra la guardia, bandidos, brutos con escudo y un capitán en un callejón nocturno bajo la tormenta, al pie de una torre. Se juega con teclado o en pantalla táctil e incluye un panel para ajustar el peso del combate. Recuerda a Golden Axe.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#120d10">
+</head>
+<body>
+<main id="game">
+  <div id="stage">
+    <canvas id="screen" aria-label="El callejón de la torre"></canvas>
+
+    <div id="hud" hidden>
+      <div class="hero">
+        <div class="bar life" role="meter" aria-label="Vida" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div>
+        <div class="bar breath" role="meter" aria-label="Estamina" aria-valuemin="0" aria-valuemax="100"><b></b></div>
+      </div>
+      <div class="boss" hidden>
+        <span>Capitán de la guardia</span>
+        <div class="bar life" role="meter" aria-label="Vida del capitán" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div>
+      </div>
+      <p id="hint" aria-live="polite"></p>
+    </div>
+
+    <section id="title" class="sheet">
+      <h1>De ladrón a rey</h1>
+      <p class="sub">El callejón de la torre</p>
+      <button id="btn-start" class="go" type="button" disabled>Pintando el cielo</button>
+      <p class="turn">Gira el móvil para verlo más grande.</p>
+      <dl class="keys">
+        <div><dt>Moverse</dt><dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dd></div>
+        <div><dt>Golpe ligero</dt><dd><kbd>J</kbd></dd></div>
+        <div><dt>Golpe pesado</dt><dd><kbd>K</kbd></dd></div>
+        <div><dt>Bloquear</dt><dd><kbd>L</kbd></dd></div>
+        <div><dt>Agarrar y rematar</dt><dd><kbd>I</kbd></dd></div>
+        <div><dt>Esquivar</dt><dd><kbd>Espacio</kbd></dd></div>
+      </dl>
+    </section>
+
+    <section id="paused" class="sheet" hidden>
+      <h2>En pausa</h2>
+      <button id="btn-resume" class="go" type="button">Seguir</button>
+      <button id="btn-restart" type="button">Empezar de nuevo</button>
+    </section>
+
+    <section id="fallen" class="sheet" hidden>
+      <h2>Has caído</h2>
+      <p>Aquí no hay dioses que ayuden.</p>
+      <button id="btn-retry" class="go" type="button">Levantarse</button>
+    </section>
+
+    <section id="choice" hidden>
+      <h2>El capitán está de rodillas</h2>
+      <div>
+        <button id="btn-kill" type="button"><kbd>I</kbd> Rematarlo</button>
+        <button id="btn-spare" type="button"><kbd>L</kbd> Perdonarlo</button>
+      </div>
+    </section>
+
+    <section id="end" class="sheet" hidden>
+      <h2 id="end-title"></h2>
+      <p id="end-text"></p>
+      <dl class="tally"></dl>
+      <button id="btn-again" class="go" type="button">Jugar otra vez</button>
+    </section>
+  </div>
+
+  <nav id="tools" hidden>
+    <button id="btn-tune" type="button">Ajustes</button>
+    <button id="btn-sound" type="button" aria-pressed="true">Sonido</button>
+    <button id="btn-pause" type="button">Pausa</button>
+  </nav>
+
+  <div id="touch" hidden>
+    <div id="stick" aria-hidden="true"><i></i></div>
+    <div id="pads">
+      <button type="button" data-b="grab">Agarrar</button>
+      <button type="button" data-b="heavy">Pesado</button>
+      <button type="button" data-b="block">Bloquear</button>
+      <button type="button" data-b="light">Ligero</button>
+      <button type="button" data-b="dodge">Esquivar</button>
+    </div>
+  </div>
+</main>
+<aside id="tune" aria-label="Ajustes del combate" hidden></aside>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
