@@ -93,7 +93,7 @@ export interface FigureState {
   shield?: boolean;
 }
 
-export const WEAPON_LENGTH: Record<Arm, number> = { sword: 78, spear: 118, dagger: 42, axe: 78, club: 74, greatsword: 98, bow: 20, staff: 84, claw: 10, mace: 70, torch: 52 };
+export const WEAPON_LENGTH: Record<Arm, number> = { sword: 94, spear: 118, dagger: 42, axe: 78, club: 74, greatsword: 114, bow: 20, staff: 84, claw: 10, mace: 70, torch: 52 };
 export const weaponLength = (k: Kind, held?: WeaponId): number => WEAPON_LENGTH[held ?? LOOKS[k].weapon];
 
 /** Corpulencia de una figura pintada: talla y medio ancho de hombros. */
@@ -126,14 +126,23 @@ export const showsWeapon = (f: Fighter): boolean => !['surrender', 'finished', '
 
 /** Destello en la punta que avisa del golpe. `len`: lo que mide el arma desde la mano. */
 export function drawTell(ctx: CanvasRenderingContext2D, len: number, tell: number, color: string, time: number): void {
-  const r = 7 + 17 * tell;
+  const r = 10 + 20 * tell;
   ctx.save();
-  ctx.fillStyle = `rgba(${color},${0.75 * tell})`;
+  ctx.globalCompositeOperation = 'lighter';
   ctx.translate(len * 0.9, 0);
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
+  g.addColorStop(0, `rgba(${color},${0.9 * tell})`);
+  g.addColorStop(0.3, `rgba(${color},${0.34 * tell})`);
+  g.addColorStop(1, `rgba(${color},0)`);
+  ctx.fillStyle = g;
+  ctx.fillRect(-r, -r, r * 2, r * 2);
   ctx.rotate(time * 2);
-  ctx.beginPath();
-  for (let i = 0; i < 8; i++) { const q = i % 2 ? r * 0.16 : r; ctx.lineTo(Math.cos((i * Math.PI) / 4) * q, Math.sin((i * Math.PI) / 4) * q); }
-  ctx.fill();
+  // Cuatro rayos finos, dos largos y dos cortos.
+  for (let i = 0; i < 4; i++) {
+    const long = r * (i % 2 ? 0.75 : 1.25);
+    ctx.beginPath(); ctx.moveTo(0, -r * 0.07); ctx.lineTo(long, 0); ctx.lineTo(0, r * 0.07); ctx.fill();
+    ctx.rotate(Math.PI / 2);
+  }
   ctx.restore();
 }
 
@@ -411,9 +420,10 @@ export function drawFigure(ctx: CanvasRenderingContext2D, f: Fighter, s: FigureS
       blade.rect(-14, -3.5, len, 7);
       blade.moveTo(len - 30, -12); blade.lineTo(len - 6, -17); blade.lineTo(len + 6, -7); blade.lineTo(len + 6, 7); blade.lineTo(len - 6, 17); blade.lineTo(len - 30, 12); blade.closePath();
     } else if (arm === 'axe') {
-      blade.moveTo(len - 24, -3); blade.quadraticCurveTo(len - 24, -17, len - 32, -24);
-      blade.quadraticCurveTo(len - 8, -31, len + 7, -16); blade.quadraticCurveTo(len - 5, -13, len - 7, -3); blade.closePath();
-      blade.moveTo(len - 23, 3); blade.lineTo(len - 17, 13); blade.lineTo(len - 9, 3); blade.closePath();
+      // La hoja va por delante, del lado hacia el que cae el golpe.
+      blade.moveTo(len - 24, 3); blade.quadraticCurveTo(len - 24, 17, len - 32, 24);
+      blade.quadraticCurveTo(len - 8, 31, len + 7, 16); blade.quadraticCurveTo(len - 5, 13, len - 7, 3); blade.closePath();
+      blade.moveTo(len - 23, -3); blade.lineTo(len - 17, -13); blade.lineTo(len - 9, -3); blade.closePath();
     } else if (arm === 'mace') {
       blade.arc(len - 10, 0, 11, 0, 7);
       for (let i = 0; i < 6; i++) { const q = i * 1.047; blade.moveTo(len - 10 + Math.cos(q) * 8, Math.sin(q) * 8); blade.lineTo(len - 10 + Math.cos(q + 0.25) * 18, Math.sin(q + 0.25) * 18); blade.lineTo(len - 10 + Math.cos(q + 0.6) * 9, Math.sin(q + 0.6) * 9); blade.closePath(); }

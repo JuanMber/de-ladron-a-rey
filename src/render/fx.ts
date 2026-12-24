@@ -1,13 +1,18 @@
 import type { Kind, SimEvent, World } from '../sim/types';
 import { KINDS } from '../sim/tuning';
+import { VIEW_W } from '../sim/world';
+import { glow, type Hue } from './blaze';
+import { puff, PUFFS, splat, SPLATS, stampAt, type Smoke } from './brush';
 import { GROUND } from './scene';
 
 interface Bit {
   x: number; y: number; vx: number; vy: number; floor: number;
   life: number; max: number; size: number; color: string;
-  kind: 'blood' | 'spark' | 'dust' | 'chunk' | 'smoke'; spin: number;
+  kind: 'blood' | 'spark' | 'dust' | 'chunk' | 'smoke' | 'burst'; spin: number; turn: number; form: number;
 }
-interface Stain { x: number; y: number; r: number; life: number }
+interface Stain { x: number; y: number; w: number; life: number; form: number; grow: number }
+/** Hilo de sangre: puntos que vuelan a la vez y se pintan como un solo trazo. */
+interface Strand { pts: { x: number; y: number; vx: number; vy: number }[]; life: number; size: number; floor: number }
 interface Word { id: number; text: string; life: number; color: string }
 
 const rand = (a: number, b: number): number => a + Math.random() * (b - a);
@@ -18,24 +23,42 @@ const CALLS: Partial<Record<Kind, string>> = { chief: '¡A mí los Cuervos!', kn
 export class Effects {
   private bits: Bit[] = [];
   private stains: Stain[] = [];
+  private strands: Strand[] = [];
   readonly words: Word[] = [];
   readonly flashes = new Map<number, number>();
 
-  clear(): void { this.bits = []; this.stains = []; this.words.length = 0; this.flashes.clear(); }
+  clear(): void { this.bits = []; this.stains = []; this.strands = []; this.words.length = 0; this.flashes.clear(); }
 
   private spray(kind: Bit['kind'], n: number, x: number, z: number, h: number, dir: number, power: number, color: string): void {
     const floor = GROUND + z;
     for (let i = 0; i < n; i++) {
       const up = kind === 'smoke' ? rand(-2.6, -0.6) : kind === 'dust' ? rand(-1.4, -0.1) : rand(-6, -0.5) * Math.sqrt(power);
       this.bits.push({
-        x: x + rand(-6, 6), y: floor - h + rand(-10, 10), floor: floor + rand(-6, 8),
+        x: x + (kind === 'dust' && h < 12 ? rand(-34, 34) : rand(-6, 6)), y: floor - h + rand(-10, 10), floor: floor + rand(-6, 8),
         vx: dir * rand(0.5, 7) * power + rand(-1.4, 1.4), vy: up,
         life: 0, max: kind === 'spark' ? rand(9, 20) : kind === 'dust' || kind === 'smoke' ? rand(22, 46) : 90,
-        size: kind === 'dust' || kind === 'smoke' ? rand(6, 15) : kind === 'chunk' ? rand(5, 13) : rand(1.6, 4.6),
-        color, kind, spin: rand(-0.3, 0.3),
+        size: kind === 'dust' || kind === 'smoke' ? rand(9, 20) : kind === 'chunk' ? rand(5, 13) : rand(1.6, 4.6),
+        color, kind, spin: rand(-0.3, 0.3) * (kind === 'chunk' ? 1 : 0.08), turn: rand(0, 6.28), form: Math.floor(rand(0, 60)),
       });
     }
     if (this.bits.length > 420) this.bits.splice(0, this.bits.length - 420);
+  }
+
+  /** Fogonazo del choque. */
+  private burst(hue: Hue, x: number, z: number, h: number, dir: number, size: number): void {
+    this.bits.push({ x, y: GROUND + z - h, vx: 0, vy: 0, floor: 0, life: 0, max: 8, size, color: hue, kind: 'burst', spin: 0, turn: (dir < 0 ? Math.PI : 0) + rand(-0.6, 0.2), form: 0 });
+  }
+
+  private strand(n: number, x: number, z: number, h: number, dir: number, power: number): void {
+    for (let i = 0; i < n; i++) {
+      const [vx, vy] = [dir * rand(3, 9) * power, rand(-6, 0.5) * power];
+      this.strands.push({ size: rand(1.3, 2.7) * Math.sqrt(power), life: 0, floor: GROUND + z + rand(-4, 6), pts: Array.from({ length: 7 }, (_, k) => ({ x, y: GROUND + z - h, vx: vx * (1 - k * 0.09) + rand(-0.12, 0.12), vy: vy * (1 - k * 0.07) + rand(-0.12, 0.12) })) });
+    }
+    if (this.strands.length > 24) this.strands.splice(0, this.strands.length - 24);
+  }
+
+  private pool(x: number, z: number, w: number): void {
+    this.stains.push({ x, y: GROUND + z + 2, w, life: 1500, form: Math.floor(rand(0, SPLATS)), grow: 0.25 });
   }
 
   private say(id: number, text: string, color = '#f0dcb8'): void {
@@ -48,27 +71,38 @@ export class Effects {
     for (const e of events) {
       if (e.type === 'erupt') {
         const green = e.kind === 'serpent';
-        if (e.kind === 'arrows' || e.kind === 'quake') { this.spray(e.kind === 'quake' ? 'chunk' : 'dust', 10, e.x, e.z, 10, 0, 1, e.kind === 'quake' ? '#5b463c' : 'rgba(150,120,100,.34)'); continue; }
+        if (e.kind === 'arrows' || e.kind === 'quake') { this.spray(e.kind === 'quake' ? 'chunk' : 'dust', 10, e.x, e.z, 10, 0, 1, e.kind === 'quake' ? '#5b463c' : 'dust'); continue; }
         this.spray('spark', 14, e.x, e.z, 14, 0, 1.6, green ? '#b8f08a' : '#d8ff9a');
-        this.spray('smoke', 8, e.x, e.z, 16, 0, 1, green ? 'rgba(96,160,80,.4)' : 'rgba(150,220,110,.4)');
+        this.spray('smoke', 8, e.x, e.z, 16, 0, 1, 'witch');
         continue;
       }
       if (!('id' in e)) continue;
       const kind = e.id === 0 ? 'hero' : [...w.foes, ...w.allies].find((f) => f.id === e.id)?.kind ?? 'guard';
       const chest = 112 * KINDS[kind].scale;
       switch (e.type) {
-        case 'hit':
+        case 'hit': {
           this.flashes.set(e.id, 1);
-          this.spray('blood', e.heavy ? 26 : 10, e.x, e.z, chest, e.dir, e.heavy ? 1.35 : 0.8, '#8e1712');
+          this.burst('steel', e.x - e.dir * 12, e.z, chest, e.dir, e.heavy ? 120 : 74);
           this.spray('spark', e.heavy ? 8 : 4, e.x, e.z, chest, e.dir, 1, '#ffe2b0');
+          // El golpe empuja: lo que salta va con el herido, no con quien pega.
+          const far = e.x + e.dir * 26;
+          // Los muertos no sangran: se deshacen en polvo.
+          if (kind === 'undead') { this.spray('smoke', e.heavy ? 9 : 4, far, e.z, chest, e.dir * 0.4, 1, 'ash'); this.spray('chunk', e.heavy ? 9 : 4, far, e.z, chest, e.dir, 0.9, '#8a7a58'); break; }
+          this.spray('blood', e.heavy ? 22 : 9, far, e.z, chest, e.dir, e.heavy ? 1.35 : 0.8, '#5e0c0c');
+          this.spray('dust', e.heavy ? 4 : 2, far, e.z, chest, e.dir * 0.9, 1, 'gore');
+          this.strand(e.heavy ? 4 : 1, far, e.z, chest, e.dir, e.heavy ? 1.3 : 0.8);
           break;
+        }
         case 'block':
+          this.burst('fire', e.x - e.dir * 26, e.z, chest, -e.dir, 96);
           this.spray('spark', 14, e.x, e.z, chest, -e.dir, 1, '#ffd890');
           break;
         case 'clang':
+          this.burst('fire', e.x - e.dir * 26, e.z, chest - 14, -e.dir, 110);
           this.spray('spark', 18, e.x, e.z, chest - 14, -e.dir, 1.2, '#ffd890');
           break;
         case 'guardBreak':
+          this.burst('fire', e.x, e.z, chest, e.dir, 150);
           this.spray('spark', 26, e.x, e.z, chest, e.dir, 1.4, '#ff9a5a');
           this.say(e.id, 'Guardia rota', '#ff9a6a');
           break;
@@ -79,13 +113,17 @@ export class Effects {
           break;
         case 'finisher':
           this.flashes.set(e.id, 1);
-          this.spray('blood', 60, e.x + w.hero.facing * 22, e.z, chest - 26, w.hero.facing, 1.7, '#9c1a13');
+if (kind === 'undead') { this.spray('smoke', 16, e.x, e.z, chest - 26, 0, 1, 'ash'); break; }
+          this.spray('blood', 46, e.x + w.hero.facing * 22, e.z, chest - 26, w.hero.facing, 1.7, '#640d0c');
+          this.spray('dust', 7, e.x + w.hero.facing * 22, e.z, chest - 26, w.hero.facing * 0.5, 1, 'gore');
+          this.strand(8, e.x + w.hero.facing * 22, e.z, chest - 26, w.hero.facing, 1.6);
+          this.pool(e.x + w.hero.facing * 30, e.z, 92);
           break;
         case 'throw': case 'fall':
-          this.spray('dust', 9, e.x, e.z, 4, 0, 1, 'rgba(150,120,100,.34)');
+          this.spray('dust', 9, e.x, e.z, 4, 0, 1, 'dust');
           break;
         case 'dodge':
-          this.spray('dust', 6, e.x, e.z, 3, 0, 1, 'rgba(150,120,100,.3)');
+          this.spray('dust', 6, e.x, e.z, 3, 0, 1, 'dust');
           break;
         case 'exhausted': if (e.id === 0) this.say(0, 'Sin aliento', '#ff9a6a'); break;
         case 'doubt': this.say(e.id, 'Duda'); break;
@@ -103,21 +141,22 @@ export class Effects {
           this.spray('chunk', 14, e.x + w.hero.facing * 40, e.z, chest, w.hero.facing, 1, '#8a8078');
           this.say(0, 'Arma rota', '#ff9a6a');
           break;
-        case 'collapse': this.spray('dust', 10, e.x, e.z, 10, 0, 1, 'rgba(150,140,110,.34)'); break;
+        case 'collapse': this.spray('dust', 10, e.x, e.z, 10, 0, 1, 'ash'); break;
         case 'summon':
-          if (kind === 'undead') this.spray('smoke', 16, e.x, e.z, 12, 0, 1, 'rgba(120,190,96,.34)');
+          if (kind === 'undead') this.spray('smoke', 16, e.x, e.z, 12, 0, 1, 'witch');
           else this.say(e.id, CALLS[kind] ?? '¡A mí!', '#f0dcb8');
           break;
-        case 'blink': case 'vanish': this.spray('smoke', 22, e.x, e.z, chest - 30, 0, 1, 'rgba(120,200,110,.4)'); break;
+        case 'blink': case 'vanish': this.spray('smoke', 22, e.x, e.z, chest - 30, 0, 1, 'witch'); break;
         case 'cast': this.spray('spark', 12, e.x, e.z, chest + 40, 0, 1, '#c4f09a'); break;
-        case 'shove': this.spray('dust', 9, e.x, e.z, 8, 0, 1, 'rgba(150,120,100,.34)'); break;
+        case 'shove': this.spray('dust', 9, e.x, e.z, 8, 0, 1, 'dust'); break;
         case 'howl': this.say(e.id, '¡Lobos!', '#f0dcb8'); break;
         case 'signal': if (e.id > 0) this.say(e.id, '¡Arqueros!', '#ff9a6a'); break;
         case 'fallen': this.say(e.id, 'Ha caído', '#ff9a6a'); break;
-        case 'thud': this.spray('chunk', 5, e.x, e.z, chest, -1, 0.8, '#6b4630'); this.spray('dust', 3, e.x, e.z, 60, -1, 0.7, 'rgba(150,120,100,.3)'); break;
-        case 'gateBreak': for (const z of [10, 50, 95]) { this.spray('chunk', 22, e.x, z, 110, 1, 1.5, '#5a3d2c'); this.spray('dust', 10, e.x, z, 40, 0, 1.4, 'rgba(150,120,100,.4)'); } break;
-        case 'wardHit': case 'wardLost': this.spray('spark', 16, e.x, e.z, 60, 0, 1.4, '#ffb45a'); this.spray('smoke', 6, e.x, e.z, 90, 0, 1, 'rgba(60,48,46,.45)'); break;
-        case 'rise': case 'swing': case 'death': case 'grab': case 'kneel': break;
+        case 'thud': this.spray('chunk', 5, e.x, e.z, chest, -1, 0.8, '#6b4630'); this.spray('dust', 3, e.x, e.z, 60, -1, 0.7, 'dust'); break;
+        case 'gateBreak': for (const z of [10, 50, 95]) { this.spray('chunk', 22, e.x, z, 110, 1, 1.5, '#5a3d2c'); this.spray('dust', 10, e.x, z, 40, 0, 1.4, 'dust'); } break;
+        case 'wardHit': case 'wardLost': this.spray('spark', 16, e.x, e.z, 60, 0, 1.4, '#ffb45a'); this.spray('smoke', 6, e.x, e.z, 90, 0, 1, 'soot'); break;
+        case 'death': if (kind !== 'undead' && !KINDS[kind].still) this.pool(e.x, e.z, 74); break;
+        case 'rise': case 'swing': case 'grab': case 'kneel': break;
       }
     }
   }
@@ -125,10 +164,12 @@ export class Effects {
   step(): void {
     for (const b of this.bits) {
       b.life++;
-      if (b.kind === 'dust' || b.kind === 'smoke') { b.x += b.vx * 0.5; b.y += b.vy; b.vx *= 0.94; b.vy *= 0.95; b.size += 0.35; continue; }
+      b.turn += b.spin;
+      if (b.kind === 'burst') continue;
+      if (b.kind === 'dust' || b.kind === 'smoke') { b.x += b.vx * 0.5; b.y += b.vy; b.vx *= 0.94; b.vy *= 0.95; b.size += 0.45; continue; }
       if (b.y >= b.floor && b.vy >= 0) {
         if (b.kind === 'blood') {
-          this.stains.push({ x: b.x, y: b.floor, r: b.size * rand(1, 2.4), life: 1500 });
+          if (b.form % 2) this.stains.push({ x: b.x, y: b.floor, w: b.size * rand(3, 9), life: 1500, form: b.form % SPLATS, grow: 1 });
           b.life = b.max;
         } else { b.vx *= 0.7; b.vy = 0; b.y = b.floor; b.spin *= 0.6; }
         continue;
@@ -139,41 +180,118 @@ export class Effects {
       b.vx *= 0.985;
     }
     this.bits = this.bits.filter((b) => b.life < b.max);
-    for (const s of this.stains) s.life--;
-    this.stains = this.stains.filter((s) => s.life > 0).slice(-240);
+    for (const s of this.strands) {
+      s.life++;
+      for (const p of s.pts) { if (p.y >= s.floor && p.vy > 0) continue; p.x += p.vx; p.y += p.vy; p.vy += 0.4; p.vx *= 0.985; }
+    }
+    this.strands = this.strands.filter((s) => s.life < 17);
+    for (const s of this.stains) { s.life--; s.grow = Math.min(1, s.grow + 0.012); }
+    this.stains = this.stains.filter((s) => s.life > 0).slice(-150);
     for (const [id, v] of this.flashes) { if (v < 0.08) this.flashes.delete(id); else this.flashes.set(id, v * 0.72); }
     for (let i = this.words.length - 1; i >= 0; i--) if (--this.words[i]!.life <= 0) this.words.splice(i, 1);
   }
 
   drawGround(ctx: CanvasRenderingContext2D, camX: number): void {
     for (const s of this.stains) {
-      ctx.fillStyle = `rgba(84,12,12,${Math.min(0.75, s.life / 300)})`;
-      ctx.beginPath();
-      ctx.ellipse(s.x - camX, s.y, s.r * 2, s.r * 0.7, 0, 0, 7);
-      ctx.fill();
+      const x = s.x - camX;
+      if (x < -80 || x > VIEW_W + 80) continue;
+      ctx.globalAlpha = Math.min(0.82, s.life / 300);
+      stampAt(ctx, splat(s.form), x, s.y, s.w * s.grow, s.w * 0.42 * s.grow);
     }
+    ctx.globalAlpha = 1;
   }
 
   drawAir(ctx: CanvasRenderingContext2D, camX: number): void {
     ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
     for (const b of this.bits) {
-      const x = b.x - camX;
-      if (b.kind === 'dust' || b.kind === 'smoke') {
-        ctx.globalAlpha = 1 - b.life / b.max;
-        ctx.fillStyle = b.color;
-        ctx.beginPath(); ctx.ellipse(x, b.y, b.size, b.size * 0.55, 0, 0, 7); ctx.fill();
-        ctx.globalAlpha = 1;
-      } else if (b.kind === 'chunk') {
-        ctx.save();
-        ctx.translate(x, b.y); ctx.rotate(b.life * b.spin);
-        ctx.globalAlpha = Math.min(1, (b.max - b.life) / 20);
-        ctx.fillStyle = b.color; ctx.fillRect(-b.size / 2, -b.size / 5, b.size, b.size / 2.4);
-        ctx.restore();
-      } else {
-        ctx.strokeStyle = b.color;
-        ctx.lineWidth = b.kind === 'spark' ? 1.8 : b.size;
-        ctx.beginPath(); ctx.moveTo(x, b.y); ctx.lineTo(x - b.vx * 1.6, b.y - b.vy * 1.6); ctx.stroke();
+      if (b.kind !== 'dust' && b.kind !== 'smoke') continue;
+      const k = b.life / b.max;
+      ctx.globalAlpha = Math.min(1, k * 6) * (1 - k) * (b.color === 'dust' ? 0.42 : b.color === 'gore' ? 0.6 : 0.75);
+      stampAt(ctx, puff(b.color as Smoke, b.form % PUFFS), b.x - camX, b.y, b.size * 3.4, b.size * (b.color === 'dust' ? 1.7 : 2.5), b.color === 'dust' ? 0 : b.turn);
+    }
+    for (const s of this.strands) this.thread(ctx, s, camX);
+    for (const b of this.bits) {
+      if (b.kind === 'blood') this.drop(ctx, b, camX);
+      else if (b.kind === 'chunk') this.shard(ctx, b, camX);
+    }
+    ctx.globalAlpha = 1;
+    // Lo que da luz va al final, encima de todo.
+    ctx.globalCompositeOperation = 'lighter';
+    for (const b of this.bits) {
+      if (b.kind !== 'spark') continue;
+      const k = 1 - b.life / b.max;
+      const [x, long] = [b.x - camX, 3.6 * k + 0.8];
+      ctx.strokeStyle = b.color;
+      ctx.globalAlpha = 0.3 * k; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(x, b.y); ctx.lineTo(x - b.vx * long, b.y - b.vy * long); ctx.stroke();
+      ctx.globalAlpha = k; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x, b.y); ctx.lineTo(x - b.vx * long * 0.6, b.y - b.vy * long * 0.6); ctx.stroke();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    for (const b of this.bits) if (b.kind === 'burst') this.clash(ctx, b, camX);
+  }
+
+  /** Gota: cabeza redonda, cola fina y un brillo. */
+  private drop(ctx: CanvasRenderingContext2D, b: Bit, camX: number): void {
+    const x = b.x - camX;
+    const v = Math.hypot(b.vx, b.vy) || 1;
+    const r = b.size * 0.62;
+    const [nx, ny] = [(-b.vy / v) * r, (b.vx / v) * r];
+    const long = 1.4 + r / v;
+    ctx.fillStyle = b.color;
+    ctx.beginPath(); ctx.arc(x, b.y, r, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x + nx, b.y + ny); ctx.lineTo(x - b.vx * long, b.y - b.vy * long); ctx.lineTo(x - nx, b.y - ny); ctx.fill();
+    if (b.size < 2.6) return;
+    ctx.fillStyle = 'rgba(214,84,64,.34)';
+    ctx.beginPath(); ctx.arc(x - r * 0.3, b.y - r * 0.35, r * 0.34, 0, 7); ctx.fill();
+  }
+
+  private thread(ctx: CanvasRenderingContext2D, s: Strand, camX: number): void {
+    ctx.globalAlpha = Math.min(1, (17 - s.life) / 9);
+    const n = s.pts.length;
+    for (const [col, wide, lift] of [['#38060a', 1.15, 0], ['#6e100f', 0.6, -0.4]] as const) {
+      ctx.strokeStyle = col;
+      for (let i = 1; i < n; i++) {
+        const [p, q] = [s.pts[i - 1]!, s.pts[i]!];
+        // Más gruesa en el centro; al estirarse, adelgaza.
+        const stretch = Math.max(1, Math.hypot(p.x - q.x, p.y - q.y) / 9);
+        ctx.lineWidth = Math.max(0.6, (s.size * wide * (0.4 + Math.sin((i / n) * Math.PI))) / Math.sqrt(stretch));
+        ctx.beginPath(); ctx.moveTo(p.x - camX, p.y + lift); ctx.lineTo(q.x - camX, q.y + lift); ctx.stroke();
       }
     }
+    ctx.globalAlpha = 1;
+  }
+
+  /** Astilla o cascote: tres caras, una a la luz. */
+  private shard(ctx: CanvasRenderingContext2D, b: Bit, camX: number): void {
+    const [w, h] = [b.size * 0.62, b.size * (0.2 + (b.form % 4) * 0.07)];
+    ctx.save();
+    ctx.translate(b.x - camX, b.y);
+    ctx.rotate(b.turn);
+    ctx.globalAlpha = Math.min(1, (b.max - b.life) / 20);
+    ctx.fillStyle = b.color;
+    ctx.beginPath(); ctx.moveTo(-w, h * 0.2); ctx.lineTo(-w * 0.3, -h); ctx.lineTo(w, -h * 0.3); ctx.lineTo(w * 0.5, h); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(8,5,8,.5)';
+    ctx.beginPath(); ctx.moveTo(-w, h * 0.2); ctx.lineTo(w, -h * 0.1); ctx.lineTo(w * 0.5, h); ctx.fill();
+    ctx.fillStyle = 'rgba(255,222,180,.4)';
+    ctx.beginPath(); ctx.moveTo(-w * 0.8, 0); ctx.lineTo(-w * 0.3, -h); ctx.lineTo(w, -h * 0.3); ctx.lineTo(-w * 0.2, -h * 0.5); ctx.fill();
+    ctx.restore();
+  }
+
+  /** Choque: un fogonazo y el tajo que lo cruza. */
+  private clash(ctx: CanvasRenderingContext2D, b: Bit, camX: number): void {
+    const k = b.life / b.max;
+    const x = b.x - camX;
+    const hue = b.color as Hue;
+    glow(ctx, x, b.y, b.size * (0.7 + k * 0.6), b.size * (0.6 + k * 0.5), 0.75 * (1 - k), hue);
+    ctx.save();
+    ctx.translate(x, b.y);
+    ctx.rotate(b.turn);
+    glow(ctx, 0, 0, b.size * (1.1 + k * 0.9), b.size * 0.13 * (1 - k), 1 - k * 0.5, hue);
+    ctx.rotate(1.9);
+    glow(ctx, 0, 0, b.size * (0.6 + k * 0.6), b.size * 0.09 * (1 - k), 0.8 * (1 - k), hue);
+    ctx.restore();
   }
 }

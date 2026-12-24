@@ -1,12 +1,14 @@
 import type { LevelId } from '../sim/levels';
-import { ATTACKS, KINDS, RULES } from '../sim/tuning';
+import { ATTACKS, KINDS } from '../sim/tuning';
 import { isFighting, isGone, shielded, timing } from '../sim/fighter';
 import type { Fighter, SimEvent, World } from '../sim/types';
 import { canFinish, grabTarget, heldFoe, VIEW_W } from '../sim/world';
 import { Effects } from './fx';
 import { drawWolf } from './beast';
 import { drawFigure, joints, weaponLength, type Build } from './figure';
-import { drawPuppet, drawShot, buildOf } from './puppet';
+import { drawPuppet, buildOf } from './puppet';
+import { sweep } from './brush';
+import { drawHazards, drawShots } from './hazards';
 import { drawGate, drawGatePost, drawWard } from './siege';
 import { blend, poseFor, type Pose } from './pose';
 import { GROUND, VIEW_H, type Scene } from './scene';
@@ -140,7 +142,7 @@ export class View {
     this.scene.draw(ctx, camX, this.time, this.flash);
     this.fx.drawGround(ctx, camX);
     if (w.ward) drawWard(ctx, w.ward, camX, this.opts.calm ? 0 : this.time, w.phase === 'fight');
-    this.hazards(w);
+    drawHazards(ctx, w, this.time);
     const gate = w.foes.find((f) => f.kind === 'gate');
     if (gate) drawGate(ctx, gate, camX);
 
@@ -149,7 +151,7 @@ export class View {
       .sort((a, b) => layer(a) - layer(b));
     for (const f of all) this.shadow(f, camX);
     for (const f of all) this.figure(w, f);
-    this.shots(w);
+    drawShots(ctx, w, this.time);
     this.fx.drawAir(ctx, camX);
     for (const f of all) this.marker(w, f);
     if (gate) drawGatePost(ctx, gate, camX);
@@ -173,19 +175,7 @@ export class View {
     const { ctx } = this;
     const a = this.anim(w, f);
     const s = this.scaleOf(f);
-    if (a.trail.length > 1) {
-      ctx.save();
-      const hot = f.kind === 'hero' ? '255,214,160' : '214,224,234';
-      for (let i = 1; i < a.trail.length; i++) {
-        const p = a.trail[i - 1]!;
-        const q = a.trail[i]!;
-        ctx.fillStyle = `rgba(${hot},${(i / a.trail.length) * (this.scene.painted ? 0.34 : 0.55)})`;
-        ctx.beginPath();
-        ctx.moveTo(p.bx - w.camX, p.by); ctx.lineTo(p.x - w.camX, p.y); ctx.lineTo(q.x - w.camX, q.y); ctx.lineTo(q.bx - w.camX, q.by);
-        ctx.fill();
-      }
-      ctx.restore();
-    }
+    sweep(ctx, a.trail, w.camX, f.kind === 'hero' ? '255,222,176' : '206,220,236', f.kind === 'hero' ? 1 : 0.8);
     let tell = 0;
     let danger = false;
     if (f.kind !== 'hero' && !f.ally && f.state === 'attack' && f.attack) {
@@ -259,118 +249,6 @@ export class View {
     ctx.fillStyle = '#140c0c';
     ctx.beginPath(); ctx.arc(0, 0, Math.min(4, open * 0.7), 0, 7); ctx.fill();
     ctx.restore();
-  }
-
-  private hazards(w: World): void {
-    const { ctx } = this;
-    for (const z of w.hazards) {
-      if (z.t < 0) continue;
-      const x = z.x - w.camX;
-      const y = GROUND + z.z;
-      const warn = Math.min(1, z.t / RULES.hazardWarn);
-      const r = RULES.hazardRadius;
-      const past = z.t - RULES.hazardWarn;
-      const fade = past > RULES.hazardActive ? Math.max(0, 1 - (past - RULES.hazardActive) / 24) : 1;
-      ctx.globalAlpha = fade;
-      const steel = z.kind === 'arrows' || z.kind === 'quake';
-      ctx.fillStyle = steel ? `rgba(70,28,18,${0.25 + warn * 0.35})` : `rgba(40,90,30,${0.25 + warn * 0.35})`;
-      ctx.strokeStyle = steel ? `rgba(255,170,110,${0.35 + warn * 0.6})` : `rgba(190,250,130,${0.35 + warn * 0.6})`;
-      ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.42, 0, 0, 7); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.ellipse(x, y, r * warn, r * 0.42 * warn, 0, 0, 7); ctx.stroke();
-      if (z.kind === 'arrows') this.arrows(z.id, x, y, past);
-      else if (z.kind === 'quake') { if (past >= 0) this.rubble(z.id, x, y, Math.min(1, past / 5) * fade); }
-      else if (past >= 0) {
-        const up = Math.min(1, past / 5) * fade;
-        if (z.kind === 'fire') {
-          for (const [o, h, col] of [[-16, 74, '#3f7a2c'], [14, 88, '#4f9434'], [0, 112, '#8fd85a'], [-3, 66, '#e4ffc0']] as const) {
-            const lean = Math.sin(this.time * 14 + o) * 7;
-            ctx.fillStyle = col;
-            ctx.beginPath(); ctx.moveTo(x + o - 15, y + 4);
-            ctx.quadraticCurveTo(x + o - 15, y - h * 0.4 * up, x + o + lean, y - h * up);
-            ctx.quadraticCurveTo(x + o + 15, y - h * 0.4 * up, x + o + 15, y + 4); ctx.fill();
-          }
-        } else this.serpent(x, y, up);
-      }
-      ctx.globalAlpha = 1;
-    }
-  }
-
-  /** Flechas que caen y se quedan clavadas. */
-  private arrows(id: number, x: number, y: number, past: number): void {
-    const { ctx } = this;
-    const high = Math.max(0, -past) * 26;
-    if (high > 420) return;
-    for (let i = 0; i < 7; i++) {
-      const ox = ((id * 37 + i * 53) % 74) - 37;
-      const oy = ((id * 19 + i * 29) % 24) - 12;
-      ctx.save(); ctx.translate(x + ox + high * 0.22, y + oy - high); ctx.rotate(1.35);
-      ctx.fillStyle = '#120d0e'; ctx.fillRect(-46, 0, 46, 3.6);
-      ctx.fillStyle = '#d3b98c'; ctx.fillRect(-46, -1.4, 46, 2.6);
-      ctx.fillStyle = '#e9e2d2'; ctx.fillRect(-46, -4, 10, 8);
-      ctx.restore();
-    }
-  }
-
-  private rubble(id: number, x: number, y: number, up: number): void {
-    const { ctx } = this;
-    for (const [i, [ox, h, w]] of ([[-26, 34, 20], [22, 42, 22], [0, 62, 26]] as const).entries()) {
-      const lean = ((id + i) % 3) * 5 - 5;
-      ctx.fillStyle = ['#4a3a34', '#5b463c', '#382c2b'][i]!;
-      ctx.beginPath(); ctx.moveTo(x + ox - w, y + 5); ctx.lineTo(x + ox + lean, y - h * up); ctx.lineTo(x + ox + w, y + 5); ctx.fill();
-      ctx.fillStyle = 'rgba(240,170,110,.45)';
-      ctx.beginPath(); ctx.moveTo(x + ox + lean, y - h * up); ctx.lineTo(x + ox + w, y + 5); ctx.lineTo(x + ox + w - 6, y + 5); ctx.fill();
-    }
-  }
-
-  /** Una serpiente que se yergue del suelo y muerde. */
-  private serpent(x: number, y: number, up: number): void {
-    const { ctx } = this;
-    const h = 82 * up;
-    ctx.lineCap = 'round';
-    for (const [wd, col, o] of [[17, '#a9c878', 1.5], [14, '#2c4a28', 0]] as const) {
-      ctx.strokeStyle = col;
-      ctx.lineWidth = wd;
-      ctx.beginPath(); ctx.moveTo(x - 14 + o, y - o); ctx.bezierCurveTo(x + 34 + o, y - h * 0.3, x - 34 + o, y - h * 0.6, x + 6 + o, y - h - o); ctx.stroke();
-    }
-    ctx.fillStyle = '#2c4a28';
-    ctx.beginPath(); ctx.ellipse(x + 12, y - h - 2, 15, 9, 0.35, 0, 7); ctx.fill();
-    ctx.fillStyle = '#f0d060';
-    ctx.beginPath(); ctx.arc(x + 15, y - h - 5, 2.4, 0, 7); ctx.fill();
-  }
-
-  private shots(w: World): void {
-    const { ctx } = this;
-    for (const s of w.shots) {
-      const x = s.x - w.camX;
-      const y = GROUND + s.z - 104;
-      ctx.fillStyle = 'rgba(6,4,7,.4)';
-      ctx.beginPath(); ctx.ellipse(x, GROUND + s.z, s.kind === 'bolt' ? 16 : 18, 4, 0, 0, 7); ctx.fill();
-      if (s.kind === 'bolt') {
-        const g = ctx.createRadialGradient(x, y, 2, x, y, 34);
-        g.addColorStop(0, '#f2ffdc'); g.addColorStop(0.3, 'rgba(170,240,110,.85)'); g.addColorStop(1, 'rgba(90,180,70,0)');
-        ctx.fillStyle = g;
-        ctx.beginPath(); ctx.arc(x, y, 34, 0, 7); ctx.fill();
-        for (let i = 1; i < 5; i++) { ctx.fillStyle = `rgba(160,230,110,${0.3 - i * 0.06})`; ctx.beginPath(); ctx.arc(x - Math.sign(s.vx) * i * 15, y + Math.sin(this.time * 20 + i) * 4, 13 - i * 2, 0, 7); ctx.fill(); }
-        continue;
-      }
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.scale(Math.sign(s.vx), 1);
-      if (s.kind === 'knife') ctx.rotate(this.time * 24);
-      if (this.scene.painted) {
-        if (s.kind === 'arrow') ctx.translate(-33, 0);
-        drawShot(ctx, s.kind, s.kind === 'arrow' ? 66 : 20);
-        ctx.restore();
-        continue;
-      }
-      const len = s.kind === 'arrow' ? 48 : 26;
-      ctx.fillStyle = '#0e0b0e'; ctx.fillRect(-len / 2, 0, len, 4);
-      ctx.fillStyle = '#d9c9a0'; ctx.fillRect(-len / 2, -1.5, len, 3);
-      ctx.fillStyle = '#e8ecee';
-      ctx.beginPath(); ctx.moveTo(len / 2 - 4, -5); ctx.lineTo(len / 2 + 9, 0); ctx.lineTo(len / 2 - 4, 5); ctx.fill();
-      ctx.restore();
-    }
   }
 
   private goArrow(): void {

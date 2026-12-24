@@ -3,6 +3,7 @@ import { makeCanvas } from './paint';
 /** Fuego de los decorados pintados: manchas de luz que suben y se consumen. */
 const HUES = {
   fire: ['rgba(255,186,104,1)', 'rgba(255,118,40,.8)', 'rgba(206,46,16,.3)', 'rgba(120,20,8,0)'],
+  steel: ['rgba(255,250,240,1)', 'rgba(255,226,186,.7)', 'rgba(220,150,110,.22)', 'rgba(140,60,40,0)'],
   ruby: ['rgba(255,150,130,1)', 'rgba(230,40,44,.75)', 'rgba(130,12,24,.3)', 'rgba(60,4,12,0)'],
   witch: ['rgba(214,255,176,1)', 'rgba(104,222,104,.75)', 'rgba(30,128,72,.3)', 'rgba(8,60,40,0)'],
 } as const;

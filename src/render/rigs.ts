@@ -137,12 +137,13 @@ export const SHOTS = {
 } as const satisfies Record<string, Plate & { tip: number }>;
 
 /** Empuñadura en `at`; `tip`, dónde acaba la punta. */
-export const ARMS: Partial<Record<WeaponId | 'club' | 'kris' | 'serpent' | 'gem', Plate & { tip: number; sheet?: SheetName }>> = {
+/** `flip`: en la lámina la hoja mira al revés; en la mano va hacia delante. */
+export const ARMS: Partial<Record<WeaponId | 'club' | 'kris' | 'serpent' | 'gem', Plate & { tip: number; sheet?: SheetName; flip?: boolean }>> = {
   sword: { box: [46, 34, 692, 158], at: [160, 117], tip: 728 },
   greatsword: { box: [44, 190, 874, 173], at: [225, 269], tip: 910 },
   dagger: { box: [46, 364, 442, 100], at: [150, 414], tip: 478 },
   spear: { box: [46, 482, 934, 64], at: [308, 514], tip: 972 },
-  axe: { box: [46, 556, 638, 184], at: [175, 685], tip: 672 },
+  axe: { box: [46, 556, 638, 184], at: [175, 685], tip: 672, flip: true },
   mace: { box: [46, 742, 578, 120], at: [175, 800], tip: 616 },
   club: { box: [46, 864, 638, 136], at: [150, 933], tip: 674 },
   kris: { sheet: 'armas2', box: [50, 742, 520, 126], at: [150, 800], tip: 566 },

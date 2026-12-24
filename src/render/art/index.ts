@@ -4,7 +4,8 @@ const URLS = import.meta.glob<string>('./*.webp', { query: '?inline', import: 'd
 export type SheetName = 'heroe' | 'guardia' | 'capitan' | 'bandido' | 'bruto' | 'cazador' | 'arquero' | 'tuerto' | 'cultista' | 'muerto' | 'sacerdote' | 'yara' | 'armas' | 'armas2';
 export type ArtName = SheetName | 'muro1' | 'muro2' | 'cielo' | 'suelo' | 'torre' | 'cielo-estepa' | 'colinas' | 'campamento' | 'suelo-estepa'
   | 'celdas' | 'celdas-2' | 'templo' | 'suelo-losas'
-  | 'salon' | 'santuario' | 'camara' | 'suelo-torre' | 'mapa-ladron';
+  | 'salon' | 'santuario' | 'camara' | 'suelo-torre' | 'mapa-ladron'
+  | 'sierpe';
 
 const images = new Map<string, HTMLImageElement>();
 

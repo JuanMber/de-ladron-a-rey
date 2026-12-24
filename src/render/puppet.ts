@@ -178,7 +178,7 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, s: FigureS
     ctx.translate(j.hand.x, j.hand.y);
     ctx.rotate(Math.atan2(j.tipDir.y, j.tipDir.x));
     ctx.save();
-    ctx.scale(size, size);
+    ctx.scale(size, w.flip ? -size : size);
     ctx.translate(-w.at[0], -w.at[1]);
     stamp(arms, w.box, 'plain');
     if (s.tell > 0) {

@@ -1,0 +1,158 @@
+import { RULES } from '../sim/tuning';
+import type { World } from '../sim/types';
+import { art } from './art';
+import { blaze, ember, glow } from './blaze';
+import { puff, ring, stampAt } from './brush';
+import { drawShot } from './puppet';
+import { GROUND } from './scene';
+
+type Ctx = CanvasRenderingContext2D;
+
+/** Lo que brota del suelo: el aviso y lo que sale de él. */
+export function drawHazards(ctx: Ctx, w: World, time: number): void {
+  for (const z of w.hazards) {
+    if (z.t < 0) continue;
+    const x = z.x - w.camX;
+    const y = GROUND + z.z;
+    const warn = Math.min(1, z.t / RULES.hazardWarn);
+    const past = z.t - RULES.hazardWarn;
+    const fade = past > RULES.hazardActive ? Math.max(0, 1 - (past - RULES.hazardActive) / 24) : 1;
+    const steel = z.kind === 'arrows' || z.kind === 'quake';
+    warning(ctx, x, y, warn, fade, steel, steel ? z.id : time * 0.9 + z.id);
+    ctx.globalAlpha = fade;
+    if (z.kind === 'arrows') arrows(ctx, z.id, x, y, past);
+    else if (past >= 0) {
+      const up = Math.min(1, past / 5) * fade;
+      if (z.kind === 'quake') rubble(ctx, z.id, x, y, up);
+      else if (z.kind === 'fire') {
+        ctx.globalAlpha = 1;
+        glow(ctx, x, y - 50, 230, 250, 0.55 * up, 'witch');
+        for (const [ox, size] of [[-17, 1.25], [18, 1.4], [0, 1.95]] as const) blaze(ctx, x + ox, y + 8, time * 1.4 + z.id + ox, size * up, 'witch', 26);
+        glow(ctx, x, y - 26, 54, 96, 0.8 * up, 'witch');
+      } else serpent(ctx, z.id, x, y, up, time);
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+
+/** El cerco no cambia de tamaño: marca justo dónde duele. Lo de dentro se llena al llegar la hora. */
+function warning(ctx: Ctx, x: number, y: number, warn: number, fade: number, steel: boolean, turn: number): void {
+  const r = RULES.hazardRadius;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(1, 0.42);
+  ctx.globalAlpha = (0.2 + warn * 0.3) * fade;
+  ctx.fillStyle = steel ? '#32100a' : '#0c2a16';
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = (0.25 + warn * 0.55) * fade;
+  const full = r * 2.5 * warn;
+  ctx.drawImage(ember(steel ? 'fire' : 'witch'), -full / 2, -full / 2, full, full);
+  ctx.globalAlpha = (0.5 + warn * 0.5) * fade;
+  ctx.rotate(turn);
+  // El trazo del cerco cae en 107 de 120.
+  const s = (r * 120) / 107;
+  ctx.drawImage(ring(steel ? 'steel' : 'witch'), -s, -s, s * 2, s * 2);
+  ctx.restore();
+}
+
+/** Flechas que caen y se quedan clavadas. */
+function arrows(ctx: Ctx, id: number, x: number, y: number, past: number): void {
+  const high = Math.max(0, -past) * 26;
+  if (high > 420) return;
+  for (let i = 0; i < 7; i++) {
+    const ox = ((id * 37 + i * 53) % 74) - 37;
+    const oy = ((id * 19 + i * 29) % 24) - 12;
+    ctx.save();
+    ctx.translate(x + ox + high * 0.22, y + oy - high);
+    ctx.rotate(1.25 + ((id + i * 5) % 7) * 0.05);
+    ctx.translate(-62, 0);
+    drawShot(ctx, 'arrow', 66);
+    ctx.restore();
+  }
+}
+
+const ROCK = [[-24, 38, 20, 1], [23, 47, 22, 2], [-3, 68, 26, 0]] as const;
+/** Losas que se levantan de golpe, con la cara de la derecha a la luz. */
+function rubble(ctx: Ctx, id: number, x: number, y: number, up: number): void {
+  for (const [ox, h, w, tone] of ROCK) {
+    const lean = (((id + tone) % 3) - 1) * 7;
+    const [top, foot] = [y - h * up, y + 6];
+    const face = (pts: readonly (readonly [number, number])[], from: string, to: string): void => {
+      const g = ctx.createLinearGradient(0, top, 0, foot);
+      g.addColorStop(0, from); g.addColorStop(1, to);
+      ctx.fillStyle = g;
+      ctx.beginPath(); for (const [px, py] of pts) ctx.lineTo(x + ox + px, py); ctx.closePath(); ctx.fill();
+    };
+    face([[-w, foot], [-w * 0.72, y - h * 0.5 * up], [lean - 5, top], [lean + 6, top + 5], [w * 0.62, y - h * 0.42 * up], [w, foot]], '#5c4c42', '#1d1718');
+    face([[lean + 6, top + 5], [w * 0.62, y - h * 0.42 * up], [w, foot], [w * 0.15, foot], [lean + 1, y - h * 0.5 * up]], '#a68468', '#33272a');
+    ctx.strokeStyle = 'rgba(12,8,10,.55)'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(x + ox + lean - 2, top + 9); ctx.lineTo(x + ox - w * 0.3, y - h * 0.4 * up); ctx.lineTo(x + ox - w * 0.1, y - h * 0.12 * up); ctx.stroke();
+  }
+  stampAt(ctx, puff('dust', id % 3), x, y + 2, 120, 44);
+}
+
+/** Una serpiente que se yergue del suelo: es la del relieve del templo. */
+function serpent(ctx: Ctx, id: number, x: number, y: number, up: number, time: number): void {
+  const img = art('sierpe');
+  const h = 126;
+  const w = (h * img.width) / img.height;
+  ctx.save();
+  ctx.translate(x, y + 5);
+  if (id % 2) ctx.scale(-1, 1);
+  // El cuello sale por la izquierda de la lámina: se centra sobre el cerco y se cimbrea desde ahí.
+  ctx.transform(1, 0, Math.sin(time * 7 + id) * 0.07, 1, 0, 0);
+  const left = -w * 0.3;
+  ctx.drawImage(img, 0, 0, img.width, Math.max(1, img.height * up), left, -h * up, w, h * up);
+  const alpha = ctx.globalAlpha;
+  for (const ex of [0.135, 0.4]) if (up > 0.45) glow(ctx, left + w * ex, h * (0.345 - up), 15, 15, 0.9 * alpha, 'witch');
+  ctx.globalAlpha = alpha;
+  stampAt(ctx, puff('witch', id % 3), 0, 0, 84, 30);
+  ctx.restore();
+}
+
+/** Lo que va por el aire. */
+export function drawShots(ctx: Ctx, w: World, time: number): void {
+  for (const s of w.shots) {
+    const x = s.x - w.camX;
+    const y = GROUND + s.z - 104;
+    const dir = Math.sign(s.vx);
+    if (s.kind === 'bolt') { bolt(ctx, x, y, GROUND + s.z, dir, time + s.x * 0.01); continue; }
+    ctx.fillStyle = 'rgba(6,4,7,.4)';
+    ctx.beginPath(); ctx.ellipse(x, GROUND + s.z, 18, 4, 0, 0, 7); ctx.fill();
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(dir, 1);
+    if (s.kind === 'knife') ctx.rotate(time * 24);
+    else ctx.translate(-33, 0);
+    drawShot(ctx, s.kind, s.kind === 'arrow' ? 66 : 20);
+    ctx.restore();
+  }
+}
+
+/** Fuego de brujo: un corazón blanco, la llama que deja atrás y su luz en el suelo. */
+function bolt(ctx: Ctx, x: number, y: number, ground: number, dir: number, time: number): void {
+  glow(ctx, x, ground, 130, 26, 0.45, 'witch');
+  glow(ctx, x, y, 118, 104, 0.4, 'witch');
+  const img = ember('witch');
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 16; i++) {
+    const k = (time * 2.6 + i * 0.381) % 1;
+    const size = (30 - (i % 4) * 4) * (1 - k * 0.8);
+    ctx.globalAlpha = (1 - k) * 0.7;
+    ctx.drawImage(img, x - dir * k * 74 - size * 0.8, y + Math.sin(time * 16 + i * 2.1) * (3 + k * 11) - size / 2, size * 1.6, size);
+  }
+  // Dos hebras que giran alrededor.
+  for (let i = 0; i < 2; i++) {
+    const a = time * 15 + i * 3.14;
+    ctx.globalAlpha = 0.9;
+    ctx.drawImage(img, x + Math.cos(a) * 13 - 6, y + Math.sin(a) * 15 - 6, 12, 12);
+  }
+  ctx.globalAlpha = 1;
+  ctx.drawImage(img, x - 17, y - 17, 34, 34);
+  ctx.globalCompositeOperation = 'source-over';
+  const g = ctx.createRadialGradient(x, y, 0, x, y, 11);
+  g.addColorStop(0, 'rgba(250,255,236,1)'); g.addColorStop(0.5, 'rgba(232,255,204,.8)'); g.addColorStop(1, 'rgba(180,240,140,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(x - 11, y - 11, 22, 22);
+}

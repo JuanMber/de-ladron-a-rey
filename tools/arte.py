@@ -193,3 +193,24 @@ flags = loop(Image.open(SRC / 'suelo-torre.png').convert('RGB').crop((10, 380, 2
 save(flags.resize((1500, 320), Image.LANCZOS), 'suelo-torre', 74)
 
 save(Image.open(SRC / 'mapa-ladron.png').convert('RGB').resize((1600, 900), Image.LANCZOS), 'mapa-ladron', 78)
+
+# La serpiente del relieve, suelta: cuello y cabeza, para el conjuro del sacerdote.
+NECK = [
+    (231, 535), (237, 487), (253, 447), (280, 420), (333, 387), (380, 363), (433, 322), (480, 287), (495, 253), (499, 220),
+    (490, 193), (467, 172), (440, 169), (437, 200), (428, 226), (408, 254), (392, 283), (378, 308), (366, 318), (343, 321),
+    (318, 319), (302, 309), (294, 290), (281, 265), (262, 246), (253, 220), (252, 190), (258, 165), (270, 147), (290, 136),
+    (308, 121), (335, 98), (367, 77), (403, 64), (440, 61), (507, 74), (560, 110), (597, 167), (610, 227), (603, 280),
+    (580, 333), (533, 380), (490, 407), (433, 443), (380, 473), (364, 505), (362, 535),
+]
+relief = Image.open(SRC / 'templo.png').convert('RGB').crop((880, 60, 1660, 980))
+mask = Image.new('L', (relief.width * 2, relief.height * 2))
+ImageDraw.Draw(mask).polygon([(x * 2, y * 2) for x, y in NECK], fill=255)
+mask = mask.filter(ImageFilter.GaussianBlur(5)).point(lambda v: max(0, min(255, (v - 110) * 5))).resize(relief.size, Image.LANCZOS)
+a = np.asarray(relief).astype(float)
+lum = a.mean(axis=2, keepdims=True)
+# De piedra dorada a escama viva: más contraste y verde de bruja.
+a = a * 0.6 + lum * np.array([0.32, 0.56, 0.24])
+a = np.clip((a - 18) * 1.22, 0, 255).astype(np.uint8)
+snake = Image.fromarray(a, 'RGB').convert('RGBA')
+snake.putalpha(mask)
+save(snake.crop((240, 50, 620, 530)).resize((285, 360), Image.LANCZOS), 'sierpe', 82)
