@@ -6,7 +6,7 @@ import type { Kind } from '../src/sim/types';
 
 const SHEETS = Object.keys(import.meta.glob('../src/render/art/*.webp'));
 /** El lobo no es un muñeco: se monta en `wolf.ts`. El arco va aparte, en `BOW`: la cuerda tiene que seguir a la mano. */
-const CAST: Kind[] = ['hero', 'hunter', ...[LEVELS.callejon, LEVELS.caravana, LEVELS.mazmorras, LEVELS.torre, LEVELS.aldea].flatMap((l) => l.encounters.flatMap((e) => e.foes.map((f) => f.kind))).filter((k) => k !== 'wolf')];
+const CAST: Kind[] = ['hero', 'hunter', 'clansman', 'warlord', ...[LEVELS.callejon, LEVELS.caravana, LEVELS.mazmorras, LEVELS.torre, LEVELS.aldea, LEVELS.puente].flatMap((l) => l.encounters.flatMap((e) => e.foes.map((f) => f.kind))).filter((k) => k !== 'wolf')];
 
 describe('láminas pintadas', () => {
   it('todo el que pisa un nivel ya pintado tiene lámina y arma pintadas', () => {

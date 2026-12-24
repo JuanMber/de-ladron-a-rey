@@ -12,6 +12,8 @@ export type Dot = readonly [x: number, y: number];
 export interface Bone { box: Box; a: Dot; b: Dot }
 /** Pieza que gira alrededor de un punto. */
 export interface Plate { box: Box; at: Dot }
+/** `size`, respecto al cuerpo. Sin `sheet`, viene en la lámina del personaje. */
+export interface Shield extends Plate { size: number; sheet?: SheetName }
 
 /** Los brazos y las piernas caen en el mismo sitio en todas las láminas. */
 export const LIMBS = {
@@ -37,7 +39,9 @@ export interface Rig extends Build {
   hips: Plate;
   /** `flip`: la lámina se voltea, para que lo que cuelga de ella asome por la espalda. */
   cape?: Plate & { size: number; flip?: boolean };
-  shield?: Plate;
+  shield?: Shield;
+  /** Un arma en cada mano. */
+  twin?: boolean;
   /** Arma propia, distinta de la que comparten los demás. */
   arm?: 'kris' | 'serpent' | 'gem';
   /** Hechicero: su báculo brilla y avisa en verde. */
@@ -72,7 +76,7 @@ export const RIGS: Partial<Record<Kind, Rig>> = {
     head: { box: [38, 70, 204, 250], at: [142, 272] },
     torso: { box: [260, 64, 284, 396], at: [420, 535] },
     hips: { box: [542, 124, 266, 332], at: [676, 258] },
-    shield: { box: [810, 98, 180, 352], at: [900, 274] },
+    shield: { box: [810, 98, 180, 352], at: [900, 274], size: 1.45 },
   },
   captain: {
     sheet: 'capitan', size: 1.06, girth: 1.1, shoulders: 15,
@@ -150,7 +154,40 @@ export const RIGS: Partial<Record<Kind, Rig>> = {
     hips: { box: [564, 130, 245, 289], at: [686, 258] },
     cape: { box: [820, 130, 170, 338], at: [906, 150], size: 1.55 },
   },
+  soldier: {
+    sheet: 'soldado', size: 1, girth: 1, shoulders: 14,
+    head: { box: [59, 60, 208, 262], at: [168, 278] },
+    torso: { box: [297, 90, 248, 333], at: [430, 512] },
+    hips: { box: [569, 140, 233, 300], at: [688, 262] },
+    cape: { box: [822, 93, 172, 422], at: [908, 112], size: 1.2 },
+    shield: { sheet: 'escudos', box: [61, 96, 238, 408], at: [195, 262], size: 1.42 },
+  },
+  clansman: {
+    sheet: 'clan', size: 1, girth: 1.16, shoulders: 17, broad: { torso: 1.12, hips: 1.08, arms: 1.24 },
+    head: { box: [59, 73, 213, 242], at: [160, 270] },
+    torso: { box: [326, 69, 282, 384], at: [480, 535] },
+    hips: { box: [618, 129, 217, 294], at: [728, 258] },
+    cape: { box: [847, 76, 137, 466], at: [890, 116], size: 1.4, flip: true },
+  },
+  knight: {
+    sheet: 'caballero', size: 1.02, girth: 1.12, shoulders: 16, broad: { torso: 1.1, hips: 1.06, arms: 1.14 },
+    head: { box: [59, 11, 211, 308], at: [168, 278] },
+    torso: { box: [297, 90, 249, 337], at: [430, 512] },
+    hips: { box: [569, 143, 233, 297], at: [688, 262] },
+    cape: { box: [822, 93, 172, 422], at: [908, 112], size: 1.5 },
+    shield: { sheet: 'escudos', box: [358, 44, 309, 488], at: [495, 290], size: 1.36 },
+  },
+  warlord: {
+    sheet: 'murtagh', size: 1.02, girth: 1.24, shoulders: 18, broad: { torso: 1.16, hips: 1.12, arms: 1.34 }, twin: true,
+    head: { box: [55, 72, 226, 300], at: [160, 270] },
+    torso: { box: [317, 69, 293, 385], at: [480, 535] },
+    hips: { box: [616, 129, 228, 295], at: [728, 258] },
+    cape: { box: [847, 76, 142, 466], at: [890, 116], size: 1.35, flip: true },
+  },
 };
+
+/** Lámina `escudos`. La rodela lleva clavada la flecha que paró. */
+export const BUCKLER: Shield = { sheet: 'escudos', box: [692, 122, 280, 334], at: [828, 288], size: 1.24 };
 
 /** Lámina `armas2`. El arco está tumbado, con el vientre hacia arriba: `at`, la mano; `nock`, dónde se ata la cuerda. */
 export const BOW = { box: [50, 58, 926, 132], at: [512, 94], nock: [88, 173] } as const satisfies Plate & { nock: readonly [number, number] };

@@ -1,11 +1,12 @@
 import { LEVELS, type LevelId } from '../sim/levels';
 import { ATTACKS, KINDS } from '../sim/tuning';
+import { CLAN } from '../sim/world';
 import type { Fighter, Kind } from '../sim/types';
 import { art, type SheetName } from './art';
 import { drawTell, joints, knee, LOOKS, showsWeapon, WEAPON_LENGTH, type Build, type FigureState, type Pt } from './figure';
 import { blaze, flicker, glow } from './blaze';
 import { makeCanvas } from './paint';
-import { ARMS, BOW, FOOT, LIMBS, RIGS, SHOTS, type Bone, type Plate } from './rigs';
+import { ARMS, BOW, BUCKLER, FOOT, LIMBS, RIGS, SHOTS, type Bone, type Plate, type Shield } from './rigs';
 
 /** Figuras pintadas: piezas recortadas de una lámina y montadas sobre el esqueleto de siempre. */
 
@@ -36,10 +37,13 @@ export const buildOf = (k: Kind): Build | undefined => RIGS[k];
 
 /** Prepara las láminas del reparto con el decorado, para que nada se atasque en mitad de la pelea, y suelta las demás. */
 export function warmPuppets(id: LevelId): void {
-  const cast = new Set<SheetName>(['heroe', 'armas', 'armas2']);
+  const cast = new Set<SheetName>(['heroe', 'armas', 'armas2', 'escudos']);
   for (const { foes } of LEVELS[id].encounters) for (const { kind } of foes) {
-    const sheet = kind === 'wolf' ? 'lobo' : RIGS[kind]?.sheet;
-    if (sheet) cast.add(sheet);
+    // En la guerra puede tocar un bando o el otro.
+    for (const k of [kind, CLAN[kind]]) {
+      const sheet = k === 'wolf' ? 'lobo' : k && RIGS[k]?.sheet;
+      if (sheet) cast.add(sheet);
+    }
   }
   for (const name of sheets.keys()) if (!cast.has(name)) sheets.delete(name);
   for (const name of cast) for (const shade of ['plain', 'far', 'flash'] as const) shaded(name, shade);
@@ -112,13 +116,18 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, s: FigureS
   if (rig.cape) cape(rig.cape, neck);
 
   bone(LIMBS.upper, j.shoulder2, elbow2, 'far', arms);
-  bone(gripping || drawing ? LIMBS.fist : LIMBS.open, elbow2, hand2, 'far', arms);
+  if (rig.twin && showsWeapon(f)) second();
+  bone(gripping || drawing || rig.twin ? LIMBS.fist : LIMBS.open, elbow2, hand2, 'far', arms);
 
   // La rodela del héroe: al costado, y por delante al cubrirse o embestir.
   const guarding = f.state === 'block' || f.attack === 'bash';
   const buckler = s.shield && f.state !== 'drink' && showsWeapon(f);
-  const cover = (at: Pt): void => plate(RIGS.brute!.shield!, at, 0.08, unit * 1.1, 'plain', guarding ? 0.8 : 0.94, 'bruto');
+  const cover = (at: Pt): void => plate(BUCKLER, at, 0.08, unit * BUCKLER.size, 'plain', guarding ? 0.86 : 1, BUCKLER.sheet);
   if (buckler && !guarding) cover(hand2);
+
+  // Al atacar, el escudo se abre con el otro brazo: por detrás, para no tapar el arma ni su aviso.
+  const shielded = rig.shield && f.shield > 0 && showsWeapon(f);
+  if (shielded && f.state === 'attack') shield(rig.shield!);
 
   const leg = (fx: number, fy: number, front: boolean): void => {
     const shade = front ? 'plain' : 'far';
@@ -148,7 +157,7 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, s: FigureS
     ctx.beginPath(); ctx.ellipse(j.hand.x + 4, j.hand.y - 4, 8, 13, 0.9, 0, 7); ctx.fill();
   }
   if (buckler && guarding) cover({ x: j.chest.x + 32 + (f.attack === 'bash' ? 12 : 0), y: j.chest.y + 16 });
-  if (rig.shield && f.shield > 0) shield(rig.shield);
+  if (shielded && f.state !== 'attack') shield(rig.shield!);
   ctx.restore();
 
   /** La capa se pinta a tiras, cada una un poco más ladeada, para que ondee. */
@@ -249,9 +258,22 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, s: FigureS
     ctx.restore();
   }
 
-  function shield(p: Plate): void {
+  /** La otra hacha, en penumbra: siempre a punto, un poco más baja al golpear. */
+  function second(): void {
+    const w = ARMS[LOOKS[f.kind].weapon as keyof typeof ARMS]!;
+    const size = WEAPON_LENGTH[LOOKS[f.kind].weapon] / (w.tip - w.at[0]);
+    ctx.save();
+    ctx.translate(hand2.x, hand2.y);
+    ctx.rotate(-0.9 + (f.state === 'attack' ? 0.5 : 0));
+    ctx.scale(size, w.flip ? -size : size);
+    ctx.translate(-w.at[0], -w.at[1]);
+    stamp(w.sheet ?? 'armas', w.box, 'far');
+    ctx.restore();
+  }
+
+  function shield(p: Shield): void {
     const at = f.state === 'attack' ? hand2 : { x: j.chest.x + 30, y: j.chest.y + 26 };
-    plate(p, at, 0.06, unit * 1.45);
+    plate(p, at, 0.06, unit * p.size, 'plain', 1, p.sheet);
     if (f.shield >= KINDS[f.kind].shield * 0.7) return;
     // Se astilla según aguanta.
     ctx.strokeStyle = '#0c0808';

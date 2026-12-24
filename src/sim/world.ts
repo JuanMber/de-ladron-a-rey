@@ -47,7 +47,7 @@ function setPhase(w: World, phase: World['phase']): void {
 }
 
 /** Los niveles se escriben contra Aquilonia; si el enemigo es Cimmeria, se cambian los soldados. */
-const CLAN: Partial<Record<Kind, Kind>> = { soldier: 'clansman', knight: 'warlord' };
+export const CLAN: Partial<Record<Kind, Kind>> = { soldier: 'clansman', knight: 'warlord' };
 
 /** Lo que de verdad te espera, con los cambios que trae el mapa. */
 function lineup(w: World, e: Encounter): Spawn[] {

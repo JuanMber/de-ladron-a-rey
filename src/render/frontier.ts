@@ -1,14 +1,10 @@
 import { LEVELS } from '../sim/levels';
 import { VIEW_W } from '../sim/world';
 import { css, makeCanvas, mix, seeded, strokes, type RGB } from './paint';
-import { CHUNK, drawFires, GROUND, motes, rain, skyOf, STORM_SKY, VIEW_H, vignette, type Scene, type SkyLook, type Torch } from './scene';
+import { CHUNK, drawFires, GROUND, motes, rain, skyOf, STORM_SKY, VIEW_H, vignette, type Scene, type Torch } from './scene';
 import { arch, deadTree, edge, hills, inChunks, masonry, pillar, slabs, tent, wagon } from './themes';
 
 type Ctx = CanvasRenderingContext2D;
-
-const RIVER_SKY: SkyLook = {
-  night: [50, 62, 72], storm: [112, 118, 118], bone: [238, 220, 184], ember: [198, 140, 98], horizon: [140, 104, 88], seed: 23,
-};
 
 /** Tierra pisada con hierba; cada mata se siembra por su sitio, así que los tramos casan. */
 function earth(ctx: Ctx, x0: number, x1: number, back: string, mid: string, front: string, straw: RGB, grass: RGB): void {
@@ -42,81 +38,6 @@ interface Prop { x: number; w: number; draw: (c: Ctx) => void }
 const place = (ctx: Ctx, x0: number, props: readonly Prop[]): void => {
   for (const p of props) if (p.x + p.w + 40 > x0 && p.x - 40 < x0 + CHUNK) p.draw(ctx);
 };
-
-/* ---------- El puente ---------- */
-
-const DECK: readonly [number, number] = [1260, 3140];
-const SPLAY = 90;
-
-export function paintBridge(density: number): Scene {
-  const { width } = LEVELS.puente;
-  const sky = skyOf(RIVER_SKY);
-  const far = hills(1700, 300, 31, 170, 190, [128, 124, 118], [84, 88, 92]);
-  const near = hills(2600, 260, 18, 176, 150, [98, 88, 76], [52, 54, 58]);
-  const props: Prop[] = [];
-  const put = (x: number, w: number, draw: (c: Ctx) => void): void => { props.push({ x, w, draw }); };
-  for (const [x, w, h, dye] of [[90, 210, 150, '#2f4660'], [430, 230, 168, '#3a5270'], [820, 190, 140, '#2f4660'], [3420, 220, 160, '#6a4428'], [3760, 240, 172, '#7a4d2a'], [4060, 190, 142, '#5c3a26']] as const) put(x, w, (c) => tent(c, x, w, h, dye));
-  for (const x of [380, 1090, 3340, 4010]) put(x, 90, (c) => deadTree(c, x, 70, x));
-  const ground = inChunks(width, density, (ctx, x0) => {
-    place(ctx, x0, props);
-    const [a, b] = DECK;
-    if (x0 < a) earth(ctx, x0, Math.min(a + 6, x0 + CHUNK), '#4a4438', '#665a46', '#231f1d', [150, 128, 96], [104, 108, 66]);
-    if (x0 + CHUNK > b) earth(ctx, Math.max(b - 6, x0), x0 + CHUNK, '#4a4438', '#665a46', '#231f1d', [150, 128, 96], [104, 108, 66]);
-    const l = Math.max(a - SPLAY, x0);
-    const r = Math.min(b + SPLAY, x0 + CHUNK);
-    if (r > l) {
-      // El tablero se abre hacia quien mira, como todo lo que está en perspectiva.
-      ctx.save(); ctx.beginPath(); ctx.moveTo(a, 0); ctx.lineTo(b, 0); ctx.lineTo(b, GROUND); ctx.lineTo(b + SPLAY, VIEW_H); ctx.lineTo(a - SPLAY, VIEW_H); ctx.lineTo(a, GROUND); ctx.clip();
-      slabs(ctx, x0, [50, 48, 50], [142, 128, 112], 74, 'rgba(255,226,184,.22)');
-      // Pretil del fondo, con mellas de otras guerras.
-      for (let i = Math.floor(l / 58) - 1; i * 58 < r + 58; i++) {
-        const q = seeded(i * 911 + 4);
-        const x = i * 58;
-        const h = q() < 0.14 ? 16 : 40 + q() * 5;
-        ctx.fillStyle = css(mix([62, 58, 58], [128, 114, 100], q())); ctx.fillRect(x, GROUND + 2 - h, 57, h);
-        ctx.fillStyle = 'rgba(255,220,176,.4)'; ctx.fillRect(x, GROUND + 2 - h, 57, 3);
-        ctx.fillStyle = 'rgba(14,12,14,.5)'; ctx.fillRect(x, GROUND - h * 0.45, 57, 2);
-      }
-      ctx.restore();
-    }
-    for (const x of [a, 1880, 2500, b]) {
-      if (x + 60 < x0 || x - 60 > x0 + CHUNK) continue;
-      const g = ctx.createLinearGradient(x - 40, 0, x + 40, 0);
-      g.addColorStop(0, '#2c2a2e'); g.addColorStop(0.7, '#8a7a6a'); g.addColorStop(1, '#4a4342');
-      ctx.fillStyle = g; ctx.fillRect(x - 40, GROUND - 168, 80, 176); ctx.fillRect(x - 50, GROUND - 180, 100, 20);
-      ctx.fillStyle = 'rgba(12,10,12,.4)'; for (let y = 22; y < 170; y += 26) ctx.fillRect(x - 40, GROUND - y, 80, 2);
-      const north = x <= 1880;
-      ctx.fillStyle = north ? '#2f4d70' : '#8a4a20';
-      ctx.beginPath(); ctx.moveTo(x - 20, GROUND - 158); ctx.lineTo(x + 20, GROUND - 158); ctx.lineTo(x + 20, GROUND - 62); ctx.lineTo(x, GROUND - 78); ctx.lineTo(x - 20, GROUND - 62); ctx.fill();
-      ctx.strokeStyle = '#e2c48c'; ctx.lineWidth = 3; ctx.beginPath();
-      if (north) { ctx.arc(x, GROUND - 118, 11, 0, 7); } else { ctx.moveTo(x - 11, GROUND - 106); ctx.lineTo(x + 11, GROUND - 132); ctx.moveTo(x + 11, GROUND - 106); ctx.lineTo(x - 11, GROUND - 132); }
-      ctx.stroke();
-    }
-    edge(ctx, x0, 22, 0.6);
-  });
-  const [river, rctx] = makeCanvas(1400, 90);
-  const g = rctx.createLinearGradient(0, 0, 0, 90);
-  g.addColorStop(0, '#a89c8a'); g.addColorStop(0.4, '#5f6a70'); g.addColorStop(1, '#343d45');
-  rctx.fillStyle = g; rctx.fillRect(0, 0, 1400, 90);
-  strokes(rctx, seeded(77), 0, 0, 1400, 90, [[222, 206, 178], [70, 84, 92], [150, 146, 134]], 900, 0.35, 0);
-  const fires: Torch[] = [{ x: 350, y: GROUND - 6 }, { x: 760, y: GROUND - 6 }, { x: 3690, y: GROUND - 6 }];
-  return {
-    stormy: false,
-    draw(ctx, camX, time) {
-      const p = Math.min(1, camX / (width - VIEW_W));
-      ctx.drawImage(sky, 20 + p * 210, 0, 960, 430, 0, 0, VIEW_W, 430);
-      ctx.drawImage(far, p * 600, 0, 960, 300, 0, GROUND - 300, VIEW_W, 300);
-      ctx.drawImage(near, p * 1500, 0, 960, 260, 0, GROUND - 236, VIEW_W, 260);
-      // El río solo asoma donde el suelo se vuelve puente.
-      const l = Math.max(0, DECK[0] - camX);
-      const r = Math.min(VIEW_W, DECK[1] - camX);
-      if (r > l) ctx.drawImage(river, 100 + Math.sin(time * 0.3) * 20 + l * 0.3, 0, r - l, 90, l, GROUND - 82, r - l, 90);
-      ground(ctx, camX);
-      drawFires(ctx, fires, camX, time, 'fire', 1.4);
-    },
-    front(ctx, camX, time) { motes(ctx, camX, time, '#e6dcc8', 22, -6); vignette(ctx); },
-  };
-}
 
 /* ---------- El foso ---------- */
 

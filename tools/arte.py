@@ -103,6 +103,18 @@ def warm(img: Image.Image, reach: int) -> Image.Image:
     return Image.fromarray(px.clip(0, 255).round().astype('uint8'), 'RGBA')
 
 
+def unpink(img: Image.Image, reach: int) -> Image.Image:
+    """Quita el rosa de los bordes sin tocar azules, grises ni pardos."""
+    px = np.asarray(img).astype(float)
+    solid = img.getchannel('A').point(lambda v: 255 if v > 250 else 0)
+    core = np.asarray(solid.filter(ImageFilter.GaussianBlur(reach))).astype(float) / 255
+    k = np.clip((1 - core) * 2.4, 0, 1)
+    spill = np.clip(np.minimum(px[..., 0], px[..., 2]) - px[..., 1] * 0.94, 0, None) * k
+    px[..., 0] -= spill
+    px[..., 2] -= spill
+    return Image.fromarray(px.clip(0, 255).round().astype('uint8'), 'RGBA')
+
+
 def dress(img: Image.Image, box: tuple[int, int, int, int], dye: tuple[float, float, float]) -> Image.Image:
     k = img.width / 1024
     x0, y0, x1, y1 = (round(v * k) for v in box)
@@ -118,7 +130,7 @@ def dress(img: Image.Image, box: tuple[int, int, int, int], dye: tuple[float, fl
     return Image.fromarray(px.clip(0, 255).round().astype('uint8'), 'RGBA')
 
 
-for name in ['heroe', 'guardia', 'capitan', 'bandido', 'bruto', 'cazador', 'arquero', 'tuerto', 'cultista', 'muerto', 'sacerdote', 'yara', 'mercenario', 'incendiario', 'brenna', 'lobo', 'armas', 'armas2']:
+for name in ['heroe', 'guardia', 'capitan', 'bandido', 'bruto', 'cazador', 'arquero', 'tuerto', 'cultista', 'muerto', 'sacerdote', 'yara', 'mercenario', 'incendiario', 'brenna', 'lobo', 'soldado', 'clan', 'caballero', 'murtagh', 'armas', 'armas2']:
     if not (SRC / f'{name}.png').exists():
         print('falta', name)
         continue
@@ -203,6 +215,14 @@ save(fields.resize((1700, 460), Image.LANCZOS), 'campos', 76)
 earth = loop(Image.open(SRC / 'suelo-aldea.png').convert('RGB').crop((20, 420, 2556, 1000)), 260)
 save(earth.resize((1560, 300), Image.LANCZOS), 'suelo-aldea', 74)
 save(warm(cut(Image.open(SRC / 'aldea.png')), 16).resize((1800, 1012), Image.LANCZOS), 'aldea', 80)
+
+# El puente.
+valley = cut(Image.open(SRC / 'valle.png'))
+valley.putalpha(valley.getchannel('A').filter(ImageFilter.MinFilter(5)))
+save(loop(unpink(valley, 10).crop((14, 480, 2562, 1090)), 300).resize((1700, 461), Image.LANCZOS), 'valle', 76)
+save(unpink(cut(Image.open(SRC / 'ejercitos.png')), 16).resize((1800, 1012), Image.LANCZOS), 'ejercitos', 80)
+save(unpink(cut(Image.open(SRC / 'pretil.png')), 8).resize((1600, 900), Image.LANCZOS), 'pretil', 78)
+save(unpink(cut(Image.open(SRC / 'escudos.png')), 8).resize((900, 506), Image.LANCZOS), 'escudos', 82)
 
 # Las mazmorras. Se quita el poyete de abajo: el suelo va aparte.
 for name in ['celdas', 'celdas-2', 'templo']:
