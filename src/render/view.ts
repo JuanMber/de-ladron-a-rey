@@ -5,11 +5,13 @@ import type { Fighter, SimEvent, World } from '../sim/types';
 import { canFinish, grabTarget, heldFoe, VIEW_W } from '../sim/world';
 import { Effects } from './fx';
 import { drawWolf } from './beast';
+import { drawPaintedWolf } from './wolf';
 import { drawFigure, joints, weaponLength, type Build } from './figure';
 import { drawPuppet, buildOf } from './puppet';
 import { sweep } from './brush';
 import { drawHazards, drawShots } from './hazards';
-import { drawGate, drawGatePost, drawWard } from './siege';
+import { drawGate, drawGatePost } from './siege';
+import { drawBarn } from './village';
 import { blend, poseFor, type Pose } from './pose';
 import { GROUND, VIEW_H, type Scene } from './scene';
 import { paintFrontier, paintMap } from './map';
@@ -141,7 +143,7 @@ export class View {
     const camX = w.camX;
     this.scene.draw(ctx, camX, this.time, this.flash);
     this.fx.drawGround(ctx, camX);
-    if (w.ward) drawWard(ctx, w.ward, camX, this.opts.calm ? 0 : this.time, w.phase === 'fight');
+    if (w.ward) drawBarn(ctx, w.ward, camX, this.opts.calm ? 0 : this.time, w.phase === 'fight');
     drawHazards(ctx, w, this.time);
     const gate = w.foes.find((f) => f.kind === 'gate');
     if (gate) drawGate(ctx, gate, camX);
@@ -194,7 +196,7 @@ export class View {
     if (f.kind === 'hero' && f.safe > 0 && f.state !== 'dodge' && f.state !== 'finish' && Math.floor(this.time * 14) % 2) ctx.globalAlpha = 0.6;
     if (isOld(f)) ctx.globalAlpha = 0.85;
     if (f.illusion) ctx.globalAlpha = 0.62 + 0.12 * Math.sin(this.time * 9 + f.id);
-    if (f.kind === 'wolf') drawWolf(ctx, f, { flash, tell, time: this.time + f.id * 0.7 });
+    if (f.kind === 'wolf') (this.scene.painted ? drawPaintedWolf : drawWolf)(ctx, f, { flash, tell, time: this.time + f.id * 0.7 });
     else (this.build(f) ? drawPuppet : drawFigure)(ctx, f, { pose: a.pose, tell, danger, flash, time: this.time + f.id * 0.7, sway: a.sway, weapon: f.kind === 'hero' ? w.weapon : undefined, veteran: w.setup.veteran, shield: f.kind === 'hero' && shielded(w) });
     ctx.restore();
   }

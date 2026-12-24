@@ -1,10 +1,11 @@
 import type { LevelId } from '../sim/levels';
-import { paintBridge, paintFortress, paintPit, paintVillage } from './frontier';
+import { paintBridge, paintFortress, paintPit } from './frontier';
 import { paintAlley } from './alley';
 import type { Scene } from './scene';
 import { paintDungeon } from './dungeon';
 import { paintSteppe } from './steppe';
 import { paintTowerHall } from './tower';
+import { paintVillage } from './village';
 
 const PAINT: Record<LevelId, (density: number) => Scene> = {
   callejon: paintAlley, caravana: paintSteppe, mazmorras: paintDungeon, torre: paintTowerHall,

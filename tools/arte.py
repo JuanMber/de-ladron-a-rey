@@ -56,6 +56,9 @@ STUBS = {
         [(563, 371), (573, 355), (593, 339), (619, 331), (636, 347), (653, 372), (657, 400), (563, 400)],
         [(749, 380), (759, 352), (769, 327), (779, 325), (789, 332), (799, 342), (801, 382), (749, 389)],
     ],
+    'lobo': [
+        [(303, 584), (306, 569), (328, 557), (348, 550), (372, 549), (402, 556), (404, 584)],
+    ],
 }
 
 
@@ -86,6 +89,20 @@ def lift(img: Image.Image) -> Image.Image:
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), 'RGBA')
 
 
+def warm(img: Image.Image, reach: int) -> Image.Image:
+    """Quita el rosa que el fondo deja en paja y madera: ahí el verde nunca baja tanto respecto al rojo."""
+    px = np.asarray(img).astype(float)
+    solid = img.getchannel('A').point(lambda v: 255 if v > 250 else 0)
+    core = np.asarray(solid.filter(ImageFilter.GaussianBlur(reach))).astype(float) / 255
+    k = np.clip((1 - core) * 2.4, 0, 1)
+    r, g, b = px[..., 0], px[..., 1], px[..., 2]
+    green = np.maximum(g, r * 0.72)
+    blue = np.minimum(b, green * 0.68)
+    px[..., 1] += (green - g) * k
+    px[..., 2] += (blue - b) * k
+    return Image.fromarray(px.clip(0, 255).round().astype('uint8'), 'RGBA')
+
+
 def dress(img: Image.Image, box: tuple[int, int, int, int], dye: tuple[float, float, float]) -> Image.Image:
     k = img.width / 1024
     x0, y0, x1, y1 = (round(v * k) for v in box)
@@ -101,7 +118,7 @@ def dress(img: Image.Image, box: tuple[int, int, int, int], dye: tuple[float, fl
     return Image.fromarray(px.clip(0, 255).round().astype('uint8'), 'RGBA')
 
 
-for name in ['heroe', 'guardia', 'capitan', 'bandido', 'bruto', 'cazador', 'arquero', 'tuerto', 'cultista', 'muerto', 'sacerdote', 'yara', 'armas', 'armas2']:
+for name in ['heroe', 'guardia', 'capitan', 'bandido', 'bruto', 'cazador', 'arquero', 'tuerto', 'cultista', 'muerto', 'sacerdote', 'yara', 'mercenario', 'incendiario', 'brenna', 'lobo', 'armas', 'armas2']:
     if not (SRC / f'{name}.png').exists():
         print('falta', name)
         continue
@@ -177,6 +194,15 @@ camp.paste((0, 0, 0, 0), (1030, 90, 1600, 260))
 camp.paste((0, 0, 0, 0), (1054, 260, 1600, 440))
 camp.alpha_composite(wagon, (1050, 90))
 save(camp, 'campamento', 80)
+
+# La aldea.
+sky = Image.open(SRC / 'cielo-frontera.png').convert('RGB')
+save(sky.crop((20, 40, 2556, 1064)).resize((1500, 606), Image.LANCZOS), 'cielo-frontera', 78)
+fields = loop(cut(Image.open(SRC / 'campos.png')).crop((6, 478, 2570, 1090)), 300)
+save(fields.resize((1700, 460), Image.LANCZOS), 'campos', 76)
+earth = loop(Image.open(SRC / 'suelo-aldea.png').convert('RGB').crop((20, 420, 2556, 1000)), 260)
+save(earth.resize((1560, 300), Image.LANCZOS), 'suelo-aldea', 74)
+save(warm(cut(Image.open(SRC / 'aldea.png')), 16).resize((1800, 1012), Image.LANCZOS), 'aldea', 80)
 
 # Las mazmorras. Se quita el poyete de abajo: el suelo va aparte.
 for name in ['celdas', 'celdas-2', 'templo']:

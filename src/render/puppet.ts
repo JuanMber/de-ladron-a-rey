@@ -1,8 +1,9 @@
+import { LEVELS, type LevelId } from '../sim/levels';
 import { ATTACKS, KINDS } from '../sim/tuning';
 import type { Fighter, Kind } from '../sim/types';
 import { art, type SheetName } from './art';
 import { drawTell, joints, knee, LOOKS, showsWeapon, WEAPON_LENGTH, type Build, type FigureState, type Pt } from './figure';
-import { glow } from './blaze';
+import { blaze, flicker, glow } from './blaze';
 import { makeCanvas } from './paint';
 import { ARMS, BOW, FOOT, LIMBS, RIGS, SHOTS, type Bone, type Plate } from './rigs';
 
@@ -12,39 +13,42 @@ import { ARMS, BOW, FOOT, LIMBS, RIGS, SHOTS, type Bone, type Plate } from './ri
 const UNIT = 0.152;
 const SHEET = 1024;
 
-interface Sheet { plain: HTMLCanvasElement; far: HTMLCanvasElement; flash: HTMLCanvasElement; danger: HTMLCanvasElement }
-type Shade = keyof Sheet;
-const sheets = new Map<SheetName, Sheet>();
+const TINT = { plain: null, far: 'rgba(16,12,18,.5)', flash: '#ffecd2', danger: '#ff4a28' } as const;
+type Shade = keyof typeof TINT;
+const sheets = new Map<SheetName, Partial<Record<Shade, HTMLCanvasElement>>>();
 
-function sheetOf(name: SheetName): Sheet {
+/** La lámina, tal cual o teñida: a oscuras para lo que queda detrás, encendida para los destellos. */
+export function shaded(name: SheetName, shade: Shade = 'plain'): HTMLCanvasElement {
   let s = sheets.get(name);
-  if (s) return s;
+  if (!s) { s = {}; sheets.set(name, s); }
+  if (s[shade]) return s[shade];
   const img = art(name);
-  const tint = (color: string | null): HTMLCanvasElement => {
-    const [c, ctx] = makeCanvas(img.width, img.height);
-    ctx.drawImage(img, 0, 0);
-    if (color) { ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = color; ctx.fillRect(0, 0, c.width, c.height); }
-    return c;
-  };
-  s = { plain: tint(null), far: tint('rgba(16,12,18,.5)'), flash: tint('#ffecd2'), danger: tint('#ff4a28') };
-  sheets.set(name, s);
-  return s;
+  const [c, ctx] = makeCanvas(img.width, img.height);
+  ctx.drawImage(img, 0, 0);
+  const color = TINT[shade];
+  if (color) { ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = color; ctx.fillRect(0, 0, c.width, c.height); }
+  s[shade] = c;
+  return c;
 }
 
 /** Nada, si ese personaje aún no tiene lámina. */
 export const buildOf = (k: Kind): Build | undefined => RIGS[k];
 
-/** Prepara las láminas con el decorado, para que nada se atasque en mitad de la pelea. */
-export function warmPuppets(): void {
-  for (const rig of Object.values(RIGS)) sheetOf(rig.sheet);
-  sheetOf('armas');
-  sheetOf('armas2');
+/** Prepara las láminas del reparto con el decorado, para que nada se atasque en mitad de la pelea, y suelta las demás. */
+export function warmPuppets(id: LevelId): void {
+  const cast = new Set<SheetName>(['heroe', 'armas', 'armas2']);
+  for (const { foes } of LEVELS[id].encounters) for (const { kind } of foes) {
+    const sheet = kind === 'wolf' ? 'lobo' : RIGS[kind]?.sheet;
+    if (sheet) cast.add(sheet);
+  }
+  for (const name of sheets.keys()) if (!cast.has(name)) sheets.delete(name);
+  for (const name of cast) for (const shade of ['plain', 'far', 'flash'] as const) shaded(name, shade);
 }
 
 /** Flecha o cuchillo de `len` de largo, desde su punto de apoyo y apuntando a la derecha. */
 export function drawShot(ctx: CanvasRenderingContext2D, kind: keyof typeof SHOTS, len: number): void {
   const { box: [x, y, w, h], at, tip } = SHOTS[kind];
-  const { plain } = sheetOf('armas2');
+  const plain = shaded('armas2');
   const k = plain.width / SHEET;
   const size = len / (tip - at[0]);
   ctx.drawImage(plain, x * k, y * k, w * k, h * k, (x - at[0]) * size, (y - at[1]) * size, w * size, h * size);
@@ -52,18 +56,19 @@ export function drawShot(ctx: CanvasRenderingContext2D, kind: keyof typeof SHOTS
 
 export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, s: FigureState): void {
   const rig = RIGS[f.kind]!;
-  const sheet = sheetOf(rig.sheet);
+  const { sheet } = rig;
   const { pose } = s;
   const j = joints(pose, rig);
   const unit = UNIT * rig.size;
   const base = ctx.globalAlpha;
 
-  const stamp = (from: Sheet, [x, y, w, h]: readonly [number, number, number, number], shade: Shade): void => {
-    const k = from.plain.width / SHEET;
-    ctx.drawImage(from[shade], x * k, y * k, w * k, h * k, x, y, w, h);
+  const stamp = (from: SheetName, [x, y, w, h]: readonly [number, number, number, number], shade: Shade): void => {
+    const img = shaded(from, shade);
+    const k = img.width / SHEET;
+    ctx.drawImage(img, x * k, y * k, w * k, h * k, x, y, w, h);
     if (s.flash > 0) {
       ctx.globalAlpha = base * s.flash * 0.55;
-      ctx.drawImage(from.flash, x * k, y * k, w * k, h * k, x, y, w, h);
+      ctx.drawImage(shaded(from, 'flash'), x * k, y * k, w * k, h * k, x, y, w, h);
       ctx.globalAlpha = base;
     }
   };
@@ -80,13 +85,13 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, s: FigureS
     stamp(sheet, b.box, shade);
     ctx.restore();
   };
-  const plate = (p: Plate, at: Pt, angle: number, size: number, shade: Shade = 'plain', wide = 1): void => {
+  const plate = (p: Plate, at: Pt, angle: number, size: number, shade: Shade = 'plain', wide = 1, from = sheet): void => {
     ctx.save();
     ctx.translate(at.x, at.y);
     ctx.rotate(angle);
     ctx.scale(size * wide, size);
     ctx.translate(-p.at[0], -p.at[1]);
-    stamp(sheet, p.box, shade);
+    stamp(from, p.box, shade);
     ctx.restore();
   };
 
@@ -107,6 +112,12 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, s: FigureS
 
   bone(LIMBS.upper, j.shoulder2, elbow2, 'far');
   bone(gripping || drawing ? LIMBS.fist : LIMBS.open, elbow2, hand2, 'far');
+
+  // La rodela del héroe: al costado, y por delante al cubrirse o embestir.
+  const guarding = f.state === 'block' || f.attack === 'bash';
+  const buckler = s.shield && f.state !== 'drink' && showsWeapon(f);
+  const cover = (at: Pt): void => plate(RIGS.brute!.shield!, at, 0.08, unit * 1.1, 'plain', guarding ? 0.8 : 0.94, 'bruto');
+  if (buckler && !guarding) cover(hand2);
 
   const leg = (fx: number, fy: number, front: boolean): void => {
     const shade = front ? 'plain' : 'far';
@@ -135,6 +146,7 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, s: FigureS
     ctx.fillStyle = '#5a2c1c';
     ctx.beginPath(); ctx.ellipse(j.hand.x + 4, j.hand.y - 4, 8, 13, 0.9, 0, 7); ctx.fill();
   }
+  if (buckler && guarding) cover({ x: j.chest.x + 32 + (f.attack === 'bash' ? 12 : 0), y: j.chest.y + 16 });
   if (rig.shield && f.shield > 0) shield(rig.shield);
   ctx.restore();
 
@@ -173,7 +185,7 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, s: FigureS
     if (!w) return;
     const len = WEAPON_LENGTH[arm];
     const size = len / (w.tip - w.at[0]);
-    const arms = sheetOf(w.sheet ?? 'armas');
+    const arms = w.sheet ?? 'armas';
     ctx.save();
     ctx.translate(j.hand.x, j.hand.y);
     ctx.rotate(Math.atan2(j.tipDir.y, j.tipDir.x));
@@ -187,6 +199,16 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, s: FigureS
       ctx.globalAlpha = base;
     }
     ctx.restore();
+    if (arm === 'torch') {
+      // La llama sube siempre, apunte adonde apunte la antorcha.
+      ctx.save();
+      ctx.translate(len - 8, 0);
+      ctx.rotate(-Math.atan2(j.tipDir.y, j.tipDir.x) - pose.rot);
+      glow(ctx, 0, -12, 130, 130, 0.42 * flicker(s.time));
+      blaze(ctx, 0, 8, s.time, 0.5, 'fire', 14);
+      ctx.restore();
+      ctx.globalAlpha = base;
+    }
     if (rig.witch) glow(ctx, len, 0, 54, 54, base * (0.4 + 0.18 * Math.sin(s.time * 5)), 'witch');
     ctx.globalAlpha = base;
     if (s.tell > 0) drawTell(ctx, len, s.tell, s.danger ? '255,74,40' : rig.witch ? '176,255,120' : '255,232,190', s.time);
@@ -195,7 +217,7 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, s: FigureS
 
   /** La cuerda va aparte, para que se tense de verdad; las palas se doblan con ella. */
   function bow(): void {
-    const arms = sheetOf('armas2');
+    const arms = 'armas2';
     const size = 0.112;
     const long = size * (1 - pull * 0.003);
     const deep = size * (1 + pull * 0.03);

@@ -127,6 +127,27 @@ export const RIGS: Partial<Record<Kind, Rig>> = {
     hips: { box: [564, 136, 244, 314], at: [688, 262] },
     cape: { box: [818, 62, 180, 456], at: [910, 122], size: 1.5 },
   },
+  merc: {
+    sheet: 'mercenario', size: 1.02, girth: 1, shoulders: 14,
+    head: { box: [48, 40, 249, 282], at: [160, 270] },
+    torso: { box: [316, 68, 294, 385], at: [480, 535] },
+    hips: { box: [618, 129, 217, 293], at: [728, 258] },
+    cape: { box: [847, 76, 137, 466], at: [890, 116], size: 1.25, flip: true },
+  },
+  torcher: {
+    sheet: 'incendiario', size: 0.96, girth: 0.88, shoulders: 12,
+    head: { box: [38, 66, 249, 278], at: [182, 278] },
+    torso: { box: [299, 69, 259, 350], at: [446, 535] },
+    hips: { box: [568, 158, 243, 278], at: [686, 258] },
+    cape: { box: [820, 130, 170, 338], at: [906, 150], size: 1.2 },
+  },
+  lieutenant: {
+    sheet: 'brenna', size: 1, girth: 0.88, shoulders: 12,
+    head: { box: [32, 46, 261, 348], at: [182, 278] },
+    torso: { box: [306, 69, 248, 384], at: [446, 535] },
+    hips: { box: [564, 130, 245, 289], at: [686, 258] },
+    cape: { box: [820, 130, 170, 338], at: [906, 150], size: 1.55 },
+  },
 };
 
 /** Lámina `armas2`. El arco está tumbado, con el vientre hacia arriba: `at`, la mano; `nock`, dónde se ata la cuerda. */
@@ -138,7 +159,7 @@ export const SHOTS = {
 
 /** Empuñadura en `at`; `tip`, dónde acaba la punta. */
 /** `flip`: en la lámina la hoja mira al revés; en la mano va hacia delante. */
-export const ARMS: Partial<Record<WeaponId | 'club' | 'kris' | 'serpent' | 'gem', Plate & { tip: number; sheet?: SheetName; flip?: boolean }>> = {
+export const ARMS: Partial<Record<WeaponId | 'club' | 'torch' | 'kris' | 'serpent' | 'gem', Plate & { tip: number; sheet?: SheetName; flip?: boolean }>> = {
   sword: { box: [46, 34, 692, 158], at: [160, 117], tip: 728 },
   greatsword: { box: [44, 190, 874, 173], at: [225, 269], tip: 910 },
   dagger: { box: [46, 364, 442, 100], at: [150, 414], tip: 478 },
@@ -146,6 +167,7 @@ export const ARMS: Partial<Record<WeaponId | 'club' | 'kris' | 'serpent' | 'gem'
   axe: { box: [46, 556, 638, 184], at: [175, 685], tip: 672, flip: true },
   mace: { box: [46, 742, 578, 120], at: [175, 800], tip: 616 },
   club: { box: [46, 864, 638, 136], at: [150, 933], tip: 674 },
+  torch: { sheet: 'armas2', box: [50, 888, 524, 95], at: [180, 935], tip: 560 },
   kris: { sheet: 'armas2', box: [50, 742, 520, 126], at: [150, 800], tip: 566 },
   serpent: { sheet: 'armas2', box: [50, 338, 930, 140], at: [440, 408], tip: 974 },
   gem: { sheet: 'armas2', box: [50, 500, 928, 124], at: [440, 562], tip: 952 },

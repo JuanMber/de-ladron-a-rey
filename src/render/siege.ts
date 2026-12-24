@@ -1,63 +1,8 @@
-import type { Fighter, Ward } from '../sim/types';
-import { makeCanvas, seeded, strokes } from './paint';
+import type { Fighter } from '../sim/types';
+import { seeded } from './paint';
 import { GROUND } from './scene';
 
 type Ctx = CanvasRenderingContext2D;
-
-function flame(ctx: Ctx, x: number, y: number, h: number, time: number): void {
-  for (const [o, k, col] of [[-0.24, 0.7, '#a8391a'], [0.22, 0.8, '#c9561f'], [0, 1, '#ee8a34'], [-0.04, 0.55, '#ffe0a0']] as const) {
-    const w = h * 0.22;
-    const lean = Math.sin(time * 9 + x + o * 9) * h * 0.09;
-    ctx.fillStyle = col;
-    ctx.beginPath(); ctx.moveTo(x + o * h - w, y); ctx.quadraticCurveTo(x + o * h - w, y - h * k * 0.45, x + o * h + lean, y - h * k);
-    ctx.quadraticCurveTo(x + o * h + w, y - h * k * 0.45, x + o * h + w, y); ctx.fill();
-  }
-}
-
-let barn: HTMLCanvasElement | null = null;
-function paintBarn(): HTMLCanvasElement {
-  const [c, ctx] = makeCanvas(520, 480);
-  ctx.scale(2, 2);
-  const wall = new Path2D('M34 236 L38 104 L222 104 L226 236 Z');
-  ctx.fillStyle = '#5c3c28'; ctx.fill(wall);
-  ctx.save(); ctx.clip(wall);
-  strokes(ctx, seeded(5), 30, 100, 200, 140, [[120, 78, 48], [64, 42, 32], [92, 60, 40]], 260, 0.5, 1.55);
-  ctx.fillStyle = 'rgba(14,9,10,.6)'; for (let x = 50; x < 226; x += 17) ctx.fillRect(x, 100, 2, 140);
-  ctx.restore();
-  // Techo de paja.
-  const roof = new Path2D('M8 116 Q74 86 92 22 Q130 8 168 22 Q188 86 252 116 L226 122 Q130 104 34 122 Z');
-  ctx.fillStyle = '#94703c'; ctx.fill(roof);
-  ctx.save(); ctx.clip(roof); strokes(ctx, seeded(9), 0, 0, 260, 130, [[206, 158, 84], [112, 78, 44], [158, 114, 62]], 420, 0.6, 1.3); ctx.restore();
-  ctx.fillStyle = '#120b0c'; ctx.fill(new Path2D('M96 236 L96 156 Q130 132 164 156 L164 236 Z'));
-  ctx.strokeStyle = '#b9854c'; ctx.lineWidth = 4; ctx.stroke(new Path2D('M96 236 L96 156 Q130 132 164 156 L164 236'));
-  for (const [x, y] of [[104, 222], [122, 214], [142, 222], [128, 230]] as const) { ctx.fillStyle = '#c49a56'; ctx.beginPath(); ctx.ellipse(x + 4, y, 13, 11, 0, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(60,36,20,.5)'; ctx.fillRect(x - 6, y - 7, 20, 2.5); }
-  return c;
-}
-
-/** El granero, y cuánto fuego lleva encima. */
-export function drawWard(ctx: Ctx, ward: Ward, camX: number, time: number, watched: boolean): void {
-  const x = ward.x - camX;
-  if (x < -200 || x > 1160) return;
-  barn ??= paintBarn();
-  const y = GROUND + ward.z;
-  ctx.drawImage(barn, x - 130, y - 236, 260, 240);
-  const burnt = 1 - ward.hp / ward.maxHp;
-  if (watched) {
-    ctx.fillStyle = 'rgba(12,8,10,.8)'; ctx.fillRect(x - 72, y - 262, 144, 10);
-    ctx.fillStyle = burnt > 0.6 ? '#e0552f' : '#d9b25a'; ctx.fillRect(x - 70, y - 260, 140 * (1 - burnt), 6);
-    ctx.font = '600 18px Grenze, Georgia, serif'; ctx.textAlign = 'center';
-    ctx.strokeStyle = '#0c080a'; ctx.lineWidth = 4; ctx.strokeText('Granero', x, y - 269);
-    ctx.fillStyle = '#f2dfbf'; ctx.fillText('Granero', x, y - 269);
-  }
-  if (burnt <= 0) return;
-  const spots = [[-78, -4], [70, -4], [-40, -110], [44, -120], [0, -176], [-96, -108], [92, -112]] as const;
-  for (const [i, [dx, dy]] of spots.entries()) {
-    const k = Math.min(1, burnt * spots.length - i);
-    if (k > 0) flame(ctx, x + dx, y + dy, 26 + k * 52, time + i);
-  }
-  ctx.fillStyle = `rgba(20,14,14,${burnt * 0.35})`;
-  ctx.fillRect(x - 100, y - 134, 200, 134);
-}
 
 /** La puerta de la fortaleza cruza el camino de fondo a frente. */
 export function drawGate(ctx: Ctx, f: Fighter, camX: number): void {

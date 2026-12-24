@@ -6,9 +6,6 @@ import { arch, deadTree, edge, hills, inChunks, masonry, pillar, slabs, tent, wa
 
 type Ctx = CanvasRenderingContext2D;
 
-const HARVEST_SKY: SkyLook = {
-  night: [58, 60, 74], storm: [138, 112, 98], bone: [255, 226, 162], ember: [238, 158, 78], horizon: [190, 104, 58], seed: 71,
-};
 const RIVER_SKY: SkyLook = {
   night: [50, 62, 72], storm: [112, 118, 118], bone: [238, 220, 184], ember: [198, 140, 98], horizon: [140, 104, 88], seed: 23,
 };
@@ -45,84 +42,6 @@ interface Prop { x: number; w: number; draw: (c: Ctx) => void }
 const place = (ctx: Ctx, x0: number, props: readonly Prop[]): void => {
   for (const p of props) if (p.x + p.w + 40 > x0 && p.x - 40 < x0 + CHUNK) p.draw(ctx);
 };
-
-/* ---------- La aldea: cosecha y tejados de paja ---------- */
-
-function hut(ctx: Ctx, x: number, w: number, h: number, lit: boolean): void {
-  const y = GROUND + 6;
-  const rnd = seeded(x | 0);
-  ctx.fillStyle = '#6b4c36'; ctx.fillRect(x, y - h, w, h);
-  strokes(ctx, rnd, x, y - h, w, h, [[134, 98, 66], [78, 54, 42], [104, 74, 52]], Math.round(w * 1.1), 0.4, 0.2);
-  ctx.fillStyle = '#2b1d19';
-  for (const o of [0, 0.34, 0.68, 1]) ctx.fillRect(x + (w - 8) * o, y - h, 8, h);
-  ctx.fillRect(x, y - h * 0.55, w, 6);
-  const shade = ctx.createLinearGradient(x, 0, x + w, 0);
-  shade.addColorStop(0, 'rgba(14,9,12,.6)'); shade.addColorStop(0.7, 'rgba(14,9,12,0)');
-  ctx.fillStyle = shade; ctx.fillRect(x, y - h, w, h);
-  ctx.fillStyle = '#120c0c'; ctx.fillRect(x + w * 0.42, y - h * 0.8, w * 0.2, h * 0.8);
-  ctx.fillStyle = lit ? '#ffc772' : '#17100f'; ctx.fillRect(x + w * 0.75, y - h * 0.82, w * 0.12, h * 0.2);
-  const roof = new Path2D();
-  roof.moveTo(x - 26, y - h + 20); roof.quadraticCurveTo(x + w * 0.2, y - h * 1.2, x + w * 0.36, y - h * 1.95);
-  roof.lineTo(x + w * 0.64, y - h * 1.95); roof.quadraticCurveTo(x + w * 0.8, y - h * 1.2, x + w + 26, y - h + 20); roof.closePath();
-  ctx.fillStyle = '#8c6838'; ctx.fill(roof);
-  ctx.save(); ctx.clip(roof);
-  strokes(ctx, rnd, x - 30, y - h * 2, w + 60, h * 1.2, [[196, 148, 82], [96, 68, 42], [148, 108, 60]], Math.round(w * 1.8), 0.55, 1.35);
-  ctx.fillStyle = shade; ctx.fillRect(x - 30, y - h * 2, w, h * 1.3);
-  ctx.restore();
-}
-
-function fence(ctx: Ctx, x: number, n: number): void {
-  for (let i = 0; i < n; i++) {
-    const h = 40 + ((i * 7) % 5) * 3;
-    ctx.fillStyle = '#2c1e19'; ctx.fillRect(x + i * 34, GROUND + 6 - h, 7, h);
-    ctx.fillStyle = 'rgba(248,190,116,.5)'; ctx.fillRect(x + i * 34 + 5, GROUND + 6 - h, 2, h);
-  }
-  ctx.strokeStyle = '#38271f'; ctx.lineWidth = 5;
-  for (const o of [-14, -30]) { ctx.beginPath(); ctx.moveTo(x - 6, GROUND + 4 + o); ctx.lineTo(x + n * 34 - 20, GROUND + 6 + o); ctx.stroke(); }
-}
-
-function wheat(ctx: Ctx, x: number, w: number): void {
-  const r = seeded(x + 5);
-  for (let i = 0; i < w / 2.6; i++) {
-    const px = x + r() * w;
-    const h = 34 + r() * 26;
-    ctx.strokeStyle = css(mix([112, 78, 40], [236, 184, 98], r()), 0.9);
-    ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(px, GROUND + 6); ctx.quadraticCurveTo(px, GROUND - h * 0.6, px + 6, GROUND - h); ctx.stroke();
-    ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(px + 5, GROUND - h + 8); ctx.lineTo(px + 7, GROUND - h - 3); ctx.stroke();
-  }
-}
-
-export function paintVillage(density: number): Scene {
-  const { width } = LEVELS.aldea;
-  const sky = skyOf(HARVEST_SKY);
-  const far = hills(1500, 260, 14, 150, 120, [178, 124, 84], [104, 78, 66]);
-  const near = hills(2300, 260, 6, 196, 120, [140, 104, 60], [70, 54, 46]);
-  const props: Prop[] = [];
-  const put = (x: number, w: number, draw: (c: Ctx) => void): void => { props.push({ x, w, draw }); };
-  for (const x of [120, 640, 1380, 1920]) put(x, 380, (c) => wheat(c, x, 380));
-  for (const [x, n] of [[60, 8], [980, 6], [2180, 7], [3000, 9]] as const) put(x, n * 34, (c) => fence(c, x, n));
-  for (const [x, w, h] of [[1130, 190, 96], [1560, 230, 108], [2000, 180, 90], [2350, 200, 100], [3010, 220, 104]] as const) put(x, w, (c) => hut(c, x, w, h, x % 20 === 0));
-  put(470, 120, (c) => deadTree(c, 520, 84, 5));
-  put(1810, 206, (c) => wagon(c, 1810, false));
-  const ground = inChunks(width, density, (ctx, x0) => {
-    place(ctx, x0, props);
-    earth(ctx, x0, x0 + CHUNK, '#6a4a34', '#86603f', '#2c1f1a', [198, 146, 84], [140, 112, 58]);
-    edge(ctx, x0, 18, 0.5);
-  });
-  const fires: Torch[] = [{ x: 1500, y: GROUND - 4 }, { x: 2280, y: GROUND - 4 }];
-  return {
-    stormy: false,
-    draw(ctx, camX, time) {
-      const p = Math.min(1, camX / (width - VIEW_W));
-      ctx.drawImage(sky, 20 + p * 210, 0, 960, 430, 0, 0, VIEW_W, 430);
-      ctx.drawImage(far, p * 420, 0, 960, 260, 0, GROUND - 235, VIEW_W, 260);
-      ctx.drawImage(near, p * 1200, 0, 960, 260, 0, GROUND - 220, VIEW_W, 260);
-      ground(ctx, camX);
-      drawFires(ctx, fires, camX, time, 'fire', 1.2);
-    },
-    front(ctx, camX, time) { motes(ctx, camX, time, '#ffd890', 36, 12); vignette(ctx); },
-  };
-}
 
 /* ---------- El puente ---------- */
 

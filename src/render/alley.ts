@@ -13,7 +13,7 @@ const WALL = 0.6625;
 const LANTERNS: Torch[] = [{ x: 321, y: 240 }, { x: 1169, y: 242 }];
 
 export function paintAlley(density: number): Scene {
-  warmPuppets();
+  warmPuppets('callejon');
   const sky = art('cielo');
   const tower = art('torre');
   const ground = art('suelo');

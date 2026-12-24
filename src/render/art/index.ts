@@ -1,10 +1,12 @@
 /** Láminas pintadas al óleo. Se preparan con `tools/arte.py` y viajan dentro del propio juego. */
 const URLS = import.meta.glob<string>('./*.webp', { query: '?inline', import: 'default', eager: true });
 
-export type SheetName = 'heroe' | 'guardia' | 'capitan' | 'bandido' | 'bruto' | 'cazador' | 'arquero' | 'tuerto' | 'cultista' | 'muerto' | 'sacerdote' | 'yara' | 'armas' | 'armas2';
+export type SheetName = 'heroe' | 'guardia' | 'capitan' | 'bandido' | 'bruto' | 'cazador' | 'arquero' | 'tuerto' | 'cultista' | 'muerto' | 'sacerdote' | 'yara'
+  | 'mercenario' | 'incendiario' | 'brenna' | 'lobo' | 'armas' | 'armas2';
 export type ArtName = SheetName | 'muro1' | 'muro2' | 'cielo' | 'suelo' | 'torre' | 'cielo-estepa' | 'colinas' | 'campamento' | 'suelo-estepa'
   | 'celdas' | 'celdas-2' | 'templo' | 'suelo-losas'
   | 'salon' | 'santuario' | 'camara' | 'suelo-torre' | 'mapa-ladron'
+  | 'cielo-frontera' | 'campos' | 'aldea' | 'suelo-aldea'
   | 'sierpe';
 
 const images = new Map<string, HTMLImageElement>();

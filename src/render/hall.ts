@@ -31,7 +31,7 @@ interface Hall {
 
 /** Interior pintado: muros encadenados, losas y fuegos encendidos. */
 export function paintHall(density: number, hall: Hall): Scene {
-  warmPuppets();
+  warmPuppets(hall.level);
   const { walls, wallH } = hall;
   const top = GROUND + 4 - wallH;
   const fires = walls.flatMap(({ art: name, flip }, i) =>

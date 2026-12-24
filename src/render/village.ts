@@ -1,0 +1,129 @@
+import { LEVELS } from '../sim/levels';
+import type { Ward } from '../sim/types';
+import { VIEW_W } from '../sim/world';
+import { art } from './art';
+import { blaze, flicker, glow } from './blaze';
+import { puff, PUFFS, stampAt } from './brush';
+import { dusk, hearth, paintTrail, prop, shadow, type Box } from './outdoor';
+import { makeCanvas } from './paint';
+import { warmPuppets } from './puppet';
+import { GROUND, motes, vignette, type Scene } from './scene';
+import { inChunks } from './themes';
+
+type Ctx = CanvasRenderingContext2D;
+
+const LEVEL_W = LEVELS.aldea.width;
+
+/** Piezas de `aldea`, en las coordenadas de la lámina guardada. */
+const PROPS = {
+  hut: [636, 184, 528, 300],
+  long: [1184, 164, 584, 324],
+  wheat: [52, 656, 538, 278],
+  fence: [632, 726, 534, 202],
+  cart: [1230, 612, 516, 320],
+} as const satisfies Record<string, Box>;
+const BARN: Box = [44, 76, 566, 408];
+const BARN_SIZE = 0.82;
+const SIZE: Record<keyof typeof PROPS, number> = { hut: 0.86, long: 0.86, wheat: 0.42, fence: 0.42, cart: 0.56 };
+
+/** Qué hay en cada sitio; lo de después tapa a lo de antes. `true`: volteado. */
+const PLACES: readonly (readonly [keyof typeof PROPS, number, boolean?])[] = [
+  ['wheat', -60], ['wheat', 130, true], ['wheat', 320], ['fence', -20], ['fence', 190],
+  ['cart', 520], ['wheat', 800], ['wheat', 990, true], ['fence', 860],
+  ['hut', 1140], ['long', 1660], ['cart', 2190, true], ['fence', 2060],
+  ['hut', 3010, true],
+];
+const HEARTHS = [1625, 2470];
+
+/** Con el mismo anochecer para las casas y para el granero. */
+let pieces: HTMLCanvasElement | null = null;
+const village = (): HTMLCanvasElement => pieces ??= dusk(art('aldea'), [[76, 486], [612, 934]], 0.78);
+
+export function paintVillage(density: number): Scene {
+  warmPuppets('aldea');
+  const sky = art('cielo-frontera');
+  const fields = art('campos');
+  const ground = art('suelo-aldea');
+  const fieldsH = 292;
+  const fieldsW = (fields.width * fieldsH) / fields.height;
+  const near = inChunks(LEVEL_W, density, (ctx, x0) => {
+    paintTrail(ctx, ground, x0);
+    for (const [name, x, flip] of PLACES) prop(ctx, village(), PROPS[name], x, SIZE[name], flip);
+    for (const x of HEARTHS) shadow(ctx, x - 80, 160);
+    const w = BARN[2] * BARN_SIZE;
+    shadow(ctx, LEVELS.aldea.ward! - w / 2 - 8, w + 16);
+  });
+  return {
+    stormy: false,
+    painted: true,
+    draw(ctx, camX, time) {
+      const p = Math.min(1, camX / (LEVEL_W - VIEW_W));
+      // El resplandor del ocaso queda justo encima de las colinas.
+      ctx.drawImage(sky, 20 + p * 230, 190, 1230, 370, 0, 0, VIEW_W, 232);
+      const off = (camX * 0.3) % fieldsW;
+      for (let x = -off; x < VIEW_W; x += fieldsW) ctx.drawImage(fields, x, GROUND + 26 - fieldsH, fieldsW + 0.5, fieldsH);
+      near(ctx, camX);
+      for (const x of HEARTHS) hearth(ctx, x - camX, time + x);
+    },
+    front(ctx, camX, time) { motes(ctx, camX, time, '#f0b878', 34, 14); vignette(ctx); },
+  };
+}
+
+/** Por dónde prende el granero, por orden. Desde el centro de su base, en pantalla. */
+const SPOTS = [
+  [-172, 0, 1.3], [166, 0, 1.3], [-158, -146, 1.7], [150, -142, 1.7], [-52, -122, 1.3], [62, -124, 1.3],
+  [4, -214, 1.7], [-112, -218, 1.8], [116, -216, 1.8], [2, -8, 1.9],
+] as const;
+
+let charred: HTMLCanvasElement | null = null;
+/** El mismo granero, ya carbonizado: se va viendo según arde. */
+function cinder(): HTMLCanvasElement {
+  if (charred) return charred;
+  const [x, y, w, h] = BARN;
+  const [c, ctx] = makeCanvas(w, h);
+  ctx.drawImage(village(), x, y, w, h, 0, 0, w, h);
+  ctx.globalCompositeOperation = 'source-atop';
+  ctx.fillStyle = 'rgba(12,8,9,.8)';
+  ctx.fillRect(0, 0, w, h);
+  charred = c;
+  return c;
+}
+
+/** El granero, y cuánto fuego lleva encima. */
+export function drawBarn(ctx: Ctx, ward: Ward, camX: number, time: number, watched: boolean): void {
+  const x = ward.x - camX;
+  if (x < -330 || x > VIEW_W + 330) return;
+  const y = GROUND + ward.z;
+  const [sx, sy, sw, sh] = BARN;
+  const w = sw * BARN_SIZE;
+  const h = sh * BARN_SIZE;
+  ctx.drawImage(village(), sx, sy, sw, sh, x - w / 2, y - h, w, h);
+  const burnt = 1 - ward.hp / ward.maxHp;
+  if (burnt > 0) {
+    ctx.globalAlpha = Math.min(1, burnt * 1.1);
+    ctx.drawImage(cinder(), x - w / 2, y - h, w, h);
+    ctx.globalAlpha = 1;
+    const beat = flicker(time);
+    glow(ctx, x, y - 130, 620, 520, 0.3 * burnt * beat);
+    glow(ctx, x, y + 24, 620, 90, 0.3 * burnt * beat);
+    // El humo, detrás de las llamas.
+    for (let i = 0; i < 6; i++) {
+      const k = (time * 0.16 + i / 6) % 1;
+      const size = 70 + k * 130;
+      ctx.globalAlpha = Math.min(1, k * 5) * (1 - k) * 0.6 * Math.min(1, burnt * 2);
+      stampAt(ctx, puff('soot', i % PUFFS), x + ((i * 5) % 6 - 2.5) * 58 + k * 60, y - h * 0.62 - k * 190, size, size);
+    }
+    ctx.globalAlpha = 1;
+    for (const [i, [dx, dy, size]] of SPOTS.entries()) {
+      const k = Math.min(1, burnt * SPOTS.length - i);
+      if (k > 0) blaze(ctx, x + dx, y + dy, time + i * 1.7, size * (0.4 + k * 0.6 + burnt * 0.25), 'fire', 20);
+    }
+  }
+  if (!watched) return;
+  const top = y - h * 0.86;
+  ctx.fillStyle = 'rgba(12,8,10,.85)'; ctx.fillRect(x - 72, top, 144, 10);
+  ctx.fillStyle = burnt > 0.6 ? '#e0552f' : '#d9b25a'; ctx.fillRect(x - 70, top + 2, 140 * (1 - burnt), 6);
+  ctx.font = '600 18px Grenze, Georgia, serif'; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#0c080a'; ctx.lineWidth = 4; ctx.strokeText('Granero', x, top - 7);
+  ctx.fillStyle = '#f2dfbf'; ctx.fillText('Granero', x, top - 7);
+}

@@ -7,7 +7,7 @@ Al guardar, el nombre del archivo es el que va entre paréntesis en cada título
 
 # Etapa de mercenario
 
-Por generar.
+La aldea ya está montada en el juego. Lo demás, por generar.
 
 ## La aldea
 
