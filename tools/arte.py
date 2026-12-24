@@ -77,6 +77,15 @@ BARE = {
 }
 
 
+def lift(img: Image.Image) -> Image.Image:
+    """Levanta las sombras hacia un violeta frío: ropa negra que no se pierda en una sala oscura."""
+    a = np.asarray(img).astype(float)
+    lum = a[..., :3].mean(axis=2, keepdims=True)
+    dark = np.clip(1 - lum / 120, 0, 1)
+    a[..., :3] += dark * np.clip(lum - 12, 0, None) * 0.85 * np.array([0.92, 0.88, 1.3])
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), 'RGBA')
+
+
 def dress(img: Image.Image, box: tuple[int, int, int, int], dye: tuple[float, float, float]) -> Image.Image:
     k = img.width / 1024
     x0, y0, x1, y1 = (round(v * k) for v in box)
@@ -92,7 +101,7 @@ def dress(img: Image.Image, box: tuple[int, int, int, int], dye: tuple[float, fl
     return Image.fromarray(px.clip(0, 255).round().astype('uint8'), 'RGBA')
 
 
-for name in ['heroe', 'guardia', 'capitan', 'bandido', 'bruto', 'cazador', 'arquero', 'tuerto', 'cultista', 'muerto', 'sacerdote', 'armas', 'armas2']:
+for name in ['heroe', 'guardia', 'capitan', 'bandido', 'bruto', 'cazador', 'arquero', 'tuerto', 'cultista', 'muerto', 'sacerdote', 'yara', 'armas', 'armas2']:
     if not (SRC / f'{name}.png').exists():
         print('falta', name)
         continue
@@ -101,6 +110,8 @@ for name in ['heroe', 'guardia', 'capitan', 'bandido', 'bruto', 'cazador', 'arqu
         img = drop_stubs(img, STUBS[name])
     if name in BARE:
         img = dress(img, *BARE[name])
+    if name == 'yara':
+        img = lift(img)
     if name == 'armas':
         # La cruz del mandoble invade la fila de la espada.
         img.paste((0, 0, 0, 0), tuple(round(v * img.width / 1024) for v in (280, 168, 340, 191)))
@@ -173,3 +184,12 @@ for name in ['celdas', 'celdas-2', 'templo']:
     save(wall.crop((8, 0, 2568, 985)).resize((1500, 600), Image.LANCZOS), name, 74)
 flags = loop(Image.open(SRC / 'suelo-losas.png').convert('RGB').crop((10, 226, 2566, 772)), 200)
 save(flags.resize((1500, 320), Image.LANCZOS), 'suelo-losas', 74)
+
+# La torre. Se deja el arranque del suelo, donde pisan las patas de los muebles.
+for name in ['salon', 'santuario', 'camara']:
+    wall = Image.open(SRC / f'{name}.png').convert('RGB')
+    save(wall.crop((8, 0, 2568, 1019)).resize((1500, 597), Image.LANCZOS), name, 76)
+flags = loop(Image.open(SRC / 'suelo-torre.png').convert('RGB').crop((10, 380, 2566, 926)), 200)
+save(flags.resize((1500, 320), Image.LANCZOS), 'suelo-torre', 74)
+
+save(Image.open(SRC / 'mapa-ladron.png').convert('RGB').resize((1600, 900), Image.LANCZOS), 'mapa-ladron', 78)

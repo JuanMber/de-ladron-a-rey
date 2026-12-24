@@ -2,6 +2,7 @@ import { ATTACKS, KINDS } from '../sim/tuning';
 import type { Fighter, Kind } from '../sim/types';
 import { art, type SheetName } from './art';
 import { drawTell, joints, knee, LOOKS, showsWeapon, WEAPON_LENGTH, type Build, type FigureState, type Pt } from './figure';
+import { glow } from './blaze';
 import { makeCanvas } from './paint';
 import { ARMS, BOW, FOOT, LIMBS, RIGS, SHOTS, type Bone, type Plate } from './rigs';
 
@@ -186,7 +187,9 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, s: FigureS
       ctx.globalAlpha = base;
     }
     ctx.restore();
-    if (s.tell > 0) drawTell(ctx, len, s.tell, s.danger ? '255,74,40' : '255,232,190', s.time);
+    if (rig.witch) glow(ctx, len, 0, 54, 54, base * (0.4 + 0.18 * Math.sin(s.time * 5)), 'witch');
+    ctx.globalAlpha = base;
+    if (s.tell > 0) drawTell(ctx, len, s.tell, s.danger ? '255,74,40' : rig.witch ? '176,255,120' : '255,232,190', s.time);
     ctx.restore();
   }
 

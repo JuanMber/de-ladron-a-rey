@@ -1,5 +1,5 @@
 import { VIEW_W } from '../sim/world';
-import { css, fbm, makeCanvas, mix, seeded, strokes, type RGB } from './paint';
+import { css, fbm, makeCanvas, mix, seeded, type RGB } from './paint';
 
 export const VIEW_H = 540;
 /** Altura en pantalla de la línea del fondo del callejón. */
@@ -88,109 +88,6 @@ function paintSky(look: SkyLook): HTMLCanvasElement {
       ctx.stroke();
     }
   }
-  return c;
-}
-
-/** Tejados lejanos, a contraluz. */
-export function paintCity(): HTMLCanvasElement {
-  const [c, ctx] = makeCanvas(2300, 260);
-  const rnd = seeded(21);
-  for (const [base, col, hMin, hMax] of [[120, [70, 42, 38], 30, 90], [175, [38, 27, 30], 30, 100]] as const) {
-    ctx.fillStyle = css(col as unknown as RGB);
-    let x = -20;
-    while (x < 2300) {
-      const w = 46 + rnd() * 90;
-      const h = hMin + rnd() * (hMax - hMin);
-      const top = base - h + 60;
-      const kind = rnd();
-      ctx.beginPath();
-      ctx.moveTo(x, 260);
-      ctx.lineTo(x, top);
-      if (kind < 0.35) ctx.lineTo(x + w / 2, top - 34);
-      else if (kind < 0.6) ctx.quadraticCurveTo(x + w / 2, top - w * 0.75, x + w, top);
-      else if (kind < 0.7) { ctx.lineTo(x + w * 0.4, top); ctx.lineTo(x + w * 0.45, top - 80); ctx.lineTo(x + w * 0.5, top - 96); ctx.lineTo(x + w * 0.55, top - 80); ctx.lineTo(x + w * 0.6, top); }
-      ctx.lineTo(x + w, top);
-      ctx.lineTo(x + w, 260);
-      ctx.fill();
-      x += w - 4;
-    }
-  }
-  return c;
-}
-
-/** La torre del hechicero: se ve desde el principio y crece al acercarse. */
-export function paintTower(): HTMLCanvasElement {
-  const W = 420;
-  const H = 620;
-  const [c, ctx] = makeCanvas(W, H);
-  const rnd = seeded(77);
-  const body = (): void => {
-    ctx.beginPath();
-    ctx.moveTo(60, H);
-    ctx.quadraticCurveTo(118, 420, 122, 150);
-    ctx.lineTo(96, 126); ctx.lineTo(92, 84);
-    ctx.lineTo(120, 84); ctx.lineTo(120, 102); ctx.lineTo(150, 102); ctx.lineTo(150, 80);
-    ctx.quadraticCurveTo(196, 58, 206, 0);
-    ctx.quadraticCurveTo(222, 60, 264, 80);
-    ctx.lineTo(264, 102); ctx.lineTo(294, 102); ctx.lineTo(294, 84); ctx.lineTo(322, 84);
-    ctx.lineTo(318, 126); ctx.lineTo(292, 150);
-    ctx.quadraticCurveTo(300, 420, 362, H);
-    ctx.closePath();
-  };
-  const g = ctx.createLinearGradient(60, 0, 360, 0);
-  g.addColorStop(0, '#17161c');
-  g.addColorStop(0.6, '#2b2527');
-  g.addColorStop(1, '#6b4030');
-  body();
-  ctx.fillStyle = g;
-  ctx.fill();
-  ctx.save();
-  body();
-  ctx.clip();
-  strokes(ctx, rnd, 40, 0, 200, H, [[16, 15, 20], [40, 34, 36], [28, 26, 32]], 700, 0.5);
-  strokes(ctx, rnd, 220, 0, 160, H, [[60, 40, 34], [104, 62, 42], [44, 32, 32]], 520, 0.45);
-  ctx.strokeStyle = 'rgba(236,160,96,.75)';
-  ctx.lineWidth = 5;
-  body();
-  ctx.translate(-3, 2);
-  ctx.stroke();
-  ctx.restore();
-  // Borra el filo de luz del lado en sombra.
-  ctx.save();
-  body();
-  ctx.clip();
-  const sh = ctx.createLinearGradient(60, 0, 250, 0);
-  sh.addColorStop(0, 'rgba(14,13,18,.95)');
-  sh.addColorStop(1, 'rgba(14,13,18,0)');
-  ctx.fillStyle = sh;
-  ctx.fillRect(0, 0, 250, H);
-  ctx.restore();
-  // La única luz antinatural de la escena.
-  for (const [x, y, w, h] of [[196, 112, 22, 40], [172, 250, 13, 26], [236, 196, 13, 26]] as const) {
-    const r = ctx.createRadialGradient(x + w / 2, y + h / 2, 2, x + w / 2, y + h / 2, h * 1.8);
-    r.addColorStop(0, 'rgba(150,214,140,.55)');
-    r.addColorStop(1, 'rgba(150,214,140,0)');
-    ctx.fillStyle = r;
-    ctx.fillRect(x - 70, y - 60, w + 140, h + 120);
-    ctx.fillStyle = '#c4eeb0';
-    ctx.beginPath();
-    ctx.moveTo(x, y + h);
-    ctx.lineTo(x, y + h * 0.35);
-    ctx.quadraticCurveTo(x + w / 2, y - h * 0.2, x + w, y + h * 0.35);
-    ctx.lineTo(x + w, y + h);
-    ctx.fill();
-  }
-  // Portón.
-  ctx.fillStyle = '#0c0a0c';
-  ctx.beginPath();
-  ctx.moveTo(158, H);
-  ctx.lineTo(158, 410);
-  ctx.quadraticCurveTo(210, 300, 262, 410);
-  ctx.lineTo(262, H);
-  ctx.fill();
-  ctx.strokeStyle = '#8a5638';
-  ctx.lineWidth = 6;
-  ctx.stroke();
   return c;
 }
 

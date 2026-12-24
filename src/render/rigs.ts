@@ -37,7 +37,9 @@ export interface Rig extends Build {
   cape?: Plate & { size: number; flip?: boolean };
   shield?: Plate;
   /** Arma propia, distinta de la que comparten los demás. */
-  arm?: 'kris' | 'serpent';
+  arm?: 'kris' | 'serpent' | 'gem';
+  /** Hechicero: su báculo brilla y avisa en verde. */
+  witch?: boolean;
   /** Ataca con las manos: las dos van abiertas. */
   claws?: boolean;
 }
@@ -112,11 +114,18 @@ export const RIGS: Partial<Record<Kind, Rig>> = {
     hips: { box: [654, 124, 288, 358], at: [798, 258] },
   },
   priest: {
-    sheet: 'sacerdote', size: 1.08, girth: 1.08, shoulders: 15, arm: 'serpent',
+    sheet: 'sacerdote', size: 1.08, girth: 1.08, shoulders: 15, arm: 'serpent', witch: true,
     head: { box: [72, 22, 204, 302], at: [172, 278] },
     torso: { box: [290, 86, 262, 342], at: [436, 512] },
     hips: { box: [564, 136, 242, 308], at: [688, 262] },
     cape: { box: [818, 88, 180, 432], at: [908, 114], size: 1.5 },
+  },
+  sorcerer: {
+    sheet: 'yara', size: 1.08, girth: 1.04, shoulders: 14, arm: 'gem', witch: true,
+    head: { box: [54, 68, 216, 282], at: [178, 268] },
+    torso: { box: [292, 86, 260, 344], at: [434, 512] },
+    hips: { box: [564, 136, 244, 314], at: [688, 262] },
+    cape: { box: [818, 62, 180, 456], at: [910, 122], size: 1.5 },
   },
 };
 
@@ -128,7 +137,7 @@ export const SHOTS = {
 } as const satisfies Record<string, Plate & { tip: number }>;
 
 /** Empuñadura en `at`; `tip`, dónde acaba la punta. */
-export const ARMS: Partial<Record<WeaponId | 'club' | 'kris' | 'serpent', Plate & { tip: number; sheet?: SheetName }>> = {
+export const ARMS: Partial<Record<WeaponId | 'club' | 'kris' | 'serpent' | 'gem', Plate & { tip: number; sheet?: SheetName }>> = {
   sword: { box: [46, 34, 692, 158], at: [160, 117], tip: 728 },
   greatsword: { box: [44, 190, 874, 173], at: [225, 269], tip: 910 },
   dagger: { box: [46, 364, 442, 100], at: [150, 414], tip: 478 },
@@ -138,4 +147,5 @@ export const ARMS: Partial<Record<WeaponId | 'club' | 'kris' | 'serpent', Plate 
   club: { box: [46, 864, 638, 136], at: [150, 933], tip: 674 },
   kris: { sheet: 'armas2', box: [50, 742, 520, 126], at: [150, 800], tip: 566 },
   serpent: { sheet: 'armas2', box: [50, 338, 930, 140], at: [440, 408], tip: 974 },
+  gem: { sheet: 'armas2', box: [50, 500, 928, 124], at: [440, 562], tip: 952 },
 };

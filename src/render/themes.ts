@@ -1,10 +1,6 @@
-import { LEVELS } from '../sim/levels';
 import { VIEW_W } from '../sim/world';
 import { css, fbm, makeCanvas, mix, seeded, strokes, type RGB } from './paint';
-import {
-  CHUNK, drawFires, GROUND, motes, paintCity, rain, skyOf, STORM_SKY, VIEW_H, vignette,
-  type Scene, type Torch,
-} from './scene';
+import { CHUNK, GROUND, VIEW_H } from './scene';
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -187,90 +183,4 @@ export function pillar(ctx: Ctx, x: number, w: number, dark: string, light: stri
   ctx.fillRect(x + w - 5, 56, 2.5, GROUND - 80);
   ctx.fillRect(x - 12, GROUND - 24, w + 24, 2.5);
   ctx.fillRect(x - 10, 54, w + 20, 2);
-}
-
-/** Relieve de serpiente enroscada en la pared. */
-function serpentRelief(ctx: Ctx, x: number, y: number, s: number, light: string): void {
-  ctx.lineCap = 'round';
-  for (const [o, col, w] of [[3, 'rgba(4,4,6,.75)', 17], [0, light, 13], [-2, 'rgba(230,240,190,.18)', 4]] as const) {
-    ctx.strokeStyle = col; ctx.lineWidth = w * s;
-    ctx.beginPath(); ctx.moveTo(x - 60 * s + o, y + 70 * s + o);
-    ctx.bezierCurveTo(x + 90 * s + o, y + 74 * s + o, x + 70 * s + o, y + 6 * s + o, x + o, y + 14 * s + o);
-    ctx.bezierCurveTo(x - 80 * s + o, y + 22 * s + o, x - 60 * s + o, y - 66 * s + o, x + 22 * s + o, y - 56 * s + o); ctx.stroke();
-  }
-  ctx.fillStyle = light;
-  ctx.beginPath(); ctx.ellipse(x + 34 * s, y - 54 * s, 21 * s, 12 * s, 0.25, 0, 7); ctx.fill();
-  ctx.fillStyle = '#d8f09a';
-  ctx.beginPath(); ctx.arc(x + 38 * s, y - 58 * s, 3 * s, 0, 7); ctx.fill();
-}
-
-export function paintTowerHall(density: number): Scene {
-  const { width } = LEVELS.torre;
-  const sky = skyOf(STORM_SKY);
-  const city = paintCity();
-  const braziers: Torch[] = [];
-  const STEP = 520;
-  for (let i = 0; i * STEP < width; i++) braziers.push({ x: i * STEP + 96, y: GROUND - 74 });
-  const walls = inChunks(width, density, (ctx, x0) => {
-    masonry(ctx, x0, [22, 24, 30], [64, 66, 72], 29);
-    for (let i = Math.floor(x0 / STEP) - 1; i * STEP < x0 + CHUNK + 60; i++) {
-      const x = i * STEP;
-      const shrine = i % 3 === 1;
-      if (shrine) {
-        arch(ctx, x + 190, 240, 92, GROUND + 2);
-        ctx.fillStyle = '#0b0d10'; ctx.fill();
-        ctx.save(); ctx.clip();
-        const g = ctx.createRadialGradient(x + 310, 260, 10, x + 310, 260, 180);
-        g.addColorStop(0, 'rgba(110,190,90,.38)'); g.addColorStop(1, 'rgba(10,14,12,0)');
-        ctx.fillStyle = g; ctx.fillRect(x + 190, 80, 240, 320);
-        serpentRelief(ctx, x + 304, 250, 1.6, '#4a6440');
-        ctx.restore();
-      } else {
-        // Ventanal: se recorta para ver la tormenta detrás.
-        arch(ctx, x + 180, 260, 74, 318);
-        ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.fill(); ctx.restore();
-        ctx.fillStyle = '#14141a';
-        for (const o of [80, 172]) ctx.fillRect(x + 180 + o, 74, 8, 246);
-        ctx.fillRect(x + 180, 196, 260, 7);
-        ctx.fillStyle = '#2a2a32'; ctx.fillRect(x + 164, 316, 292, 16);
-        ctx.fillStyle = 'rgba(236,166,110,.5)'; ctx.fillRect(x + 164, 316, 292, 2.5);
-      }
-      ctx.strokeStyle = '#4a4a50'; ctx.lineWidth = 9;
-      if (shrine) arch(ctx, x + 190, 240, 92, GROUND + 2); else arch(ctx, x + 180, 260, 74, 318);
-      ctx.stroke();
-      pillar(ctx, x + 20, 60, '#14151b', '#4b4f54', 'rgba(170,226,140,.5)');
-      // Colgadura.
-      ctx.fillStyle = '#26402c';
-      ctx.beginPath(); ctx.moveTo(x + 474, 40); ctx.lineTo(x + 516, 40); ctx.lineTo(x + 516, 236); ctx.lineTo(x + 495, 214); ctx.lineTo(x + 474, 240); ctx.fill();
-      ctx.fillStyle = 'rgba(6,8,8,.45)'; ctx.fillRect(x + 500, 40, 16, 180);
-      ctx.strokeStyle = '#a7b46a'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(x + 488, 150); ctx.bezierCurveTo(x + 508, 140, x + 482, 118, x + 500, 104); ctx.stroke();
-      // Brasero.
-      ctx.fillStyle = '#15131a';
-      ctx.beginPath(); ctx.moveTo(x + 72, GROUND - 72); ctx.lineTo(x + 120, GROUND - 72); ctx.lineTo(x + 108, GROUND - 52); ctx.lineTo(x + 84, GROUND - 52); ctx.fill();
-      ctx.fillRect(x + 92, GROUND - 54, 8, 52); ctx.fillRect(x + 80, GROUND - 6, 32, 8);
-      ctx.fillStyle = 'rgba(180,236,140,.6)'; ctx.fillRect(x + 72, GROUND - 73, 48, 2.5);
-    }
-    const shade = ctx.createLinearGradient(0, 0, 0, 150);
-    shade.addColorStop(0, 'rgba(6,6,9,.95)'); shade.addColorStop(1, 'rgba(6,6,9,0)');
-    ctx.fillStyle = shade; ctx.fillRect(x0, 0, CHUNK, 150);
-    slabs(ctx, x0, [22, 26, 28], [78, 84, 78], 84, 'rgba(176,230,140,.2)');
-    // Alfombra gastada por el centro de la sala.
-    ctx.fillStyle = 'rgba(62,22,24,.72)'; ctx.fillRect(x0, GROUND + 44, CHUNK, 54);
-    ctx.fillStyle = 'rgba(190,150,84,.45)'; ctx.fillRect(x0, GROUND + 47, CHUNK, 2.5); ctx.fillRect(x0, GROUND + 92, CHUNK, 3);
-    edge(ctx, x0, 30);
-  });
-  return {
-    stormy: true,
-    draw(ctx, camX, time, flash) {
-      const p = Math.min(1, camX / (width - VIEW_W));
-      ctx.drawImage(sky, 20 + p * 210, 0, 960, 430, 0, 0, VIEW_W, 430);
-      if (flash > 0) { ctx.fillStyle = `rgba(206,216,232,${flash * 0.42})`; ctx.fillRect(0, 0, VIEW_W, 430); }
-      ctx.drawImage(city, 200 + camX * 0.2, 0, 960, 260, 0, 236, VIEW_W, 260);
-      rain(ctx, camX, time);
-      walls(ctx, camX);
-      drawFires(ctx, braziers, camX, time, 'witch', 1.5);
-    },
-    front(ctx, camX, time) { motes(ctx, camX, time, '#b8f090', 30, 20); vignette(ctx); },
-  };
 }

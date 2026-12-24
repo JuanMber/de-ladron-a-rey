@@ -196,3 +196,19 @@ describe('el hechicero', () => {
     expect(w.ending).toBeNull();
   });
 });
+
+describe('los que pelean de lejos', () => {
+  it.each(['mazmorras', 'torre'] as const)('el jefe de %s ataca aunque el héroe le espere quieto', (id) => {
+    const w = createWorld(1, { ...DEFAULT_TUNING }, LEVELS[id], { ...DEFAULT_SETUP });
+    w.encounter = w.level.encounters.length - 1;
+    w.hero.x = w.level.encounters[w.encounter]!.x - 60;
+    w.camX = w.hero.x - 400;
+    let struck = false;
+    for (let t = 0; t < 600 && !struck; t++) {
+      w.hero.hp = w.hero.maxHp;
+      step(w, input(w.phase === 'fight' ? {} : { x: 1 }));
+      struck = w.foes.some((f) => f.kind === w.level.boss && f.state === 'attack');
+    }
+    expect(struck).toBe(true);
+  });
+});

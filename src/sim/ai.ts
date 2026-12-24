@@ -313,7 +313,8 @@ function fightFromAfar(w: World, f: Fighter, dz: number, dist: number, side: 1 |
   if (f.engaged > 0) {
     f.engaged++;
     const ready = f.kind === 'archer' ? Math.abs(dz) < 14 && dist > 150 : true;
-    if (Math.abs(f.x - inside) < 2 && (ready || f.engaged > 120)) {
+    // Con más holgura que al andar: si no, se planta a un paso de su sitio y no ataca nunca.
+    if (Math.abs(f.x - inside) < 6 && (ready || f.engaged > 120)) {
       startAttack(w, f, chooseAttack(w, f, dist));
       return;
     }

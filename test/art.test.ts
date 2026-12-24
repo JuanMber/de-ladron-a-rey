@@ -6,7 +6,7 @@ import type { Kind } from '../src/sim/types';
 
 const SHEETS = Object.keys(import.meta.glob('../src/render/art/*.webp'));
 /** El arco va aparte, en `BOW`: la cuerda tiene que seguir a la mano. */
-const CAST: Kind[] = ['hero', 'hunter', ...[LEVELS.callejon, LEVELS.caravana, LEVELS.mazmorras].flatMap((l) => l.encounters.flatMap((e) => e.foes.map((f) => f.kind)))];
+const CAST: Kind[] = ['hero', 'hunter', ...[LEVELS.callejon, LEVELS.caravana, LEVELS.mazmorras, LEVELS.torre].flatMap((l) => l.encounters.flatMap((e) => e.foes.map((f) => f.kind)))];
 
 describe('láminas pintadas', () => {
   it('todo el que pisa un nivel ya pintado tiene lámina y arma pintadas', () => {
