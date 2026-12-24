@@ -1,0 +1,93 @@
+import type { Kind, WeaponId } from '../sim/types';
+import type { SheetName } from './art';
+import type { Build } from './figure';
+
+/**
+ * Dónde cae cada pieza en las láminas y por dónde se articula.
+ * Todo en coordenadas de lámina: cada una mide 1024 de lado.
+ */
+export type Box = readonly [x: number, y: number, w: number, h: number];
+export type Dot = readonly [x: number, y: number];
+/** Pieza alargada: se estira de `a` a `b`. */
+export interface Bone { box: Box; a: Dot; b: Dot }
+/** Pieza que gira alrededor de un punto. */
+export interface Plate { box: Box; at: Dot }
+
+/** Los brazos y las piernas caen en el mismo sitio en todas las láminas. */
+export const LIMBS = {
+  upper: { box: [66, 498, 154, 290], a: [160, 560], b: [116, 748] },
+  fist: { box: [238, 626, 142, 298], a: [289, 668], b: [328, 874] },
+  open: { box: [396, 604, 150, 336], a: [446, 648], b: [482, 858] },
+  thigh: { box: [566, 500, 164, 344], a: [654, 566], b: [632, 798] },
+  shin: { box: [756, 584, 204, 309], a: [840, 626], b: [820, 893] },
+} as const satisfies Record<string, Bone>;
+export const FOOT: Plate = { box: [756, 866, 204, 98], at: [820, 893] };
+
+/** `size`: cuerpo entero, respecto al héroe. `shoulders`, en unidades del esqueleto. */
+export interface Rig extends Build {
+  sheet: SheetName;
+  /** Grosor de brazos y piernas, respecto al héroe. */
+  girth: number;
+  /** Gira por la base del cuello. */
+  head: Plate;
+  /** Tronco y cadera giran por la articulación de la cadera. */
+  torso: Plate;
+  hips: Plate;
+  cape?: Plate & { size: number };
+  shield?: Plate;
+}
+
+export const RIGS: Partial<Record<Kind, Rig>> = {
+  hero: {
+    sheet: 'heroe', size: 1, girth: 1, shoulders: 14,
+    head: { box: [62, 62, 222, 258], at: [168, 268] },
+    torso: { box: [326, 64, 288, 394], at: [490, 535] },
+    hips: { box: [654, 124, 288, 358], at: [798, 258] },
+  },
+  guard: {
+    sheet: 'guardia', size: 1, girth: 1, shoulders: 14,
+    head: { box: [32, 48, 206, 270], at: [138, 266] },
+    torso: { box: [246, 64, 276, 394], at: [398, 535] },
+    hips: { box: [522, 124, 242, 270], at: [644, 258] },
+    cape: { box: [756, 64, 234, 450], at: [880, 96], size: 1.15 },
+  },
+  bandit: {
+    sheet: 'bandido', size: 0.94, girth: 0.86, shoulders: 12,
+    head: { box: [34, 62, 260, 286], at: [182, 278] },
+    torso: { box: [296, 64, 266, 394], at: [446, 535] },
+    hips: { box: [564, 126, 250, 314], at: [686, 258] },
+    cape: { box: [816, 126, 178, 346], at: [906, 150], size: 1.2 },
+  },
+  brute: {
+    sheet: 'bruto', size: 1.12, girth: 1.3, shoulders: 19,
+    head: { box: [38, 70, 204, 250], at: [142, 272] },
+    torso: { box: [260, 64, 284, 396], at: [420, 535] },
+    hips: { box: [542, 124, 266, 332], at: [676, 258] },
+    shield: { box: [810, 98, 180, 352], at: [900, 274] },
+  },
+  captain: {
+    sheet: 'capitan', size: 1.06, girth: 1.1, shoulders: 15,
+    head: { box: [24, 12, 248, 318], at: [170, 280] },
+    torso: { box: [292, 86, 258, 346], at: [430, 512] },
+    hips: { box: [566, 136, 240, 308], at: [688, 262] },
+    cape: { box: [818, 88, 180, 432], at: [906, 112], size: 1.5 },
+  },
+  hunter: {
+    sheet: 'cazador', size: 1.02, girth: 1, shoulders: 14,
+    head: { box: [62, 42, 222, 278], at: [160, 270] },
+    torso: { box: [312, 64, 302, 394], at: [480, 535] },
+    hips: { box: [614, 124, 226, 304], at: [728, 258] },
+    cape: { box: [844, 72, 144, 474], at: [900, 116], size: 1.2 },
+  },
+};
+
+/** Empuñadura en `at`; `tip`, dónde acaba la punta. */
+export const ARMS: Partial<Record<WeaponId | 'club', Plate & { tip: number }>> = {
+  sword: { box: [46, 34, 692, 158], at: [160, 117], tip: 728 },
+  greatsword: { box: [44, 190, 874, 173], at: [225, 269], tip: 910 },
+  dagger: { box: [46, 364, 442, 100], at: [150, 414], tip: 478 },
+  spear: { box: [46, 482, 934, 64], at: [308, 514], tip: 972 },
+  axe: { box: [46, 556, 638, 184], at: [175, 685], tip: 672 },
+  mace: { box: [46, 742, 578, 120], at: [175, 800], tip: 616 },
+  club: { box: [46, 864, 638, 136], at: [150, 933], tip: 674 },
+};

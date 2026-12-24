@@ -5,7 +5,8 @@ import type { Fighter, SimEvent, World } from '../sim/types';
 import { canFinish, grabTarget, heldFoe, VIEW_W } from '../sim/world';
 import { Effects } from './fx';
 import { drawWolf } from './beast';
-import { drawFigure, joints, weaponLength } from './figure';
+import { drawFigure, joints, weaponLength, type Build } from './figure';
+import { drawPuppet, buildOf } from './puppet';
 import { drawGate, drawGatePost, drawWard } from './siege';
 import { blend, poseFor, type Pose } from './pose';
 import { GROUND, VIEW_H, type Scene } from './scene';
@@ -20,7 +21,7 @@ export interface ViewOptions { calm: boolean; grabLabel: string }
 export class View {
   private readonly ctx: CanvasRenderingContext2D;
   private scene!: Scene;
-  private painted: LevelId | null = null;
+  private loaded: LevelId | null = null;
   private readonly maps: Partial<Record<StageId, ReturnType<typeof paintMap>>> = {};
   private readonly anims = new Map<Fighter, Anim>();
   readonly fx = new Effects();
@@ -37,9 +38,9 @@ export class View {
   /** Pinta el decorado de una incursión. Tarda: conviene avisar antes. */
   load(id: LevelId): void {
     this.reset();
-    if (this.painted === id) return;
+    if (this.loaded === id) return;
     this.scene = paintLevel(id, Math.min(1.5, window.devicePixelRatio || 1));
-    this.painted = id;
+    this.loaded = id;
   }
 
 
@@ -88,6 +89,9 @@ export class View {
     return a;
   }
 
+  /** Los niveles ya pintados al óleo usan las figuras de lámina. */
+  private build(f: Fighter): Build | undefined { return this.scene.painted ? buildOf(f.kind) : undefined; }
+
   private scaleOf(f: Fighter): number { return KINDS[f.kind].scale * (0.93 + (f.z / 110) * 0.12); }
 
   private trace(w: World, f: Fighter, a: Anim): void {
@@ -97,7 +101,7 @@ export class View {
       cutting = f.t >= windup - 1 && f.t < windup + active + 3;
     }
     if (cutting && f.kind !== 'wolf') {
-      const j = joints(a.pose);
+      const j = joints(a.pose, this.build(f));
       const s = this.scaleOf(f);
       const len = weaponLength(f.kind, f.kind === 'hero' ? w.weapon : undefined);
       const px = (lx: number): number => f.x + lx * s * f.facing;
@@ -175,7 +179,7 @@ export class View {
       for (let i = 1; i < a.trail.length; i++) {
         const p = a.trail[i - 1]!;
         const q = a.trail[i]!;
-        ctx.fillStyle = `rgba(${hot},${(i / a.trail.length) * 0.55})`;
+        ctx.fillStyle = `rgba(${hot},${(i / a.trail.length) * (this.scene.painted ? 0.34 : 0.55)})`;
         ctx.beginPath();
         ctx.moveTo(p.bx - w.camX, p.by); ctx.lineTo(p.x - w.camX, p.y); ctx.lineTo(q.x - w.camX, q.y); ctx.lineTo(q.bx - w.camX, q.by);
         ctx.fill();
@@ -201,7 +205,7 @@ export class View {
     if (isOld(f)) ctx.globalAlpha = 0.85;
     if (f.illusion) ctx.globalAlpha = 0.62 + 0.12 * Math.sin(this.time * 9 + f.id);
     if (f.kind === 'wolf') drawWolf(ctx, f, { flash, tell, time: this.time + f.id * 0.7 });
-    else drawFigure(ctx, f, { pose: a.pose, tell, danger, flash, time: this.time + f.id * 0.7, sway: a.sway, weapon: f.kind === 'hero' ? w.weapon : undefined, veteran: w.setup.veteran, shield: f.kind === 'hero' && shielded(w) });
+    else (this.build(f) ? drawPuppet : drawFigure)(ctx, f, { pose: a.pose, tell, danger, flash, time: this.time + f.id * 0.7, sway: a.sway, weapon: f.kind === 'hero' ? w.weapon : undefined, veteran: w.setup.veteran, shield: f.kind === 'hero' && shielded(w) });
     ctx.restore();
   }
 

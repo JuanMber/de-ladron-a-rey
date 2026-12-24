@@ -6,6 +6,7 @@ import { Sound } from './audio';
 import { comeOfAge, flee, newCampaign, nodeOf, outcomeOf, settle, setupRaid, take, veteranCampaign, type Campaign, type Realm, type Report } from './campaign/campaign';
 import { loadCampaign, saveCampaign } from './campaign/save';
 import { Controls } from './input';
+import { loadArt } from './render/art';
 import { FixedStep } from './loop';
 import { View } from './render/view';
 import { LEVELS, type LevelId } from './sim/levels';
@@ -315,4 +316,4 @@ if (import.meta.env.DEV) {
 }
 
 // Deja que se vea el título antes de pintar el escenario, que tarda un instante.
-requestAnimationFrame(() => setTimeout(boot, 30));
+requestAnimationFrame(() => setTimeout(() => void loadArt().then(boot), 30));

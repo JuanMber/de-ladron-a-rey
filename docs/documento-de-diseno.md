@@ -77,6 +77,7 @@ Cada etapa dura unas 2-3 horas; campaña total orientativa de 6-9 horas, rejugab
 ## 7. Arte y sonido
 
 - 2D pintado, personajes grandes en pantalla, fondos con parallax y cielos dramáticos.
+- Estilo elegido: óleo oscuro de portada de revista pulp, con pincelada visible. Zamora es una ciudad oriental, sin almenas ni castillos; la Torre del Elefante, un cilindro liso con el borde de joyas. Personajes por piezas sobre un esqueleto.
 - Paleta cálida y sucia: bronce, cuero, sangre seca, tormenta. Nada de fantasía limpia y brillante.
 - Animación por huesos o frame a frame según presupuesto; priorizar peso en los golpes (anticipación, impacto, pausa de golpe).
 - Música: percusión tribal, cuernos, coros graves. Silencio antes de los jefes.

@@ -1,4 +1,3 @@
-import { LEVELS } from '../sim/levels';
 import { VIEW_W } from '../sim/world';
 import { css, fbm, makeCanvas, mix, seeded, strokes, type RGB } from './paint';
 
@@ -6,8 +5,6 @@ export const VIEW_H = 540;
 /** Altura en pantalla de la línea del fondo del callejón. */
 export const GROUND = 394;
 export const CHUNK = 1000;
-const LEVEL_W = LEVELS.callejon.width;
-const TOWER_X = 4480;
 
 export interface SkyLook { night: RGB; storm: RGB; bone: RGB; ember: RGB; horizon: RGB; seed: number }
 export const STORM_SKY: SkyLook = {
@@ -19,6 +16,8 @@ export interface Torch { x: number; y: number }
 export interface Scene {
   /** Con relámpagos y truenos. */
   stormy: boolean;
+  /** Decorado al óleo: los personajes se pintan con sus láminas. */
+  painted?: boolean;
   draw(ctx: CanvasRenderingContext2D, camX: number, time: number, flash: number): void;
   /** Lluvia, polvo y viñeta: por encima de los personajes. */
   front(ctx: CanvasRenderingContext2D, camX: number, time: number): void;
@@ -193,246 +192,6 @@ export function paintTower(): HTMLCanvasElement {
   ctx.lineWidth = 6;
   ctx.stroke();
   return c;
-}
-
-interface House { x: number; w: number; h: number; seed: number }
-
-function planHouses(): House[] {
-  const rnd = seeded(303);
-  const out: House[] = [];
-  let x = -80;
-  while (x < LEVEL_W + 100) {
-    const w = 170 + rnd() * 190;
-    const h = 96 + rnd() * 150;
-    // Hueco para que se vea la torre al final.
-    if (x + w > TOWER_X - 90 && x < TOWER_X + 420) { x = TOWER_X + 430; continue; }
-    out.push({ x, w, h, seed: (rnd() * 1e9) | 0 });
-    x += w + (rnd() < 0.55 ? 20 + rnd() * 90 : -6);
-  }
-  return out;
-}
-
-function paintHouse(ctx: CanvasRenderingContext2D, b: House, torches: Torch[] | null): void {
-  const rnd = seeded(b.seed);
-  const top = GROUND - b.h;
-  const roof = rnd();
-  const shape = (): void => {
-    ctx.beginPath();
-    ctx.moveTo(b.x, GROUND + 2);
-    ctx.lineTo(b.x + 3, top);
-    if (roof < 0.45) { ctx.lineTo(b.x - 10, top); ctx.lineTo(b.x + b.w * 0.5, top - 42 - rnd() * 0); ctx.lineTo(b.x + b.w + 10, top); }
-    else if (roof < 0.8) {
-      const n = Math.floor(b.w / 34);
-      for (let i = 0; i < n; i++) {
-        const x0 = b.x + 3 + (i * (b.w - 6)) / n;
-        const s = (b.w - 6) / n;
-        ctx.lineTo(x0, top - 14); ctx.lineTo(x0 + s * 0.55, top - 14); ctx.lineTo(x0 + s * 0.55, top); ctx.lineTo(x0 + s, top);
-      }
-    }
-    ctx.lineTo(b.x + b.w - 3, top);
-    ctx.lineTo(b.x + b.w, GROUND + 2);
-    ctx.closePath();
-  };
-  const g = ctx.createLinearGradient(0, top - 40, 0, GROUND);
-  g.addColorStop(0, '#4a3029');
-  g.addColorStop(0.45, '#2e2122');
-  g.addColorStop(1, '#171317');
-  shape();
-  ctx.fillStyle = g;
-  ctx.fill();
-  ctx.save();
-  shape();
-  ctx.clip();
-  strokes(ctx, rnd, b.x - 10, top - 44, b.w + 20, b.h + 46, [[70, 46, 36], [34, 26, 28], [52, 37, 34], [24, 20, 24]], Math.round((b.w * b.h) / 95), 0.4);
-  // Hiladas de sillares.
-  ctx.strokeStyle = 'rgba(12,9,12,.4)';
-  ctx.lineWidth = 1.5;
-  for (let y = top + 18; y < GROUND; y += 22) {
-    ctx.beginPath();
-    ctx.moveTo(b.x, y + rnd() * 3);
-    ctx.lineTo(b.x + b.w, y + rnd() * 3);
-    ctx.stroke();
-    for (let x = b.x + rnd() * 30; x < b.x + b.w; x += 30 + rnd() * 26) {
-      if (rnd() < 0.55) continue;
-      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 22); ctx.stroke();
-    }
-  }
-  ctx.strokeStyle = 'rgba(224,140,80,.6)';
-  ctx.lineWidth = 5;
-  shape();
-  ctx.stroke();
-  const fade = ctx.createLinearGradient(0, top + 10, 0, top + 70);
-  fade.addColorStop(0, 'rgba(24,18,20,0)');
-  fade.addColorStop(1, 'rgba(24,18,20,.55)');
-  ctx.fillStyle = fade;
-  ctx.fillRect(b.x - 10, top + 10, b.w + 20, b.h);
-  ctx.restore();
-
-  // Puerta en arco.
-  const dw = 46 + rnd() * 16;
-  const dx = b.x + 24 + rnd() * Math.max(1, b.w - dw - 48);
-  const dh = Math.min(b.h - 14, 98);
-  ctx.beginPath();
-  ctx.moveTo(dx, GROUND);
-  ctx.lineTo(dx, GROUND - dh * 0.62);
-  ctx.quadraticCurveTo(dx + dw / 2, GROUND - dh * 1.2, dx + dw, GROUND - dh * 0.62);
-  ctx.lineTo(dx + dw, GROUND);
-  ctx.fillStyle = '#0d0a0d';
-  ctx.fill();
-  ctx.strokeStyle = '#57392c';
-  ctx.lineWidth = 5;
-  ctx.stroke();
-
-  // Ventanas.
-  if (b.h > 150) {
-    for (let x = b.x + 26; x < b.x + b.w - 34; x += 58 + rnd() * 30) {
-      const lit = rnd() < 0.35;
-      const y = top + 24;
-      if (lit) {
-        const r = ctx.createRadialGradient(x + 8, y + 13, 2, x + 8, y + 13, 46);
-        r.addColorStop(0, 'rgba(240,150,64,.5)');
-        r.addColorStop(1, 'rgba(240,150,64,0)');
-        ctx.fillStyle = r;
-        ctx.fillRect(x - 40, y - 34, 96, 96);
-      }
-      ctx.fillStyle = lit ? '#f0a955' : '#0f0c10';
-      ctx.fillRect(x, y, 17, 26);
-      ctx.fillStyle = '#1b1315';
-      ctx.fillRect(x + 7, y, 3, 26);
-    }
-  }
-  const extra = rnd();
-  if (extra < 0.55) {
-    const side = dx + dw / 2 > b.x + b.w / 2 ? b.x + 14 : b.x + b.w - 22;
-    const ty = GROUND - Math.min(b.h - 22, 104);
-    ctx.fillStyle = '#1c1214';
-    ctx.fillRect(side - 2, ty, 5, 34);
-    ctx.fillRect(side - 7, ty - 3, 15, 6);
-    torches?.push({ x: side, y: ty - 8 });
-  } else if (extra < 0.8) {
-    // Pendón descolorido.
-    const px = dx + dw / 2 > b.x + b.w / 2 ? b.x + 22 : b.x + b.w - 54;
-    const len = Math.min(b.h - 40, 92);
-    ctx.fillStyle = '#5a1d1a';
-    ctx.beginPath();
-    ctx.moveTo(px, top + 18); ctx.lineTo(px + 32, top + 18);
-    ctx.lineTo(px + 30, top + 18 + len); ctx.lineTo(px + 16, top + len + 4); ctx.lineTo(px + 1, top + 20 + len);
-    ctx.fill();
-    ctx.fillStyle = 'rgba(10,6,8,.35)';
-    ctx.fillRect(px + 20, top + 18, 11, len - 4);
-  }
-  if (rnd() < 0.5) {
-    // Toneles.
-    const bx = b.x + b.w * (0.2 + rnd() * 0.6);
-    for (let i = 0; i < 2; i++) {
-      const x = bx + i * 30;
-      ctx.fillStyle = i ? '#2c1d17' : '#38251b';
-      ctx.beginPath();
-      ctx.ellipse(x, GROUND - 18, 17, 23, 0, 0, 7);
-      ctx.fill();
-      ctx.strokeStyle = '#6b4a33';
-      ctx.lineWidth = 2;
-      for (const o of [-9, 9]) { ctx.beginPath(); ctx.moveTo(x - 15, GROUND - 18 + o); ctx.lineTo(x + 15, GROUND - 18 + o); ctx.stroke(); }
-    }
-  }
-}
-
-function paintGround(ctx: CanvasRenderingContext2D, x0: number): void {
-  const g = ctx.createLinearGradient(0, GROUND, 0, VIEW_H);
-  g.addColorStop(0, '#2a1f20');
-  g.addColorStop(0.35, '#3a2a27');
-  g.addColorStop(1, '#151116');
-  ctx.fillStyle = g;
-  ctx.fillRect(x0, GROUND, CHUNK, VIEW_H - GROUND);
-  // Adoquines: crecen hacia el espectador. Se siembran por fila para que casen entre tramos.
-  let y = GROUND + 4;
-  let row = 0;
-  while (y < VIEW_H) {
-    const k = (y - GROUND) / (VIEW_H - GROUND);
-    const w = 20 + k * 34;
-    const h = 5 + k * 11;
-    const from = Math.floor((x0 - 60) / w);
-    const to = Math.ceil((x0 + CHUNK + 60) / w);
-    for (let i = from; i < to; i++) {
-      const r = seeded(i * 7919 + row * 104729);
-      const v = r();
-      const c = mix([30, 23, 26], [92, 62, 48], v * 0.75 * (1 - k * 0.45));
-      ctx.fillStyle = css(c, 0.75);
-      ctx.beginPath();
-      ctx.ellipse(i * w + (row % 2) * w * 0.5 + r() * 4, y + h / 2, w * 0.46, h * 0.44, 0, 0, 7);
-      ctx.fill();
-      if (v > 0.72) {
-        ctx.fillStyle = css([214, 130, 78], 0.22);
-        ctx.beginPath();
-        ctx.ellipse(i * w + (row % 2) * w * 0.5 + 2, y + h * 0.32, w * 0.28, h * 0.14, 0, 0, 7);
-        ctx.fill();
-      }
-    }
-    y += h;
-    row++;
-  }
-  // Charcos que devuelven el cielo.
-  for (let i = Math.floor(x0 / 430) - 1; i <= Math.ceil((x0 + CHUNK) / 430); i++) {
-    const r = seeded(i * 31337 + 5);
-    const px = i * 430 + r() * 300;
-    const py = GROUND + 26 + r() * 96;
-    const pw = 50 + r() * 70;
-    const pg = ctx.createLinearGradient(px - pw, 0, px + pw, 0);
-    pg.addColorStop(0, 'rgba(70,62,68,.35)');
-    pg.addColorStop(0.6, 'rgba(206,120,66,.5)');
-    pg.addColorStop(1, 'rgba(60,50,56,.3)');
-    ctx.fillStyle = pg;
-    ctx.beginPath();
-    ctx.ellipse(px, py, pw, 7 + r() * 6, 0, 0, 7);
-    ctx.fill();
-  }
-  const edge = ctx.createLinearGradient(0, GROUND - 2, 0, GROUND + 26);
-  edge.addColorStop(0, 'rgba(8,6,9,.85)');
-  edge.addColorStop(1, 'rgba(8,6,9,0)');
-  ctx.fillStyle = edge;
-  ctx.fillRect(x0, GROUND - 2, CHUNK, 28);
-}
-
-export function paintAlley(density: number): Scene {
-  const sky = skyOf(STORM_SKY);
-  const city = paintCity();
-  const tower = paintTower();
-  const houses = planHouses();
-  const torches: Torch[] = [];
-  const res = Math.min(2, Math.max(1, density));
-  const chunks: HTMLCanvasElement[] = [];
-  for (let i = 0; i * CHUNK < LEVEL_W; i++) {
-    const [c, ctx] = makeCanvas(CHUNK * res, VIEW_H * res);
-    ctx.scale(res, res);
-    ctx.translate(-i * CHUNK, 0);
-    for (const b of houses) {
-      if (b.x + b.w + 20 < i * CHUNK || b.x - 20 > (i + 1) * CHUNK) continue;
-      paintHouse(ctx, b, b.x >= i * CHUNK || i === 0 ? torches : null);
-    }
-    paintGround(ctx, i * CHUNK);
-    chunks.push(c);
-  }
-  return {
-    stormy: true,
-    front(ctx, camX, time) { rain(ctx, camX, time); vignette(ctx); },
-    draw(ctx, camX, time, flash) {
-      const p = Math.min(1, camX / (LEVEL_W - VIEW_W));
-      ctx.drawImage(sky, 20 + p * 210, 0, 960, 430, 0, 0, VIEW_W, 430);
-      if (flash > 0) {
-        ctx.fillStyle = `rgba(206,216,232,${flash * 0.42})`;
-        ctx.fillRect(0, 0, VIEW_W, 430);
-      }
-      ctx.drawImage(city, camX * 0.28, 0, 960, 260, 0, GROUND - 225, VIEW_W, 260);
-      const s = 0.3 + p * p * 0.34;
-      const tx = 700 + (TOWER_X + 210 - (LEVEL_W - VIEW_W) - 700) * p;
-      ctx.drawImage(tower, tx - 210 * s, GROUND + 6 - 620 * s - (1 - p) * 40, 420 * s, 620 * s);
-      const first = Math.max(0, Math.floor(camX / CHUNK));
-      for (let i = first; i < chunks.length && i * CHUNK < camX + VIEW_W; i++) {
-        ctx.drawImage(chunks[i]!, i * CHUNK - camX, 0, CHUNK, VIEW_H);
-      }
-      drawFires(ctx, torches, camX, time);
-    },
-  };
 }
 
 const FLAMES = {

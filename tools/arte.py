@@ -1,0 +1,81 @@
+"""Prepara las láminas pintadas para el juego: recorta, limpia, reduce y guarda en WebP.
+
+Uso: python3 tools/arte.py <carpeta con los PNG originales>
+"""
+import sys
+from pathlib import Path
+
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
+
+SRC = Path(sys.argv[1])
+OUT = Path(__file__).resolve().parent.parent / 'src/render/art'
+SHEET = 640  # Las láminas miden 1024 en las coordenadas de `rigs.ts`.
+
+
+def save(img: Image.Image, name: str, quality: int) -> None:
+    path = OUT / f'{name}.webp'
+    img.save(path, quality=quality, alpha_quality=80, method=6)
+    print(f'{name:9} {img.width}x{img.height} {path.stat().st_size // 1024} KB')
+
+
+# Muñones de muslo que asoman bajo el faldellín: sobran, porque la pierna de verdad va por su cuenta.
+STUBS = {
+    'heroe': [
+        [(677, 382), (696, 359), (715, 346), (733, 332), (748, 343), (759, 362), (771, 374), (775, 389), (771, 405), (681, 405)],
+        [(881, 382), (889, 357), (900, 333), (905, 311), (912, 315), (919, 324), (927, 340), (927, 392), (881, 395)],
+    ],
+    'bandido': [
+        [(589, 365), (595, 359), (613, 342), (630, 334), (650, 327), (670, 357), (673, 375), (660, 387), (589, 387)],
+        [(762, 367), (770, 345), (779, 329), (783, 305), (790, 312), (799, 329), (801, 369), (762, 377)],
+    ],
+    'bruto': [
+        [(563, 371), (573, 355), (593, 339), (619, 331), (636, 347), (653, 372), (657, 400), (563, 400)],
+        [(749, 380), (759, 352), (769, 327), (779, 325), (789, 332), (799, 342), (801, 382), (749, 389)],
+    ],
+}
+
+
+def drop_stubs(img: Image.Image, polygons: list[list[tuple[int, int]]]) -> Image.Image:
+    k = img.width / 1024
+    mask = Image.new('L', img.size, 0)
+    for poly in polygons:
+        ImageDraw.Draw(mask).polygon([(x * k, y * k) for x, y in poly], fill=255)
+    img.putalpha(ImageChops.subtract(img.getchannel('A'), mask.filter(ImageFilter.GaussianBlur(1.5))))
+    return img
+
+
+for name in ['heroe', 'guardia', 'capitan', 'bandido', 'bruto', 'cazador', 'armas']:
+    if not (SRC / f'{name}.png').exists():
+        print('falta', name)
+        continue
+    img = Image.open(SRC / f'{name}.png').convert('RGBA')
+    if name in STUBS:
+        img = drop_stubs(img, STUBS[name])
+    if name == 'armas':
+        # La cruz del mandoble invade la fila de la espada.
+        img.paste((0, 0, 0, 0), tuple(round(v * img.width / 1024) for v in (280, 168, 340, 191)))
+    save(img.resize((SHEET, SHEET), Image.LANCZOS), name, 84)
+
+for name in ['muro1', 'muro2']:
+    img = Image.open(SRC / f'{name}.png').convert('RGBA')
+    if name == 'muro2':
+        # Empieza en el canto de una casa: fuera las vigas de la anterior, y se funde con el primer muro.
+        img = img.crop((1655, 0, img.width, img.height))
+        img.paste((0, 0, 0, 0), (0, 0, 45, 296))
+        ramp = Image.new('L', img.size, 255)
+        ramp.paste(Image.linear_gradient('L').rotate(90).resize((70, img.height)), (0, 0))
+        img.putalpha(ImageChops.multiply(img.getchannel('A'), ramp))
+    save(img.resize((round(img.width * 0.8), round(img.height * 0.8)), Image.LANCZOS), name, 74)
+
+sky = Image.open(SRC / 'cielo.png').convert('RGB')
+save(sky.crop((40, 60, 3021, 1212)).resize((1500, 580), Image.LANCZOS), 'cielo', 78)
+# El empedrado se repite: el final se funde con el principio para que no se vea la costura.
+ground = Image.open(SRC / 'suelo.png').convert('RGB')
+FADE = 170
+wide = ground.crop((230, 0, 2590, 352))
+tile = wide.crop((0, 0, wide.width - FADE, 352))
+ramp = Image.linear_gradient('L').rotate(90).resize((FADE, 352))
+tile.paste(Image.composite(tile.crop((0, 0, FADE, 352)), wide.crop((wide.width - FADE, 0, wide.width, 352)), ramp), (0, 0))
+save(tile.resize((1460, 235), Image.LANCZOS), 'suelo', 76)
+tower = Image.open(SRC / 'torre.png').convert('RGBA')
+save(tower.crop(tower.getbbox()).resize((150, 820), Image.LANCZOS), 'torre', 82)

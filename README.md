@@ -76,7 +76,10 @@ daños, estamina, vida y miedo.
 
 - `src/campaign`: las reglas del mapa: reputación, botín, precios y consecuencias.
 - `src/sim`: las reglas del combate, sin nada de pantalla. Los niveles son datos en [`levels.ts`](src/sim/levels.ts).
-- `src/render`, `src/ui`: lo que se ve y se toca. El arte es provisional.
+- `src/render`, `src/ui`: lo que se ve y se toca. El callejón ya está pintado al óleo; los demás niveles siguen con
+  dibujo provisional hecho por código.
+- `src/render/art`: las láminas pintadas. Cada personaje es una lámina con sus piezas sueltas (`rigs.ts` dice dónde está
+  cada una) que `puppet.ts` monta sobre el esqueleto de `pose.ts`. Se preparan con `tools/arte.py`, que necesita Pillow.
 - `src/audio`: la mezcla (`mixer`), los golpes y voces (`effects`), la música compuesta sobre la marcha (`music`) y el
   ambiente de cada lugar (`bed`). El volumen de cada canal está en `LEVELS`, en `mixer.ts`.
 - `test`: pruebas de las reglas y partidas automáticas. Comprueban que leer al enemigo termina todos los nodos y que machacar un botón no basta.
@@ -93,6 +96,8 @@ No tiene relación con los dueños de la marca Conan (Conan Properties Internati
 ni cuenta con su permiso. Conan y su mundo son creación de Robert E. Howard.
 
 El juego toma nombres solo de los relatos de Howard, no de películas, cómics, otros
-juegos ni autores posteriores. El dibujo, la música y las voces se hacen aquí; las grabaciones de
+juegos ni autores posteriores. La música y las voces se hacen aquí, y
+el dibujo provisional también. Las láminas al óleo (`src/render/art`) están generadas con inteligencia
+artificial en [Higgsfield](https://higgsfield.ai) y recortadas y montadas aquí. Las grabaciones de
 golpes, pasos y metal son de [Kenney](https://kenney.nl), de dominio público (CC0). Qué es de
 Howard y qué es inventado está en la [sección 2 del documento de diseño](docs/documento-de-diseno.md).

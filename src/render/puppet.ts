@@ -1,0 +1,186 @@
+import { KINDS } from '../sim/tuning';
+import type { Fighter, Kind } from '../sim/types';
+import { art, type SheetName } from './art';
+import { drawTell, joints, knee, LOOKS, showsWeapon, WEAPON_LENGTH, type Build, type FigureState, type Pt } from './figure';
+import { makeCanvas } from './paint';
+import { ARMS, FOOT, LIMBS, RIGS, type Bone, type Plate } from './rigs';
+
+/** Figuras pintadas: piezas recortadas de una lámina y montadas sobre el esqueleto de siempre. */
+
+/** De coordenadas de lámina a las del esqueleto. */
+const UNIT = 0.152;
+const SHEET = 1024;
+
+interface Sheet { plain: HTMLCanvasElement; far: HTMLCanvasElement; flash: HTMLCanvasElement; danger: HTMLCanvasElement }
+type Shade = keyof Sheet;
+const sheets = new Map<SheetName, Sheet>();
+
+function sheetOf(name: SheetName): Sheet {
+  let s = sheets.get(name);
+  if (s) return s;
+  const img = art(name);
+  const tint = (color: string | null): HTMLCanvasElement => {
+    const [c, ctx] = makeCanvas(img.width, img.height);
+    ctx.drawImage(img, 0, 0);
+    if (color) { ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = color; ctx.fillRect(0, 0, c.width, c.height); }
+    return c;
+  };
+  s = { plain: tint(null), far: tint('rgba(16,12,18,.5)'), flash: tint('#ffecd2'), danger: tint('#ff4a28') };
+  sheets.set(name, s);
+  return s;
+}
+
+/** Nada, si ese personaje aún no tiene lámina. */
+export const buildOf = (k: Kind): Build | undefined => RIGS[k];
+
+/** Prepara las láminas con el decorado, para que nada se atasque en mitad de la pelea. */
+export function warmPuppets(): void {
+  for (const rig of Object.values(RIGS)) sheetOf(rig.sheet);
+  sheetOf('armas');
+}
+
+export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, s: FigureState): void {
+  const rig = RIGS[f.kind]!;
+  const sheet = sheetOf(rig.sheet);
+  const { pose } = s;
+  const j = joints(pose, rig);
+  const unit = UNIT * rig.size;
+  const base = ctx.globalAlpha;
+
+  const stamp = (from: Sheet, [x, y, w, h]: readonly [number, number, number, number], shade: Shade): void => {
+    const k = from.plain.width / SHEET;
+    ctx.drawImage(from[shade], x * k, y * k, w * k, h * k, x, y, w, h);
+    if (s.flash > 0) {
+      ctx.globalAlpha = base * s.flash * 0.55;
+      ctx.drawImage(from.flash, x * k, y * k, w * k, h * k, x, y, w, h);
+      ctx.globalAlpha = base;
+    }
+  };
+  /** Estira un hueso entre dos articulaciones sin engordarlo. */
+  const bone = (b: Bone, from: Pt, to: Pt, shade: Shade): void => {
+    const dx = b.b[0] - b.a[0];
+    const dy = b.b[1] - b.a[1];
+    ctx.save();
+    ctx.translate(from.x, from.y);
+    ctx.rotate(Math.atan2(to.y - from.y, to.x - from.x));
+    ctx.scale(Math.hypot(to.x - from.x, to.y - from.y) / Math.hypot(dx, dy), unit * rig.girth);
+    ctx.rotate(-Math.atan2(dy, dx));
+    ctx.translate(-b.a[0], -b.a[1]);
+    stamp(sheet, b.box, shade);
+    ctx.restore();
+  };
+  const plate = (p: Plate, at: Pt, angle: number, size: number, shade: Shade = 'plain', wide = 1): void => {
+    ctx.save();
+    ctx.translate(at.x, at.y);
+    ctx.rotate(angle);
+    ctx.scale(size * wide, size);
+    ctx.translate(-p.at[0], -p.at[1]);
+    stamp(sheet, p.box, shade);
+    ctx.restore();
+  };
+
+  ctx.save();
+  ctx.translate(0, -pose.lift);
+  ctx.rotate(pose.rot);
+
+  const both = f.kind === 'captain' || s.weapon === 'greatsword' || (f.kind === 'hero' && f.attack === 'heavy');
+  const gripping = both && f.state === 'attack';
+  const hand2 = gripping ? { x: j.hand.x - j.tipDir.x * 9, y: j.hand.y - j.tipDir.y * 9 } : j.hand2;
+  const elbow2 = gripping ? { x: (j.shoulder2.x + hand2.x) / 2 - 3, y: (j.shoulder2.y + hand2.y) / 2 + 11 } : j.elbow2;
+  const neck = { x: j.hip.x + Math.sin(pose.lean) * 58 * rig.size + 2, y: j.hip.y - Math.cos(pose.lean) * 58 * rig.size };
+
+  if (rig.cape) cape(rig.cape, neck);
+
+  bone(LIMBS.upper, j.shoulder2, elbow2, 'far');
+  bone(gripping ? LIMBS.fist : LIMBS.open, elbow2, hand2, 'far');
+
+  const leg = (fx: number, fy: number, front: boolean): void => {
+    const shade = front ? 'plain' : 'far';
+    const hip = { x: j.hip.x + (front ? -3 : 5), y: j.hip.y + 2 };
+    const ankle = { x: fx, y: -fy - 8.5 * rig.size };
+    const k = knee(hip, ankle, 40);
+    plate(FOOT, ankle, Math.min(1, fy / 13) * 0.55, unit * Math.min(1.15, rig.girth), shade);
+    bone(LIMBS.shin, k, ankle, shade);
+    bone(LIMBS.thigh, hip, k, shade);
+  };
+  leg(pose.f2x, pose.f2y, false);
+  leg(pose.f1x, pose.f1y, true);
+
+  plate(rig.hips, j.hip, pose.lean * 0.55 - s.sway * 0.012, unit);
+  plate(rig.torso, j.hip, pose.lean, unit, 'plain', 0.92);
+  plate(rig.head, neck, pose.lean * 0.8 + pose.head, unit);
+
+  if (showsWeapon(f)) weapon();
+  bone(LIMBS.upper, j.shoulder, j.elbow, 'plain');
+  bone(LIMBS.fist, j.elbow, j.hand, 'plain');
+
+  if (f.state === 'drink') {
+    // El odre, por encima de la mano.
+    ctx.fillStyle = '#e0a060';
+    ctx.beginPath(); ctx.ellipse(j.hand.x + 5, j.hand.y - 6, 8, 13, 0.9, 0, 7); ctx.fill();
+    ctx.fillStyle = '#5a2c1c';
+    ctx.beginPath(); ctx.ellipse(j.hand.x + 4, j.hand.y - 4, 8, 13, 0.9, 0, 7); ctx.fill();
+  }
+  if (rig.shield && f.shield > 0) shield(rig.shield);
+  ctx.restore();
+
+  /** La capa se pinta a tiras, cada una un poco más ladeada, para que ondee. */
+  function cape(c: Plate & { size: number }, at: Pt): void {
+    const [x, y, w, h] = c.box;
+    const n = 7;
+    const size = unit * c.size;
+    ctx.save();
+    ctx.translate(at.x - 3, at.y + 2);
+    ctx.rotate(pose.lean * 0.5 + 0.1);
+    ctx.scale(size, size);
+    let off = 0;
+    for (let i = 0; i < n; i++) {
+      const top = y + (h * i) / n;
+      const shear = (-s.sway * 0.06 - 0.05 + Math.sin(s.time * 3.4 - i * 0.7 + f.id) * 0.09) * (i / n + 0.15);
+      ctx.save();
+      ctx.transform(1, 0, shear, 1, off - c.at[0] - shear * top, -c.at[1]);
+      // Un pelo de solape para que no se vean las costuras.
+      stamp(sheet, [x, top, w, h / n + (i < n - 1 ? 1.5 : 0)], 'plain');
+      ctx.restore();
+      off += shear * (h / n);
+    }
+    ctx.restore();
+  }
+
+  function weapon(): void {
+    const arm = s.weapon ?? LOOKS[f.kind].weapon;
+    const w = ARMS[arm as keyof typeof ARMS];
+    if (!w) return;
+    const len = WEAPON_LENGTH[arm];
+    const size = len / (w.tip - w.at[0]);
+    const arms = sheetOf('armas');
+    ctx.save();
+    ctx.translate(j.hand.x, j.hand.y);
+    ctx.rotate(Math.atan2(j.tipDir.y, j.tipDir.x));
+    ctx.save();
+    ctx.scale(size, size);
+    ctx.translate(-w.at[0], -w.at[1]);
+    stamp(arms, w.box, 'plain');
+    if (s.tell > 0) {
+      ctx.globalAlpha = base * 0.75 * s.tell;
+      stamp(arms, w.box, s.danger ? 'danger' : 'flash');
+      ctx.globalAlpha = base;
+    }
+    ctx.restore();
+    if (s.tell > 0) drawTell(ctx, len, s.tell, s.danger ? '255,74,40' : '255,232,190', s.time);
+    ctx.restore();
+  }
+
+  function shield(p: Plate): void {
+    const at = f.state === 'attack' ? hand2 : { x: j.chest.x + 30, y: j.chest.y + 26 };
+    plate(p, at, 0.06, unit * 1.45);
+    if (f.shield >= KINDS[f.kind].shield * 0.7) return;
+    // Se astilla según aguanta.
+    ctx.strokeStyle = '#0c0808';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(at.x - 8, at.y - 32); ctx.lineTo(at.x + 5, at.y - 14); ctx.lineTo(at.x - 7, at.y + 6); ctx.lineTo(at.x + 6, at.y + 30);
+    ctx.moveTo(at.x + 5, at.y - 14); ctx.lineTo(at.x + 16, at.y - 20);
+    ctx.stroke();
+  }
+}

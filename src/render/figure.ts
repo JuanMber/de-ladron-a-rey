@@ -53,7 +53,7 @@ export const LOOKS: Record<Kind, Look> = {
 /** Diez años después: más ancho, con barba, capa y escudo. */
 const VETERAN: Look = { ...LOOKS.hero, bulk: 1.2, beard: true, cape: [82, '#4e1a16'], accent: '#6e4a26' };
 
-interface Pt { x: number; y: number }
+export interface Pt { x: number; y: number }
 const at = (o: Pt, a: number, len: number): Pt => ({ x: o.x + Math.sin(a) * len, y: o.y + Math.cos(a) * len });
 
 /** Cápsula de grosor variable entre dos puntos. */
@@ -67,7 +67,7 @@ export function limb(a: Pt, ra: number, b: Pt, rb: number): Path2D {
 }
 
 /** Rodilla por cinemática inversa: el pie se queda plantado y la cadera se mueve. */
-function knee(hip: Pt, foot: Pt, len: number): Pt {
+export function knee(hip: Pt, foot: Pt, len: number): Pt {
   const dx = foot.x - hip.x;
   const dy = foot.y - hip.y;
   const d = Math.min(Math.hypot(dx, dy), len * 2 - 0.5);
@@ -96,21 +96,46 @@ export interface FigureState {
 export const WEAPON_LENGTH: Record<Arm, number> = { sword: 78, spear: 118, dagger: 42, axe: 78, club: 74, greatsword: 98, bow: 20, staff: 84, claw: 10, mace: 70, torch: 52 };
 export const weaponLength = (k: Kind, held?: WeaponId): number => WEAPON_LENGTH[held ?? LOOKS[k].weapon];
 
-/** Posiciones clave en coordenadas locales (y hacia abajo, sin orientar). */
-export function joints(pose: Pose): { hand: Pt; hand2: Pt; tipDir: Pt; hip: Pt; chest: Pt; head: Pt; shoulder: Pt; elbow: Pt; elbow2: Pt } {
+/** Corpulencia de una figura pintada: talla y medio ancho de hombros. */
+export interface Build { size: number; shoulders: number }
+
+/**
+ * Posiciones clave en coordenadas locales (y hacia abajo, sin orientar).
+ * Las figuras pintadas enseñan el pecho: con `build` llevan un hombro a cada lado.
+ */
+export function joints(pose: Pose, build?: Build): Record<'hand' | 'hand2' | 'tipDir' | 'hip' | 'chest' | 'head' | 'shoulder' | 'shoulder2' | 'elbow' | 'elbow2', Pt> {
   const hip = { x: pose.hx, y: -pose.hip };
   const up = Math.PI - pose.lean;
   const chest = at(hip, up, 48);
-  const shoulder = at(chest, up, 2);
-  const elbow = at(shoulder, pose.s1, 29);
-  const hand = at(elbow, pose.e1, 27);
-  const elbow2 = at(shoulder, pose.s2, 29);
+  const mid = at(hip, up, 50 * (build?.size ?? 1));
+  const across = Math.PI / 2 - pose.lean;
+  const shoulder = at(mid, across, -(build?.shoulders ?? 0));
+  const shoulder2 = at(mid, across, build?.shoulders ?? 0);
+  const long = build ? 4 : 0;
+  const elbow = at(shoulder, pose.s1, 29 + long);
+  const hand = at(elbow, pose.e1, 27 + long);
+  const elbow2 = at(shoulder2, pose.s2, 29);
   const hand2 = at(elbow2, pose.e2, 27);
   const head = at(chest, Math.PI - pose.lean - pose.head, 27);
-  return { hand, hand2, tipDir: { x: Math.sin(pose.w), y: Math.cos(pose.w) }, hip, chest, head, shoulder, elbow, elbow2 };
+  return { hand, hand2, tipDir: { x: Math.sin(pose.w), y: Math.cos(pose.w) }, hip, chest, head, shoulder, shoulder2, elbow, elbow2 };
 }
 
 const isUp = (f: Fighter): boolean => !['surrender', 'finished', 'dead', 'out', 'down'].includes(f.state);
+
+export const showsWeapon = (f: Fighter): boolean => !['surrender', 'finished', 'dead', 'out', 'drink'].includes(f.state);
+
+/** Destello en la punta que avisa del golpe. `len`: lo que mide el arma desde la mano. */
+export function drawTell(ctx: CanvasRenderingContext2D, len: number, tell: number, color: string, time: number): void {
+  const r = 7 + 17 * tell;
+  ctx.save();
+  ctx.fillStyle = `rgba(${color},${0.75 * tell})`;
+  ctx.translate(len * 0.9, 0);
+  ctx.rotate(time * 2);
+  ctx.beginPath();
+  for (let i = 0; i < 8; i++) { const q = i % 2 ? r * 0.16 : r; ctx.lineTo(Math.cos((i * Math.PI) / 4) * q, Math.sin((i * Math.PI) / 4) * q); }
+  ctx.fill();
+  ctx.restore();
+}
 
 export function drawFigure(ctx: CanvasRenderingContext2D, f: Fighter, s: FigureState): void {
   const own = s.veteran && f.kind === 'hero' ? VETERAN : LOOKS[f.kind];
@@ -375,7 +400,7 @@ export function drawFigure(ctx: CanvasRenderingContext2D, f: Fighter, s: FigureS
   }
 
   // Arma.
-  if (f.state !== 'surrender' && f.state !== 'finished' && f.state !== 'dead' && f.state !== 'out' && f.state !== 'drink') {
+  if (showsWeapon(f)) {
     ctx.save();
     ctx.translate(j.hand.x, j.hand.y);
     ctx.rotate(Math.atan2(j.tipDir.y, j.tipDir.x));
@@ -450,12 +475,7 @@ export function drawFigure(ctx: CanvasRenderingContext2D, f: Fighter, s: FigureS
       const col = s.danger ? '255,74,40' : glow ? '176,255,120' : '255,232,190';
       ctx.fillStyle = `rgba(${col},${0.75 * s.tell})`;
       ctx.fill(blade);
-      const r = 7 + 17 * s.tell;
-      ctx.translate(len * 0.9, 0);
-      ctx.rotate(s.time * 2);
-      ctx.beginPath();
-      for (let i = 0; i < 8; i++) { const q = i % 2 ? r * 0.16 : r; ctx.lineTo(Math.cos((i * Math.PI) / 4) * q, Math.sin((i * Math.PI) / 4) * q); }
-      ctx.fill();
+      drawTell(ctx, len, s.tell, col, s.time);
     }
     ctx.restore();
   }
