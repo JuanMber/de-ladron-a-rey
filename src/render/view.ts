@@ -6,7 +6,7 @@ import { canFinish, grabTarget, heldFoe, VIEW_W } from '../sim/world';
 import { Effects } from './fx';
 import { drawWolf } from './beast';
 import { drawFigure, joints, weaponLength, type Build } from './figure';
-import { drawPuppet, buildOf } from './puppet';
+import { drawPuppet, drawShot, buildOf } from './puppet';
 import { drawGate, drawGatePost, drawWard } from './siege';
 import { blend, poseFor, type Pose } from './pose';
 import { GROUND, VIEW_H, type Scene } from './scene';
@@ -358,6 +358,12 @@ export class View {
       ctx.translate(x, y);
       ctx.scale(Math.sign(s.vx), 1);
       if (s.kind === 'knife') ctx.rotate(this.time * 24);
+      if (this.scene.painted) {
+        if (s.kind === 'arrow') ctx.translate(-33, 0);
+        drawShot(ctx, s.kind, s.kind === 'arrow' ? 66 : 20);
+        ctx.restore();
+        continue;
+      }
       const len = s.kind === 'arrow' ? 48 : 26;
       ctx.fillStyle = '#0e0b0e'; ctx.fillRect(-len / 2, 0, len, 4);
       ctx.fillStyle = '#d9c9a0'; ctx.fillRect(-len / 2, -1.5, len, 3);

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { LOOKS } from '../src/render/figure';
-import { ARMS, RIGS } from '../src/render/rigs';
+import { ARMS, BOW, RIGS, SHOTS } from '../src/render/rigs';
 import { LEVELS } from '../src/sim/levels';
 import type { Kind } from '../src/sim/types';
 
 const SHEETS = Object.keys(import.meta.glob('../src/render/art/*.webp'));
-/** El arco se dibuja aparte: la cuerda tiene que seguir a la mano. */
+/** El arco va aparte, en `BOW`: la cuerda tiene que seguir a la mano. */
 const CAST: Kind[] = ['hero', 'hunter', ...[LEVELS.callejon, LEVELS.caravana].flatMap((l) => l.encounters.flatMap((e) => e.foes.map((f) => f.kind)))];
 
 describe('láminas pintadas', () => {
@@ -20,6 +20,8 @@ describe('láminas pintadas', () => {
 
   it('los recortes no se salen de la lámina', () => {
     const boxes = [
+      BOW.box,
+      ...Object.values(SHOTS).map((a) => a.box),
       ...Object.values(ARMS).map((a) => a.box),
       ...Object.values(RIGS).flatMap((r) => [r.head, r.torso, r.hips, r.cape, r.shield].flatMap((p) => (p ? [p.box] : []))),
     ];

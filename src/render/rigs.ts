@@ -96,6 +96,13 @@ export const RIGS: Partial<Record<Kind, Rig>> = {
   },
 };
 
+/** Lámina `armas2`. El arco está tumbado, con el vientre hacia arriba: `at`, la mano; `nock`, dónde se ata la cuerda. */
+export const BOW = { box: [50, 58, 926, 132], at: [512, 94], nock: [88, 173] } as const satisfies Plate & { nock: readonly [number, number] };
+export const SHOTS = {
+  arrow: { box: [52, 246, 534, 62], at: [58, 276], tip: 582 },
+  knife: { box: [50, 648, 302, 64], at: [198, 680], tip: 347 },
+} as const satisfies Record<string, Plate & { tip: number }>;
+
 /** Empuñadura en `at`; `tip`, dónde acaba la punta. */
 export const ARMS: Partial<Record<WeaponId | 'club', Plate & { tip: number }>> = {
   sword: { box: [46, 34, 692, 158], at: [160, 117], tip: 728 },

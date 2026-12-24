@@ -1,17 +1,12 @@
 import { LEVELS } from '../sim/levels';
 import { VIEW_W } from '../sim/world';
 import { css, fbm, makeCanvas, mix, seeded, strokes, type RGB } from './paint';
-import { warmPuppets } from './puppet';
 import {
-  CHUNK, drawFires, GROUND, motes, paintCity, paintTower, rain, skyOf, STORM_SKY, VIEW_H, vignette,
-  type Scene, type SkyLook, type Torch,
+  CHUNK, drawFires, GROUND, motes, paintCity, rain, skyOf, STORM_SKY, VIEW_H, vignette,
+  type Scene, type Torch,
 } from './scene';
 
 type Ctx = CanvasRenderingContext2D;
-
-export const DUSK_SKY: SkyLook = {
-  night: [44, 38, 58], storm: [104, 84, 92], bone: [248, 214, 160], ember: [232, 128, 60], horizon: [156, 66, 44], seed: 40,
-};
 
 /** Pinta el suelo y lo que toca el suelo en tramos, para no tener un lienzo gigante. */
 export function inChunks(width: number, density: number, paint: (ctx: Ctx, x0: number, first: boolean) => void): (ctx: Ctx, camX: number) => void {
@@ -148,70 +143,6 @@ export function deadTree(ctx: Ctx, x: number, h: number, seed: number): void {
     grow(qx, qy, a + 0.2 + rnd() * 0.55, len * (0.55 + rnd() * 0.2), w * 0.62);
   };
   grow(x, GROUND + 6, -1.6 + (rnd() - 0.5) * 0.4, h, 13);
-}
-
-export function paintSteppe(density: number): Scene {
-  warmPuppets();
-  const { width } = LEVELS.caravana;
-  const sky = skyOf(DUSK_SKY);
-  const far = hills(1700, 260, 3, 150, 130, [122, 74, 66], [62, 44, 54]);
-  const near = hills(2900, 260, 9, 190, 150, [86, 54, 48], [36, 27, 34]);
-  const tower = paintTower();
-  const fires: Torch[] = [];
-  // Lo que hay en cada sitio, según la escena que toca ahí.
-  const props: { x: number; draw: (c: Ctx) => void }[] = [];
-  const put = (x: number, draw: (c: Ctx) => void): void => { props.push({ x, draw }); };
-  const rnd = seeded(88);
-  for (const cx of [1080, 2960]) {
-    put(cx - 260, (c) => tent(c, cx - 260, 200, 150, '#6a3a2a'));
-    put(cx + 60, (c) => tent(c, cx + 60, 240, 178, '#54402e'));
-    put(cx + 380, (c) => tent(c, cx + 380, 190, 140, '#5d2e2a'));
-    fires.push({ x: cx - 12, y: GROUND - 6 }, { x: cx + 340, y: GROUND - 6 });
-  }
-  for (const [x, c] of [[560, true], [1760, false], [2060, true], [3560, false], [3830, true], [4330, false], [4640, true], [4900, false]] as const) put(x, (g) => wagon(g, x, c));
-  for (const x of [180, 1560, 2420, 3380, 4180]) put(x, (c) => deadTree(c, x, 62 + rnd() * 26, x));
-  fires.push({ x: 1720, y: GROUND - 6 }, { x: 4560, y: GROUND - 6 });
-  const near2 = inChunks(width, density, (ctx, x0) => {
-    for (const p of props) if (p.x > x0 - 340 && p.x < x0 + CHUNK + 120) p.draw(ctx);
-    const g = ctx.createLinearGradient(0, GROUND, 0, VIEW_H);
-    g.addColorStop(0, '#4b332c'); g.addColorStop(0.4, '#6a4634'); g.addColorStop(1, '#221818');
-    ctx.fillStyle = g;
-    ctx.fillRect(x0, GROUND, CHUNK, VIEW_H - GROUND);
-    // Cada tramo se siembra igual que su vecino en los bordes para no dejar costuras.
-    for (let i = Math.floor(x0 / 12) - 4; i < (x0 + CHUNK) / 12 + 4; i++) {
-      const r = seeded(i * 6151 + 3);
-      for (let n = 0; n < 5; n++) {
-        const k = r();
-        const y = GROUND + 4 + k * (VIEW_H - GROUND);
-        ctx.strokeStyle = css(mix([44, 30, 28], [150, 98, 64], r() * (0.9 - k * 0.5)), 0.4);
-        ctx.lineWidth = 1.5 + k * 5;
-        ctx.beginPath(); ctx.moveTo(i * 12 + r() * 12, y); ctx.lineTo(i * 12 + 16 + r() * 34, y + (r() - 0.5) * 4); ctx.stroke();
-      }
-      if (r() < 0.3) {
-        const k = r();
-        const y = GROUND + 2 + k * 120;
-        ctx.strokeStyle = css(mix([120, 84, 52], [40, 30, 26], k));
-        ctx.lineWidth = 1.6 + k;
-        for (let b = -3; b <= 3; b++) { ctx.beginPath(); ctx.moveTo(i * 12, y); ctx.quadraticCurveTo(i * 12 + b * 2, y - 8 - k * 8, i * 12 + b * 5 + 4, y - 12 - k * 12 - r() * 6); ctx.stroke(); }
-      }
-    }
-    for (const y of [GROUND + 38, GROUND + 74]) { ctx.fillStyle = 'rgba(18,12,14,.4)'; ctx.fillRect(x0, y, CHUNK, 5); ctx.fillStyle = 'rgba(230,150,96,.14)'; ctx.fillRect(x0, y + 5, CHUNK, 2); }
-    edge(ctx, x0, 20, 0.6);
-  });
-  return {
-    stormy: false,
-    painted: true,
-    draw(ctx, camX, time) {
-      const p = Math.min(1, camX / (width - VIEW_W));
-      ctx.drawImage(sky, 20 + p * 210, 0, 960, 430, 0, 0, VIEW_W, 430);
-      ctx.drawImage(tower, 640 - p * 120, GROUND - 176, 62, 92);
-      ctx.drawImage(far, p * 700, 0, 960, 260, 0, GROUND - 235, VIEW_W, 260);
-      ctx.drawImage(near, p * 1900, 0, 960, 260, 0, GROUND - 215, VIEW_W, 260);
-      near2(ctx, camX);
-      drawFires(ctx, fires, camX, time, 'fire', 1.7);
-    },
-    front(ctx, camX, time) { motes(ctx, camX, time, '#f0b070', 34, 26); vignette(ctx); },
-  };
 }
 
 /* ---------- Bajo techo: mazmorras y torre ---------- */

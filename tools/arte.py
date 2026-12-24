@@ -18,7 +18,7 @@ SHEET = 640  # Las láminas miden 1024 en las coordenadas de `rigs.ts`.
 def save(img: Image.Image, name: str, quality: int) -> None:
     path = OUT / f'{name}.webp'
     img.save(path, quality=quality, alpha_quality=80, method=6)
-    print(f'{name:9} {img.width}x{img.height} {path.stat().st_size // 1024} KB')
+    print(f'{name:12} {img.width}x{img.height} {path.stat().st_size // 1024} KB')
 
 
 def cut(img: Image.Image) -> Image.Image:
@@ -87,7 +87,7 @@ def dress(img: Image.Image, box: tuple[int, int, int, int]) -> Image.Image:
     return Image.fromarray(px.clip(0, 255).round().astype('uint8'), 'RGBA')
 
 
-for name in ['heroe', 'guardia', 'capitan', 'bandido', 'bruto', 'cazador', 'arquero', 'tuerto', 'armas']:
+for name in ['heroe', 'guardia', 'capitan', 'bandido', 'bruto', 'cazador', 'arquero', 'tuerto', 'armas', 'armas2']:
     if not (SRC / f'{name}.png').exists():
         print('falta', name)
         continue
@@ -124,3 +124,40 @@ tile.paste(Image.composite(tile.crop((0, 0, FADE, 352)), wide.crop((wide.width -
 save(tile.resize((1460, 235), Image.LANCZOS), 'suelo', 76)
 tower = Image.open(SRC / 'torre.png').convert('RGBA')
 save(tower.crop(tower.getbbox()).resize((150, 820), Image.LANCZOS), 'torre', 82)
+
+
+def loop(img: Image.Image, fade: int) -> Image.Image:
+    """Funde el final con el principio para que la tira se repita sin costura."""
+    w, h = img.width - fade, img.height
+    px = np.asarray(img.convert('RGBA')).astype(float) / 255
+    px[..., :3] *= px[..., 3:]  # Se mezcla ya multiplicado, o lo transparente mancha.
+    ramp = np.linspace(0, 1, fade)[None, :, None]
+    out = px[:, :w].copy()
+    out[:, :fade] = px[:, :fade] * ramp + px[:, w:] * (1 - ramp)
+    out[..., :3] /= np.maximum(out[..., 3:], 1e-3)
+    return Image.fromarray((out.clip(0, 1) * 255).round().astype('uint8'), 'RGBA').convert(img.mode)
+
+
+# La caravana.
+sky = Image.open(SRC / 'cielo-estepa.png').convert('RGB')
+save(sky.crop((40, 262, 2536, 1074)).resize((1500, 488), Image.LANCZOS), 'cielo-estepa', 78)
+ridge = loop(cut(Image.open(SRC / 'colinas.png')).crop((30, 480, 2546, 1080)), 220)
+save(ridge.resize((1530, 400), Image.LANCZOS), 'colinas', 76)
+trail = loop(Image.open(SRC / 'suelo-estepa.png').convert('RGB').crop((60, 500, 2516, 1060)), 260)
+save(trail.resize((1560, 300), Image.LANCZOS), 'suelo-estepa', 74)
+camp = cut(Image.open(SRC / 'campamento.png'))
+# Dos rotos en el fondo de la tienda roja dejaban ver el magenta.
+hole = Image.new('RGBA', camp.size, (0, 0, 0, 0))
+hole.paste((34, 17, 16, 255), (1325, 440, 1445, 520))
+patch = camp.crop((1325, 440, 1445, 520))
+patch.putalpha(patch.getchannel('A').point(lambda a: 255 if a > 250 else 0))
+hole.alpha_composite(patch, (1325, 440))
+camp.paste(hole.crop((1325, 440, 1445, 520)), (1325, 440))
+camp = camp.resize((1600, 900), Image.LANCZOS)
+# La estaca de la tienda y las flechas del carro comparten columna: el carro se aparta un poco.
+wagon = camp.crop((1030, 90, 1580, 440))
+wagon.paste((0, 0, 0, 0), (0, 170, 24, 350))
+camp.paste((0, 0, 0, 0), (1030, 90, 1600, 260))
+camp.paste((0, 0, 0, 0), (1054, 260, 1600, 440))
+camp.alpha_composite(wagon, (1050, 90))
+save(camp, 'campamento', 80)

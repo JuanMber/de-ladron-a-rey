@@ -76,7 +76,7 @@ daños, estamina, vida y miedo.
 
 - `src/campaign`: las reglas del mapa: reputación, botín, precios y consecuencias.
 - `src/sim`: las reglas del combate, sin nada de pantalla. Los niveles son datos en [`levels.ts`](src/sim/levels.ts).
-- `src/render`, `src/ui`: lo que se ve y se toca. El callejón ya está pintado al óleo, y en la caravana todos los personajes. Lo demás sigue con dibujo provisional hecho por código.
+- `src/render`, `src/ui`: lo que se ve y se toca. El callejón y la caravana ya están pintados al óleo. Lo demás sigue con dibujo provisional hecho por código.
 - `src/render/art`: las láminas pintadas. Cada personaje es una lámina con sus piezas sueltas (`rigs.ts` dice dónde está
   cada una) que `puppet.ts` monta sobre el esqueleto de `pose.ts`. Se preparan con `tools/arte.py`, que necesita Pillow y numpy.
 - `docs/laminas`: las láminas que faltan, con sus prompts y sus imágenes de referencia.

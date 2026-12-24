@@ -3,7 +3,7 @@ import type { Fighter, Kind } from '../sim/types';
 import { art, type SheetName } from './art';
 import { drawTell, joints, knee, LOOKS, showsWeapon, WEAPON_LENGTH, type Build, type FigureState, type Pt } from './figure';
 import { makeCanvas } from './paint';
-import { ARMS, FOOT, LIMBS, RIGS, type Bone, type Plate } from './rigs';
+import { ARMS, BOW, FOOT, LIMBS, RIGS, SHOTS, type Bone, type Plate } from './rigs';
 
 /** Figuras pintadas: piezas recortadas de una lámina y montadas sobre el esqueleto de siempre. */
 
@@ -37,6 +37,16 @@ export const buildOf = (k: Kind): Build | undefined => RIGS[k];
 export function warmPuppets(): void {
   for (const rig of Object.values(RIGS)) sheetOf(rig.sheet);
   sheetOf('armas');
+  sheetOf('armas2');
+}
+
+/** Flecha o cuchillo de `len` de largo, desde su punto de apoyo y apuntando a la derecha. */
+export function drawShot(ctx: CanvasRenderingContext2D, kind: keyof typeof SHOTS, len: number): void {
+  const { box: [x, y, w, h], at, tip } = SHOTS[kind];
+  const { plain } = sheetOf('armas2');
+  const k = plain.width / SHEET;
+  const size = len / (tip - at[0]);
+  ctx.drawImage(plain, x * k, y * k, w * k, h * k, (x - at[0]) * size, (y - at[1]) * size, w * size, h * size);
 }
 
 export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, s: FigureState): void {
@@ -176,44 +186,37 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, s: FigureS
     ctx.restore();
   }
 
-  /** Arco de cuerno y madera, a trazos hasta que tenga su lámina: la cuerda se tensa de verdad. */
+  /** La cuerda va aparte, para que se tense de verdad; las palas se doblan con ella. */
   function bow(): void {
-    const bend = pull * 0.16;
-    const nock = { x: -6 - bend, y: 47 - bend * 0.6 };
+    const arms = sheetOf('armas2');
+    const size = 0.112;
+    const long = size * (1 - pull * 0.003);
+    const deep = size * (1 + pull * 0.03);
+    const nock = { x: -(BOW.nock[1] - BOW.at[1]) * deep, y: (BOW.at[0] - BOW.nock[0]) * long };
     ctx.save();
     ctx.translate(j.hand.x, j.hand.y);
     ctx.rotate(Math.atan2(j.tipDir.y, j.tipDir.x));
-    ctx.lineCap = 'round';
     ctx.strokeStyle = 'rgba(214,200,166,.85)';
     ctx.lineWidth = 0.9;
     ctx.beginPath(); ctx.moveTo(nock.x, -nock.y); ctx.lineTo(drawing ? -pull - 5 : nock.x, 0); ctx.lineTo(nock.x, nock.y); ctx.stroke();
     if (drawing) {
-      ctx.strokeStyle = '#8f7347'; ctx.lineWidth = 1.7;
-      ctx.beginPath(); ctx.moveTo(-pull - 5, 0); ctx.lineTo(24, 0); ctx.stroke();
-      ctx.fillStyle = '#9a978c'; ctx.beginPath(); ctx.moveTo(31, 0); ctx.lineTo(22, -2.8); ctx.lineTo(22, 2.8); ctx.fill();
-      ctx.fillStyle = '#8b897c'; ctx.beginPath(); ctx.moveTo(-pull - 4, 0); ctx.lineTo(-pull, -3); ctx.lineTo(-pull + 8, -2.4); ctx.lineTo(-pull + 8, 2.4); ctx.lineTo(-pull, 3); ctx.fill();
+      ctx.save();
+      ctx.translate(-pull - 5, 0);
+      drawShot(ctx, 'arrow', 66);
+      ctx.restore();
     }
-    const wood = new Path2D();
-    for (const k of [-1, 1]) {
-      wood.moveTo(1, 0);
-      wood.bezierCurveTo(4, 12 * k, 13 - bend, 22 * k, 5 - bend, 36 * k);
-      wood.quadraticCurveTo(nock.x + 1, (nock.y - 6) * k, nock.x, nock.y * k);
-      wood.lineTo(nock.x + 3, (nock.y + 2) * k);
-      wood.quadraticCurveTo(nock.x + 6, (nock.y - 5) * k, 9.5 - bend, 37 * k);
-      wood.bezierCurveTo(19 - bend, 23 * k, 10, 12 * k, 6, 0);
-      wood.closePath();
-    }
-    ctx.lineJoin = 'round';
-    ctx.strokeStyle = '#140d0a'; ctx.lineWidth = 2.2; ctx.stroke(wood);
-    const g = ctx.createLinearGradient(0, 0, 15, 0);
-    g.addColorStop(0, '#2c1b12'); g.addColorStop(0.55, '#5e3f27'); g.addColorStop(1, '#8a6a43');
-    ctx.fillStyle = g; ctx.fill(wood);
-    ctx.fillStyle = '#2a1a12'; ctx.fillRect(0, -7, 7, 14);
+    ctx.save();
+    ctx.rotate(Math.PI / 2);
+    ctx.scale(long, deep);
+    ctx.translate(-BOW.at[0], -BOW.at[1]);
+    stamp(arms, BOW.box, 'plain');
     if (s.tell > 0) {
-      ctx.fillStyle = `rgba(255,232,190,${0.6 * s.tell})`;
-      ctx.fill(wood);
-      drawTell(ctx, 32, s.tell, '255,232,190', s.time);
+      ctx.globalAlpha = base * 0.75 * s.tell;
+      stamp(arms, BOW.box, 'flash');
+      ctx.globalAlpha = base;
     }
+    ctx.restore();
+    if (s.tell > 0) drawTell(ctx, 32, s.tell, '255,232,190', s.time);
     ctx.restore();
   }
 
