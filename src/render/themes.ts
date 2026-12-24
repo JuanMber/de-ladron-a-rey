@@ -1,6 +1,7 @@
 import { LEVELS } from '../sim/levels';
 import { VIEW_W } from '../sim/world';
 import { css, fbm, makeCanvas, mix, seeded, strokes, type RGB } from './paint';
+import { warmPuppets } from './puppet';
 import {
   CHUNK, drawFires, GROUND, motes, paintCity, paintTower, rain, skyOf, STORM_SKY, VIEW_H, vignette,
   type Scene, type SkyLook, type Torch,
@@ -150,6 +151,7 @@ export function deadTree(ctx: Ctx, x: number, h: number, seed: number): void {
 }
 
 export function paintSteppe(density: number): Scene {
+  warmPuppets();
   const { width } = LEVELS.caravana;
   const sky = skyOf(DUSK_SKY);
   const far = hills(1700, 260, 3, 150, 130, [122, 74, 66], [62, 44, 54]);
@@ -198,6 +200,7 @@ export function paintSteppe(density: number): Scene {
   });
   return {
     stormy: false,
+    painted: true,
     draw(ctx, camX, time) {
       const p = Math.min(1, camX / (width - VIEW_W));
       ctx.drawImage(sky, 20 + p * 210, 0, 960, 430, 0, 0, VIEW_W, 430);

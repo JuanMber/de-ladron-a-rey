@@ -17,6 +17,12 @@ describe('láminas pintadas', () => {
     }
   });
 
+  it('el arquero tiene lámina; su arco se dibuja con la cuerda en la mano', () => {
+    expect(RIGS.archer).toBeDefined();
+    expect(SHEETS).toContain(`../src/render/art/${RIGS.archer!.sheet}.webp`);
+    expect(LOOKS.archer.weapon).toBe('bow');
+  });
+
   it('los recortes no se salen de la lámina', () => {
     const boxes = [
       ...Object.values(ARMS).map((a) => a.box),

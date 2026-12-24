@@ -1,4 +1,4 @@
-import { KINDS } from '../sim/tuning';
+import { ATTACKS, KINDS } from '../sim/tuning';
 import type { Fighter, Kind } from '../sim/types';
 import { art, type SheetName } from './art';
 import { drawTell, joints, knee, LOOKS, showsWeapon, WEAPON_LENGTH, type Build, type FigureState, type Pt } from './figure';
@@ -85,14 +85,17 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, s: FigureS
 
   const both = f.kind === 'captain' || s.weapon === 'greatsword' || (f.kind === 'hero' && f.attack === 'heavy');
   const gripping = both && f.state === 'attack';
-  const hand2 = gripping ? { x: j.hand.x - j.tipDir.x * 9, y: j.hand.y - j.tipDir.y * 9 } : j.hand2;
-  const elbow2 = gripping ? { x: (j.shoulder2.x + hand2.x) / 2 - 3, y: (j.shoulder2.y + hand2.y) / 2 + 11 } : j.elbow2;
+  // El arquero tensa la cuerda con la otra mano; al soltar, vuelve de golpe.
+  const drawing = f.state === 'attack' && f.attack === 'shoot' && f.t < ATTACKS.shoot.windup;
+  const pull = drawing ? Math.min(30, f.t * 0.85) : 0;
+  const hand2 = drawing ? { x: j.hand.x - j.tipDir.x * (pull + 5), y: j.hand.y - j.tipDir.y * (pull + 5) } : gripping ? { x: j.hand.x - j.tipDir.x * 9, y: j.hand.y - j.tipDir.y * 9 } : j.hand2;
+  const elbow2 = drawing ? { x: hand2.x - 21, y: hand2.y + 5 } : gripping ? { x: (j.shoulder2.x + hand2.x) / 2 - 3, y: (j.shoulder2.y + hand2.y) / 2 + 11 } : j.elbow2;
   const neck = { x: j.hip.x + Math.sin(pose.lean) * 58 * rig.size + 2, y: j.hip.y - Math.cos(pose.lean) * 58 * rig.size };
 
   if (rig.cape) cape(rig.cape, neck);
 
   bone(LIMBS.upper, j.shoulder2, elbow2, 'far');
-  bone(gripping ? LIMBS.fist : LIMBS.open, elbow2, hand2, 'far');
+  bone(gripping || drawing ? LIMBS.fist : LIMBS.open, elbow2, hand2, 'far');
 
   const leg = (fx: number, fy: number, front: boolean): void => {
     const shade = front ? 'plain' : 'far';
@@ -125,18 +128,19 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, s: FigureS
   ctx.restore();
 
   /** La capa se pinta a tiras, cada una un poco más ladeada, para que ondee. */
-  function cape(c: Plate & { size: number }, at: Pt): void {
+  function cape(c: Plate & { size: number; flip?: boolean }, at: Pt): void {
+    const side = c.flip ? -1 : 1;
     const [x, y, w, h] = c.box;
     const n = 7;
     const size = unit * c.size;
     ctx.save();
     ctx.translate(at.x - 3, at.y + 2);
     ctx.rotate(pose.lean * 0.5 + 0.1);
-    ctx.scale(size, size);
+    ctx.scale(size * side, size);
     let off = 0;
     for (let i = 0; i < n; i++) {
       const top = y + (h * i) / n;
-      const shear = (-s.sway * 0.06 - 0.05 + Math.sin(s.time * 3.4 - i * 0.7 + f.id) * 0.09) * (i / n + 0.15);
+      const shear = side * (-s.sway * 0.06 - 0.05 + Math.sin(s.time * 3.4 - i * 0.7 + f.id) * 0.09) * (i / n + 0.15);
       ctx.save();
       ctx.transform(1, 0, shear, 1, off - c.at[0] - shear * top, -c.at[1]);
       // Un pelo de solape para que no se vean las costuras.
@@ -149,6 +153,7 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, s: FigureS
 
   function weapon(): void {
     const arm = s.weapon ?? LOOKS[f.kind].weapon;
+    if (arm === 'bow') { bow(); return; }
     const w = ARMS[arm as keyof typeof ARMS];
     if (!w) return;
     const len = WEAPON_LENGTH[arm];
@@ -168,6 +173,47 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, s: FigureS
     }
     ctx.restore();
     if (s.tell > 0) drawTell(ctx, len, s.tell, s.danger ? '255,74,40' : '255,232,190', s.time);
+    ctx.restore();
+  }
+
+  /** Arco de cuerno y madera, a trazos hasta que tenga su lámina: la cuerda se tensa de verdad. */
+  function bow(): void {
+    const bend = pull * 0.16;
+    const nock = { x: -6 - bend, y: 47 - bend * 0.6 };
+    ctx.save();
+    ctx.translate(j.hand.x, j.hand.y);
+    ctx.rotate(Math.atan2(j.tipDir.y, j.tipDir.x));
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(214,200,166,.85)';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath(); ctx.moveTo(nock.x, -nock.y); ctx.lineTo(drawing ? -pull - 5 : nock.x, 0); ctx.lineTo(nock.x, nock.y); ctx.stroke();
+    if (drawing) {
+      ctx.strokeStyle = '#8f7347'; ctx.lineWidth = 1.7;
+      ctx.beginPath(); ctx.moveTo(-pull - 5, 0); ctx.lineTo(24, 0); ctx.stroke();
+      ctx.fillStyle = '#9a978c'; ctx.beginPath(); ctx.moveTo(31, 0); ctx.lineTo(22, -2.8); ctx.lineTo(22, 2.8); ctx.fill();
+      ctx.fillStyle = '#8b897c'; ctx.beginPath(); ctx.moveTo(-pull - 4, 0); ctx.lineTo(-pull, -3); ctx.lineTo(-pull + 8, -2.4); ctx.lineTo(-pull + 8, 2.4); ctx.lineTo(-pull, 3); ctx.fill();
+    }
+    const wood = new Path2D();
+    for (const k of [-1, 1]) {
+      wood.moveTo(1, 0);
+      wood.bezierCurveTo(4, 12 * k, 13 - bend, 22 * k, 5 - bend, 36 * k);
+      wood.quadraticCurveTo(nock.x + 1, (nock.y - 6) * k, nock.x, nock.y * k);
+      wood.lineTo(nock.x + 3, (nock.y + 2) * k);
+      wood.quadraticCurveTo(nock.x + 6, (nock.y - 5) * k, 9.5 - bend, 37 * k);
+      wood.bezierCurveTo(19 - bend, 23 * k, 10, 12 * k, 6, 0);
+      wood.closePath();
+    }
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#140d0a'; ctx.lineWidth = 2.2; ctx.stroke(wood);
+    const g = ctx.createLinearGradient(0, 0, 15, 0);
+    g.addColorStop(0, '#2c1b12'); g.addColorStop(0.55, '#5e3f27'); g.addColorStop(1, '#8a6a43');
+    ctx.fillStyle = g; ctx.fill(wood);
+    ctx.fillStyle = '#2a1a12'; ctx.fillRect(0, -7, 7, 14);
+    if (s.tell > 0) {
+      ctx.fillStyle = `rgba(255,232,190,${0.6 * s.tell})`;
+      ctx.fill(wood);
+      drawTell(ctx, 32, s.tell, '255,232,190', s.time);
+    }
     ctx.restore();
   }
 

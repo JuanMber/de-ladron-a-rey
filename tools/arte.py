@@ -68,13 +68,34 @@ def drop_stubs(img: Image.Image, polygons: list[list[tuple[int, int]]]) -> Image
     return img
 
 
-for name in ['heroe', 'guardia', 'capitan', 'bandido', 'bruto', 'cazador', 'armas']:
+# Cinturas pintadas con la piel al aire: se tiñen de tela para que no se vea una franja bajo la ropa.
+BARE = {'arquero': (560, 126, 815, 200), 'bandido': (564, 126, 815, 200)}
+
+
+def dress(img: Image.Image, box: tuple[int, int, int, int]) -> Image.Image:
+    k = img.width / 1024
+    x0, y0, x1, y1 = (round(v * k) for v in box)
+    px = np.asarray(img).astype(float)
+    part = px[y0:y1, x0:x1]
+    r, g, b = part[..., 0], part[..., 1], part[..., 2]
+    skin = np.clip((r - b - 38) / 26, 0, 1) * np.clip((r - g - 16) / 14, 0, 1)
+    soft = np.asarray(Image.fromarray((skin * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(1.5 * k))) / 255
+    lum = part[..., :3].mean(axis=2, keepdims=True)
+    cloth = lum * np.array([0.46, 0.43, 0.31])
+    part[..., :3] += (cloth - part[..., :3]) * soft[..., None]
+    px[y0:y1, x0:x1] = part
+    return Image.fromarray(px.clip(0, 255).round().astype('uint8'), 'RGBA')
+
+
+for name in ['heroe', 'guardia', 'capitan', 'bandido', 'bruto', 'cazador', 'arquero', 'armas']:
     if not (SRC / f'{name}.png').exists():
         print('falta', name)
         continue
     img = cut(Image.open(SRC / f'{name}.png')).convert('RGBA')
     if name in STUBS:
         img = drop_stubs(img, STUBS[name])
+    if name in BARE:
+        img = dress(img, BARE[name])
     if name == 'armas':
         # La cruz del mandoble invade la fila de la espada.
         img.paste((0, 0, 0, 0), tuple(round(v * img.width / 1024) for v in (280, 168, 340, 191)))

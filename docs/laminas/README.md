@@ -30,7 +30,7 @@ NEW CHARACTER: an ARCHER of a raider band that robs caravans on the steppe of an
 TOP ROW, left to right:
 1. HEAD with neck, face in profile looking RIGHT: narrow sunburnt face, short stubble, hooked nose, olive-green hood pushed slightly back, a thin leather headband.
 2. TORSO only, from the base of the neck to the waist, NO arms, NO head: quilted olive-brown jerkin, a wide leather strap across the chest, one crow feather tied to it.
-3. HIPS and skirt only, NO legs: simple belt with a small pouch, short split tunic to mid-thigh.
+3. HIPS and skirt only, NO legs, dressed up to its top edge, no bare skin at the waist: simple belt with a small pouch, short split tunic to mid-thigh.
 4. BACK PIECE alone: a short ragged olive cloak with a leather quiver full of plain grey-feathered arrows strapped over it, hanging straight down.
 
 BOTTOM ROW, left to right, each limb hanging straight down, rounded at both ends:
@@ -70,7 +70,7 @@ NEW CHARACTER: the ONE-EYED CHIEF of a raider band of the steppe in an ancient e
 TOP ROW, left to right:
 1. HEAD with neck, face in profile looking RIGHT: scarred weather-beaten face, black leather patch over the eye that faces us, broken nose, thick grey-streaked beard with two small bronze rings, shaved temples and a short greasy topknot.
 2. TORSO only, from the base of the neck to the waist, NO arms, NO head: thick chest in a scuffed ox-hide cuirass over a dirty ochre silk shirt, a heavy gold chain, a strap with three empty knife sheaths.
-3. HIPS and skirt only, NO legs: broad studded belt with a tarnished gold buckle, heavy hide skirt to mid-thigh.
+3. HIPS and skirt only, NO legs, dressed up to its top edge, no bare skin at the waist: broad studded belt with a tarnished gold buckle, heavy hide skirt to mid-thigh.
 4. BACK PIECE alone: a long heavy cloak of black crow feathers over dark brown fur, hanging straight down.
 
 BOTTOM ROW, left to right, each limb hanging straight down, rounded at both ends:
@@ -251,7 +251,7 @@ NEW CHARACTER: a CULTIST of a forbidden serpent god in an ancient eastern land: 
 TOP ROW, left to right:
 1. HEAD with neck, face in profile looking RIGHT: gaunt sallow face half lost in the shadow of a deep dark-green cowl, thin lips, shaved brows, a small serpent tattooed on the cheek.
 2. TORSO only, from the base of the neck to the waist, NO arms, NO head: narrow chest in a dark-green robe crossed at the front, a cord with a small bronze serpent amulet.
-3. HIPS and skirt only, NO legs: rope belt with hanging knotted cords, robe skirt split at the front, ending just above the knee.
+3. HIPS and skirt only, NO legs, dressed up to its top edge, no bare skin at the waist: rope belt with hanging knotted cords, robe skirt split at the front, ending just above the knee.
 4. BACK PIECE alone: the long back panel of the robe with a hanging cowl, dark green, hem worn and muddy, hanging straight down.
 
 BOTTOM ROW, left to right, each limb hanging straight down, rounded at both ends:
@@ -332,7 +332,7 @@ NEW CHARACTER: the HIGH PRIEST of a forbidden serpent god in an ancient eastern 
 TOP ROW, left to right:
 1. HEAD with neck, face in profile looking RIGHT: shaved head, heavy-lidded cruel face painted with thin dark-green lines, wearing a tall bronze head-dress shaped like a rearing cobra with a spread hood.
 2. TORSO only, from the base of the neck to the waist, NO arms, NO head: broad chest in a dark-green ceremonial robe under a wide collar of overlapping gold scales, a large serpent pectoral.
-3. HIPS and skirt only, NO legs: wide snakeskin girdle with a gold clasp, layered robe skirt open at the front, ending just above the knee.
+3. HIPS and skirt only, NO legs, dressed up to its top edge, no bare skin at the waist: wide snakeskin girdle with a gold clasp, layered robe skirt open at the front, ending just above the knee.
 4. BACK PIECE alone: a long heavy dark-green mantle with a border of gold scales, hanging straight down.
 
 BOTTOM ROW, left to right, each limb hanging straight down, rounded at both ends:
@@ -493,7 +493,7 @@ NEW CHARACTER: an ancient SORCERER, lord of a jewelled tower in a decadent easte
 TOP ROW, left to right:
 1. HEAD with neck, face in profile looking RIGHT: long hollow face, high cheekbones, pale skin, thin black beard to a point, long straight black hair falling behind the neck, narrow silver circlet with one green jewel.
 2. TORSO only, from the base of the neck to the waist, NO arms, NO head: slim chest in a high-collared black silk robe embroidered with fine silver signs that are not letters, a long silver chain.
-3. HIPS and skirt only, NO legs: wide black sash with a silver clasp, layered black silk skirt open at the front, ending just above the knee.
+3. HIPS and skirt only, NO legs, dressed up to its top edge, no bare skin at the waist: wide black sash with a silver clasp, layered black silk skirt open at the front, ending just above the knee.
 4. BACK PIECE alone: a very long black silk mantle with a stiff high collar and a dark grey-green lining, hanging straight down.
 
 BOTTOM ROW, left to right, each limb hanging straight down, rounded at both ends:

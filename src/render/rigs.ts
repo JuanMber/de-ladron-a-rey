@@ -33,7 +33,8 @@ export interface Rig extends Build {
   /** Tronco y cadera giran por la articulación de la cadera. */
   torso: Plate;
   hips: Plate;
-  cape?: Plate & { size: number };
+  /** `flip`: la lámina se voltea, para que lo que cuelga de ella asome por la espalda. */
+  cape?: Plate & { size: number; flip?: boolean };
   shield?: Plate;
 }
 
@@ -78,6 +79,13 @@ export const RIGS: Partial<Record<Kind, Rig>> = {
     torso: { box: [312, 64, 302, 394], at: [480, 535] },
     hips: { box: [614, 124, 226, 304], at: [728, 258] },
     cape: { box: [844, 72, 144, 474], at: [900, 116], size: 1.2 },
+  },
+  archer: {
+    sheet: 'arquero', size: 0.94, girth: 0.86, shoulders: 12,
+    head: { box: [34, 62, 252, 286], at: [182, 278] },
+    torso: { box: [296, 64, 266, 394], at: [446, 535] },
+    hips: { box: [560, 126, 254, 294], at: [686, 258] },
+    cape: { box: [816, 100, 186, 372], at: [862, 158], size: 1.2, flip: true },
   },
 };
 
