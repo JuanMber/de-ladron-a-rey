@@ -36,6 +36,10 @@ export interface Rig extends Build {
   /** `flip`: la lámina se voltea, para que lo que cuelga de ella asome por la espalda. */
   cape?: Plate & { size: number; flip?: boolean };
   shield?: Plate;
+  /** Arma propia, distinta de la que comparten los demás. */
+  arm?: 'kris' | 'serpent';
+  /** Ataca con las manos: las dos van abiertas. */
+  claws?: boolean;
 }
 
 export const RIGS: Partial<Record<Kind, Rig>> = {
@@ -94,6 +98,26 @@ export const RIGS: Partial<Record<Kind, Rig>> = {
     hips: { box: [614, 124, 226, 304], at: [728, 258] },
     cape: { box: [844, 72, 144, 478], at: [890, 116], size: 1.35, flip: true },
   },
+  cultist: {
+    sheet: 'cultista', size: 0.96, girth: 0.88, shoulders: 12, arm: 'kris',
+    head: { box: [34, 62, 250, 286], at: [182, 278] },
+    torso: { box: [296, 64, 266, 394], at: [448, 535] },
+    hips: { box: [564, 126, 250, 314], at: [689, 258] },
+    cape: { box: [816, 126, 178, 346], at: [906, 150], size: 1.3 },
+  },
+  undead: {
+    sheet: 'muerto', size: 0.97, girth: 0.84, shoulders: 12, claws: true,
+    head: { box: [64, 64, 212, 256], at: [174, 268] },
+    torso: { box: [328, 66, 282, 392], at: [488, 535] },
+    hips: { box: [654, 124, 288, 358], at: [798, 258] },
+  },
+  priest: {
+    sheet: 'sacerdote', size: 1.08, girth: 1.08, shoulders: 15, arm: 'serpent',
+    head: { box: [72, 22, 204, 302], at: [172, 278] },
+    torso: { box: [290, 86, 262, 342], at: [436, 512] },
+    hips: { box: [564, 136, 242, 308], at: [688, 262] },
+    cape: { box: [818, 88, 180, 432], at: [908, 114], size: 1.5 },
+  },
 };
 
 /** Lámina `armas2`. El arco está tumbado, con el vientre hacia arriba: `at`, la mano; `nock`, dónde se ata la cuerda. */
@@ -104,7 +128,7 @@ export const SHOTS = {
 } as const satisfies Record<string, Plate & { tip: number }>;
 
 /** Empuñadura en `at`; `tip`, dónde acaba la punta. */
-export const ARMS: Partial<Record<WeaponId | 'club', Plate & { tip: number }>> = {
+export const ARMS: Partial<Record<WeaponId | 'club' | 'kris' | 'serpent', Plate & { tip: number; sheet?: SheetName }>> = {
   sword: { box: [46, 34, 692, 158], at: [160, 117], tip: 728 },
   greatsword: { box: [44, 190, 874, 173], at: [225, 269], tip: 910 },
   dagger: { box: [46, 364, 442, 100], at: [150, 414], tip: 478 },
@@ -112,4 +136,6 @@ export const ARMS: Partial<Record<WeaponId | 'club', Plate & { tip: number }>> =
   axe: { box: [46, 556, 638, 184], at: [175, 685], tip: 672 },
   mace: { box: [46, 742, 578, 120], at: [175, 800], tip: 616 },
   club: { box: [46, 864, 638, 136], at: [150, 933], tip: 674 },
+  kris: { sheet: 'armas2', box: [50, 742, 520, 126], at: [150, 800], tip: 566 },
+  serpent: { sheet: 'armas2', box: [50, 338, 930, 140], at: [440, 408], tip: 974 },
 };

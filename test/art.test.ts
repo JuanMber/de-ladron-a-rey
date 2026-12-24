@@ -6,15 +6,15 @@ import type { Kind } from '../src/sim/types';
 
 const SHEETS = Object.keys(import.meta.glob('../src/render/art/*.webp'));
 /** El arco va aparte, en `BOW`: la cuerda tiene que seguir a la mano. */
-const CAST: Kind[] = ['hero', 'hunter', ...[LEVELS.callejon, LEVELS.caravana].flatMap((l) => l.encounters.flatMap((e) => e.foes.map((f) => f.kind)))];
+const CAST: Kind[] = ['hero', 'hunter', ...[LEVELS.callejon, LEVELS.caravana, LEVELS.mazmorras].flatMap((l) => l.encounters.flatMap((e) => e.foes.map((f) => f.kind)))];
 
 describe('láminas pintadas', () => {
-  it('todo el que pisa el callejón o la caravana tiene lámina y arma pintadas', () => {
+  it('todo el que pisa un nivel ya pintado tiene lámina y arma pintadas', () => {
     for (const kind of CAST) {
       const rig = RIGS[kind];
       expect(rig, kind).toBeDefined();
       expect(SHEETS, kind).toContain(`../src/render/art/${rig!.sheet}.webp`);
-      if (LOOKS[kind].weapon !== 'bow') expect(ARMS[LOOKS[kind].weapon as keyof typeof ARMS], kind).toBeDefined();
+      if (LOOKS[kind].weapon !== 'bow' && !rig!.claws) expect(ARMS[rig!.arm ?? (LOOKS[kind].weapon as keyof typeof ARMS)], kind).toBeDefined();
     }
   });
 

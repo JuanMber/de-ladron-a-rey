@@ -125,7 +125,7 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, s: FigureS
 
   if (showsWeapon(f)) weapon();
   bone(LIMBS.upper, j.shoulder, j.elbow, 'plain');
-  bone(LIMBS.fist, j.elbow, j.hand, 'plain');
+  bone(rig.claws ? LIMBS.open : LIMBS.fist, j.elbow, j.hand, 'plain');
 
   if (f.state === 'drink') {
     // El odre, por encima de la mano.
@@ -164,11 +164,15 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, s: FigureS
   function weapon(): void {
     const arm = s.weapon ?? LOOKS[f.kind].weapon;
     if (arm === 'bow') { bow(); return; }
-    const w = ARMS[arm as keyof typeof ARMS];
+    if (rig.claws) {
+      if (s.tell > 0) { ctx.save(); ctx.translate(j.hand.x, j.hand.y); drawTell(ctx, 12, s.tell, '255,232,190', s.time); ctx.restore(); }
+      return;
+    }
+    const w = ARMS[(s.weapon ? undefined : rig.arm) ?? (arm as keyof typeof ARMS)];
     if (!w) return;
     const len = WEAPON_LENGTH[arm];
     const size = len / (w.tip - w.at[0]);
-    const arms = sheetOf('armas');
+    const arms = sheetOf(w.sheet ?? 'armas');
     ctx.save();
     ctx.translate(j.hand.x, j.hand.y);
     ctx.rotate(Math.atan2(j.tipDir.y, j.tipDir.x));

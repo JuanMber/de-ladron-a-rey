@@ -1,0 +1,50 @@
+import { makeCanvas } from './paint';
+
+/** Fuego de los decorados pintados: manchas de luz que suben y se consumen. */
+const HUES = {
+  fire: ['rgba(255,186,104,1)', 'rgba(255,118,40,.8)', 'rgba(206,46,16,.3)', 'rgba(120,20,8,0)'],
+  witch: ['rgba(214,255,176,1)', 'rgba(104,222,104,.75)', 'rgba(30,128,72,.3)', 'rgba(8,60,40,0)'],
+} as const;
+export type Hue = keyof typeof HUES;
+
+const blobs = new Map<Hue, HTMLCanvasElement>();
+export function ember(hue: Hue): HTMLCanvasElement {
+  let c = blobs.get(hue);
+  if (c) return c;
+  const [canvas, g] = makeCanvas(64, 64);
+  const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  HUES[hue].forEach((col, i) => r.addColorStop([0, 0.3, 0.65, 1][i]!, col));
+  g.fillStyle = r;
+  g.fillRect(0, 0, 64, 64);
+  c = canvas;
+  blobs.set(hue, c);
+  return c;
+}
+
+/** Luz que tiembla, entre 0.72 y 1. */
+export const flicker = (time: number): number => 0.86 + 0.14 * Math.sin(time * 11) * Math.sin(time * 7.3);
+
+/** Resplandor de `w` por `h` centrado en un punto. */
+export function glow(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, alpha: number, hue: Hue = 'fire'): void {
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = alpha;
+  ctx.drawImage(ember(hue), x - w / 2, y - h / 2, w, h);
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+/** Llama con la base en `y`. `size` 1: una hoguera de campamento. */
+export function blaze(ctx: CanvasRenderingContext2D, x: number, y: number, time: number, size = 1, hue: Hue = 'fire', tongues = 22): void {
+  const img = ember(hue);
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < tongues; i++) {
+    const k = (time * (0.9 + (i % 4) * 0.16) + i * 0.411) % 1;
+    const side = ((i * 7) % 11) / 5 - 1;
+    // Las del centro suben más: la hoguera acaba en punta.
+    const s = (20 - Math.abs(side) * 6) * (1 - k * 0.8) * size;
+    ctx.globalAlpha = Math.min(1, k * 7) * (1 - k) * 0.75;
+    ctx.drawImage(img, x + (side * 25 * (1 - k * 0.55) + Math.sin(time * 6 + i * 2) * 4 * k) * size - s / 2, y - k * (74 - Math.abs(side) * 26) * size - s * 1.6, s, s * 2.2);
+  }
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+}

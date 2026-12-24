@@ -69,10 +69,15 @@ def drop_stubs(img: Image.Image, polygons: list[list[tuple[int, int]]]) -> Image
 
 
 # Cinturas pintadas con la piel al aire: se tiñen de tela para que no se vea una franja bajo la ropa.
-BARE = {'arquero': (560, 126, 815, 200), 'bandido': (564, 126, 815, 200)}
+OLIVE = (0.46, 0.43, 0.31)
+BARE = {
+    'arquero': ((560, 126, 815, 200), OLIVE),
+    'bandido': ((564, 126, 815, 200), OLIVE),
+    'cultista': ((600, 128, 780, 202), (0.27, 0.33, 0.25)),
+}
 
 
-def dress(img: Image.Image, box: tuple[int, int, int, int]) -> Image.Image:
+def dress(img: Image.Image, box: tuple[int, int, int, int], dye: tuple[float, float, float]) -> Image.Image:
     k = img.width / 1024
     x0, y0, x1, y1 = (round(v * k) for v in box)
     px = np.asarray(img).astype(float)
@@ -81,13 +86,13 @@ def dress(img: Image.Image, box: tuple[int, int, int, int]) -> Image.Image:
     skin = np.clip((r - b - 38) / 26, 0, 1) * np.clip((r - g - 16) / 14, 0, 1)
     soft = np.asarray(Image.fromarray((skin * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(1.5 * k))) / 255
     lum = part[..., :3].mean(axis=2, keepdims=True)
-    cloth = lum * np.array([0.46, 0.43, 0.31])
+    cloth = lum * np.array(dye)
     part[..., :3] += (cloth - part[..., :3]) * soft[..., None]
     px[y0:y1, x0:x1] = part
     return Image.fromarray(px.clip(0, 255).round().astype('uint8'), 'RGBA')
 
 
-for name in ['heroe', 'guardia', 'capitan', 'bandido', 'bruto', 'cazador', 'arquero', 'tuerto', 'armas', 'armas2']:
+for name in ['heroe', 'guardia', 'capitan', 'bandido', 'bruto', 'cazador', 'arquero', 'tuerto', 'cultista', 'muerto', 'sacerdote', 'armas', 'armas2']:
     if not (SRC / f'{name}.png').exists():
         print('falta', name)
         continue
@@ -95,7 +100,7 @@ for name in ['heroe', 'guardia', 'capitan', 'bandido', 'bruto', 'cazador', 'arqu
     if name in STUBS:
         img = drop_stubs(img, STUBS[name])
     if name in BARE:
-        img = dress(img, BARE[name])
+        img = dress(img, *BARE[name])
     if name == 'armas':
         # La cruz del mandoble invade la fila de la espada.
         img.paste((0, 0, 0, 0), tuple(round(v * img.width / 1024) for v in (280, 168, 340, 191)))
@@ -161,3 +166,10 @@ camp.paste((0, 0, 0, 0), (1030, 90, 1600, 260))
 camp.paste((0, 0, 0, 0), (1054, 260, 1600, 440))
 camp.alpha_composite(wagon, (1050, 90))
 save(camp, 'campamento', 80)
+
+# Las mazmorras. Se quita el poyete de abajo: el suelo va aparte.
+for name in ['celdas', 'celdas-2', 'templo']:
+    wall = Image.open(SRC / f'{name}.png').convert('RGB')
+    save(wall.crop((8, 0, 2568, 985)).resize((1500, 600), Image.LANCZOS), name, 74)
+flags = loop(Image.open(SRC / 'suelo-losas.png').convert('RGB').crop((10, 226, 2566, 772)), 200)
+save(flags.resize((1500, 320), Image.LANCZOS), 'suelo-losas', 74)

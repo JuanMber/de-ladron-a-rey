@@ -1,6 +1,7 @@
 import { LEVELS } from '../sim/levels';
 import { VIEW_W } from '../sim/world';
 import { art } from './art';
+import { blaze, flicker, glow } from './blaze';
 import { makeCanvas } from './paint';
 import { warmPuppets } from './puppet';
 import { GROUND, motes, VIEW_H, vignette, type Scene } from './scene';
@@ -124,23 +125,6 @@ function paintTrail(ctx: Ctx, img: HTMLImageElement, x0: number): void {
   ctx.globalCompositeOperation = 'source-over';
 }
 
-let blob: HTMLCanvasElement | null = null;
-/** Mancha de luz suave: con unas cuantas subiendo se hace la hoguera. */
-function ember(): HTMLCanvasElement {
-  if (!blob) {
-    const [c, g] = makeCanvas(64, 64);
-    const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-    r.addColorStop(0, 'rgba(255,186,104,1)');
-    r.addColorStop(0.3, 'rgba(255,118,40,.8)');
-    r.addColorStop(0.65, 'rgba(206,46,16,.3)');
-    r.addColorStop(1, 'rgba(120,20,8,0)');
-    g.fillStyle = r;
-    g.fillRect(0, 0, 64, 64);
-    blob = c;
-  }
-  return blob;
-}
-
 function hearth(ctx: Ctx, img: HTMLImageElement, x: number, time: number): void {
   if (x < -260 || x > VIEW_W + 260) return;
   const [sx, sy, sw, sh] = HEARTH;
@@ -148,25 +132,12 @@ function hearth(ctx: Ctx, img: HTMLImageElement, x: number, time: number): void 
   const h = sh * HEARTH_SIZE;
   const left = x - w / 2;
   const top = GROUND + 14 - h;
-  const fire = ember();
   const base = top + 292 * HEARTH_SIZE;
-  const beat = 0.86 + 0.14 * Math.sin(time * 11) * Math.sin(time * 7.3);
+  const beat = flicker(time);
   ctx.drawImage(img, sx, sy, sw, sh, left, top, w, h);
-  ctx.globalCompositeOperation = 'lighter';
-  ctx.globalAlpha = 0.2 * beat;
-  ctx.drawImage(fire, x - 190, base - 190, 380, 330);
-  ctx.globalAlpha = 0.24 * beat;
-  ctx.drawImage(fire, x - 210, GROUND - 12, 420, 78);
-  for (let i = 0; i < 22; i++) {
-    const k = (time * (0.9 + (i % 4) * 0.16) + i * 0.411) % 1;
-    const side = ((i * 7) % 11) / 5 - 1;
-    // Las del centro suben más: la hoguera acaba en punta.
-    const s = (20 - Math.abs(side) * 6) * (1 - k * 0.8);
-    ctx.globalAlpha = Math.min(1, k * 7) * (1 - k) * 0.75;
-    ctx.drawImage(fire, x + side * 25 * (1 - k * 0.55) + Math.sin(time * 6 + i * 2) * 4 * k - s / 2, base - k * (74 - Math.abs(side) * 26) - s * 1.6, s, s * 2.2);
-  }
-  ctx.globalAlpha = 1;
-  ctx.globalCompositeOperation = 'source-over';
+  glow(ctx, x, base - 25, 380, 330, 0.2 * beat);
+  glow(ctx, x, GROUND + 27, 420, 78, 0.24 * beat);
+  blaze(ctx, x, base, time);
   // El caldero, a contraluz por delante de las llamas.
   ctx.drawImage(img, sx, sy, sw, POT, left, top, w, POT * HEARTH_SIZE);
 }
