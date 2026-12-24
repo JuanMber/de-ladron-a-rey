@@ -1,9 +1,930 @@
-# Láminas de la etapa de ladrón: prompts para Gemini
+# Láminas: prompts para Gemini
 
 Cada lámina se genera en la aplicación de Gemini subiendo sus referencias **en el orden indicado** y pegando el prompt.
 Las referencias están en [`referencias/`](referencias). El fondo magenta lo quita `tools/arte.py`.
 
 Al guardar, el nombre del archivo es el que va entre paréntesis en cada título.
+
+# Etapa de mercenario
+
+Por generar.
+
+## La aldea
+
+### Mercenario de la Compañía del Lobo (`mercenario`)
+
+El enemigo más común de la etapa: sale en los cuatro niveles.
+
+Referencias:
+
+1. [`ref-3-nueve-piezas-fuerte`](referencias/ref-3-nueve-piezas-fuerte.jpg)
+2. [`ref-9-juego`](referencias/ref-9-juego.jpg)
+
+Formato 1:1. Comprobar: Se le ve la cara entera bajo la piel de lobo.
+
+```text
+Create a square 1:1 image: a cut-out puppet parts sheet for a 2D game character.
+
+IMAGE 1 IS THE TEMPLATE. Keep its layout exactly: 9 separate pieces, each one in the same position, at the same size, at the same angle and seen from the same side as in image 1. The new sheet will be animated with the same skeleton, so the pieces must line up. Repaint every piece as a DIFFERENT character; do not keep the face, clothes or colours of image 1.
+
+IMAGE 2 IS THE FINISHED GAME. Match its painting style only (dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush). Do not copy its people or its scenery.
+
+NEW CHARACTER: a hardened SELL-SWORD of a mercenary company that fights under the sign of the wolf, in a brutal ancient northern borderland: strong, about thirty-five, cold and professional, in worn grey iron and wolf fur.
+
+TOP ROW, left to right:
+1. HEAD with neck, face in profile looking RIGHT: hard square face, broken nose, short dark stubble, a smear of black war paint across the eyes, the pelt of a grey wolf worn over the crown so that the upper wolf snout makes a short visor and the fur falls behind the neck; the man's face is completely visible.
+2. TORSO only, from the base of the neck to the waist, NO arms, NO head: dented grey iron breastplate over a dark quilted jacket, one leather strap across the chest.
+3. HIPS and skirt only, NO legs, dressed up to its top edge, no bare skin at the waist: broad iron-studded belt, dark grey wool skirt with hanging leather strips to mid-thigh.
+4. BACK PIECE alone: a rough mid-length cloak of grey wolf fur, hanging straight down.
+
+BOTTOM ROW, left to right, each limb hanging straight down, rounded at both ends:
+5. UPPER ARM, shoulder to elbow: dark quilted sleeve with one small plain iron shoulder plate.
+6. FOREARM with a CLOSED FIST, holding nothing: scratched iron bracer, bare scarred fist.
+7. FOREARM with an OPEN hand: scratched iron bracer, bare scarred hand.
+8. THIGH, hip to knee: thick dark grey wool trousers.
+9. LOWER LEG with the foot pointing RIGHT: worn leather boot with an iron shin plate.
+
+LIGHT: soft even light from above, seen as through a long 100 mm lens at f/11 with everything sharp, thin cold steel-coloured edge light (about 6000 K). The clothes must stay clearly lighter than pure black, so they read against a dark background. PALETTE: #4C4F55, #6E4838, #AAB0B4, #2B2A2E.
+
+BACKGROUND: one flat, uniform, solid magenta, exactly #FF00FF, from edge to edge, like a chroma-key screen: no texture, no gradient, no shadow, no glow, no halo. Never use magenta, pink or purple inside the painting itself.
+
+AVOID: assembled full figure, extra, missing or duplicated pieces, pieces touching each other or cut by the edge, weapons, text, letters, numbers, arrows, boxes, grid lines, cast shadows, blood, likeness of any real actor, modern or fantasy-game armour, giant shoulder pads, glowing eyes, werewolf.
+```
+
+### Lobo de guerra (`lobo`)
+
+Ataca en los cuatro niveles. La primera imagen es un boceto mío que solo marca dónde va cada pieza.
+
+Referencias:
+
+1. [`ref-11-lobo`](referencias/ref-11-lobo.jpg)
+2. [`ref-9-juego`](referencias/ref-9-juego.jpg)
+
+Formato 1:1. Comprobar: Ocho piezas: dos cabezas iguales, una con la boca cerrada y otra abierta. El cuerpo, sin patas ni cuello.
+
+```text
+Create a square 1:1 image: a cut-out puppet parts sheet of an ANIMAL for a 2D game.
+
+IMAGE 1 IS THE TEMPLATE, a rough grey sketch. Keep its layout exactly: 8 separate pieces, each one in the same position, at the same size, at the same angle and seen from the same side. The pieces will be animated with a skeleton, so the joints must line up. Replace the crude grey shapes with real wolf anatomy and real fur; do not keep the thick black outlines or the flat grey.
+
+IMAGE 2 IS THE FINISHED GAME. Match its painting style only (dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush). Do not copy its people or its scenery.
+
+ANIMAL: a big lean WAR WOLF of the northern hills, seen in strict profile looking RIGHT: scarred, underfed, dangerous. Coarse charcoal-grey coat, paler grey throat and belly, a ragged ridge of longer fur along the back.
+
+TOP ROW, left to right:
+1. HEAD AND NECK with the mouth CLOSED, amber eye, one torn ear.
+2. THE SAME HEAD AND NECK with the mouth OPEN in a snarl, wet dark gums, yellowish fangs. Same wolf, same size, same neck.
+3. BUSHY TAIL, its root at the upper left, its tip at the lower right.
+
+MIDDLE:
+4. BODY only: deep chest on the RIGHT, lean belly, hindquarters on the LEFT. NO head, NO neck, NO legs, NO tail. Fur rounded and closed all around.
+
+BOTTOM ROW, left to right, each leg piece vertical, rounded at the top:
+5. FRONT LEG, shoulder to elbow.
+6. FRONT LEG, elbow to paw, paw pointing RIGHT.
+7. HIND LEG, thigh to knee.
+8. HIND LEG, knee to paw, with the bent hock of a real wolf, paw pointing RIGHT.
+
+LIGHT: soft even light from above, seen as through a long 100 mm lens at f/11 with everything sharp, thin cold edge light (about 6000 K) along the back, strong enough to read against a dark background. PALETTE: #2D2F35, #5A5C62, #A4ADB8, eye #E0A83C.
+
+BACKGROUND: one flat, uniform, solid magenta, exactly #FF00FF, from edge to edge, like a chroma-key screen: no texture, no gradient, no shadow, no glow, no halo. Never use magenta, pink or purple inside the painting itself. The outline of the fur is short and clean, with no long loose hairs over the magenta.
+
+AVOID: a whole assembled wolf, extra, missing or duplicated legs, pieces touching each other or cut by the edge, collar, armour, cute or dog-like face, glowing eyes, werewolf, text, numbers, arrows, grid lines, cast shadows, blood.
+```
+
+### Incendiario (`incendiario`)
+
+Corre hacia el granero con una antorcha.
+
+Referencias:
+
+1. [`ref-2-nueve-piezas-ligero`](referencias/ref-2-nueve-piezas-ligero.jpg)
+2. [`ref-9-juego`](referencias/ref-9-juego.jpg)
+
+Formato 1:1. Comprobar: Sin antorcha ni llamas: la antorcha ya la tengo de la lámina de armas.
+
+```text
+Create a square 1:1 image: a cut-out puppet parts sheet for a 2D game character.
+
+IMAGE 1 IS THE TEMPLATE. Keep its layout exactly: 9 separate pieces, each one in the same position, at the same size, at the same angle and seen from the same side as in image 1. The new sheet will be animated with the same skeleton, so the pieces must line up. Repaint every piece as a DIFFERENT character; do not keep the face, clothes or colours of image 1.
+
+IMAGE 2 IS THE FINISHED GAME. Match its painting style only (dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush). Do not copy its people or its scenery.
+
+NEW CHARACTER: an ARSONIST who burns villages for a mercenary company in a brutal ancient northern borderland: thin, nervous, quick, blackened with soot, dressed in wet leather and rags against the heat.
+
+TOP ROW, left to right:
+1. HEAD with neck, face in profile looking RIGHT: thin sooty face, wide bright eyes, no eyebrows, an old burn scar on the cheek, a stained cloth tied over mouth and chin, a scorched brown leather hood.
+2. TORSO only, from the base of the neck to the waist, NO arms, NO head: narrow chest in a scorched brown leather jerkin with small burnt holes, a strap with three little clay oil flasks.
+3. HIPS and skirt only, NO legs, dressed up to its top edge, no bare skin at the waist: rope belt with hanging rags and a small pitch pot, ragged skirt to mid-thigh with a singed hem.
+4. BACK PIECE alone: a short scorched brown cape with burnt, uneven lower edge, hanging straight down.
+
+BOTTOM ROW, left to right, each limb hanging straight down, rounded at both ends:
+5. UPPER ARM, shoulder to elbow: rolled dirty linen sleeve.
+6. FOREARM with a CLOSED FIST, holding nothing: forearm bound with sooty rags, blackened bare fist.
+7. FOREARM with an OPEN hand: forearm bound with sooty rags, blackened bare hand.
+8. THIGH, hip to knee: patched brown trousers.
+9. LOWER LEG with the foot pointing RIGHT: old soft boot bound with rags.
+
+LIGHT: soft even light from above, seen as through a long 100 mm lens at f/11 with everything sharp, thin warm orange edge light (about 2200 K), as from a nearby fire. The clothes must stay clearly lighter than pure black, so they read against a dark background. PALETTE: #4A3A2C, #6A4A32, #8B8275, soot #2A2222.
+
+BACKGROUND: one flat, uniform, solid magenta, exactly #FF00FF, from edge to edge, like a chroma-key screen: no texture, no gradient, no shadow, no glow, no halo. Never use magenta, pink or purple inside the painting itself.
+
+AVOID: assembled full figure, extra, missing or duplicated pieces, pieces touching each other or cut by the edge, weapons, text, letters, numbers, arrows, boxes, grid lines, cast shadows, blood, likeness of any real actor, torch, flames, smoke, gas mask, goggles.
+```
+
+### Brenna la Loba (`brenna`)
+
+Jefa de la aldea. Si la perdonas, puede luchar a tu lado.
+
+Referencias:
+
+1. [`ref-2-nueve-piezas-ligero`](referencias/ref-2-nueve-piezas-ligero.jpg)
+2. [`ref-9-juego`](referencias/ref-9-juego.jpg)
+
+Formato 1:1. Comprobar: Armadura cerrada y práctica. La cara, a la vista.
+
+```text
+Create a square 1:1 image: a cut-out puppet parts sheet for a 2D game character.
+
+IMAGE 1 IS THE TEMPLATE. Keep its layout exactly: 9 separate pieces, each one in the same position, at the same size, at the same angle and seen from the same side as in image 1. The new sheet will be animated with the same skeleton, so the pieces must line up. Repaint every piece as a DIFFERENT character; do not keep the face, clothes or colours of image 1.
+
+IMAGE 2 IS THE FINISHED GAME. Match its painting style only (dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush). Do not copy its people or its scenery.
+
+NEW CHARACTER: the SHE-WOLF, a woman of about thirty-five, second in command of a mercenary company in a brutal ancient northern borderland: tall, lean, athletic, proud, the fastest sword of the company. A veteran soldier dressed for war, fully covered in practical armour.
+
+TOP ROW, left to right:
+1. HEAD with neck, face in profile looking RIGHT: strong angular weathered face, straight nose, pale grey eyes, a thin scar through one eyebrow, a line of black war paint across the eyes, ash-blond hair in a tight braid behind the neck, the pelt of a pale silver wolf worn over the crown like a hood; her face is completely visible.
+2. TORSO only, from the base of the neck to the waist, NO arms, NO head: fine steel mail under a fitted dark blue-grey leather cuirass closed up to the neck, a silver wolf-tooth pin at the shoulder.
+3. HIPS and skirt only, NO legs, dressed up to its top edge, no bare skin at the waist: narrow double sword belt, split skirt of mail and dark leather to mid-thigh over cloth.
+4. BACK PIECE alone: a long cloak of pale silver wolf fur, hanging straight down.
+
+BOTTOM ROW, left to right, each limb hanging straight down, rounded at both ends:
+5. UPPER ARM, shoulder to elbow: mail sleeve with a slim steel shoulder plate.
+6. FOREARM with a CLOSED FIST, holding nothing: slim steel bracer over dark leather, gloved fist.
+7. FOREARM with an OPEN hand: slim steel bracer over dark leather, gloved open hand.
+8. THIGH, hip to knee: dark blue-grey padded trousers.
+9. LOWER LEG with the foot pointing RIGHT: tall slim riding boot with a steel knee guard.
+
+LIGHT: soft even light from above, seen as through a long 100 mm lens at f/11 with everything sharp, thin cold silver edge light (about 6500 K). The clothes must stay clearly lighter than pure black, so they read against a dark background. PALETTE: #5D6068, #8A5C46, #C3C8CA, #3C3F47.
+
+BACKGROUND: one flat, uniform, solid magenta, exactly #FF00FF, from edge to edge, like a chroma-key screen: no texture, no gradient, no shadow, no glow, no halo. Never use magenta, pink or purple inside the painting itself.
+
+AVOID: assembled full figure, extra, missing or duplicated pieces, pieces touching each other or cut by the edge, weapons, text, letters, numbers, arrows, boxes, grid lines, cast shadows, blood, likeness of any real actor, bare midriff, cleavage, high heels, bikini armour, pin-up, modern or fantasy-game armour, giant shoulder pads, glowing eyes.
+```
+
+### Cielo de la frontera (`cielo-frontera`)
+
+Cielo de la aldea y del puente.
+
+Referencias:
+
+1. [`ref-8-cielo`](referencias/ref-8-cielo.jpg)
+
+Formato 21:9. Comprobar: Solo cielo. Más claro y dorado que el de la caravana.
+
+```text
+Create a wide 21:9 image: ONLY sky, a background painting for a 2D game.
+
+IMAGE 1 IS THE STYLE. Match its dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush. Same scale of clouds and same visible brush strokes, but a different hour and a different mood.
+
+SKY: a late autumn afternoon over a land at war. Heavy slate-grey storm clouds piled high at the top, torn open lower down by a wide band of dull harvest gold, with long veils of distant grey haze drifting across it. The lowest quarter is hazy amber. Grand, uneasy, still beautiful.
+
+COMPOSITION: the clouds run in long horizontal bands across the whole width, no single focal point, the brightest area low and slightly left of centre. Shot as with a 35 mm lens at f/11, everything sharp.
+
+LIGHT AND PALETTE: warm 3200 K glow low down against cold grey-blue shadow above. #3A3C4A, #8A7062, #BE683A, #EE9E4E, #FFE2A2 only in small touches.
+
+AVOID: land, hills, horizon line, buildings, birds, sun disc, moon, stars, rain, lightning, flames, people, text, frame, pink candy colours.
+```
+
+### Campos y colinas (`campos`)
+
+Lejanía de la aldea, por delante del cielo.
+
+Referencias:
+
+1. [`ref-15-lejania`](referencias/ref-15-lejania.jpg)
+2. [`ref-8-cielo`](referencias/ref-8-cielo.jpg)
+
+Formato 21:9. Comprobar: Todo lo de encima de las colinas, magenta liso.
+
+```text
+Create a wide 21:9 image: a scenery layer for a 2D side-scrolling game, seen strictly from the front.
+
+IMAGE 1 IS THE LAYOUT: a layer of distant land with flat magenta above it. Paint a different, more fertile country. IMAGE 2 is only a second example of the technique. Match the dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush.
+
+SCENE: a long line of low rolling farmland hills at harvest time in a northern borderland. Two or three overlapping ridges: the far ones hazy blue-grey with dark pine forest on the crests, the near one with a patchwork of ripe wheat strips, stubble, hedges and stone walls, one narrow muddy lane and, very small, three thatched roofs.
+
+COMPOSITION: orthographic, like a very long 100 mm lens at f/11, no vanishing point. The skyline is gentle, between 35% and 55% of the image height, and at both edges it sits at 45%. The land fills everything below it down to the bottom edge. The left and right edges must end at the same height and with the same colours, so that the strip can be repeated side by side.
+
+LIGHT: low autumn sun, about 3000 K, from behind and to the right: a thin golden line on the crests and on the wheat, the slopes in soft shadow.
+
+PALETTE: #B27C54, #8C683C, #465046, #2C2622.
+
+BACKGROUND: everything ABOVE the painted scene is one flat, uniform, solid magenta, exactly #FF00FF, like a chroma-key screen, with a clean painted edge: no clouds, no gradient, no haze, no glow over it. Never use magenta, pink or purple inside the painting.
+
+AVOID: sky, clouds, sun, text, letters, frame, border, trees taller than the hills, castles, people, animals, green summer grass, modern fields.
+```
+
+### Granero, cabañas y trigo (`aldea`)
+
+Piezas sueltas para montar la aldea. La primera es el granero que se defiende.
+
+Referencias:
+
+1. [`ref-14-piezas`](referencias/ref-14-piezas.jpg)
+
+Formato 16:9. Comprobar: Seis piezas completas y separadas. El granero, con la puerta en el centro.
+
+```text
+Create a wide 16:9 image: a sheet of 6 separate scenery props for a 2D side-scrolling game.
+
+IMAGE 1 IS THE STYLE AND THE KIND OF SHEET. Match its dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush, its strict side view and its wide empty gaps on flat magenta. Paint DIFFERENT props; do not repeat any object from image 1.
+
+PROPS, a poor farming village of a northern borderland in autumn. Exactly 6, nothing touching anything else. All seen straight from the front at ground level, no perspective, standing on an invisible flat ground, and all at the same scale:
+
+TOP ROW, left to right:
+1. A big old BARN, the largest prop, one and a half times as wide and as tall as the huts: dark weathered planks, tall steep thatched roof, a wide open doorway in the exact middle showing sheaves of wheat stacked in the dark.
+2. A low HUT of mud, stones and crooked beams, heavy thatched roof almost down to the ground, a small dark door and one tiny window.
+3. A different, longer HUT with a sagging mossy thatched roof, a lean-to with stacked firewood and a drying rack.
+
+BOTTOM ROW, left to right:
+4. A dense clump of ripe standing WHEAT, waist-high to a man, three times as wide as it is tall.
+5. A section of rough wattle FENCE between crooked posts, four times as wide as it is tall.
+6. A two-wheeled HAY CART in profile, loaded high with sheaves, no animals.
+
+LIGHT: late autumn afternoon, a warm 3000 K edge light from the right, cool brown shadows. Lens feel 100 mm, f/11, everything sharp. PALETTE: #94703C, #5C3C28, #CE9E54, #2A1D18.
+
+BACKGROUND: one flat, uniform, solid magenta, exactly #FF00FF, from edge to edge, like a chroma-key screen: no texture, no gradient, no shadow, no glow, no halo. Never use magenta, pink or purple inside the painting itself.
+
+AVOID: people, animals, flames, smoke, ground, grass under the props, sky, cast shadows on the background, extra or missing props, anything cut by the edge, text, numbers, boxes, chimneys with smoke, crops of other kinds, fantasy cottages, wheels cut off.
+```
+
+### Camino de la aldea (`suelo-aldea`)
+
+Suelo de la aldea y de las dos orillas del puente.
+
+Referencias:
+
+1. [`ref-16-tierra`](referencias/ref-16-tierra.jpg)
+
+Formato 21:9. Comprobar: Las rodadas van de lado a lado, no hacia el fondo.
+
+```text
+Create a wide 21:9 image: a ground texture for a 2D side-scrolling game, filling the whole picture from edge to edge.
+
+IMAGE 1 IS THE STYLE AND THE VIEWPOINT. Match its dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush, and its low frontal view of the ground.
+
+GROUND: the packed earth of a village lane in autumn: brown mud half dried, scattered straw and wheat chaff, small stones, short tufts of yellowing grass, shallow cart ruts running horizontally from the left edge to the right edge.
+
+COMPOSITION: seen from the front and slightly above, rows parallel to the image, details a little smaller at the top edge and larger at the bottom edge. No vanishing point and no converging lines. Even light and even detail along the whole width, no single eye-catching object, so that the strip can be repeated side by side.
+
+PALETTE: #6A4A34, #86603F, #2C1F1A, straw touches #C69254. Dark, muted, low contrast, because the characters walk on it.
+
+AVOID: walls, horizon, sky, people, tracks of a single person, objects standing up, vignette, text, frame, cobblestones, big puddles, fallen leaves in bright colours.
+```
+
+## El puente
+
+### Soldado de la Corona (`soldado`)
+
+El ejército del sur, en el puente y en la fortaleza.
+
+Referencias:
+
+1. [`ref-4-nueve-piezas-jefe`](referencias/ref-4-nueve-piezas-jefe.jpg)
+2. [`ref-9-juego`](referencias/ref-9-juego.jpg)
+
+Formato 1:1. Comprobar: Sin penacho y sin cruz ni escudo de armas en el pecho.
+
+```text
+Create a square 1:1 image: a cut-out puppet parts sheet for a 2D game character.
+
+IMAGE 1 IS THE TEMPLATE. Keep its layout exactly: 9 separate pieces, each one in the same position, at the same size, at the same angle and seen from the same side as in image 1. The new sheet will be animated with the same skeleton, so the pieces must line up. Repaint every piece as a DIFFERENT character; do not keep the face, clothes or colours of image 1.
+
+IMAGE 2 IS THE FINISHED GAME. Match its painting style only (dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush). Do not copy its people or its scenery.
+
+NEW CHARACTER: a FOOT SOLDIER of a rich, disciplined southern kingdom, in an ancient age of swords: solid, tired, about thirty, in good steel and faded royal blue.
+
+TOP ROW, left to right:
+1. HEAD with neck, face in profile looking RIGHT: tired square clean-shaven face with short brown hair, plain steel helmet with a straight nose guard and a mail neck guard, NO crest, NO plume; the face is visible.
+2. TORSO only, from the base of the neck to the waist, NO arms, NO head: mail shirt under a plain faded blue surcoat, with no emblem, a leather strap across the chest.
+3. HIPS and skirt only, NO legs, dressed up to its top edge, no bare skin at the waist: broad leather belt, the blue surcoat continuing over mail to mid-thigh.
+4. BACK PIECE alone: a mid-length faded blue wool cloak, hanging straight down.
+
+BOTTOM ROW, left to right, each limb hanging straight down, rounded at both ends:
+5. UPPER ARM, shoulder to elbow: mail sleeve with a plain steel shoulder plate.
+6. FOREARM with a CLOSED FIST, holding nothing: steel forearm guard, brown leather glove, closed fist.
+7. FOREARM with an OPEN hand: steel forearm guard, brown leather glove, open hand.
+8. THIGH, hip to knee: brown padded trousers with a thigh guard of leather.
+9. LOWER LEG with the foot pointing RIGHT: steel greave over a plain brown boot.
+
+LIGHT: soft even light from above, seen as through a long 100 mm lens at f/11 with everything sharp, thin cold blue-grey edge light (about 6500 K). The clothes must stay clearly lighter than pure black, so they read against a dark background. PALETTE: #2F4D70, #343B45, #A3A89F, #6A4C38.
+
+BACKGROUND: one flat, uniform, solid magenta, exactly #FF00FF, from edge to edge, like a chroma-key screen: no texture, no gradient, no shadow, no glow, no halo. Never use magenta, pink or purple inside the painting itself.
+
+AVOID: assembled full figure, extra, missing or duplicated pieces, pieces touching each other or cut by the edge, weapons, text, letters, numbers, arrows, boxes, grid lines, cast shadows, blood, likeness of any real actor, spear, shield, heraldry, lion, cross, crusader, modern or fantasy-game armour, giant shoulder pads, glowing eyes.
+```
+
+### Hombre de los clanes (`clan`)
+
+El otro bando del puente, y luchador del foso.
+
+Referencias:
+
+1. [`ref-3-nueve-piezas-fuerte`](referencias/ref-3-nueve-piezas-fuerte.jpg)
+2. [`ref-9-juego`](referencias/ref-9-juego.jpg)
+
+Formato 1:1. Comprobar: Cabeza descubierta, sin casco ni cuernos.
+
+```text
+Create a square 1:1 image: a cut-out puppet parts sheet for a 2D game character.
+
+IMAGE 1 IS THE TEMPLATE. Keep its layout exactly: 9 separate pieces, each one in the same position, at the same size, at the same angle and seen from the same side as in image 1. The new sheet will be animated with the same skeleton, so the pieces must line up. Repaint every piece as a DIFFERENT character; do not keep the face, clothes or colours of image 1.
+
+IMAGE 2 IS THE FINISHED GAME. Match its painting style only (dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush). Do not copy its people or its scenery.
+
+NEW CHARACTER: a WARRIOR of the wild northern hill clans, in an ancient age of swords: huge, sombre, silent, black-haired, grey-eyed, weather-beaten, dressed in hides and rough wool.
+
+TOP ROW, left to right:
+1. HEAD with neck, face in profile looking RIGHT: heavy-boned grim face, long wild black hair and a full black beard, pale grey eyes, one thin braid, a stripe of dull blue clay across the cheekbone, bare-headed.
+2. TORSO only, from the base of the neck to the waist, NO arms, NO head: broad bare scarred chest crossed by two wide hide straps, a small bone amulet on a cord.
+3. HIPS and skirt only, NO legs, dressed up to its top edge, no bare skin at the waist: wide hide belt with a rough iron buckle, kilt of coarse brown and rust checked wool to mid-thigh.
+4. BACK PIECE alone: a short heavy cloak of brown bear fur, hanging straight down.
+
+BOTTOM ROW, left to right, each limb hanging straight down, rounded at both ends:
+5. UPPER ARM, shoulder to elbow: massive bare scarred arm with a plain bronze arm-ring.
+6. FOREARM with a CLOSED FIST, holding nothing: forearm wrapped in hide and cord, big bare fist.
+7. FOREARM with an OPEN hand: forearm wrapped in hide and cord, big bare hand.
+8. THIGH, hip to knee: massive bare thigh.
+9. LOWER LEG with the foot pointing RIGHT: shin wrapped in fur and cord over a soft hide shoe.
+
+LIGHT: soft even light from above, seen as through a long 100 mm lens at f/11 with everything sharp, thin warm edge light (about 3000 K). PALETTE: #7C4A20, #4A3028, #4B3A2A, blue clay #4C5E6E.
+
+BACKGROUND: one flat, uniform, solid magenta, exactly #FF00FF, from edge to edge, like a chroma-key screen: no texture, no gradient, no shadow, no glow, no halo. Never use magenta, pink or purple inside the painting itself.
+
+AVOID: assembled full figure, extra, missing or duplicated pieces, pieces touching each other or cut by the edge, weapons, text, letters, numbers, arrows, boxes, grid lines, cast shadows, blood, likeness of any real actor, axe, horned helmet, viking helmet, kilt with bright tartan, bagpipes, full-body tattoos, orange hair.
+```
+
+### El caballero de bronce (`caballero`)
+
+Campeón de la Corona, jefe del puente.
+
+Referencias:
+
+1. [`ref-4-nueve-piezas-jefe`](referencias/ref-4-nueve-piezas-jefe.jpg)
+2. [`ref-9-juego`](referencias/ref-9-juego.jpg)
+
+Formato 1:1. Comprobar: El penacho entero, sin cortar por arriba. Se le ve la cara.
+
+```text
+Create a square 1:1 image: a cut-out puppet parts sheet for a 2D game character.
+
+IMAGE 1 IS THE TEMPLATE. Keep its layout exactly: 9 separate pieces, each one in the same position, at the same size, at the same angle and seen from the same side as in image 1. The new sheet will be animated with the same skeleton, so the pieces must line up. Repaint every piece as a DIFFERENT character; do not keep the face, clothes or colours of image 1.
+
+IMAGE 2 IS THE FINISHED GAME. Match its painting style only (dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush). Do not copy its people or its scenery.
+
+NEW CHARACTER: the BRONZE KNIGHT, champion of a rich southern kingdom in an ancient age of swords: very tall, broad, about forty-five, noble and implacable, in heavy old bronze-gilded plate over blue.
+
+TOP ROW, left to right:
+1. HEAD with neck, face in profile looking RIGHT: stern bearded face with a short trimmed grey-brown beard, seen through the open front of a heavy bronze helmet with cheek guards, a tall stiff crest of dark blue horsehair running front to back; the whole crest is inside the image.
+2. TORSO only, from the base of the neck to the waist, NO arms, NO head: massive smooth bronze cuirass, dented and scratched, a plain raised ring in the centre, blue cloth at the neck.
+3. HIPS and skirt only, NO legs, dressed up to its top edge, no bare skin at the waist: heavy bronze plates over a dark blue skirt to mid-thigh, broad belt with a round clasp.
+4. BACK PIECE alone: a very long dark blue cloak with a thin worn gold border, hanging straight down.
+
+BOTTOM ROW, left to right, each limb hanging straight down, rounded at both ends:
+5. UPPER ARM, shoulder to elbow: large layered bronze shoulder guard over mail.
+6. FOREARM with a CLOSED FIST, holding nothing: heavy bronze forearm guard, armoured closed fist.
+7. FOREARM with an OPEN hand: heavy bronze forearm guard, armoured open hand.
+8. THIGH, hip to knee: bronze thigh plate over blue cloth.
+9. LOWER LEG with the foot pointing RIGHT: full bronze greave and armoured shoe.
+
+LIGHT: soft even light from above, seen as through a long 100 mm lens at f/11 with everything sharp, thin warm gold edge light (about 3000 K). PALETTE: #7A5A2E, #D0A45E, #274A74, #2B2A2C.
+
+BACKGROUND: one flat, uniform, solid magenta, exactly #FF00FF, from edge to edge, like a chroma-key screen: no texture, no gradient, no shadow, no glow, no halo. Never use magenta, pink or purple inside the painting itself.
+
+AVOID: assembled full figure, extra, missing or duplicated pieces, pieces touching each other or cut by the edge, weapons, text, letters, numbers, arrows, boxes, grid lines, cast shadows, blood, likeness of any real actor, spear, shield, closed visor, heraldry, lion, roman legionary, shiny new gold, modern or fantasy-game armour, giant shoulder pads, glowing eyes.
+```
+
+### Murtagh, caudillo de los clanes (`murtagh`)
+
+Jefe del puente cuando luchas por la Corona.
+
+Referencias:
+
+1. [`ref-3-nueve-piezas-fuerte`](referencias/ref-3-nueve-piezas-fuerte.jpg)
+2. [`ref-9-juego`](referencias/ref-9-juego.jpg)
+
+Formato 1:1. Comprobar: Que se note mayor y más ancho que el hombre de los clanes.
+
+```text
+Create a square 1:1 image: a cut-out puppet parts sheet for a 2D game character.
+
+IMAGE 1 IS THE TEMPLATE. Keep its layout exactly: 9 separate pieces, each one in the same position, at the same size, at the same angle and seen from the same side as in image 1. The new sheet will be animated with the same skeleton, so the pieces must line up. Repaint every piece as a DIFFERENT character; do not keep the face, clothes or colours of image 1.
+
+IMAGE 2 IS THE FINISHED GAME. Match its painting style only (dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush). Do not copy its people or its scenery.
+
+NEW CHARACTER: the WAR CHIEF of the wild northern hill clans, in an ancient age of swords: a giant of about fifty-five, thick as an oak, grieving and furious, with the scars of thirty winters of war.
+
+TOP ROW, left to right:
+1. HEAD with neck, face in profile looking RIGHT: broad battered face, long black hair streaked with grey, a huge black beard with grey in it tied with two leather cords, pale grey eyes, a deep old scar from forehead to cheek, a plain iron band around the brow.
+2. TORSO only, from the base of the neck to the waist, NO arms, NO head: enormous chest in a sleeveless ox-hide jerkin with sewn iron rings, a thick twisted bronze torque at the neck.
+3. HIPS and skirt only, NO legs, dressed up to its top edge, no bare skin at the waist: very wide hide belt with a big bronze disc, heavy kilt of rust and brown checked wool to mid-thigh, a wolf tail hanging from it.
+4. BACK PIECE alone: a long, very thick cloak of dark brown bear fur, hanging straight down.
+
+BOTTOM ROW, left to right, each limb hanging straight down, rounded at both ends:
+5. UPPER ARM, shoulder to elbow: enormous bare scarred arm with two bronze arm-rings.
+6. FOREARM with a CLOSED FIST, holding nothing: wide iron-studded hide bracer, huge bare fist.
+7. FOREARM with an OPEN hand: wide iron-studded hide bracer, huge bare hand.
+8. THIGH, hip to knee: massive bare scarred thigh.
+9. LOWER LEG with the foot pointing RIGHT: heavy fur legging bound with cords over a hide boot.
+
+LIGHT: soft even light from above, seen as through a long 100 mm lens at f/11 with everything sharp, thin warm copper edge light (about 2800 K). PALETTE: #8A3F1A, #553629, #5A4632, #B8B0A0.
+
+BACKGROUND: one flat, uniform, solid magenta, exactly #FF00FF, from edge to edge, like a chroma-key screen: no texture, no gradient, no shadow, no glow, no halo. Never use magenta, pink or purple inside the painting itself.
+
+AVOID: assembled full figure, extra, missing or duplicated pieces, pieces touching each other or cut by the edge, weapons, text, letters, numbers, arrows, boxes, grid lines, cast shadows, blood, likeness of any real actor, axe, horned helmet, viking helmet, crown, orange hair, bright tartan.
+```
+
+### Tres escudos (`escudos`)
+
+El del soldado, el del caballero y el que puede ganar el héroe.
+
+Referencias:
+
+1. [`ref-5-armas`](referencias/ref-5-armas.jpg)
+
+Formato 16:9. Comprobar: Tres escudos sin dibujos, letras ni cruces.
+
+```text
+Create a wide 16:9 image: a sheet of 3 separate shields for a 2D game.
+
+IMAGE 1 IS THE STYLE. Same dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush, same worn metal, same flat magenta background. Paint shields instead of weapons.
+
+Exactly 3 shields in one row, wide empty gaps between them, each one standing upright, turned slightly to the RIGHT so that it looks like a narrow oval or a narrow rectangle about half as wide as it is tall, all at the same scale, seen from the front face:
+
+1. An infantry shield: tall, slightly curved, rounded top, pointed lower end, wood covered in faded blue leather, plain steel rim, small steel boss, scratches and one axe cut. 70% of the image height.
+2. A champion's shield: larger, oval, heavy old bronze with a dark blue band around it, a plain raised ring in the middle, deep dents. 85% of the image height.
+3. A mercenary's big round shield: dark red-brown leather over planks, thick iron rim, iron boss, iron rivets, one arrow stump. 65% of the image height.
+
+LIGHT: soft even light from above, thin warm edge light on the right (about 3000 K), seen as through a 100 mm lens at f/11, everything sharp. PALETTE: #2A4665, #7A5A2E, #D0A45E, #4A2A1A.
+
+BACKGROUND: one flat, uniform, solid magenta, exactly #FF00FF, from edge to edge, like a chroma-key screen: no texture, no gradient, no shadow, no glow, no halo. Never use magenta, pink or purple inside the painting itself.
+
+AVOID: heraldry, animals, crosses, letters, hands, arms, people, weapons, straps or back side visible, shields touching each other, extra shields, text, numbers, cast shadows, blood.
+```
+
+### Valle del río (`valle`)
+
+Lejanía del puente, con el río por debajo.
+
+Referencias:
+
+1. [`ref-15-lejania`](referencias/ref-15-lejania.jpg)
+2. [`ref-8-cielo`](referencias/ref-8-cielo.jpg)
+
+Formato 21:9. Comprobar: El río va recto de lado a lado y ocupa la franja de abajo.
+
+```text
+Create a wide 21:9 image: a scenery layer for a 2D side-scrolling game, seen strictly from the front.
+
+IMAGE 1 IS THE LAYOUT: a layer of distant land with flat magenta above it. Paint a different, colder country. IMAGE 2 is only a second example of the technique. Match the dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush.
+
+SCENE: a wide northern river valley between two armies, in autumn. From bottom to top: the RIVER itself, broad, slow, grey-green, flowing horizontally from the left edge to the right edge and filling the lowest 30% of the image; a low far bank of stones and reeds; then cold hills with dark pine forest, grey cliffs and patches of thin mist; far behind, a hazy blue line of mountains.
+
+COMPOSITION: orthographic, like a very long 100 mm lens at f/11, no vanishing point. The skyline is between 35% and 50% of the image height, and at both edges it sits at 45%. The river line is perfectly horizontal. The left and right edges must end at the same height and with the same colours, so that the strip can be repeated side by side.
+
+LIGHT: cold overcast daylight, about 6000 K, with a weak warm touch from the right on the crests and soft pale reflections on the water.
+
+PALETTE: #80807A, #54585C, #5F6A70, #2E3430, pale water touches #A89C8A.
+
+BACKGROUND: everything ABOVE the painted scene is one flat, uniform, solid magenta, exactly #FF00FF, like a chroma-key screen, with a clean painted edge: no clouds, no gradient, no haze, no glow over it. Never use magenta, pink or purple inside the painting.
+
+AVOID: sky, clouds, sun, text, letters, frame, border, bridge, boats, waterfalls, castles, people, animals, tropical colours.
+```
+
+### Pretil y pilares del puente (`pretil`)
+
+La piedra del puente, por piezas.
+
+Referencias:
+
+1. [`ref-14-piezas`](referencias/ref-14-piezas.jpg)
+2. [`ref-13-muro`](referencias/ref-13-muro.jpg)
+
+Formato 16:9. Comprobar: El pretil largo tiene los extremos rectos. Las telas, lisas.
+
+```text
+Create a wide 16:9 image: a sheet of 4 separate pieces of an old stone bridge for a 2D side-scrolling game.
+
+IMAGE 1 IS THE KIND OF SHEET: separate objects in strict front view on flat magenta, with wide empty gaps. IMAGE 2 SHOWS HOW TO PAINT THE STONE. Match their dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush. Do not repeat any object from either image.
+
+PIECES of a huge ancient bridge of grey-brown stone, worn by centuries and by war. All seen straight from the front, no perspective:
+
+TOP ROW, one piece alone:
+1. A long, low PARAPET wall, 90% of the image width and 20% of the image height, made of two rows of big blocks with a flat coping on top, chipped and mossy. Its top and bottom are straight horizontal lines. Its left and right ends are cut perfectly vertical, so that copies can be placed side by side.
+
+BOTTOM ROW, left to right:
+2. A square stone PILLAR, 55% of the image height and a quarter as wide as it is tall, flat cap, a plain faded BLUE cloth hanging on its front.
+3. The SAME pillar, same size and same stone, with a rough RUST-BROWN wool cloth hanging on its front.
+4. A BROKEN stretch of the same parapet, twice as wide as it is tall, its top smashed, loose blocks at its foot.
+
+LIGHT: cold overcast daylight, about 6000 K, with a weak warm edge from the right. Lens feel 100 mm, f/11, everything sharp. PALETTE: #807264, #4E4A4A, #2F4D70, #8A4A20.
+
+BACKGROUND: one flat, uniform, solid magenta, exactly #FF00FF, from edge to edge, like a chroma-key screen: no texture, no gradient, no shadow, no glow, no halo. Never use magenta, pink or purple inside the painting itself.
+
+AVOID: arches, water, road, sky, people, heraldry, emblems, symbols or letters on the cloths, statues, lamps, cast shadows on the background, extra pieces, text, numbers.
+```
+
+### Los dos campamentos (`ejercitos`)
+
+Una orilla para cada bando.
+
+Referencias:
+
+1. [`ref-14-piezas`](referencias/ref-14-piezas.jpg)
+
+Formato 16:9. Comprobar: Seis piezas: tres azules y tres de los clanes. Sin emblemas.
+
+```text
+Create a wide 16:9 image: a sheet of 6 separate scenery props for a 2D side-scrolling game.
+
+IMAGE 1 IS THE STYLE AND THE KIND OF SHEET. Match its dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush, its strict side view and its wide empty gaps on flat magenta. Paint DIFFERENT props; do not repeat any object from image 1.
+
+PROPS, the camps of two enemy armies on the banks of a river: a rich southern kingdom in blue, and wild hill clans in hides. Exactly 6, nothing touching anything else. All seen straight from the front at ground level, no perspective, standing on an invisible flat ground, and all at the same scale:
+
+TOP ROW, left to right:
+1. A tall southern army PAVILION, round, of faded blue and cream canvas, straight walls, conical roof, half-open dark entrance.
+2. A small plain blue ridge TENT with a wooden rack beside it holding five spears.
+3. A tall wooden POLE with a long plain blue banner hanging straight down, no emblem.
+
+BOTTOM ROW, left to right:
+4. A low clan SHELTER of brown hides and furs stretched over bent branches, open dark front, antlers over the entrance.
+5. A crude clan STANDARD: a rough trunk with a rust-brown wool cloth, crossed bones and black horsehair.
+6. A rough standing STONE as tall as a man and a half, mossy, with a few old spiral carvings and two leaning round wooden shields.
+
+LIGHT: cold overcast daylight, about 5500 K, with a weak warm edge light from the right. Lens feel 100 mm, f/11, everything sharp. PALETTE: #3A5270, #C9B796, #6A4428, #2A2423.
+
+BACKGROUND: one flat, uniform, solid magenta, exactly #FF00FF, from edge to edge, like a chroma-key screen: no texture, no gradient, no shadow, no glow, no halo. Never use magenta, pink or purple inside the painting itself.
+
+AVOID: people, animals, flames, smoke, ground, grass under the props, sky, cast shadows on the background, extra or missing props, anything cut by the edge, text, numbers, boxes, heraldry, crosses, lions, tepee poles, viking ships, horned skulls.
+```
+
+## El foso
+
+### El simio gris (`simio`)
+
+Jefe del foso. Usa la plantilla de ocho piezas.
+
+Referencias:
+
+1. [`ref-1-ocho-piezas`](referencias/ref-1-ocho-piezas.jpg)
+2. [`ref-9-juego`](referencias/ref-9-juego.jpg)
+
+Formato 1:1. Comprobar: Ocho piezas, sin ropa ni correas. Es un animal, no un hombre disfrazado.
+
+```text
+Create a square 1:1 image: a cut-out puppet parts sheet for a 2D game character.
+
+IMAGE 1 IS THE TEMPLATE. Keep its layout exactly: 8 separate pieces, each one in the same position, at the same size, at the same angle and seen from the same side as in image 1. The new sheet will be animated with the same skeleton, so the pieces must line up. Repaint every piece as a DIFFERENT character; do not keep the face, clothes or colours of image 1.
+
+IMAGE 2 IS THE FINISHED GAME. Match its painting style only (dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush). Do not copy its people or its scenery.
+
+NEW CHARACTER: a gigantic GREY MAN-APE from forgotten northern mountains, as tall as a man and twice as heavy: a real, believable, ancient animal, scarred by years in a fighting pit, with sad intelligent eyes. No clothes at all.
+
+TOP ROW, left to right:
+1. HEAD with neck, face in profile looking RIGHT: huge ape head in profile, heavy brow, small deep amber eye, dark wrinkled leathery face, short muzzle with one lower fang showing, mouth closed, high crest of grey fur on the skull, thick furry neck.
+2. TORSO only, from the base of the neck to the waist, NO arms, NO head: enormous barrel chest, dark bare leathery skin on the breast, thick shaggy silver-grey fur on the shoulders and sides, old scars, an iron collar with one broken link lying at the base of the neck.
+3. HIPS and skirt only, NO legs: massive furry hips and lower belly covered by long shaggy grey fur down to mid-thigh, NO belt, NO cloth, nothing but fur.
+
+BOTTOM ROW, left to right, each limb hanging straight down, rounded at both ends:
+4. UPPER ARM, shoulder to elbow: enormous furry arm, much thicker than in image 1.
+5. FOREARM with a CLOSED FIST, holding nothing: enormous furry forearm, huge dark leathery clenched fist.
+6. FOREARM with an OPEN hand: enormous furry forearm, huge dark leathery open hand with thick fingers and blunt nails.
+7. THIGH, hip to knee: very thick short furry thigh.
+8. LOWER LEG with the foot pointing RIGHT: thick furry shin, broad bare dark ape foot.
+
+The limbs are much thicker than in image 1 and fill the space around them without touching each other, but each joint stays in the same place. The outline of the fur is short and clean, with no long loose hairs over the magenta.
+
+LIGHT: soft even light from above, seen as through a long 100 mm lens at f/11 with everything sharp, thin cold silver edge light (about 6500 K), strong enough to read against a dark background. PALETTE: #5A5B62, #3A3A40, #AEB4BE, skin #2E2828.
+
+BACKGROUND: one flat, uniform, solid magenta, exactly #FF00FF, from edge to edge, like a chroma-key screen: no texture, no gradient, no shadow, no glow, no halo. Never use magenta, pink or purple inside the painting itself.
+
+AVOID: assembled full figure, extra, missing or duplicated pieces, pieces touching each other or cut by the edge, weapons, text, letters, numbers, arrows, boxes, grid lines, cast shadows, blood, likeness of any real actor, clothes, belt, straps, bracers, boots, armour, human skin, human nose, cartoon gorilla, King Kong pose, genitals.
+```
+
+### Empalizada de la arena (`empalizada`)
+
+El cerco del foso: esta pantalla no se desplaza.
+
+Referencias:
+
+1. [`ref-6-decorado`](referencias/ref-6-decorado.jpg)
+
+Formato 21:9. Comprobar: La reja, justo en el centro. Los cuatro braseros, sin llama.
+
+```text
+Create a wide 21:9 image: a scenery layer for a 2D side-scrolling game, seen strictly from the front.
+
+IMAGE 1 IS THE STYLE: same flat, frontal, stage-like view and same level of detail, but a completely different place. Match the dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush.
+
+SCENE: the wall of a fighting pit dug in a war camp: a high PALISADE of thick sharpened tree trunks, side by side across the whole width, dark, splintered, held by two long horizontal beams with iron nails, with claw marks and old brown stains. In the exact centre, a low heavy GATE of the same height as a man and a half: a rough timber arch closed by thick rusty iron bars, black darkness behind them. Standing above the points of the stakes, four empty iron FIRE BASKETS on short posts: two on the left and two on the right, evenly spaced.
+
+COMPOSITION: orthographic, like a very long 100 mm lens at f/11, no vanishing point. The points of the stakes form an even line at 45% of the image height, measured from the top. The palisade stands on a straight horizontal base line at 90% of the height; below it, only a plain strip of dark sand. The left and right edges must end at the same height and with the same colours, so that the strip can be repeated side by side.
+
+LIGHT: torch light, about 2200 K, coming from above, warm on the points of the stakes and fading quickly into brown-black shadow near the ground. The lower third stays dark and quiet, because the characters fight in front of it.
+
+PALETTE: #704A32, #523628, #241918, warm touches #EE9C5A.
+
+BACKGROUND: everything ABOVE the painted scene is one flat, uniform, solid magenta, exactly #FF00FF, like a chroma-key screen, with a clean painted edge: no clouds, no gradient, no haze, no glow over it. Never use magenta, pink or purple inside the painting.
+
+AVOID: sky, clouds, sun, text, letters, frame, border, people, spectators, animals, visible flames, smoke, ropes with skulls, fresh blood, castle walls.
+```
+
+### El público (`publico`)
+
+Se asoma por detrás de la empalizada y se mece.
+
+Referencias:
+
+1. [`ref-6-decorado`](referencias/ref-6-decorado.jpg)
+
+Formato 21:9. Comprobar: Muchas cabezas pequeñas, ninguna protagonista. Encima, magenta liso.
+
+```text
+Create a wide 21:9 image: a scenery layer for a 2D side-scrolling game, seen strictly from the front.
+
+IMAGE 1 IS THE STYLE, only for the technique and the darkness; its place is not used. Match the dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush.
+
+SCENE: a dense, rowdy CROWD watching a fight at night from rough wooden stands, seen from the pit: three rows of people, one above the other, packed shoulder to shoulder from the left edge to the right edge. Sell-swords, camp followers, merchants, hill men, hooded figures, men and women, some with a raised fist or a raised cup, some shouting. They look down towards the viewer. Painted loosely and broadly, as background figures: faces only suggested by two or three strokes, no portrait, nobody stands out. About forty heads in each row across the width.
+
+COMPOSITION: orthographic, like a very long 100 mm lens at f/11, no vanishing point. The crowd fills the whole width and everything from the bottom edge up to 60% of the image height; the bottom edge cuts the lowest row at the chest. The heads of the top row form an uneven line at that height. The left and right edges must end at the same height and with the same colours, so that the strip can be repeated side by side.
+
+LIGHT: torch light from below and in front, about 2200 K: warm orange on some faces and shoulders, everything else in deep brown-black shadow. Darker and less detailed than a foreground.
+
+PALETTE: #3C2622, #96583A, #1D1417, small warm touches #D08A50.
+
+BACKGROUND: everything ABOVE the painted scene is one flat, uniform, solid magenta, exactly #FF00FF, like a chroma-key screen, with a clean painted edge: no clouds, no gradient, no haze, no glow over it. Never use magenta, pink or purple inside the painting.
+
+AVOID: sky, clouds, sun, text, letters, frame, border, modern clothes, big foreground figure, portraits, likeness of any real person, flags, visible flames, empty seats.
+```
+
+### Arena (`suelo-arena`)
+
+Suelo del foso.
+
+Referencias:
+
+1. [`ref-16-tierra`](referencias/ref-16-tierra.jpg)
+
+Formato 21:9. Comprobar: Arena pareja, sin rodadas ni un objeto que llame la atención.
+
+```text
+Create a wide 21:9 image: a ground texture for a 2D side-scrolling game, filling the whole picture from edge to edge.
+
+IMAGE 1 IS THE STYLE AND THE VIEWPOINT. Match its dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush, and its low frontal view of the ground.
+
+GROUND: the sand of a fighting pit at night: coarse ochre sand trampled by many feet, scuffs, shallow furrows, small stones, a few splinters, some faded brown stains, all spread evenly.
+
+COMPOSITION: seen from the front and slightly above, rows parallel to the image, details a little smaller at the top edge and larger at the bottom edge. No vanishing point and no converging lines. Even light and even detail along the whole width, no single eye-catching object, so that the strip can be repeated side by side.
+
+PALETTE: #8A6240, #54392A, #2A1B17, light touches #CE965E. Dark, muted, low contrast, because the characters walk on it.
+
+AVOID: walls, horizon, sky, people, tracks of a single person, objects standing up, vignette, text, frame, grass, wheel ruts, cobblestones, red blood, bones, weapons.
+```
+
+## La fortaleza
+
+### El general Ulmar (`ulmar`)
+
+Jefe final de la etapa.
+
+Referencias:
+
+1. [`ref-4-nueve-piezas-jefe`](referencias/ref-4-nueve-piezas-jefe.jpg)
+2. [`ref-9-juego`](referencias/ref-9-juego.jpg)
+
+Formato 1:1. Comprobar: Las orejas del yelmo enteras. Se le ve la cara. El hierro se distingue del negro.
+
+```text
+Create a square 1:1 image: a cut-out puppet parts sheet for a 2D game character.
+
+IMAGE 1 IS THE TEMPLATE. Keep its layout exactly: 9 separate pieces, each one in the same position, at the same size, at the same angle and seen from the same side as in image 1. The new sheet will be animated with the same skeleton, so the pieces must line up. Repaint every piece as a DIFFERENT character; do not keep the face, clothes or colours of image 1.
+
+IMAGE 2 IS THE FINISHED GAME. Match its painting style only (dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush). Do not copy its people or its scenery.
+
+NEW CHARACTER: the GENERAL of a mercenary company that fights under the sign of the wolf, in a brutal ancient northern borderland: enormous, about fifty, ruthless, silent, in black iron and dark crimson. He should look like the last man anyone sees.
+
+TOP ROW, left to right:
+1. HEAD with neck, face in profile looking RIGHT: a black iron helmet forged like the head of a wolf, two pointed iron ears, its upper jaw with iron fangs coming down over the brow like a visor; under it a pale hard scarred face with a cropped grey beard and cold light eyes, clearly visible; the ears are whole and inside the image.
+2. TORSO only, from the base of the neck to the waist, NO arms, NO head: massive black iron cuirass with hammer marks and deep scratches, edges of dull worn steel, a thick crimson cloth at the neck.
+3. HIPS and skirt only, NO legs, dressed up to its top edge, no bare skin at the waist: broad black belt with a plain iron clasp, heavy iron plates over a dark crimson skirt to mid-thigh.
+4. BACK PIECE alone: a very long heavy dark crimson cloak with a collar of black wolf fur and a torn hem, hanging straight down.
+
+BOTTOM ROW, left to right, each limb hanging straight down, rounded at both ends:
+5. UPPER ARM, shoulder to elbow: large layered black iron shoulder guard with worn steel edges.
+6. FOREARM with a CLOSED FIST, holding nothing: heavy black iron forearm guard, armoured closed fist.
+7. FOREARM with an OPEN hand: heavy black iron forearm guard, armoured open hand.
+8. THIGH, hip to knee: black iron thigh plate over crimson cloth.
+9. LOWER LEG with the foot pointing RIGHT: full black iron greave and armoured boot.
+
+LIGHT: soft even light from above, seen as through a long 100 mm lens at f/11 with everything sharp, warm ember edge light (about 2500 K) on every black iron edge. The clothes must stay clearly lighter than pure black, so they read against a dark background. PALETTE: #3A383F, #7C1B18, #B0A392, #D99A6A.
+
+BACKGROUND: one flat, uniform, solid magenta, exactly #FF00FF, from edge to edge, like a chroma-key screen: no texture, no gradient, no shadow, no glow, no halo. Never use magenta, pink or purple inside the painting itself.
+
+AVOID: assembled full figure, extra, missing or duplicated pieces, pieces touching each other or cut by the edge, weapons, text, letters, numbers, arrows, boxes, grid lines, cast shadows, blood, likeness of any real actor, sword, closed visor, spikes everywhere, demon, skulls, modern or fantasy-game armour, giant shoulder pads, glowing eyes.
+```
+
+### La fortaleza a lo lejos (`castillo`)
+
+Se acerca según avanzas por el campo de asedio.
+
+Referencias:
+
+1. [`ref-6-decorado`](referencias/ref-6-decorado.jpg)
+
+Formato 16:9. Comprobar: La peña llega cortada recta hasta el borde de abajo.
+
+```text
+Create a wide 16:9 image: one single distant building for a 2D side-scrolling game, cut out on a flat background.
+
+IMAGE 1 IS THE STYLE. Match its dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush. A completely different place.
+
+SUBJECT: a grim old border FORTRESS on a bare rocky crag, seen from the plain, far away and slightly from below. Thick rough walls of dark stone, four heavy square towers of different heights and one taller central keep, plain broken battlements, narrow slits, a few of them with a tiny warm light. No roofs with points. Scars of old sieges. It has never been taken.
+
+COMPOSITION: the fortress and its crag are centred, 75% of the image width and 80% of the image height. The crag widens downwards and is cut straight by the bottom edge of the image. Free magenta at the left, at the right and above. 100 mm lens feel, f/11.
+
+LIGHT: storm at dusk: cold dim light, about 6000 K, on the left faces, and a thin dying ember line, about 2200 K, on the right edges. Hazy and low in contrast, because it is far away. PALETTE: #4C4344, #2A262C, #8A5A42, tiny lights #FFB45C.
+
+BACKGROUND: one flat, uniform, solid magenta, exactly #FF00FF, from edge to edge, like a chroma-key screen: no texture, no gradient, no shadow, no glow, no halo. Never use magenta, pink or purple inside the painting itself.
+
+AVOID: sky, clouds, rain, lightning, hills around it, trees, people, flags with emblems, fairy-tale castle, pointed blue roofs, dragons, skull shapes, text, frame.
+```
+
+### Campamento de asedio (`asedio`)
+
+Lo que hay delante de la muralla.
+
+Referencias:
+
+1. [`ref-14-piezas`](referencias/ref-14-piezas.jpg)
+
+Formato 16:9. Comprobar: Seis piezas. El brasero, sin llama; las estacas apuntan a la derecha.
+
+```text
+Create a wide 16:9 image: a sheet of 6 separate scenery props for a 2D side-scrolling game.
+
+IMAGE 1 IS THE STYLE AND THE KIND OF SHEET. Match its dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush, its strict side view and its wide empty gaps on flat magenta. Paint DIFFERENT props; do not repeat any object from image 1.
+
+PROPS, the siege camp of a mercenary company that fights under the sign of the wolf, muddy and wet. Exactly 6, nothing touching anything else. All seen straight from the front at ground level, no perspective, standing on an invisible flat ground, and all at the same scale:
+
+TOP ROW, left to right:
+1. A large dark red-brown campaign TENT with sagging wet canvas, a grey wolf pelt nailed over the half-open dark entrance.
+2. A CATAPULT in profile, heavy timber, ropes and iron, its long arm lowered, a few round stones beside it.
+3. A supply WAGON in profile, loaded with scaling ladders, bundles of arrows and barrels, no horses.
+
+BOTTOM ROW, left to right:
+4. A row of five sharpened STAKES planted at an angle in a low bank of mud, all pointing up and to the RIGHT.
+5. A tall battle STANDARD: a pole with a wolf skull on top and a long torn dark crimson cloth, no drawing on it.
+6. A tall iron FIRE BASKET on three legs, full of charred logs, NO flame.
+
+LIGHT: storm at dusk: dim cold light with a weak warm 2200 K edge light from the right, wet surfaces. Lens feel 100 mm, f/11, everything sharp. PALETTE: #4A2A26, #5B1313, #54402E, #1C1517.
+
+BACKGROUND: one flat, uniform, solid magenta, exactly #FF00FF, from edge to edge, like a chroma-key screen: no texture, no gradient, no shadow, no glow, no halo. Never use magenta, pink or purple inside the painting itself.
+
+AVOID: people, animals, flames, smoke, ground, grass under the props, sky, cast shadows on the background, extra or missing props, anything cut by the edge, text, numbers, boxes, cannons, gunpowder, trebuchet as big as a house, wheels cut off.
+```
+
+### El portón (`porton`)
+
+La puerta que hay que tirar, entera y a medio romper.
+
+Referencias:
+
+1. [`ref-14-piezas`](referencias/ref-14-piezas.jpg)
+2. [`ref-13-muro`](referencias/ref-13-muro.jpg)
+
+Formato 16:9. Comprobar: Las dos puertas, del mismo tamaño y con los hierros en el mismo sitio.
+
+```text
+Create a wide 16:9 image: a sheet of 4 separate pieces of a fortress gate for a 2D side-scrolling game.
+
+IMAGE 1 IS THE KIND OF SHEET: separate objects in strict front view on flat magenta, with wide empty gaps. IMAGE 2 SHOWS HOW TO PAINT STONE AND IRON. Match their dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush. Do not repeat any object from either image.
+
+PIECES, in one row, left to right, all seen perfectly flat from the front, with no perspective, their feet on the same line:
+
+1. A huge GATE DOOR, closed and whole: one flat rectangle, exactly twice as tall as it is wide, 80% of the image height. Thick vertical oak planks almost black with age, three broad horizontal iron bands, big square nails. Its four sides are perfectly straight.
+2. THE SAME DOOR, same size, same planks and same iron bands in the same places, now BATTERED: long cracks, splintered holes with darkness behind, one iron band bent and half torn off. Its outer rectangle is still complete.
+3. A square stone GATE POST of big rough dark blocks with a flat cap, as tall as the doors and a third as wide as a door.
+4. A low heap of BROKEN PLANKS and twisted iron, 20% of the image height.
+
+LIGHT: storm at dusk, dim, with a warm 2200 K edge light from the left. Lens feel 100 mm, f/11, everything sharp. PALETTE: #4A3022, #26242A, #6A4436, #17131A.
+
+BACKGROUND: one flat, uniform, solid magenta, exactly #FF00FF, from edge to edge, like a chroma-key screen: no texture, no gradient, no shadow, no glow, no halo. Never use magenta, pink or purple inside the painting itself.
+
+AVOID: arch, hinges sticking out, door handle, rings, wall around the door, perspective, open door, light behind the holes, people, weapons, text, numbers, cast shadows on the background.
+```
+
+### Patio de la fortaleza (`patio`)
+
+Lo que se ve al cruzar el portón.
+
+Referencias:
+
+1. [`ref-13-muro`](referencias/ref-13-muro.jpg)
+2. [`ref-6-decorado`](referencias/ref-6-decorado.jpg)
+
+Formato 21:9. Comprobar: Media columna igual en cada borde. Un solo estandarte, en el centro.
+
+```text
+Create a wide 21:9 image: a scenery strip for a 2D side-scrolling game, seen strictly from the front.
+
+IMAGE 1 IS THE STYLE. Match its dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush. Same flat, frontal, stage-like view and same level of detail, but a completely different place. Take from image 1 only the scale, the flat view and the half column at each edge. Image 2 is a second example of the technique.
+
+PLACE: the inner courtyard wall of a grim border fortress held by a mercenary company that fights under the sign of the wolf: huge rough blocks of dark grey stone, rain-stained, soot, iron. It must feel like a military building of the north, not like the dungeon in image 1.
+
+COMPOSITION: orthographic, like a very long 100 mm lens at f/11, no vanishing point, no ceiling visible, no side walls. The wall runs parallel to the picture across the whole width and fills it to the top edge. A straight horizontal base line sits at 90% of the height; below it, only a plain strip of dark floor. A standing man would be one third of the image height. The left and right edges each cut exactly through the middle of an identical plain round column, the same height and colour on both sides, so that several strips placed side by side join into whole columns.
+
+FROM LEFT TO RIGHT between the two half columns:
+- Left: a low wide arch, 50% of the image height, closed by a heavy iron-bound wooden door, with stacked shields and spears beside it.
+- Centre: a tall plain dark crimson banner hanging straight down, 55% of the image height, with a simple pale wolf head painted on it by hand; on each side of it, an empty iron torch bracket at two thirds of the height.
+- Right: an open dark arch, 50% of the image height, with the first steps of a stone stair going up inside.
+
+LIGHT: night storm: dim cold light from above, with a soft warm pool of about 2200 K on the stone around the two brackets; everything else falls into blue-black shadow. The lower third stays dark and quiet, because the characters fight in front of it.
+
+PALETTE: #1A181E, #524642, #665448, crimson #5F1614.
+
+AVOID: people, animals, monsters, visible flames, sky, windows, perspective lines, strong focal point, text, letters, frame, border, chains, prison bars, skeletons, coats of arms with shields, readable writing.
+```
+
+### La torre del general (`patio-2`)
+
+Final de la fortaleza, donde espera Ulmar.
+
+Referencias:
+
+1. la lámina `patio`, ya generada
+2. [`ref-6-decorado`](referencias/ref-6-decorado.jpg)
+
+Formato 21:9. Comprobar: La misma piedra y las mismas columnas que el patio.
+
+```text
+Create a wide 21:9 image: a scenery strip for a 2D side-scrolling game, seen strictly from the front.
+
+IMAGE 1 IS THE STYLE. Match its dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush. Same flat, frontal, stage-like view and same level of detail, but a completely different place. It must look like the same building as image 1, painted the same day: same stone, same columns at the edges, same light. Image 2 is only a second example of the technique.
+
+PLACE: the foot of the central keep of the same fortress, where the general waits: the same stone, heavier and more solemn.
+
+COMPOSITION: orthographic, like a very long 100 mm lens at f/11, no vanishing point, no ceiling visible, no side walls. The wall runs parallel to the picture across the whole width and fills it to the top edge. A straight horizontal base line sits at 90% of the height; below it, only a plain strip of dark floor. A standing man would be one third of the image height. The left and right edges each cut exactly through the middle of an identical plain round column, the same height and colour on both sides, so that several strips placed side by side join into whole columns.
+
+FROM LEFT TO RIGHT between the two half columns:
+- Left: a tall dark crimson banner with a simple pale wolf head painted by hand, and under it a rack of captured weapons.
+- Centre: a great double door of black iron-bound oak, closed, 60% of the image height, in a deep stone frame, with an enormous old wolf skull fixed above it; on each side of the frame, an empty iron torch bracket.
+- Right: the same crimson banner, and under it a heavy campaign table with a map, a candle stump and an iron cup.
+
+LIGHT: night storm: dim cold light from above, a soft warm pool of about 2200 K on the stone around the door; the rest in blue-black shadow. The lower third stays dark and quiet, because the characters fight in front of it.
+
+PALETTE: #1A181E, #524642, #665448, crimson #5F1614.
+
+AVOID: people, animals, monsters, visible flames, sky, windows, perspective lines, strong focal point, text, letters, frame, border, throne, chains, human skulls, coats of arms with shields, readable writing.
+```
+
+## El mapa de la frontera
+
+### Mapa de la frontera (`mapa-frontera`)
+
+La pantalla donde se elige incursión en esta etapa.
+
+Referencias:
+
+1. [`ref-12-mapa-frontera`](referencias/ref-12-mapa-frontera.jpg)
+2. [`ref-17-mapa-pintado`](referencias/ref-17-mapa-pintado.jpg)
+
+Formato 16:9. Comprobar: Cada lugar, donde está en el boceto: sobre ellos van los botones.
+
+```text
+Create a wide 16:9 image: the illustrated map screen of a 2D sword-and-sorcery game.
+
+IMAGE 1 IS THE LAYOUT, a rough sketch. Keep every place exactly where it is, at the same size: the fortress on its crag at the top, in the centre, the village and its wheat fields at the far left, the three-arched stone bridge between them, the river that comes down from the crag, passes under the bridge and leaves through the bottom edge, the round fighting pit at the lower left, and the roads that join them. Repaint everything; do not keep its flat style.
+
+IMAGE 2 IS THE STYLE: the map of the previous chapter, already finished. The new one must look painted by the same hand on the same day. Match its dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush. Do not copy its places.
+
+SCENE: a cold northern borderland at war, at dusk, seen from a hill, under a huge storm sky with a torn band of ember light near the horizon.
+- THE FORTRESS: grim, old, dark stone, heavy square towers, plain broken battlements, a few tiny warm lights. It dominates the picture.
+- THE VILLAGE: five or six low thatched huts and one bigger barn beside strips of ripe wheat.
+- THE BRIDGE: ancient grey stone, three arches. On its left bank a few tiny blue army tents; on its right bank a few tiny brown hide tents.
+- THE PIT: a ring of sharpened stakes around a floor of pale sand, with rough wooden stands.
+- THE ROADS: pale dirt.
+- THE REST: bare hills, pine woods, mist in the hollows.
+Keep the right third of the image, the lower right corner and the sky quiet and dark: buttons go there.
+
+LIGHT: dusk, cold blue-grey from above, small warm 2200 K lights below. Lens feel 50 mm, f/11, everything sharp. PALETTE: #20222C, #4A3A34, #8C683C, #C07C50, water #6F7B80.
+
+AVOID: fairy-tale castle, pointed blue roofs, big flames, people, text, labels, place names, compass, parchment, borders, frame.
+```
+
+# Etapa de ladrón
+
+Ya montada en el juego.
 
 ## La caravana
 
