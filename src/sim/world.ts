@@ -28,7 +28,7 @@ export function createWorld(seed: number, tuning: Tuning, level: Level = LEVELS.
     foes: [], allies: [], shots: [],
     ward: level.ward === undefined ? null : { x: level.ward, z: 8, hp: RULES.wardHp, maxHp: RULES.wardHp },
     hazards: [], encounter: 0, phase: 'walk', phaseT: 0, ending: null,
-    buffer: null, blockHeld: false, events: [], nextId: 1, checkpoint: { weapon, uses, wine, ward: RULES.wardHp },
+    buffer: null, blockHeld: false, aim: null, events: [], nextId: 1, checkpoint: { weapon, uses, wine, ward: RULES.wardHp },
     stats: { frames: 0, deaths: 0, finished: 0, killed: 0, fled: 0, hitsTaken: 0, robbed: 0, unseen: 0 },
   };
   if (setup.companion) recruit(w, setup.companion, 170, 30, true);
@@ -128,7 +128,7 @@ export function grabTarget(w: World): Fighter | null {
     // A quien no te ha visto, solo por la espalda.
     if (!f.aware && !behind(w, f)) continue;
     const ahead = (f.x - h.x) * h.facing;
-    if (ahead < -10 || ahead > RULES.grabReach || Math.abs(f.z - h.z) > RULES.depth + 6) continue;
+    if (ahead < -10 || ahead > RULES.grabReach || Math.abs(f.z - h.z) > RULES.heroDepth) continue;
     if (ahead < bestD) { best = f; bestD = ahead; }
   }
   return best;
@@ -159,6 +159,39 @@ function throwFoe(w: World, foe: Fighter): void {
   foe.hitIds = [foe.id];
 }
 
+/** Elige a quién va el golpe: el más cercano hacia donde se mira o, sin dirección pulsada, el que se tenga pegado a la espalda. */
+function takeAim(w: World, action: Action, input: Input): void {
+  const h = w.hero;
+  const reach = action === 'grab' ? RULES.grabReach : specOf(w, h, action === 'heavy' ? 'heavy' : 'light').reach;
+  let best: Fighter | null = null;
+  let bestD = Infinity;
+  for (const f of w.foes) {
+    if (isGone(f) || f.safe > 6 || ['kneel', 'down', 'held'].includes(f.state)) continue;
+    // Agarrar tiene sus propias reglas para quien no te ha visto.
+    if (action === 'grab' && !f.aware) continue;
+    const ahead = (f.x - h.x) * h.facing;
+    const dz = Math.abs(f.z - h.z);
+    if (ahead > reach + RULES.aimAhead || (dz > RULES.aimDepth && !KINDS[f.kind].still)) continue;
+    if (ahead < -14 && (input.x !== 0 || ahead < -RULES.aimBehind)) continue;
+    // Antes quien pelea que quien se ha rendido, y antes el de delante que el de detrás.
+    const d = Math.abs(ahead) + dz + (ahead < 0 ? 60 : 0) + (isFighting(f) ? 0 : 400) - (KINDS[f.kind].still ? -200 : 0);
+    if (d < bestD) { best = f; bestD = d; }
+  }
+  w.aim = best?.id ?? null;
+  if (best && Math.abs(best.x - h.x) > 14) h.facing = best.x > h.x ? 1 : -1;
+}
+
+/** Mientras carga, el héroe da el paso que le falta para llegar. */
+function closeIn(w: World): void {
+  const h = w.hero;
+  const f = w.foes.find((o) => o.id === w.aim);
+  if (!f || isGone(f) || KINDS[f.kind].still) return;
+  const dz = f.z - h.z;
+  if (Math.abs(dz) > 8) h.z += Math.sign(dz) * Math.min(RULES.aimStep, Math.abs(dz) - 8);
+  const gap = Math.abs(f.x - h.x) - (h.state === 'attack' ? specOf(w, h, h.attack!).reach : RULES.grabReach) * 0.78;
+  if (gap > 0 && (f.x - h.x) * h.facing > 0) h.x += h.facing * Math.min(RULES.aimStep, gap);
+}
+
 function heroAct(w: World, input: Input): void {
   const h = w.hero;
   const take = (...allowed: Action[]): Action | null => {
@@ -171,6 +204,7 @@ function heroAct(w: World, input: Input): void {
   switch (h.state) {
     case 'attack': {
       const { windup, active, total } = timing(w, h, h.attack!);
+      if (h.t < windup) closeIn(w);
       if (h.t >= windup && h.t < windup + active) h.x += h.facing * specOf(w, h, h.attack!).lunge;
       if (h.t >= total) setState(h, 'idle');
       else return;
@@ -181,6 +215,7 @@ function heroAct(w: World, input: Input): void {
       setState(h, 'idle');
       break;
     case 'reach': {
+      if (h.t < RULES.grabWindup) closeIn(w);
       if (h.t === RULES.grabWindup) {
         const foe = grabTarget(w);
         if (foe && !foe.aware) {
@@ -253,6 +288,7 @@ function heroAct(w: World, input: Input): void {
     const a = take('light', 'heavy', 'dodge', 'grab');
     if (a) {
       if (a !== 'dodge' && input.x !== 0) h.facing = input.x > 0 ? 1 : -1;
+      if (a !== 'dodge') takeAim(w, a, input);
       if (a === 'light' && shielded(w) && (input.block || w.guard < RULES.bashAfter)) startAttack(w, h, 'bash');
       else if (a === 'light') {
         h.swing = w.frame - h.swungAt < 45 ? (h.swing + 1) % 3 : 0;

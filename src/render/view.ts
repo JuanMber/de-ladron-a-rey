@@ -42,7 +42,6 @@ export class View {
     this.painted = id;
   }
 
-  get stormy(): boolean { return this.scene.stormy; }
 
   resize(cssWidth: number): void {
     const px = Math.min(1920, Math.max(480, Math.round(cssWidth * Math.min(2, window.devicePixelRatio || 1))));

@@ -141,7 +141,7 @@ describe('armas y vino', () => {
 
   it('la lanza llega donde la espada no', () => {
     const hits = (weapon: 'sword' | 'spear'): boolean => {
-      const w = arena([{ kind: 'captain', dx: 158 }]);
+      const w = arena([{ kind: 'captain', dx: 215 }]);
       Object.assign(w.foes[0]!, { state: 'stagger', duration: 200 });
       w.weapon = weapon; w.uses = 50;
       return press(w, { heavy: true }, 50).some((e) => e.type === 'hit');

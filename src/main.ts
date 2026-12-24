@@ -78,7 +78,6 @@ function store(c: Campaign): void {
 function toMap(): void {
   const c = campaign ?? newCampaign();
   store(c);
-  sound.setRain(true);
   setMode('map');
   // Se cerró la página con botín por elegir: se elige ahora.
   if (c.pending) spoils(c, c.pending, null);
@@ -99,7 +98,6 @@ function enter(id: LevelId, realm: Realm | null = null): void {
   requestAnimationFrame(() => setTimeout(() => {
     world = createWorld((Math.random() * 1e9) | 0, tuning, LEVELS[id], setupRaid(c, id, realm));
     view.load(id);
-    sound.setRain(view.stormy);
     hintLeft = 0;
     wineTold = false;
     $('btn-spare').hidden = !canSpare(world);
@@ -152,7 +150,7 @@ function say(text: string, frames = 330): void {
 function advance(): void {
   step(world, mode === 'play' ? controls.sample() : NO_INPUT);
   if (mode === 'title') world.camX = 0;
-  sound.play(world.events);
+  sound.play(world.events, world);
   for (const e of world.events) if (e.type === 'encounter') say(hintFor(world.level.id, e.index, touching));
   if (!wineTold && world.wine > 0 && world.phase === 'fight' && world.hero.hp < world.hero.maxHp * 0.45) {
     wineTold = true;
@@ -210,6 +208,7 @@ let last = 0;
 function frame(now: number): void {
   const ms = last ? now - last : 0;
   last = now;
+  if (mode !== 'loading') sound.update({ stage: campaign?.stage ?? 'ladron', world: inRaid() ? world : null });
   if (mode === 'map') view.drawMap(campaign!.stage);
   else if (mode !== 'loading') {
     if (mode !== 'paused') for (let n = clock.advance(ms); n > 0; n--) advance();
@@ -253,6 +252,12 @@ function bind(): void {
   addEventListener('touchstart', useTouch, { passive: true });
   const leave = (): void => { controls.releaseAll(); if (mode === 'play' && world.phase !== 'end') setMode('paused'); };
   addEventListener('blur', leave);
+  // Un clic en cualquier botón suena, y despierta el sonido si el navegador lo había dormido.
+  document.addEventListener('click', (e) => {
+    if (!(e.target as HTMLElement).closest?.('button')) return;
+    sound.unlock();
+    if (!inRaid()) sound.click();
+  }, true);
   document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); });
 
   $('btn-start').addEventListener('click', () => { sound.unlock(); toMap(); });

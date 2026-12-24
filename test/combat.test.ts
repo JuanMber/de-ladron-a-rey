@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ATTACKS, RULES } from '../src/sim/tuning';
 import { setState, startAttack } from '../src/sim/fighter';
+import type { Input } from '../src/sim/types';
 import { arena, input, pin, press, run } from './helpers';
 import { step } from '../src/sim/world';
 
@@ -21,9 +22,35 @@ describe('golpes', () => {
   });
 
   it('no acierta de espaldas, lejos ni en otra línea de profundidad', () => {
-    const w = arena([{ kind: 'guard', dx: -80 }, { kind: 'guard', dx: 300 }, { kind: 'guard', dx: 80, z: 50 + RULES.depth + 25 }]);
+    const w = arena([{ kind: 'guard', dx: -150 }, { kind: 'guard', dx: 300 }, { kind: 'guard', dx: 80, z: 20 + RULES.aimDepth + 12 }]);
+    w.hero.z = 20;
     press(w, { light: true }, 14);
     expect(w.foes.every((f) => f.hp === f.maxHp)).toBe(true);
+  });
+
+  describe('puntería', () => {
+    const struck = (dx: number, z: number, over: Partial<Input> = {}): boolean => {
+      const w = arena([{ kind: 'guard', dx, z }]);
+      Object.assign(w.foes[0]!, { state: 'stagger', duration: 200 });
+      return press(w, { light: true, ...over }, 20).some((e) => e.type === 'hit');
+    };
+    it('no hace falta estar alineado: da el paso hacia quien tiene cerca', () => {
+      expect(struck(90, 50 + 50)).toBe(true);
+      expect(struck(90, 50 - 50)).toBe(true);
+      expect(struck(140, 50 + 30)).toBe(true);
+    });
+    it('se gira hacia quien tiene pegado a la espalda, salvo que se pulse otra dirección', () => {
+      expect(struck(-70, 50)).toBe(true);
+      expect(struck(-70, 50, { x: 1 })).toBe(false);
+    });
+    it('no hiere sin querer a quien se ha rendido junto a otro que pelea', () => {
+      const w = arena([{ kind: 'guard', dx: 70 }, { kind: 'guard', dx: 80 }]);
+      Object.assign(w.foes[0]!, { state: 'surrender', mood: 'surrender' });
+      Object.assign(w.foes[1]!, { state: 'stagger', duration: 200 });
+      press(w, { light: true }, 20);
+      expect(w.foes[0]!.hp).toBe(w.foes[0]!.maxHp);
+      expect(w.foes[1]!.hp).toBeLessThan(w.foes[1]!.maxHp);
+    });
   });
 
   it('congela la acción y empuja, más con el golpe pesado', () => {

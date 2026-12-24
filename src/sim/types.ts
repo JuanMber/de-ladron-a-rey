@@ -214,6 +214,8 @@ export interface World {
   ending: 'killed' | 'spared' | null;
   buffer: { action: Action; ttl: number } | null;
   blockHeld: boolean;
+  /** A quién va el golpe que está dando el héroe. */
+  aim: number | null;
   /** Fotogramas desde que se bajó la guardia. */
   guard: number;
   events: SimEvent[];

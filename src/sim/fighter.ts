@@ -317,8 +317,10 @@ export function resolveAttack(w: World, f: Fighter, targets: Fighter[]): void {
   for (const v of targets) {
     if (f.hitIds.includes(v.id) || isGone(v) || v.safe > 0) continue;
     if (v.state === 'kneel' || v.state === 'down' || v.state === 'held') continue;
+    // El filo no busca a quien ya se ha rendido, salvo que vaya a por él.
+    if (f.kind === 'hero' && v.state === 'surrender' && w.aim !== v.id) continue;
     const ahead = (v.x - f.x) * f.facing;
-    if (ahead < -14 || ahead > specOf(w, f, id).reach || Math.abs(v.z - f.z) > RULES.depth) continue;
+    if (ahead < -14 || ahead > specOf(w, f, id).reach || Math.abs(v.z - f.z) > (f.kind === 'hero' ? RULES.heroDepth : RULES.depth)) continue;
     f.hitIds.push(v.id);
     strike(w, f, v, id);
     if (f.state !== 'attack') return;

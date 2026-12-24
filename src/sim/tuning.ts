@@ -93,7 +93,7 @@ export interface AttackSpec {
 
 /** El daño del héroe viene de `Tuning`; aquí vale 0. */
 export const ATTACKS: Readonly<Record<AttackId, AttackSpec>> = {
-  light:   { windup: 9,  active: 4, recovery: 14, damage: 0,  reach: 112, stamina: 14, knockback: 4,  shieldDamage: 4,  hitstop: 5,  topples: false, lunge: 3 },
+  light:   { windup: 9,  active: 4, recovery: 14, damage: 0,  reach: 112, stamina: 16, knockback: 4,  shieldDamage: 4,  hitstop: 5,  topples: false, lunge: 3 },
   heavy:   { windup: 27, active: 5, recovery: 27, damage: 0,  reach: 132, stamina: 30, knockback: 12, shieldDamage: 34, hitstop: 12, topples: true,  lunge: 6 },
   slash:   { windup: 32, active: 4, recovery: 34, damage: 13, reach: 112, stamina: 0,  knockback: 6,  shieldDamage: 0,  hitstop: 6,  topples: false, lunge: 3 },
   stab:    { windup: 21, active: 4, recovery: 26, damage: 9,  reach: 92,  stamina: 0,  knockback: 4,  shieldDamage: 0,  hitstop: 4,  topples: false, lunge: 7 },
@@ -224,6 +224,14 @@ export const RULES = {
   blockCostPerDamage: 1.5,
   /** Margen de profundidad para que un golpe acierte. */
   depth: 22,
+  /** El héroe acierta en una franja más ancha: en pantalla la profundidad se juzga a ojo. */
+  heroDepth: 36,
+  /** Hasta dónde busca a quién pegar, más allá del alcance del arma, y en qué franja. */
+  aimAhead: 64,
+  aimBehind: 96,
+  aimDepth: 62,
+  /** Lo que se acerca por fotograma mientras carga el golpe. */
+  aimStep: 4.4,
   /** Golpes ligeros seguidos antes de que el enemigo se separe. */
   comboLimit: 3,
   comboWindow: 48,
