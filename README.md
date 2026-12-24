@@ -79,7 +79,8 @@ daños, estamina, vida y miedo.
 - `src/render`, `src/ui`: lo que se ve y se toca. El callejón ya está pintado al óleo; los demás niveles siguen con
   dibujo provisional hecho por código.
 - `src/render/art`: las láminas pintadas. Cada personaje es una lámina con sus piezas sueltas (`rigs.ts` dice dónde está
-  cada una) que `puppet.ts` monta sobre el esqueleto de `pose.ts`. Se preparan con `tools/arte.py`, que necesita Pillow.
+  cada una) que `puppet.ts` monta sobre el esqueleto de `pose.ts`. Se preparan con `tools/arte.py`, que necesita Pillow y numpy.
+- `docs/laminas`: las láminas que faltan, con sus prompts y sus imágenes de referencia.
 - `src/audio`: la mezcla (`mixer`), los golpes y voces (`effects`), la música compuesta sobre la marcha (`music`) y el
   ambiente de cada lugar (`bed`). El volumen de cada canal está en `LEVELS`, en `mixer.ts`.
 - `test`: pruebas de las reglas y partidas automáticas. Comprueban que leer al enemigo termina todos los nodos y que machacar un botón no basta.

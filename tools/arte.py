@@ -1,10 +1,13 @@
 """Prepara las láminas pintadas para el juego: recorta, limpia, reduce y guarda en WebP.
 
 Uso: python3 tools/arte.py <carpeta con los PNG originales>
+Las láminas pueden traer transparencia o un fondo liso magenta, que se quita aquí.
+Necesita Pillow y numpy.
 """
 import sys
 from pathlib import Path
 
+import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 SRC = Path(sys.argv[1])
@@ -16,6 +19,27 @@ def save(img: Image.Image, name: str, quality: int) -> None:
     path = OUT / f'{name}.webp'
     img.save(path, quality=quality, alpha_quality=80, method=6)
     print(f'{name:9} {img.width}x{img.height} {path.stat().st_size // 1024} KB')
+
+
+def cut(img: Image.Image) -> Image.Image:
+    """Quita el fondo magenta y el reflejo que deja en los bordes. Lo que ya es transparente no se toca."""
+    if img.mode == 'RGBA' and img.getchannel('A').getextrema()[0] < 255:
+        return img
+    px = np.asarray(img.convert('RGB')).astype(float)
+    pink = np.minimum(px[..., 0], px[..., 2]) - px[..., 1]
+    rim = np.concatenate([px[:8].reshape(-1, 3), px[:, :8].reshape(-1, 3), px[:, -8:].reshape(-1, 3)])
+    back = np.median(rim, axis=0)
+    full = min(back[0], back[2]) - back[1]
+    if full < 90:
+        raise SystemExit('El fondo no es magenta liso: hay que repetir la lámina.')
+    alpha = 1 - np.clip((pink / full - 0.12) / 0.76, 0, 1)
+    a = np.maximum(alpha, 0.02)[..., None]
+    clean = np.clip((px - (1 - a) * back) / a, 0, 255)
+    # Lo que quede de rosa en un borde a medio recortar es reflejo del fondo.
+    spill = np.clip(np.minimum(clean[..., 0], clean[..., 2]) - clean[..., 1], 0, None) * (alpha < 0.98)
+    clean[..., 0] -= spill
+    clean[..., 2] -= spill
+    return Image.fromarray(np.dstack([clean, alpha * 255]).round().astype('uint8'), 'RGBA')
 
 
 # Muñones de muslo que asoman bajo el faldellín: sobran, porque la pierna de verdad va por su cuenta.
@@ -48,7 +72,7 @@ for name in ['heroe', 'guardia', 'capitan', 'bandido', 'bruto', 'cazador', 'arma
     if not (SRC / f'{name}.png').exists():
         print('falta', name)
         continue
-    img = Image.open(SRC / f'{name}.png').convert('RGBA')
+    img = cut(Image.open(SRC / f'{name}.png')).convert('RGBA')
     if name in STUBS:
         img = drop_stubs(img, STUBS[name])
     if name == 'armas':
