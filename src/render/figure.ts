@@ -26,7 +26,7 @@ interface Look {
 
 /** El héroe recibe la luz cálida del horizonte; la guardia, la fría de la tormenta. */
 export const LOOKS: Record<Kind, Look> = {
-  hero:    { skin: '#4a2a1c', cloth: '#1f1310', metal: '#c9b28e', rim: '#f0a05a', accent: '#7a3a1e', weapon: 'sword', bulk: 1.08, head: 'hair' },
+  hero:    { skin: '#4a2a1c', cloth: '#1f1310', metal: '#c9b28e', rim: '#f0a05a', accent: '#7a3a1e', weapon: 'sword', bulk: 1.24, head: 'hair' },
   guard:   { skin: '#20232b', cloth: '#2c2a31', metal: '#8a939c', rim: '#97a9b8', accent: '#4e2420', weapon: 'sword', bulk: 1, head: 'helm', cape: [58, '#4e2420'], plate: '#2d3138' },
   bandit:  { skin: '#231d20', cloth: '#31281f', metal: '#a49a86', rim: '#b3a180', accent: '#574527', weapon: 'dagger', bulk: 0.86, head: 'hood', cape: [44, '#574527'] },
   brute:   { skin: '#2b2226', cloth: '#1d1a20', metal: '#7d7f86', rim: '#a7a3a4', accent: '#5a4434', weapon: 'club', bulk: 1.28, head: 'horns', plate: '#2d3138', shield: ['#3d2a20', 1] },
@@ -51,7 +51,7 @@ export const LOOKS: Record<Kind, Look> = {
   gate:    { skin: '#000', cloth: '#000', metal: '#000', rim: '#000', accent: '#000', weapon: 'claw', bulk: 1, head: 'hood' },
 };
 /** Diez años después: más ancho, con barba, capa y escudo. */
-const VETERAN: Look = { ...LOOKS.hero, bulk: 1.2, beard: true, cape: [82, '#4e1a16'], accent: '#6e4a26' };
+const VETERAN: Look = { ...LOOKS.hero, bulk: 1.36, beard: true, cape: [82, '#4e1a16'], accent: '#6e4a26' };
 
 export interface Pt { x: number; y: number }
 const at = (o: Pt, a: number, len: number): Pt => ({ x: o.x + Math.sin(a) * len, y: o.y + Math.cos(a) * len });

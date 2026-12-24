@@ -28,6 +28,8 @@ export interface Rig extends Build {
   sheet: SheetName;
   /** Grosor de brazos y piernas, respecto al héroe. */
   girth: number;
+  /** Más ancho de lo que trae la lámina: tronco, cadera y brazos. La cabeza no cambia, y eso es lo que da corpulencia. */
+  broad?: { torso: number; hips: number; arms: number };
   /** Gira por la base del cuello. */
   head: Plate;
   /** Tronco y cadera giran por la articulación de la cadera. */
@@ -46,7 +48,7 @@ export interface Rig extends Build {
 
 export const RIGS: Partial<Record<Kind, Rig>> = {
   hero: {
-    sheet: 'heroe', size: 1, girth: 1, shoulders: 14,
+    sheet: 'heroe', size: 1, girth: 1.18, shoulders: 18, broad: { torso: 1.24, hips: 1.16, arms: 1.36 },
     head: { box: [62, 62, 222, 258], at: [168, 268] },
     torso: { box: [326, 64, 288, 394], at: [490, 535] },
     hips: { box: [654, 124, 288, 358], at: [798, 258] },

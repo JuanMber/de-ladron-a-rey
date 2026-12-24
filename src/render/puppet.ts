@@ -60,6 +60,7 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, s: FigureS
   const { pose } = s;
   const j = joints(pose, rig);
   const unit = UNIT * rig.size;
+  const arms = rig.broad?.arms ?? rig.girth;
   const base = ctx.globalAlpha;
 
   const stamp = (from: SheetName, [x, y, w, h]: readonly [number, number, number, number], shade: Shade): void => {
@@ -73,13 +74,13 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, s: FigureS
     }
   };
   /** Estira un hueso entre dos articulaciones sin engordarlo. */
-  const bone = (b: Bone, from: Pt, to: Pt, shade: Shade): void => {
+  const bone = (b: Bone, from: Pt, to: Pt, shade: Shade, girth = rig.girth): void => {
     const dx = b.b[0] - b.a[0];
     const dy = b.b[1] - b.a[1];
     ctx.save();
     ctx.translate(from.x, from.y);
     ctx.rotate(Math.atan2(to.y - from.y, to.x - from.x));
-    ctx.scale(Math.hypot(to.x - from.x, to.y - from.y) / Math.hypot(dx, dy), unit * rig.girth);
+    ctx.scale(Math.hypot(to.x - from.x, to.y - from.y) / Math.hypot(dx, dy), unit * girth);
     ctx.rotate(-Math.atan2(dy, dx));
     ctx.translate(-b.a[0], -b.a[1]);
     stamp(sheet, b.box, shade);
@@ -110,8 +111,8 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, s: FigureS
 
   if (rig.cape) cape(rig.cape, neck);
 
-  bone(LIMBS.upper, j.shoulder2, elbow2, 'far');
-  bone(gripping || drawing ? LIMBS.fist : LIMBS.open, elbow2, hand2, 'far');
+  bone(LIMBS.upper, j.shoulder2, elbow2, 'far', arms);
+  bone(gripping || drawing ? LIMBS.fist : LIMBS.open, elbow2, hand2, 'far', arms);
 
   // La rodela del héroe: al costado, y por delante al cubrirse o embestir.
   const guarding = f.state === 'block' || f.attack === 'bash';
@@ -131,13 +132,13 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, s: FigureS
   leg(pose.f2x, pose.f2y, false);
   leg(pose.f1x, pose.f1y, true);
 
-  plate(rig.hips, j.hip, pose.lean * 0.55 - s.sway * 0.012, unit);
-  plate(rig.torso, j.hip, pose.lean, unit, 'plain', 0.92);
+  plate(rig.hips, j.hip, pose.lean * 0.55 - s.sway * 0.012, unit, 'plain', rig.broad?.hips);
+  plate(rig.torso, j.hip, pose.lean, unit, 'plain', 0.92 * (rig.broad?.torso ?? 1));
   plate(rig.head, neck, pose.lean * 0.8 + pose.head, unit);
 
   if (showsWeapon(f)) weapon();
-  bone(LIMBS.upper, j.shoulder, j.elbow, 'plain');
-  bone(rig.claws ? LIMBS.open : LIMBS.fist, j.elbow, j.hand, 'plain');
+  bone(LIMBS.upper, j.shoulder, j.elbow, 'plain', arms);
+  bone(rig.claws ? LIMBS.open : LIMBS.fist, j.elbow, j.hand, 'plain', arms);
 
   if (f.state === 'drink') {
     // El odre, por encima de la mano.
@@ -185,17 +186,17 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, s: FigureS
     if (!w) return;
     const len = WEAPON_LENGTH[arm];
     const size = len / (w.tip - w.at[0]);
-    const arms = w.sheet ?? 'armas';
+    const from = w.sheet ?? 'armas';
     ctx.save();
     ctx.translate(j.hand.x, j.hand.y);
     ctx.rotate(Math.atan2(j.tipDir.y, j.tipDir.x));
     ctx.save();
     ctx.scale(size, w.flip ? -size : size);
     ctx.translate(-w.at[0], -w.at[1]);
-    stamp(arms, w.box, 'plain');
+    stamp(from, w.box, 'plain');
     if (s.tell > 0) {
       ctx.globalAlpha = base * 0.75 * s.tell;
-      stamp(arms, w.box, s.danger ? 'danger' : 'flash');
+      stamp(from, w.box, s.danger ? 'danger' : 'flash');
       ctx.globalAlpha = base;
     }
     ctx.restore();
@@ -217,7 +218,6 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, s: FigureS
 
   /** La cuerda va aparte, para que se tense de verdad; las palas se doblan con ella. */
   function bow(): void {
-    const arms = 'armas2';
     const size = 0.112;
     const long = size * (1 - pull * 0.003);
     const deep = size * (1 + pull * 0.03);
@@ -238,10 +238,10 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, s: FigureS
     ctx.rotate(Math.PI / 2);
     ctx.scale(long, deep);
     ctx.translate(-BOW.at[0], -BOW.at[1]);
-    stamp(arms, BOW.box, 'plain');
+    stamp('armas2', BOW.box, 'plain');
     if (s.tell > 0) {
       ctx.globalAlpha = base * 0.75 * s.tell;
-      stamp(arms, BOW.box, 'flash');
+      stamp('armas2', BOW.box, 'flash');
       ctx.globalAlpha = base;
     }
     ctx.restore();
