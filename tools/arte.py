@@ -87,7 +87,7 @@ def dress(img: Image.Image, box: tuple[int, int, int, int]) -> Image.Image:
     return Image.fromarray(px.clip(0, 255).round().astype('uint8'), 'RGBA')
 
 
-for name in ['heroe', 'guardia', 'capitan', 'bandido', 'bruto', 'cazador', 'arquero', 'armas']:
+for name in ['heroe', 'guardia', 'capitan', 'bandido', 'bruto', 'cazador', 'arquero', 'tuerto', 'armas']:
     if not (SRC / f'{name}.png').exists():
         print('falta', name)
         continue

@@ -5,22 +5,17 @@ import { LEVELS } from '../src/sim/levels';
 import type { Kind } from '../src/sim/types';
 
 const SHEETS = Object.keys(import.meta.glob('../src/render/art/*.webp'));
-const CAST: Kind[] = ['hero', 'hunter', ...LEVELS.callejon.encounters.flatMap((e) => e.foes.map((f) => f.kind))];
+/** El arco se dibuja aparte: la cuerda tiene que seguir a la mano. */
+const CAST: Kind[] = ['hero', 'hunter', ...[LEVELS.callejon, LEVELS.caravana].flatMap((l) => l.encounters.flatMap((e) => e.foes.map((f) => f.kind)))];
 
 describe('láminas pintadas', () => {
-  it('todo el que pisa el callejón tiene lámina y arma pintadas', () => {
+  it('todo el que pisa el callejón o la caravana tiene lámina y arma pintadas', () => {
     for (const kind of CAST) {
       const rig = RIGS[kind];
       expect(rig, kind).toBeDefined();
       expect(SHEETS, kind).toContain(`../src/render/art/${rig!.sheet}.webp`);
-      expect(ARMS[LOOKS[kind].weapon as keyof typeof ARMS], kind).toBeDefined();
+      if (LOOKS[kind].weapon !== 'bow') expect(ARMS[LOOKS[kind].weapon as keyof typeof ARMS], kind).toBeDefined();
     }
-  });
-
-  it('el arquero tiene lámina; su arco se dibuja con la cuerda en la mano', () => {
-    expect(RIGS.archer).toBeDefined();
-    expect(SHEETS).toContain(`../src/render/art/${RIGS.archer!.sheet}.webp`);
-    expect(LOOKS.archer.weapon).toBe('bow');
   });
 
   it('los recortes no se salen de la lámina', () => {

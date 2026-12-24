@@ -87,6 +87,13 @@ export const RIGS: Partial<Record<Kind, Rig>> = {
     hips: { box: [560, 126, 254, 294], at: [686, 258] },
     cape: { box: [816, 100, 186, 372], at: [862, 158], size: 1.2, flip: true },
   },
+  chief: {
+    sheet: 'tuerto', size: 1.08, girth: 1.14, shoulders: 16,
+    head: { box: [62, 64, 222, 276], at: [160, 270] },
+    torso: { box: [312, 64, 302, 394], at: [480, 535] },
+    hips: { box: [614, 124, 226, 304], at: [728, 258] },
+    cape: { box: [844, 72, 144, 478], at: [890, 116], size: 1.35, flip: true },
+  },
 };
 
 /** Empuñadura en `at`; `tip`, dónde acaba la punta. */

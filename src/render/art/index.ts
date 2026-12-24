@@ -1,7 +1,7 @@
 /** Láminas pintadas al óleo. Se preparan con `tools/arte.py` y viajan dentro del propio juego. */
 const URLS = import.meta.glob<string>('./*.webp', { query: '?inline', import: 'default', eager: true });
 
-export type SheetName = 'heroe' | 'guardia' | 'capitan' | 'bandido' | 'bruto' | 'cazador' | 'arquero' | 'armas';
+export type SheetName = 'heroe' | 'guardia' | 'capitan' | 'bandido' | 'bruto' | 'cazador' | 'arquero' | 'tuerto' | 'armas';
 export type ArtName = SheetName | 'muro1' | 'muro2' | 'cielo' | 'suelo' | 'torre';
 
 const images = new Map<string, HTMLImageElement>();
