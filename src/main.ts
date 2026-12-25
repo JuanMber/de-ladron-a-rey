@@ -15,7 +15,8 @@ import type { Order, World } from './sim/types';
 import { troop } from './sim/allies';
 import { canSpare, createWorld, isDrunk, NO_INPUT, retry, sparedCount, step } from './sim/world';
 import { MapScreen, showSpoils } from './ui/campaign';
-import { hintFor, kneeling, wineHint } from './ui/hints';
+import { headOf } from './sim/severed';
+import { HEADLESS, hintFor, kneeling, wineHint } from './ui/hints';
 import { buildPanel, loadTuning } from './ui/panel';
 import { bindTouch } from './ui/touch';
 
@@ -154,7 +155,10 @@ function advance(): void {
   step(world, mode === 'play' ? controls.sample() : NO_INPUT);
   if (mode === 'title') world.camX = 0;
   sound.play(world.events, world);
-  for (const e of world.events) if (e.type === 'encounter') say(hintFor(world.level.id, e.index, touching));
+  for (const e of world.events) {
+    if (e.type === 'encounter') say(hintFor(world.level.id, e.index, touching));
+    if (e.type === 'behead') say(HEADLESS, 420);
+  }
   if (!wineTold && world.wine > 0 && world.phase === 'fight' && world.hero.hp < world.hero.maxHp * 0.45) {
     wineTold = true;
     say(wineHint(touching), 260);
@@ -192,7 +196,8 @@ function refreshHud(): void {
     const men = world.reserve + troop(world).length;
     setText('order', !here ? 'Tu guardia aún no ha llegado' : men ? `${ORDERS[world.order]}. Hombres: ${men}` : 'No te quedan hombres');
   }
-  const chief = world.foes.find((f) => KINDS[f.kind].boss && !f.illusion);
+  // Decapitado, lo que hay que vencer es la cabeza.
+  const chief = headOf(world) ?? world.foes.find((f) => KINDS[f.kind].boss && !f.illusion);
   boss.hidden = !chief || world.phase !== 'fight';
   if (chief) {
     setText('boss-name', KINDS[chief.kind].name);

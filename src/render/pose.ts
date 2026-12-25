@@ -1,6 +1,8 @@
 import { RULES } from '../sim/tuning';
 import { timing } from '../sim/fighter';
 import type { AttackId, Fighter, World } from '../sim/types';
+import { isHeadless } from '../sim/severed';
+import { stanceOf, type Stance } from './stance';
 
 /**
  * Ángulos en radianes: 0 cuelga hacia abajo, positivo hacia donde mira, π arriba.
@@ -20,8 +22,6 @@ const base: Pose = {
   f1x: 24, f1y: 0, f2x: -26, f2y: 0, rot: 0, lift: 0,
 };
 const p = (o: Partial<Pose>): Pose => ({ ...base, ...o });
-
-const WALK_ARMS = { s1: 0.2, e1: 1.2, w: 2.0 };
 
 interface Swing { back: Pose; hit: Pose }
 
@@ -51,6 +51,7 @@ const cast: Swing = {
 };
 const swings: Record<AttackId, Swing> = {
   claw: chop, pierce: thrust, shoot: bow, throwKnife: chop, serpents: cast, bolt: cast, eruption: cast,
+  swoop: cast,
   bash: { back: p({ hip: 70, hx: -10, lean: -0.05, s1: -0.6, e1: 0.4, w: 1.0, s2: 1.0, e2: 2.2, f2x: -36 }), hit: p({ hip: 66, hx: 26, lean: 0.48, s1: -0.9, e1: 0.1, w: 0.6, s2: 1.5, e2: 1.6, f1x: 52, f2x: -42 }) },
   chop: great, bite: chop, burn: thrust, pound: cast, signal: { back: cast.back, hit: cast.back },
   charge: { back: p({ hip: 62, hx: -18, lean: 0.55, s1: -0.9, e1: -0.2, w: -0.6, s2: 0.4, e2: 1.2, f1x: 20, f2x: -44 }), hit: p({ hip: 62, hx: 24, lean: 0.95, head: -0.6, s1: 1.2, e1: 1.5, w: 1.5, s2: 1.0, e2: 1.8, f1x: 50, f2x: -50 }) },
@@ -88,29 +89,55 @@ const sprawl: Pose = { ...down, s1: -0.3, e1: 0.1, s2: 0.5, e2: 0.2 };
 const kneel = p({ hip: 42, hx: -4, lean: 0.42, head: 0.35, s1: 1.7, e1: 1.95, w: 0, s2: 1.5, e2: 1.9, f1x: 26, f2x: -42 });
 const surrender = p({ hip: 42, hx: -4, lean: 0.05, head: 0.25, s1: 2.3, e1: 2.95, w: 0, s2: 2.1, e2: 2.8, f1x: 24, f2x: -44 });
 
+/** Andar a su manera, desde su propia postura. */
+function gait(f: Fighter, { rest, walk, len = 30, pace = 0.062, bob = 1, roll = 0, limp }: Stance): Pose {
+  const from = p({ ...rest, ...walk });
+  const out = stride(f, from, len, pace);
+  const s = Math.sin(f.walked * pace);
+  out.hip = from.hip + (out.hip - from.hip) * bob;
+  out.hx += s * 4 * roll;
+  out.lean += s * 0.07 * roll;
+  if (limp) {
+    // La de atrás no se levanta: se tira de ella, y el cuerpo se hunde al cargar encima.
+    out.f2y = 0;
+    out.f2x = -22 - s * len * 0.7;
+    out.hip -= Math.max(0, -s) * 9;
+    out.lean += Math.max(0, -s) * 0.14;
+    out.s2 = from.s2 + s * 0.1;
+    out.e2 = from.e2 + s * 0.16;
+  }
+  return out;
+}
+
+/** Cada cual pelea también a su altura: el golpe es el mismo, el cuerpo que lo da no. */
+function mould(pose: Pose, rest: Pose, k = 0.55): Pose {
+  return { ...pose, hip: pose.hip + (rest.hip - base.hip) * k, lean: pose.lean + (rest.lean - base.lean) * k, head: pose.head + (rest.head - base.head) * k };
+}
+
 /** Postura objetivo y cuánto se acerca a ella por fotograma. */
 export function poseFor(w: World, f: Fighter, time: number): { pose: Pose; rate: number } {
   const breathe = Math.sin(time * 2.4 + f.id * 1.7) * 1.6;
+  const stance = stanceOf(f);
+  const rest = p(stance.rest);
   switch (f.state) {
     case 'attack': {
       const { windup, active, total } = timing(w, f, f.attack!);
-      const s = f.kind === 'hero' && f.attack === 'light' ? lightVariants[f.swing]! : swings[f.attack!];
+      const raw = f.kind === 'hero' && f.attack === 'light' ? lightVariants[f.swing]! : swings[f.attack!];
+      const s: Swing = { back: mould(raw.back, rest), hit: mould(raw.hit, rest) };
       if (f.t < windup) {
         const k = f.t / windup;
         // Carga rápido y luego aguanta: ese instante quieto es el que se lee.
-        return { pose: blend(base, blend(s.back, p({ ...s.back, hx: s.back.hx - 5, lean: s.back.lean - 0.08 }), k), easeOut(Math.min(1, k * 1.7))), rate: 0.6 };
+        return { pose: blend(rest, blend(s.back, p({ ...s.back, hx: s.back.hx - 5, lean: s.back.lean - 0.08 }), k), easeOut(Math.min(1, k * 1.7))), rate: 0.6 };
       }
       if (f.t < windup + active) return { pose: s.hit, rate: 0.75 };
       const r = (f.t - windup - active) / (total - windup - active);
-      return { pose: blend(s.hit, base, Math.max(0, (r - 0.45) / 0.55) ** 2), rate: 0.5 };
+      return { pose: blend(s.hit, rest, Math.max(0, (r - 0.45) / 0.55) ** 2), rate: 0.5 };
     }
     case 'walk': {
       if (f.mood === 'flee') return { pose: stride(f, p({ lean: 0.5, head: -0.3, s1: -0.6, e1: 0.4, w: -0.9 }), 40, 0.055), rate: 0.6 };
       if (f.exhausted) return { pose: stride(f, p({ hip: 72, lean: 0.5, head: 0.3, s1: 0.1, e1: 0.3, w: 0.5 }), 20, 0.07), rate: 0.35 };
       if (f.mood === 'doubt') return { pose: stride(f, p({ lean: -0.12, s1: 0.8, e1: 1.7, w: 1.9 }), 20, 0.07), rate: 0.4 };
-      if (f.kind === 'ape') return { pose: stride(f, p({ hip: 66, lean: 0.62, head: -0.5, s1: 0.5, e1: 0.4, w: 0.4 }), 30, 0.06), rate: 0.4 };
-      if (f.kind === 'undead') return { pose: stride(f, p({ hip: 74, lean: 0.4, head: 0.3, s1: 1.2, e1: 1.6, w: 1.4 }), 20, 0.09), rate: 0.3 };
-      return { pose: stride(f, p(WALK_ARMS), 30, 0.062), rate: 0.55 };
+      return { pose: gait(f, stance), rate: stance.limp || stance.roll ? 0.4 : 0.55 };
     }
     case 'sneak': {
       const low = p({ hip: 54, lean: 0.72, head: -0.5, s1: -0.3, e1: 0.9, w: 1.3, s2: 0.7, e2: 1.5 });
@@ -122,7 +149,7 @@ export function poseFor(w: World, f: Fighter, time: number): { pose: Pose; rate:
     }
     case 'block': {
       const shove = Math.max(0, 1 - f.t / 10);
-      return { pose: p({ hip: 72, hx: -6 - shove * 10, lean: -0.08 - shove * 0.15, s1: 1.1, e1: 2.3, w: 2.75, s2: 1.4, e2: 2.3, f1x: 26, f2x: -34 }), rate: 0.6 };
+      return { pose: mould(p({ hip: 72, hx: -6 - shove * 10, lean: -0.08 - shove * 0.15, s1: 1.1, e1: 2.3, w: 2.75, s2: 1.4, e2: 2.3, f1x: 26, f2x: -34 }), rest, 0.4), rate: 0.6 };
     }
     case 'dodge': {
       const k = f.t / RULES.dodgeFrames;
@@ -133,11 +160,11 @@ export function poseFor(w: World, f: Fighter, time: number): { pose: Pose; rate:
     case 'stagger': {
       const k = Math.min(1, f.t / Math.max(1, f.duration));
       const hurt = p({ hip: 74, hx: -14, lean: -0.5, head: -0.45, s1: -0.6, e1: 0.2, w: -0.2, s2: 1.1, e2: 1.9, f1x: 30, f2x: -34 });
-      return { pose: blend(hurt, base, Math.max(0, (k - 0.55) / 0.45)), rate: 0.55 };
+      return { pose: blend(mould(hurt, rest, 0.4), rest, Math.max(0, (k - 0.55) / 0.45)), rate: 0.55 };
     }
     case 'down': {
       const left = f.duration - f.t;
-      if (left < 18) return { pose: blend(p({ hip: 44, lean: 0.7, head: 0.2, f1x: 26, f2x: -36 }), base, 1 - left / 18), rate: 0.25 };
+      if (left < 18) return { pose: blend(p({ hip: 44, lean: 0.7, head: 0.2, f1x: 26, f2x: -36 }), rest, 1 - left / 18), rate: 0.25 };
       return { pose: f.kind === 'ape' ? sprawl : down, rate: 0.22 };
     }
     case 'reach':
@@ -154,12 +181,17 @@ export function poseFor(w: World, f: Fighter, time: number): { pose: Pose; rate:
       return { pose: p({ hip: 88, lean: -0.22, head: -0.45, s1: 1.4, e1: 2.7, w: 0.4, s2: 1.6, e2: 2.7, f1x: 10 + kick, f1y: 8, f2x: -14 - kick, f2y: 5 }), rate: 0.4 };
     }
     case 'finished': case 'dead': case 'out': return { pose: f.kind === 'ape' ? sprawl : down, rate: 0.13 };
-    case 'kneel': return { pose: { ...kneel, lean: kneel.lean + breathe * 0.012 }, rate: 0.12 };
+    case 'kneel':
+      // Busca su cabeza por el suelo.
+      if (isHeadless(f)) return { pose: { ...kneel, lean: 0.85, w: 1.45, s1: 0.75 + Math.sin(time * 2.6) * 0.35, e1: 0.9, s2: 0.95 - Math.sin(time * 2.1) * 0.4, e2: 1 }, rate: 0.12 };
+      return { pose: { ...kneel, lean: kneel.lean + breathe * 0.012 }, rate: 0.12 };
     case 'surrender': return { pose: { ...surrender, lean: surrender.lean + Math.sin(time * 9 + f.id) * 0.015 }, rate: 0.16 };
     default:
-      if (f.kind === 'ape') return { pose: p({ hip: 66 + breathe, lean: 0.6 + breathe * 0.01, head: -0.5, s1: 0.45, e1: 0.2, w: 0.2, s2: 0.2, e2: 0.1, f1x: 28, f2x: -30 }), rate: 0.2 };
-      if (f.kind === 'undead') return { pose: p({ hip: 74, lean: 0.4, head: 0.25 + breathe * 0.02, s1: 0.9, e1: 1.5, w: 1.2, s2: 0.5, e2: 1.1 }), rate: 0.15 };
       if (f.exhausted) return { pose: p({ hip: 70 + breathe * 2, lean: 0.55 + breathe * 0.02, head: 0.35, s1: 0.1, e1: 0.25, w: 0.35, s2: 0.3, e2: 0.5 }), rate: 0.2 };
-      return { pose: { ...base, hip: base.hip + breathe, e1: base.e1 + breathe * 0.02 }, rate: 0.3 };
+      if (isHeadless(f)) {
+        const feel = Math.sin(time * 3.1);
+        return { pose: { ...rest, s1: rest.s1 + feel * 0.3, s2: rest.s2 - feel * 0.35, lean: rest.lean + Math.sin(time * 1.9) * 0.1 }, rate: 0.2 };
+      }
+      return { pose: { ...rest, hip: rest.hip + breathe, lean: rest.lean + breathe * 0.006, e1: rest.e1 + breathe * 0.02 }, rate: 0.3 };
   }
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { HELD } from '../src/render/figure';
 import { ARMS, BOW, DRAGON, IN_BED, KING, KOTHIAN, rigOf, RIGS, SHOTS, VETERAN } from '../src/render/rigs';
+import { stanceOf } from '../src/render/stance';
 import { LEVELS, type LevelId } from '../src/sim/levels';
 import type { Kind } from '../src/sim/types';
 
@@ -31,6 +32,13 @@ describe('láminas pintadas', () => {
     expect([wears('soldier', 'trono', true), wears('soldier', 'puente', true), wears('soldier', 'puente')]).toEqual(['dragon', 'soldado', 'soldado']);
     // El veterano a sueldo no se cambia de bando.
     expect([wears('merc', 'shamu'), wears('merc', 'shamu', true, true), wears('merc', 'trono'), wears('merc', 'aldea')]).toEqual(['koth', 'mercenario', 'mercenario', 'mercenario']);
+  });
+
+  it('nadie está de pie como otro', () => {
+    const kinds = [...new Set(CAST)];
+    const ways = kinds.map((kind) => JSON.stringify(stanceOf({ kind, stage: 0 }).rest));
+    expect(new Set(ways).size).toBe(kinds.length);
+    expect(stanceOf({ kind: 'warlock', stage: 4 })).not.toBe(stanceOf({ kind: 'warlock', stage: 3 }));
   });
 
   it('los recortes no se salen de la lámina', () => {

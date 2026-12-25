@@ -114,6 +114,7 @@ export const ATTACKS: Readonly<Record<AttackId, AttackSpec>> = {
   charge:  { windup: 46, active: 24, recovery: 52, damage: 24, reach: 82, stamina: 0,  knockback: 15, shieldDamage: 0,  hitstop: 13, topples: true,  lunge: 15 },
   pound:      { windup: 48, active: 1, recovery: 56, damage: 17, reach: 420, stamina: 0, knockback: 7, shieldDamage: 0, hitstop: 9, topples: false, lunge: 0, ranged: true },
   signal:     { windup: 40, active: 1, recovery: 34, damage: 12, reach: 900, stamina: 0, knockback: 4, shieldDamage: 0, hitstop: 5, topples: false, lunge: 0, ranged: true },
+  swoop:      { windup: 40, active: 22, recovery: 72, damage: 15, reach: 62,  stamina: 0, knockback: 8, shieldDamage: 0, hitstop: 7, topples: false, lunge: 14 },
   eruption:   { windup: 50, active: 1, recovery: 66, damage: 20, reach: 700, stamina: 0, knockback: 6, shieldDamage: 0, hitstop: 9, topples: false, lunge: 0, ranged: true },
 };
 
@@ -210,8 +211,9 @@ export const KINDS: Readonly<Record<Kind, KindSpec>> = {
   general: { name: 'El general Ulmar', side: 'lobo', boss: true, charges: true, guards: 0.22, hp: 270, speed: 2.5, shield: 0, morale: Infinity, sturdy: true, attacks: ['cut', 'execute', 'charge', 'signal'], cooldown: [32, 70], hover: 190, scale: 1.24 },
   outlaw:  { name: 'Ascalante', side: 'traidores', boss: true, guards: 0.3, hp: 235, speed: 3, shield: 0, morale: Infinity, sturdy: true, attacks: ['cut', 'execute'], cooldown: [30, 68], hover: 220, scale: 1.1 },
   overlord:{ name: 'Strabonus, rey de Koth', side: 'koth', boss: true, charges: true, hp: 230, speed: 2.1, shield: 100, morale: Infinity, sturdy: true, attacks: ['cut', 'execute', 'charge', 'signal'], cooldown: [36, 76], hover: 200, scale: 1.24 },
-  warlock: { name: 'Tsotha-lanti', side: 'culto', boss: true, keeps: 360, hp: 250, speed: 1.9, shield: 0, morale: Infinity, sturdy: true, attacks: ['bolt', 'serpents', 'eruption'], cooldown: [42, 82], hover: 360, scale: 1.18 },
+  warlock: { name: 'Tsotha-lanti', side: 'culto', boss: true, keeps: 360, hp: 200, speed: 1.9, shield: 0, morale: Infinity, sturdy: true, attacks: ['bolt', 'serpents', 'eruption'], cooldown: [42, 82], hover: 360, scale: 1.18 },
   usurper: { name: 'Arpello de Pellia', side: 'traidores', boss: true, charges: true, guards: 0.28, hp: 320, speed: 2.6, shield: 0, morale: Infinity, sturdy: true, attacks: ['cut', 'execute', 'charge'], cooldown: [30, 66], hover: 190, scale: 1.24 },
+  severed: { name: 'La cabeza de Tsotha-lanti', side: 'culto', boss: true, beast: true, keeps: 270, hp: 125, speed: 3.4, shield: 0, morale: Infinity, sturdy: true, attacks: ['bolt', 'swoop'], cooldown: [70, 120], hover: 270, scale: 1.18 },
   gate:    { name: 'La puerta', side: null, still: true, hp: 190, speed: 0, shield: 0, morale: Infinity, sturdy: true, attacks: [], cooldown: [0, 0], hover: 0, scale: 1 },
 };
 
@@ -266,6 +268,11 @@ export const RULES = {
   hearing: 180,
   ambush: 2,
   undeadRest: 230,
+  /** Lo que tarda en levantarse un cuerpo sin cabeza, y la vida que le queda de la que tenía. */
+  headlessRest: 260,
+  headlessHp: 0.3,
+  /** Por encima de esta altura, el acero no llega. */
+  overhead: 130,
   hazardWarn: 46,
   hazardActive: 14,
   hazardRadius: 46,

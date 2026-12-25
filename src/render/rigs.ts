@@ -35,7 +35,7 @@ export interface Rig extends Build {
   /** Más ancho de lo que trae la lámina: tronco, cadera y brazos. La cabeza no cambia, y eso es lo que da corpulencia. */
   broad?: { torso: number; hips: number; arms: number };
   /** Gira por la base del cuello. Con `sheet`, viene de otra lámina. */
-  head: Plate & { sheet?: SheetName };
+  head: Plate & { sheet?: SheetName; /** Tamaño, respecto a la suya. */ size?: number };
   /** Tronco y cadera giran por la articulación de la cadera. */
   torso: Plate;
   hips: Plate & { size?: number };
@@ -68,35 +68,35 @@ export const RIGS: Partial<Record<Kind, Rig>> = {
     cape: { box: [756, 64, 234, 450], at: [880, 96], size: 1.15 },
   },
   bandit: {
-    sheet: 'bandido', size: 0.94, girth: 0.86, shoulders: 12,
-    head: { box: [34, 62, 260, 286], at: [182, 278] },
+    sheet: 'bandido', size: 0.94, legs: 0.93, girth: 0.86, shoulders: 12,
+    head: { box: [34, 62, 260, 286], at: [182, 278], size: 1.06 },
     torso: { box: [296, 64, 266, 394], at: [446, 535] },
     hips: { box: [564, 126, 250, 314], at: [686, 258] },
     cape: { box: [816, 126, 178, 346], at: [906, 150], size: 1.2 },
   },
   brute: {
-    sheet: 'bruto', size: 1.12, girth: 1.3, shoulders: 19,
-    head: { box: [38, 70, 204, 250], at: [142, 272] },
+    sheet: 'bruto', size: 1.12, legs: 0.88, reach: 4, girth: 1.3, shoulders: 19,
+    head: { box: [38, 70, 204, 250], at: [142, 272], size: 0.92 },
     torso: { box: [260, 64, 284, 396], at: [420, 535] },
     hips: { box: [542, 124, 266, 332], at: [676, 258] },
     shield: { box: [810, 98, 180, 352], at: [900, 274], size: 1.45 },
   },
   captain: {
-    sheet: 'capitan', size: 1.06, girth: 1.1, shoulders: 15,
+    sheet: 'capitan', size: 1.06, legs: 1.04, girth: 1.1, shoulders: 15,
     head: { box: [24, 12, 248, 318], at: [170, 280] },
     torso: { box: [292, 86, 258, 346], at: [430, 512] },
     hips: { box: [566, 136, 240, 308], at: [688, 262] },
     cape: { box: [818, 88, 180, 432], at: [906, 112], size: 1.5 },
   },
   hunter: {
-    sheet: 'cazador', size: 1.02, girth: 1, shoulders: 14,
+    sheet: 'cazador', size: 1.02, legs: 1.04, girth: 1, shoulders: 14,
     head: { box: [62, 42, 222, 278], at: [160, 270] },
     torso: { box: [312, 64, 302, 394], at: [480, 535] },
     hips: { box: [614, 124, 226, 304], at: [728, 258] },
     cape: { box: [844, 72, 144, 474], at: [900, 116], size: 1.2 },
   },
   archer: {
-    sheet: 'arquero', size: 0.94, girth: 0.86, shoulders: 12,
+    sheet: 'arquero', size: 0.94, legs: 1.05, girth: 0.86, shoulders: 12,
     head: { box: [34, 62, 252, 286], at: [182, 278] },
     torso: { box: [296, 64, 266, 394], at: [446, 535] },
     hips: { box: [560, 126, 254, 294], at: [686, 258] },
@@ -110,27 +110,27 @@ export const RIGS: Partial<Record<Kind, Rig>> = {
     cape: { box: [844, 72, 144, 478], at: [890, 116], size: 1.35, flip: true },
   },
   cultist: {
-    sheet: 'cultista', size: 0.96, girth: 0.88, shoulders: 12, arm: 'kris',
-    head: { box: [34, 62, 250, 286], at: [182, 278] },
+    sheet: 'cultista', size: 0.96, legs: 0.94, girth: 0.88, shoulders: 12, arm: 'kris',
+    head: { box: [34, 62, 250, 286], at: [182, 278], size: 1.04 },
     torso: { box: [296, 64, 266, 394], at: [448, 535] },
     hips: { box: [564, 126, 250, 314], at: [689, 258] },
     cape: { box: [816, 126, 178, 346], at: [906, 150], size: 1.3 },
   },
   undead: {
-    sheet: 'muerto', size: 0.97, girth: 0.84, shoulders: 12, claws: true,
+    sheet: 'muerto', size: 0.97, legs: 1.03, reach: 4, girth: 0.84, shoulders: 12, claws: true,
     head: { box: [64, 64, 212, 256], at: [174, 268] },
     torso: { box: [328, 66, 282, 392], at: [488, 535] },
     hips: { box: [654, 124, 288, 358], at: [798, 258] },
   },
   priest: {
-    sheet: 'sacerdote', size: 1.08, girth: 1.08, shoulders: 15, arm: 'serpent', witch: true,
+    sheet: 'sacerdote', size: 1.08, legs: 1.06, girth: 1.08, shoulders: 15, arm: 'serpent', witch: true,
     head: { box: [72, 22, 204, 302], at: [172, 278] },
     torso: { box: [290, 86, 262, 342], at: [436, 512] },
     hips: { box: [564, 136, 242, 308], at: [688, 262] },
     cape: { box: [818, 88, 180, 432], at: [908, 114], size: 1.5 },
   },
   sorcerer: {
-    sheet: 'yara', size: 1.08, girth: 1.04, shoulders: 14, arm: 'gem', witch: true,
+    sheet: 'yara', size: 1.08, legs: 1.08, girth: 1.04, shoulders: 14, arm: 'gem', witch: true,
     head: { box: [54, 68, 216, 282], at: [178, 268] },
     torso: { box: [292, 86, 260, 344], at: [434, 512] },
     hips: { box: [564, 136, 244, 314], at: [688, 262] },
@@ -144,14 +144,14 @@ export const RIGS: Partial<Record<Kind, Rig>> = {
     cape: { box: [847, 76, 137, 466], at: [890, 116], size: 1.25, flip: true },
   },
   torcher: {
-    sheet: 'incendiario', size: 0.96, girth: 0.88, shoulders: 12,
-    head: { box: [38, 66, 249, 278], at: [182, 278] },
+    sheet: 'incendiario', size: 0.96, legs: 0.94, girth: 0.88, shoulders: 12,
+    head: { box: [38, 66, 249, 278], at: [182, 278], size: 1.05 },
     torso: { box: [299, 69, 259, 350], at: [446, 535] },
     hips: { box: [568, 158, 243, 278], at: [686, 258] },
     cape: { box: [820, 130, 170, 338], at: [906, 150], size: 1.2 },
   },
   lieutenant: {
-    sheet: 'brenna', size: 1, girth: 0.88, shoulders: 12,
+    sheet: 'brenna', size: 1, legs: 1.07, girth: 0.88, shoulders: 12,
     head: { box: [32, 46, 261, 348], at: [182, 278] },
     torso: { box: [306, 69, 248, 384], at: [446, 535] },
     hips: { box: [564, 130, 245, 289], at: [686, 258] },
@@ -167,13 +167,13 @@ export const RIGS: Partial<Record<Kind, Rig>> = {
   },
   clansman: {
     sheet: 'clan', size: 1, girth: 1.16, shoulders: 17, broad: { torso: 1.12, hips: 1.08, arms: 1.24 },
-    head: { box: [59, 73, 213, 242], at: [160, 270] },
+    head: { box: [59, 73, 213, 242], at: [160, 270], size: 0.95 },
     torso: { box: [326, 69, 282, 384], at: [480, 535] },
     hips: { box: [618, 129, 217, 294], at: [728, 258] },
     cape: { box: [847, 76, 137, 466], at: [890, 116], size: 1.4, flip: true },
   },
   knight: {
-    sheet: 'caballero', size: 1.02, girth: 1.12, shoulders: 16, broad: { torso: 1.1, hips: 1.06, arms: 1.14 },
+    sheet: 'caballero', size: 1.02, legs: 1.02, girth: 1.12, shoulders: 16, broad: { torso: 1.1, hips: 1.06, arms: 1.14 },
     head: { box: [59, 11, 211, 308], at: [168, 278] },
     torso: { box: [297, 90, 249, 337], at: [430, 512] },
     hips: { box: [569, 143, 233, 297], at: [688, 262] },
@@ -194,36 +194,36 @@ export const RIGS: Partial<Record<Kind, Rig>> = {
     cape: { box: [822, 90, 172, 425], at: [908, 112], size: 1.55 },
   },
   warlord: {
-    sheet: 'murtagh', size: 1.02, girth: 1.24, shoulders: 18, broad: { torso: 1.16, hips: 1.12, arms: 1.34 }, twin: true,
-    head: { box: [55, 72, 226, 300], at: [160, 270] },
+    sheet: 'murtagh', size: 1.02, legs: 0.95, reach: 4, girth: 1.24, shoulders: 18, broad: { torso: 1.16, hips: 1.12, arms: 1.34 }, twin: true,
+    head: { box: [55, 72, 226, 300], at: [160, 270], size: 0.96 },
     torso: { box: [317, 69, 293, 385], at: [480, 535] },
     hips: { box: [616, 129, 228, 295], at: [728, 258] },
     cape: { box: [847, 76, 142, 466], at: [890, 116], size: 1.35, flip: true },
   },
   outlaw: {
-    sheet: 'ascalante', size: 1.02, girth: 0.92, shoulders: 13,
+    sheet: 'ascalante', size: 1.02, legs: 1.09, girth: 0.92, shoulders: 13,
     head: { box: [66, 66, 200, 254], at: [184, 278] },
     torso: { box: [293, 89, 255, 342], at: [430, 512] },
     hips: { box: [570, 140, 233, 273], at: [688, 262] },
     cape: { box: [820, 91, 175, 425], at: [908, 112], size: 1.45 },
   },
   overlord: {
-    sheet: 'strabonus', size: 1.09, girth: 1.34, shoulders: 20, broad: { torso: 1.32, hips: 1.24, arms: 1.34 },
-    head: { box: [58, 69, 208, 251], at: [188, 278] },
+    sheet: 'strabonus', size: 1.09, legs: 0.86, girth: 1.34, shoulders: 20, broad: { torso: 1.32, hips: 1.24, arms: 1.34 },
+    head: { box: [58, 69, 208, 251], at: [188, 278], size: 1.06 },
     torso: { box: [296, 89, 251, 339], at: [430, 512] },
     hips: { box: [569, 139, 234, 306], at: [688, 262] },
     cape: { box: [820, 92, 175, 424], at: [908, 112], size: 1.55 },
     shield: { sheet: 'escudos', box: [358, 44, 309, 488], at: [495, 290], size: 1.16 },
   },
   warlock: {
-    sheet: 'tsotha', size: 1.1, girth: 0.9, shoulders: 13, arm: 'gem', witch: true,
-    head: { box: [45, 76, 228, 248], at: [184, 278] },
+    sheet: 'tsotha', size: 1.1, legs: 1.06, reach: 4, girth: 0.9, shoulders: 13, arm: 'gem', witch: true,
+    head: { box: [45, 76, 228, 248], at: [184, 278], size: 1.04 },
     torso: { box: [291, 89, 261, 333], at: [434, 512] },
     hips: { box: [568, 139, 236, 305], at: [688, 262] },
     cape: { box: [820, 94, 175, 422], at: [908, 118], size: 1.5 },
   },
   usurper: {
-    sheet: 'arpello', size: 1.06, girth: 1.12, shoulders: 16, broad: { torso: 1.1, hips: 1.06, arms: 1.14 },
+    sheet: 'arpello', size: 1.06, legs: 1.08, girth: 1.12, shoulders: 16, broad: { torso: 1.1, hips: 1.06, arms: 1.14 },
     head: { box: [58, 43, 218, 277], at: [188, 278] },
     torso: { box: [296, 89, 251, 348], at: [430, 512] },
     hips: { box: [570, 139, 233, 300], at: [688, 262] },

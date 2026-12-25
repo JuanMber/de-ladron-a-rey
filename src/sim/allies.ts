@@ -53,7 +53,7 @@ function pick(w: World, f: Fighter): Fighter | null {
   let best: Fighter | null = null;
   let least = Infinity;
   for (const o of w.foes) {
-    if (!isFighting(o) || o.state === 'held' || o.x < w.lockX || o.x > w.lockX + 960) continue;
+    if (!isFighting(o) || o.state === 'held' || o.lift > RULES.overhead || o.x < w.lockX || o.x > w.lockX + 960) continue;
     // El rey los quiere cerca, o plantados en su sitio.
     if (w.setup.king && w.order === 'follow' && Math.abs(o.x - w.hero.x) > RULES.followReach) continue;
     if (w.setup.king && w.order === 'hold' && Math.abs(o.x - w.rally) > RULES.holdReach) continue;

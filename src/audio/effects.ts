@@ -10,7 +10,7 @@ const VOICES: Partial<Record<Kind, readonly [pitch: number, rough: number]>> = {
   hero: [104, 0.35], guard: [122, 0.3], bandit: [148, 0.4], brute: [78, 0.7], captain: [108, 0.35], archer: [150, 0.3], cultist: [130, 0.5],
   undead: [66, 1], hunter: [112, 0.4], chief: [98, 0.6], priest: [138, 0.4], sorcerer: [120, 0.5], soldier: [126, 0.3], clansman: [94, 0.6],
   merc: [112, 0.4], torcher: [152, 0.4], lieutenant: [212, 0.35], knight: [104, 0.3], warlord: [82, 0.7], ape: [52, 1], general: [86, 0.55],
-  outlaw: [118, 0.4], overlord: [92, 0.45], warlock: [110, 0.55], usurper: [100, 0.4],
+  outlaw: [118, 0.4], overlord: [92, 0.45], warlock: [110, 0.55], severed: [168, 0.7], usurper: [100, 0.4],
 };
 
 /** Distancia entre pisadas, en píxeles de mundo. */
@@ -118,6 +118,9 @@ export class Effects {
         case 'fall': m.play('blando', at()); m.play('cuero', at({ vol: 0.7 })); if (f && ARMOURED.includes(f.kind)) m.play('chapa', at({ vol: 0.45, delay: 0.04 })); break;
         case 'collapse': m.play('astilla', at({ vol: 0.8 })); m.play('madera', at({ vol: 0.6, rate: 1.4, delay: 0.06 })); this.cry(w, f, 'death'); break;
         case 'rise': m.play('crujido', at({ vol: 0.7, rate: 0.6, wet: 0.6 })); this.cry(w, f, 'roar'); break;
+        case 'behead':
+          m.play('filo', at({ vol: 0.9, rate: 0.55, wet: 0.6 })); m.play('tajo', at({ vol: 0.8, rate: 0.7 }));
+          m.voice(150, 1.6, 0.6, 0.8, 0.9, at({ wet: 1, delay: 0.35 }), 1.7); m.hiss(3000, 240, 1.2, 0.6, 4, 0.1, at({ wet: 1, delay: 0.2 })); m.duck(0.1, 2); break;
         case 'kneel': m.play('placa', at({ vol: 0.8, wet: 0.7 })); m.play('blando', at()); m.tone(92, 40, 1.8, 0.5, 'triangle', at({ wet: 0.8 })); m.duck(0.1, 3); break;
         case 'dodge': m.play('ropa', at({ vol: 0.6, rate: 1.2 })); m.hiss(500, 1200, 0.2, 0.25, 1, 0.4, at()); break;
         case 'grab': m.play('ropa', at({ vol: 0.9 })); m.play('puno', at({ vol: 0.4 })); break;
@@ -167,6 +170,7 @@ export class Effects {
       if (before === undefined || before === n) continue;
       const mine = f === w.hero;
       const soft = f.state === 'sneak' ? 0.3 : 1;
+      if (f.kind === 'severed') continue;
       if (f.kind === 'wolf') { m.play('hierba', this.at(w, f.x, { vol: 0.12, rate: 1.5 })); continue; }
       m.play(ground, this.at(w, f.x, { vol: (mine ? 0.4 : 0.2) * soft, rate: f.kind === 'brute' || f.kind === 'ape' ? 0.7 : 1, wet: 0.2 }));
       if (ground === 'hierba' && mine) m.hiss(1800, 900, 0.07, 0.12 * soft, 0.8, 0.3, this.at(w, f.x));

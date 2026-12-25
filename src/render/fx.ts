@@ -88,6 +88,7 @@ export class Effects {
           // El golpe empuja: lo que salta va con el herido, no con quien pega.
           const far = e.x + e.dir * 26;
           // Los muertos no sangran: se deshacen en polvo.
+          if (kind === 'severed') { this.spray('smoke', e.heavy ? 9 : 5, far, e.z, chest, e.dir * 0.4, 1, 'witch'); this.spray('spark', 12, far, e.z, chest, e.dir, 1.2, '#c4f09a'); break; }
           if (kind === 'undead') { this.spray('smoke', e.heavy ? 9 : 4, far, e.z, chest, e.dir * 0.4, 1, 'ash'); this.spray('chunk', e.heavy ? 9 : 4, far, e.z, chest, e.dir, 0.9, '#8a7a58'); break; }
           this.spray('blood', e.heavy ? 22 : 9, far, e.z, chest, e.dir, e.heavy ? 1.35 : 0.8, '#5e0c0c');
           this.spray('dust', e.heavy ? 4 : 2, far, e.z, chest, e.dir * 0.9, 1, 'gore');
@@ -158,7 +159,14 @@ if (kind === 'undead') { this.spray('smoke', 16, e.x, e.z, chest - 26, 0, 1, 'as
         case 'thud': this.spray('chunk', 5, e.x, e.z, chest, -1, 0.8, '#6b4630'); this.spray('dust', 3, e.x, e.z, 60, -1, 0.7, 'dust'); break;
         case 'gateBreak': for (const z of [10, 50, 95]) { this.spray('chunk', 22, e.x, z, 110, 1, 1.5, '#5a3d2c'); this.spray('dust', 10, e.x, z, 40, 0, 1.4, 'dust'); } break;
         case 'wardHit': case 'wardLost': this.spray('spark', 16, e.x, e.z, 60, 0, 1.4, '#ffb45a'); this.spray('smoke', 6, e.x, e.z, 90, 0, 1, 'soot'); break;
-        case 'death': if (kind !== 'undead' && !KINDS[kind].still) this.pool(e.x, e.z, 74); break;
+        case 'death': if (kind === 'severed') { this.spray('smoke', 26, e.x, e.z, 60, 0, 1.2, 'witch'); this.spray('spark', 20, e.x, e.z, 60, 0, 1.4, '#c4f09a'); break; } if (kind !== 'undead' && !KINDS[kind].still) this.pool(e.x, e.z, 74); break;
+        case 'behead':
+          this.flashes.set(e.id, 1);
+          this.burst('witch', e.x, e.z, 165, 1, 190);
+          this.spray('spark', 34, e.x, e.z, 165, 0, 1.8, '#c4f09a');
+          this.spray('smoke', 18, e.x, e.z, 160, 0, 1.2, 'witch');
+          this.say(e.id, '¡No basta con eso!', '#c4f09a');
+          break;
         case 'rise': case 'swing': case 'grab': case 'kneel': break;
       }
     }

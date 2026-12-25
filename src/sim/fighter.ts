@@ -1,6 +1,7 @@
 import { ATTACKS, KINDS, RULES, WEAPONS, type AttackSpec } from './tuning';
 import type { AttackId, Fighter, Kind, State, World } from './types';
 import { scare, scareNearby } from './morale';
+import { outlives } from './severed';
 
 export const DEPTH = 110;
 
@@ -20,7 +21,7 @@ export function createFighter(id: number, kind: Kind, x: number, z: number, enco
     cooldown: 0, engaged: 0, drift: 1, walked: 0,
     aware: true, suspicion: 0, post: x, patrols: false, round: id * 47,
     risen: false, illusion: false, stage: 0,
-    ally: false, companion: false, prey: 0,
+    ally: false, companion: false, prey: 0, lift: 0, heard: null,
   };
 }
 
@@ -128,6 +129,7 @@ export function kill(w: World, f: Fighter, by: 'blade' | 'finisher', heavy = fal
     w.events.push({ type: f.companion ? 'fallen' : 'death', id: f.id, x: f.x, z: f.z });
     return;
   }
+  if (w.phase !== 'choice' && by === 'blade' && outlives(w, f)) return;
   if (KINDS[f.kind].rises && !f.risen && by === 'blade' && !heavy && w.phase !== 'choice') {
     // Vuelve a levantarse: a los muertos hay que tumbarlos o rematarlos.
     f.risen = true;
@@ -335,6 +337,7 @@ export function resolveAttack(w: World, f: Fighter, targets: Fighter[]): void {
 export function tick(f: Fighter): void {
   f.t++;
   f.sinceHit++;
+  if (f.lift > 0 && isGone(f)) f.lift = Math.max(0, f.lift - 7);
   if (f.armor > 0) f.armor--;
   if (f.safe > 0) f.safe--;
   f.x += f.vx;

@@ -7,11 +7,11 @@ export type Kind =
   | 'chief' | 'priest' | 'sorcerer'
   | 'soldier' | 'clansman' | 'merc' | 'wolf' | 'torcher'
   | 'lieutenant' | 'knight' | 'warlord' | 'ape' | 'general' | 'gate'
-  | 'outlaw' | 'overlord' | 'warlock' | 'usurper';
+  | 'outlaw' | 'overlord' | 'warlock' | 'usurper' | 'severed';
 export type AttackId =
   | 'light' | 'heavy' | 'slash' | 'stab' | 'smash' | 'cut' | 'sweep' | 'execute'
   | 'claw' | 'pierce' | 'shoot' | 'throwKnife' | 'serpents' | 'bolt' | 'eruption'
-  | 'bash' | 'chop' | 'bite' | 'burn' | 'charge' | 'pound' | 'signal';
+  | 'bash' | 'chop' | 'bite' | 'burn' | 'charge' | 'pound' | 'signal' | 'swoop';
 export type WeaponId = 'sword' | 'axe' | 'spear' | 'dagger' | 'mace' | 'greatsword';
 
 export type State =
@@ -94,6 +94,10 @@ export interface Fighter {
   companion: boolean;
   /** A quién ha elegido un enemigo; 0 es el héroe. */
   prey: number;
+  /** Altura a la que flota, en píxeles de mundo. */
+  lift: number;
+  /** Quien no ve: dónde te oyó por última vez. */
+  heard: { x: number; z: number } | null;
 }
 
 export interface Input {
@@ -143,7 +147,7 @@ export type SimEvent =
   | {
     type: 'finisher' | 'death' | 'surrender' | 'flee' | 'doubt' | 'grab' | 'throw' | 'fall' | 'dodge' | 'exhausted' | 'kneel'
     | 'robbed' | 'alarm' | 'drink' | 'drunk' | 'noWine' | 'weaponBreak' | 'collapse' | 'rise' | 'summon' | 'blink' | 'vanish' | 'cast' | 'shove'
-    | 'order' | 'reinforced' | 'fallen' | 'howl' | 'signal' | 'thud' | 'gateBreak' | 'wardHit' | 'wardLost';
+    | 'order' | 'reinforced' | 'fallen' | 'howl' | 'signal' | 'thud' | 'gateBreak' | 'wardHit' | 'wardLost' | 'behead';
     id: number;
   } & At
   | { type: 'erupt'; kind: Hazard['kind'] } & At

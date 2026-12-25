@@ -5,6 +5,7 @@ import { CLAN } from '../sim/world';
 import type { Fighter, Kind } from '../sim/types';
 import { art, type SheetName } from './art';
 import { drawTell, joints, knee, HELD, showsWeapon, WEAPON_LENGTH, type FigureState, type Pt } from './figure';
+import { isHeadless } from '../sim/severed';
 import { blaze, flicker, glow } from './blaze';
 import { makeCanvas } from './paint';
 import { ARMS, BOW, BUCKLER, FOOT, LIMBS, rigOf, SHOTS, type Bone, type Plate, type Rig, type Shield } from './rigs';
@@ -136,7 +137,7 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, rig: Rig, 
     const shade = front ? 'plain' : 'far';
     const hip = { x: j.hip.x + (front ? -3 : 5), y: j.hip.y + 2 };
     const ankle = { x: fx, y: -fy - 8.5 * rig.size };
-    const k = knee(hip, ankle, 40);
+    const k = knee(hip, ankle, 40 * (rig.legs ?? 1));
     plate(FOOT, ankle, Math.min(1, fy / 13) * 0.55, unit * Math.min(1.15, rig.girth), shade);
     bone(LIMBS.shin, k, ankle, shade);
     bone(LIMBS.thigh, hip, k, shade);
@@ -146,7 +147,8 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, rig: Rig, 
 
   plate(rig.hips, j.hip, pose.lean * 0.55 - s.sway * 0.012, unit * (rig.hips.size ?? 1), 'plain', rig.broad?.hips);
   plate(rig.torso, j.hip, pose.lean, unit, 'plain', 0.92 * (rig.broad?.torso ?? 1));
-  plate(rig.head, neck, pose.lean * 0.8 + pose.head, unit, 'plain', 1, rig.head.sheet);
+  if (!isHeadless(f)) plate(rig.head, neck, pose.lean * 0.8 + pose.head, unit * (rig.head.size ?? 1), 'plain', 1, rig.head.sheet);
+  else if (f.state !== 'finished' && f.state !== 'dead') { blaze(ctx, neck.x, neck.y + 2, s.time, 0.6, 'witch', 18); ctx.globalAlpha = base; }
 
   if (showsWeapon(f)) weapon();
   bone(LIMBS.upper, j.shoulder, j.elbow, 'plain', arms);
@@ -275,7 +277,8 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, rig: Rig, 
   }
 
   function shield(p: Shield): void {
-    const at = f.state === 'attack' ? hand2 : { x: j.chest.x + 30, y: j.chest.y + 26 };
+    // Ni al agacharse se clava en el suelo.
+    const at = f.state === 'attack' ? { x: hand2.x, y: Math.min(hand2.y, -52) } : { x: j.chest.x + 30, y: j.chest.y + 26 };
     plate(p, at, 0.06, unit * p.size, 'plain', 1, p.sheet);
     if (f.shield >= KINDS[f.kind].shield * 0.7) return;
     // Se astilla según aguanta.

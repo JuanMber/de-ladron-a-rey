@@ -9,7 +9,7 @@ export const HELD: Record<Kind, Arm> = {
   cultist: 'dagger', undead: 'claw', hunter: 'spear', chief: 'axe', priest: 'staff', sorcerer: 'staff',
   soldier: 'spear', clansman: 'axe', merc: 'sword', wolf: 'claw', torcher: 'torch', lieutenant: 'sword',
   knight: 'spear', warlord: 'axe', ape: 'claw', general: 'greatsword', gate: 'claw',
-  outlaw: 'sword', overlord: 'sword', warlock: 'staff', usurper: 'greatsword',
+  outlaw: 'sword', overlord: 'sword', warlock: 'staff', usurper: 'greatsword', severed: 'claw',
 };
 
 export interface Pt { x: number; y: number }
@@ -45,14 +45,14 @@ export const WEAPON_LENGTH: Record<Arm, number> = { sword: 94, spear: 118, dagge
 export const weaponLength = (k: Kind, held?: WeaponId): number => WEAPON_LENGTH[held ?? HELD[k]];
 
 /** Corpulencia: talla y medio ancho de hombros. */
-export interface Build { size: number; shoulders: number; /** Lo que alargan los brazos, en cada tramo. */ reach?: number }
+export interface Build { size: number; shoulders: number; /** Lo que alargan los brazos, en cada tramo. */ reach?: number; /** Largo de piernas, respecto a las del héroe. */ legs?: number }
 
 /**
  * Posiciones clave en coordenadas locales (y hacia abajo, sin orientar).
  * Las figuras enseñan el pecho: llevan un hombro a cada lado.
  */
 export function joints(pose: Pose, build: Build): Record<'hand' | 'hand2' | 'tipDir' | 'hip' | 'chest' | 'head' | 'shoulder' | 'shoulder2' | 'elbow' | 'elbow2', Pt> {
-  const hip = { x: pose.hx, y: -pose.hip };
+  const hip = { x: pose.hx, y: -pose.hip * (build.legs ?? 1) };
   const up = Math.PI - pose.lean;
   const chest = at(hip, up, 48);
   const mid = at(hip, up, 50 * build.size);

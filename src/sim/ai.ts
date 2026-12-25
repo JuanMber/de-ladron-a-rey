@@ -2,6 +2,7 @@ import { ATTACKS, KINDS, RULES } from './tuning';
 import type { AttackId, Fighter, Kind, World } from './types';
 import { createFighter, DEPTH, isFighting, isFree, isGone, random, setState, startAttack, timing } from './fighter';
 import { unleash, volley } from './magic';
+import { drift, grope, isHeadless } from './severed';
 import { watch } from './stealth';
 
 export function walk(f: Fighter, dx: number, dz: number, speed: number): void {
@@ -241,6 +242,8 @@ function torchWard(w: World, f: Fighter, spec: (typeof KINDS)[Kind]): boolean {
 export function think(w: World, f: Fighter): void {
   const spec = KINDS[f.kind];
   if (spec.still) return;
+  if (f.kind === 'severed') { drift(w, f); return; }
+  if (isHeadless(f)) { grope(w, f); return; }
   const h = preyOf(w, f);
   const dx = h.x - f.x;
   const dz = h.z - f.z;
@@ -374,10 +377,10 @@ function fightFromAfar(w: World, f: Fighter, dz: number, dist: number, side: 1 |
 export function separate(foes: Fighter[]): void {
   for (let i = 0; i < foes.length; i++) {
     const a = foes[i]!;
-    if (!isFree(a) || a.mood === 'flee' || !a.aware) continue;
+    if (!isFree(a) || a.mood === 'flee' || !a.aware || a.lift) continue;
     for (let j = i + 1; j < foes.length; j++) {
       const b = foes[j]!;
-      if (!isFree(b) || b.mood === 'flee' || !b.aware) continue;
+      if (!isFree(b) || b.mood === 'flee' || !b.aware || b.lift) continue;
       const dx = b.x - a.x;
       const dz = b.z - a.z;
       if (Math.abs(dx) > 58 || Math.abs(dz) > 26) continue;

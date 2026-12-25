@@ -7,6 +7,7 @@ import { Effects } from './fx';
 import { drawWolf } from './wolf';
 import { joints, weaponLength } from './figure';
 import { drawPuppet } from './puppet';
+import { drawSevered } from './severed';
 import { rigOf } from './rigs';
 import { sweep } from './brush';
 import { drawHazards, drawShots } from './hazards';
@@ -102,7 +103,7 @@ export class View {
       const { windup, active } = timing(w, f, f.attack);
       cutting = f.t >= windup - 1 && f.t < windup + active + 3;
     }
-    if (cutting && f.kind !== 'wolf') {
+    if (cutting && f.kind !== 'wolf' && f.kind !== 'severed') {
       const j = joints(a.pose, rigOf(f, w.level.id)!);
       const s = this.scaleOf(f);
       const len = weaponLength(f.kind, f.kind === 'hero' ? w.weapon : undefined);
@@ -164,6 +165,13 @@ export class View {
     const { ctx } = this;
     const lying = isLying(f) || f.state === 'down';
     const s = this.scaleOf(f);
+    if (f.kind === 'severed') {
+      // Más pequeña y más tenue cuanto más alto vuela.
+      const k = 1 - f.lift / 420;
+      ctx.fillStyle = `rgba(6,4,7,${0.55 * k})`;
+      ctx.beginPath(); ctx.ellipse(f.x - camX, GROUND + f.z + 2, 26 * s * k, 6 * s * k, 0, 0, 7); ctx.fill();
+      return;
+    }
     ctx.fillStyle = 'rgba(6,4,7,.55)';
     ctx.beginPath();
     ctx.ellipse(f.x - camX - (lying ? (f.kind === 'wolf' ? 0 : 60) * f.facing * s : 0), GROUND + f.z + 2, (lying ? 82 : f.kind === 'wolf' ? 56 : 42) * s, 8 * s, 0, 0, 7);
@@ -196,6 +204,7 @@ export class View {
     if (isOld(f)) ctx.globalAlpha = 0.85;
     if (f.illusion) ctx.globalAlpha = 0.62 + 0.12 * Math.sin(this.time * 9 + f.id);
     if (f.kind === 'wolf') drawWolf(ctx, f, { flash, tell, time: this.time + f.id * 0.7 });
+    else if (f.kind === 'severed') drawSevered(ctx, f, f.lift / s, { flash, tell, time: this.time + f.id * 0.7 });
     else drawPuppet(ctx, f, rigOf(f, w.level.id)!, { pose: a.pose, tell, danger, flash, time: this.time + f.id * 0.7, sway: a.sway, weapon: f.kind === 'hero' ? w.weapon : undefined, shield: f.kind === 'hero' && shielded(w) });
     ctx.restore();
   }
@@ -203,7 +212,7 @@ export class View {
   private marker(w: World, f: Fighter): void {
     const { ctx } = this;
     const x = f.x - w.camX;
-    const top = GROUND + f.z - (f.kind === 'wolf' ? 104 : 186) * this.scaleOf(f);
+    const top = GROUND + f.z - (f.kind === 'severed' ? f.lift / this.scaleOf(f) + 62 : f.kind === 'wolf' ? 104 : 186) * this.scaleOf(f);
     ctx.textAlign = 'center';
     if (!f.aware && !isGone(f)) this.eye(x, top - 6, f.suspicion);
     if (f.kind !== 'hero' && (f.ally || !KINDS[f.kind].boss) && isFighting(f) && !isGone(f) && f.sinceHit < 150) {

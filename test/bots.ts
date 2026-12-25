@@ -1,4 +1,4 @@
-import { ATTACKS, KINDS, WEAPONS } from '../src/sim/tuning';
+import { ATTACKS, KINDS, RULES, WEAPONS } from '../src/sim/tuning';
 import { isFighting, isGone, timing } from '../src/sim/fighter';
 import type { Fighter, Input, World } from '../src/sim/types';
 import { canFinish, canSpare, grabTarget, heldFoe, retry, step } from '../src/sim/world';
@@ -9,7 +9,7 @@ export type Bot = (w: World) => Input;
 const rank = (w: World, f: Fighter): number =>
   Math.abs(f.x - w.hero.x) + (KINDS[f.kind].still ? 3000 : 0) - (w.ward && KINDS[f.kind].arson && f.x > w.lockX ? 1500 : 0);
 const nearest = (w: World): Fighter | null =>
-  w.foes.filter((f) => (isFighting(f) && f.state !== 'down') || (f.mood === 'flee' && !isGone(f)))
+  w.foes.filter((f) => (isFighting(f) && f.state !== 'down' && f.lift < RULES.overhead) || (f.mood === 'flee' && !isGone(f)))
     .sort((a, b) => rank(w, a) - rank(w, b))[0] ?? null;
 
 const approach = (w: World, f: Fighter, dist: number): Partial<Input> => {

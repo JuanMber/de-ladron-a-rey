@@ -88,6 +88,8 @@ const HINTS: Record<LevelId, readonly (Hint | null)[]> = {
 };
 
 export const hintFor = (id: LevelId, encounter: number, touch: boolean): string => HINTS[id][encounter]?.[touch ? 1 : 0] ?? '';
+/** Cuando Tsotha-lanti pierde la cabeza. */
+export const HEADLESS = 'La cabeza manda: pégale cuando baje. Si tumbas el cuerpo, bajará a levantarlo';
 export const wineHint = (touch: boolean): string => (touch ? 'Un trago de vino cura. Muchos seguidos emborrachan' : 'Q: un trago de vino cura. Muchos seguidos emborrachan');
 
 const KNEELING: Record<LevelId, readonly [title: string, text: string]> = {
@@ -101,7 +103,7 @@ const KNEELING: Record<LevelId, readonly [title: string, text: string]> = {
   fortaleza: ['El general está de rodillas', 'La Compañía mira qué haces.'],
   alcoba: ['Ascalante está de rodillas', 'Sabe quién más quería tu corona.'],
   shamar: ['Un rey está de rodillas', 'Koth pagaría por él.'],
-  shamu: ['Tsotha-lanti está de rodillas', 'Mientras respire, los muertos no descansan.'],
+  shamu: ['Tsotha-lanti busca su cabeza a tientas', 'Mientras se mueva, los muertos no descansan.'],
   trono: ['Arpello está de rodillas', 'La sala entera mira qué haces.'],
 };
 /** Lo que se lee ante el jefe caído, y los dos botones. */

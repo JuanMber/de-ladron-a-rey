@@ -1,6 +1,6 @@
 # Criaturas: que no todos sean señores con espada
 
-Estado: propuesta. Los prompts están en `docs/laminas/README.md`; el juego aún no las tiene.
+Estado: Tsotha-lanti sin cabeza y las posturas de los humanos ya están en el juego. Las otras cuatro criaturas esperan sus láminas (prompts en `docs/laminas/README.md`).
 
 ## El problema
 
@@ -20,4 +20,8 @@ Los humanos siguen siendo humanos: lo sobrenatural asusta porque es raro. Cada c
 
 ## Los humanos, sin láminas nuevas
 
-Posturas y proporciones propias por tipo: bandidos agachados, cultistas encorvados, guardias rectos, muertos que arrastran una pierna, brutos más grandes.
+Posturas y proporciones propias por tipo: bandidos agachados, cultistas encorvados, guardias rectos, muertos que arrastran una pierna, brutos de piernas cortas. Las posturas están en `src/render/stance.ts`; las proporciones (`legs`, `reach`, `head.size`), en `src/render/rigs.ts`.
+
+## Tsotha-lanti sin cabeza
+
+Reglas en `src/sim/severed.ts`. La cabeza vuela fuera de alcance y baja para conjurar o lanzarse: ahí se le pega. El cuerpo no ve, va a donde oye ruido; quieto o en guardia, no te encuentra. Si se tumba el cuerpo, la cabeza baja a levantarlo. Muerta la cabeza, el cuerpo cae de rodillas y se le remata.
