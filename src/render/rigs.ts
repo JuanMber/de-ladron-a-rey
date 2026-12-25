@@ -17,9 +17,9 @@ export interface Shield extends Plate { size: number; sheet?: SheetName }
 
 /** Los brazos y las piernas caen en el mismo sitio en todas las láminas. */
 export const LIMBS = {
-  upper: { box: [66, 498, 154, 290], a: [160, 560], b: [116, 748] },
-  fist: { box: [238, 626, 142, 298], a: [289, 668], b: [328, 874] },
-  open: { box: [396, 604, 150, 336], a: [446, 648], b: [482, 858] },
+  upper: { box: [60, 498, 160, 290], a: [160, 560], b: [116, 748] },
+  fist: { box: [232, 626, 148, 298], a: [289, 668], b: [328, 874] },
+  open: { box: [391, 604, 155, 336], a: [446, 648], b: [482, 858] },
   thigh: { box: [566, 500, 164, 344], a: [654, 566], b: [632, 798] },
   shin: { box: [756, 584, 204, 309], a: [840, 626], b: [820, 893] },
 } as const satisfies Record<string, Bone>;
@@ -46,8 +46,9 @@ export interface Rig extends Build {
   arm?: 'kris' | 'serpent' | 'gem';
   /** Hechicero: su báculo brilla y avisa en verde. */
   witch?: boolean;
-  /** Ataca con las manos: las dos van abiertas. */
+  /** Ataca con las manos: abiertas, o a puño cerrado. */
   claws?: boolean;
+  fists?: boolean;
 }
 
 export const RIGS: Partial<Record<Kind, Rig>> = {
@@ -176,6 +177,12 @@ export const RIGS: Partial<Record<Kind, Rig>> = {
     hips: { box: [569, 143, 233, 297], at: [688, 262] },
     cape: { box: [822, 93, 172, 422], at: [908, 112], size: 1.5 },
     shield: { sheet: 'escudos', box: [358, 44, 309, 488], at: [495, 290], size: 1.36 },
+  },
+  ape: {
+    sheet: 'simio', size: 1.04, girth: 1.5, shoulders: 25, reach: 9, broad: { torso: 1.56, hips: 1.24, arms: 1.8 }, claws: true, fists: true,
+    head: { box: [36, 65, 240, 252], at: [168, 262] },
+    torso: { box: [322, 68, 298, 386], at: [490, 535] },
+    hips: { box: [662, 127, 277, 265], at: [798, 258] },
   },
   warlord: {
     sheet: 'murtagh', size: 1.02, girth: 1.24, shoulders: 18, broad: { torso: 1.16, hips: 1.12, arms: 1.34 }, twin: true,

@@ -3,11 +3,12 @@ const URLS = import.meta.glob<string>('./*.webp', { query: '?inline', import: 'd
 
 export type SheetName = 'heroe' | 'guardia' | 'capitan' | 'bandido' | 'bruto' | 'cazador' | 'arquero' | 'tuerto' | 'cultista' | 'muerto' | 'sacerdote' | 'yara'
   | 'mercenario' | 'incendiario' | 'brenna' | 'lobo'
-  | 'soldado' | 'clan' | 'caballero' | 'murtagh' | 'armas' | 'armas2' | 'escudos';
+  | 'soldado' | 'clan' | 'caballero' | 'murtagh' | 'simio' | 'armas' | 'armas2' | 'escudos';
 export type ArtName = SheetName | 'muro1' | 'muro2' | 'cielo' | 'suelo' | 'torre' | 'cielo-estepa' | 'colinas' | 'campamento' | 'suelo-estepa'
   | 'celdas' | 'celdas-2' | 'templo' | 'suelo-losas'
   | 'salon' | 'santuario' | 'camara' | 'suelo-torre' | 'mapa-ladron'
   | 'cielo-frontera' | 'campos' | 'aldea' | 'suelo-aldea' | 'valle' | 'pretil' | 'ejercitos'
+  | 'empalizada' | 'publico' | 'suelo-arena'
   | 'sierpe';
 
 const images = new Map<string, HTMLImageElement>();

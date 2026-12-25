@@ -117,7 +117,7 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, s: FigureS
 
   bone(LIMBS.upper, j.shoulder2, elbow2, 'far', arms);
   if (rig.twin && showsWeapon(f)) second();
-  bone(gripping || drawing || rig.twin ? LIMBS.fist : LIMBS.open, elbow2, hand2, 'far', arms);
+  bone(gripping || drawing || rig.twin || rig.fists ? LIMBS.fist : LIMBS.open, elbow2, hand2, 'far', arms);
 
   // La rodela del héroe: al costado, y por delante al cubrirse o embestir.
   const guarding = f.state === 'block' || f.attack === 'bash';
@@ -147,7 +147,7 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, s: FigureS
 
   if (showsWeapon(f)) weapon();
   bone(LIMBS.upper, j.shoulder, j.elbow, 'plain', arms);
-  bone(rig.claws ? LIMBS.open : LIMBS.fist, j.elbow, j.hand, 'plain', arms);
+  bone(rig.claws && !rig.fists ? LIMBS.open : LIMBS.fist, j.elbow, j.hand, 'plain', arms);
 
   if (f.state === 'drink') {
     // El odre, por encima de la mano.
@@ -188,7 +188,7 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, s: FigureS
     const arm = s.weapon ?? LOOKS[f.kind].weapon;
     if (arm === 'bow') { bow(); return; }
     if (rig.claws) {
-      if (s.tell > 0) { ctx.save(); ctx.translate(j.hand.x, j.hand.y); drawTell(ctx, 12, s.tell, '255,232,190', s.time); ctx.restore(); }
+      if (s.tell > 0) { ctx.save(); ctx.translate(j.hand.x, j.hand.y); drawTell(ctx, 12, s.tell, s.danger ? '255,74,40' : '255,232,190', s.time); ctx.restore(); }
       return;
     }
     const w = ARMS[(s.weapon ? undefined : rig.arm) ?? (arm as keyof typeof ARMS)];

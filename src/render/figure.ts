@@ -97,7 +97,7 @@ export const WEAPON_LENGTH: Record<Arm, number> = { sword: 94, spear: 118, dagge
 export const weaponLength = (k: Kind, held?: WeaponId): number => WEAPON_LENGTH[held ?? LOOKS[k].weapon];
 
 /** Corpulencia de una figura pintada: talla y medio ancho de hombros. */
-export interface Build { size: number; shoulders: number }
+export interface Build { size: number; shoulders: number; /** Lo que alargan los brazos, en cada tramo. */ reach?: number }
 
 /**
  * Posiciones clave en coordenadas locales (y hacia abajo, sin orientar).
@@ -111,11 +111,12 @@ export function joints(pose: Pose, build?: Build): Record<'hand' | 'hand2' | 'ti
   const across = Math.PI / 2 - pose.lean;
   const shoulder = at(mid, across, -(build?.shoulders ?? 0));
   const shoulder2 = at(mid, across, build?.shoulders ?? 0);
-  const long = build ? 4 : 0;
+  const far = build?.reach ?? 0;
+  const long = build ? 4 + far : 0;
   const elbow = at(shoulder, pose.s1, 29 + long);
   const hand = at(elbow, pose.e1, 27 + long);
-  const elbow2 = at(shoulder2, pose.s2, 29);
-  const hand2 = at(elbow2, pose.e2, 27);
+  const elbow2 = at(shoulder2, pose.s2, 29 + far);
+  const hand2 = at(elbow2, pose.e2, 27 + far);
   const head = at(chest, Math.PI - pose.lean - pose.head, 27);
   return { hand, hand2, tipDir: { x: Math.sin(pose.w), y: Math.cos(pose.w) }, hip, chest, head, shoulder, shoulder2, elbow, elbow2 };
 }

@@ -83,6 +83,8 @@ function stride(f: Fighter, from: Pose, len: number, rate: number): Pose {
 }
 
 const down = p({ hip: 80, lean: -0.1, head: -0.2, s1: -0.6, e1: -0.2, w: -0.4, s2: 2.2, e2: 2.6, f1x: 16, f2x: -12, rot: -1.5, lift: 14 });
+/** El simio cae con los brazos junto al cuerpo: son demasiado largos para quedar en alto. */
+const sprawl: Pose = { ...down, s1: -0.3, e1: 0.1, s2: 0.5, e2: 0.2 };
 const kneel = p({ hip: 42, hx: -4, lean: 0.42, head: 0.35, s1: 1.7, e1: 1.95, w: 0, s2: 1.5, e2: 1.9, f1x: 26, f2x: -42 });
 const surrender = p({ hip: 42, hx: -4, lean: 0.05, head: 0.25, s1: 2.3, e1: 2.95, w: 0, s2: 2.1, e2: 2.8, f1x: 24, f2x: -44 });
 
@@ -136,7 +138,7 @@ export function poseFor(w: World, f: Fighter, time: number): { pose: Pose; rate:
     case 'down': {
       const left = f.duration - f.t;
       if (left < 18) return { pose: blend(p({ hip: 44, lean: 0.7, head: 0.2, f1x: 26, f2x: -36 }), base, 1 - left / 18), rate: 0.25 };
-      return { pose: down, rate: 0.22 };
+      return { pose: f.kind === 'ape' ? sprawl : down, rate: 0.22 };
     }
     case 'reach':
       return { pose: p({ hip: 72, hx: 16, lean: 0.42, s1: -0.8, e1: 0.2, w: -0.6, s2: 1.5, e2: 1.55, f1x: 46 }), rate: 0.45 };
@@ -151,7 +153,7 @@ export function poseFor(w: World, f: Fighter, time: number): { pose: Pose; rate:
       const kick = Math.sin(time * 18) * 6;
       return { pose: p({ hip: 88, lean: -0.22, head: -0.45, s1: 1.4, e1: 2.7, w: 0.4, s2: 1.6, e2: 2.7, f1x: 10 + kick, f1y: 8, f2x: -14 - kick, f2y: 5 }), rate: 0.4 };
     }
-    case 'finished': case 'dead': case 'out': return { pose: down, rate: 0.13 };
+    case 'finished': case 'dead': case 'out': return { pose: f.kind === 'ape' ? sprawl : down, rate: 0.13 };
     case 'kneel': return { pose: { ...kneel, lean: kneel.lean + breathe * 0.012 }, rate: 0.12 };
     case 'surrender': return { pose: { ...surrender, lean: surrender.lean + Math.sin(time * 9 + f.id) * 0.015 }, rate: 0.16 };
     default:

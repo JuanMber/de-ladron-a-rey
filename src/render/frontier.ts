@@ -1,7 +1,7 @@
 import { LEVELS } from '../sim/levels';
 import { VIEW_W } from '../sim/world';
 import { css, makeCanvas, mix, seeded, strokes, type RGB } from './paint';
-import { CHUNK, drawFires, GROUND, motes, rain, skyOf, STORM_SKY, VIEW_H, vignette, type Scene, type Torch } from './scene';
+import { CHUNK, drawFires, GROUND, rain, skyOf, STORM_SKY, VIEW_H, vignette, type Scene, type Torch } from './scene';
 import { arch, deadTree, edge, hills, inChunks, masonry, pillar, slabs, tent, wagon } from './themes';
 
 type Ctx = CanvasRenderingContext2D;
@@ -38,63 +38,6 @@ interface Prop { x: number; w: number; draw: (c: Ctx) => void }
 const place = (ctx: Ctx, x0: number, props: readonly Prop[]): void => {
   for (const p of props) if (p.x + p.w + 40 > x0 && p.x - 40 < x0 + CHUNK) p.draw(ctx);
 };
-
-/* ---------- El foso ---------- */
-
-export function paintPit(density: number): Scene {
-  const sky = skyOf(STORM_SKY);
-  const torches: Torch[] = [70, 330, 630, 890].map((x) => ({ x, y: 214 }));
-  // Público en dos filas, para mecerlas a destiempo.
-  const rows = [0, 1].map((row) => {
-    const [c, ctx] = makeCanvas(1000, 120);
-    const r = seeded(40 + row);
-    for (let x = -10; x < 1010; x += 25 + r() * 9) {
-      const y = 44 + r() * 14;
-      const lit = css(mix([60, 38, 34], [150, 88, 54], r() * (row ? 1 : 0.5)));
-      ctx.fillStyle = lit; ctx.beginPath(); ctx.arc(x + 2, y - 1, 10, 0, 7); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(x + 2, y + 34, 17, 26, 0, 0, 7); ctx.fill();
-      ctx.fillStyle = row ? '#1d1417' : '#130e12'; ctx.beginPath(); ctx.arc(x, y, 10, 0, 7); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(x, y + 36, 17, 27, 0, 0, 7); ctx.fill();
-      if (r() < 0.2) { ctx.strokeStyle = '#1d1417'; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x + 8, y + 22); ctx.lineTo(x + 16, y - 18); ctx.stroke(); }
-    }
-    return c;
-  });
-  const ground = inChunks(LEVELS.foso.width, density, (ctx, x0) => {
-    // Empalizada.
-    for (let i = Math.floor(x0 / 30) - 1; i * 30 < x0 + CHUNK; i++) {
-      const q = seeded(i * 313 + 9);
-      const x = i * 30;
-      const top = 196 + q() * 16;
-      const g = ctx.createLinearGradient(x, 0, x + 30, 0);
-      g.addColorStop(0, '#1c1415'); g.addColorStop(0.65, css(mix([82, 54, 40], [112, 74, 50], q()))); g.addColorStop(1, '#241918');
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.moveTo(x, GROUND + 6); ctx.lineTo(x, top + 18); ctx.lineTo(x + 15, top); ctx.lineTo(x + 29, top + 18); ctx.lineTo(x + 29, GROUND + 6); ctx.fill();
-      strokes(ctx, q, x + 2, top + 20, 26, GROUND - top - 20, [[60, 40, 32], [128, 86, 56]], 12, 0.35, 1.57);
-      if (q() < 0.2) { ctx.fillStyle = 'rgba(96,20,16,.4)'; ctx.beginPath(); ctx.ellipse(x + 14, 330 + q() * 30, 9, 20, 0, 0, 7); ctx.fill(); }
-    }
-    for (const y of [250, 344]) { ctx.fillStyle = '#1a1214'; ctx.fillRect(x0, y, CHUNK, 11); ctx.fillStyle = 'rgba(238,156,90,.4)'; ctx.fillRect(x0, y, CHUNK, 2); }
-    // La reja por la que salen las fieras.
-    if (x0 === 0) {
-      arch(ctx, 400, 160, 232, GROUND + 4); ctx.fillStyle = '#070508'; ctx.fill();
-      ctx.save(); ctx.clip(); for (let x = 410; x < 560; x += 22) { ctx.fillStyle = '#2b262b'; ctx.fillRect(x, 220, 8, 190); ctx.fillStyle = 'rgba(240,160,96,.5)'; ctx.fillRect(x + 6, 220, 2, 190); } ctx.fillStyle = '#2b262b'; ctx.fillRect(400, 300, 160, 9); ctx.restore();
-      ctx.strokeStyle = '#3a2820'; ctx.lineWidth = 13; arch(ctx, 400, 160, 232, GROUND + 4); ctx.stroke();
-      for (const { x } of torches) { ctx.fillStyle = '#150e10'; ctx.fillRect(x - 4, 216, 8, 60); }
-    }
-    earth(ctx, x0, x0 + CHUNK, '#54392a', '#8a6240', '#2a1b17', [206, 150, 94], [92, 62, 42]);
-    for (const [x, y, w] of [[250, 440, 46], [610, 478, 62], [800, 424, 34]] as const) { ctx.fillStyle = 'rgba(70,14,12,.35)'; ctx.beginPath(); ctx.ellipse(x, y, w, w * 0.2, 0, 0, 7); ctx.fill(); }
-    edge(ctx, x0, 30, 0.8);
-  });
-  return {
-    stormy: false,
-    draw(ctx, camX, time) {
-      ctx.drawImage(sky, 90, 0, 960, 430, 0, 0, VIEW_W, 430);
-      for (const [i, c] of rows.entries()) ctx.drawImage(c, -20 + Math.sin(time * 1.3 + i * 2) * 5, 112 + i * 34 + Math.abs(Math.sin(time * 4 + i)) * 4);
-      ground(ctx, camX);
-      drawFires(ctx, torches, camX, time, 'fire', 1.5);
-    },
-    front(ctx, camX, time) { motes(ctx, camX, time, '#ffb060', 34, 30); vignette(ctx); },
-  };
-}
 
 /* ---------- La fortaleza ---------- */
 

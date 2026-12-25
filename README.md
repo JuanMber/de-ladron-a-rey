@@ -76,7 +76,7 @@ daños, estamina, vida y miedo.
 
 - `src/campaign`: las reglas del mapa: reputación, botín, precios y consecuencias.
 - `src/sim`: las reglas del combate, sin nada de pantalla. Los niveles son datos en [`levels.ts`](src/sim/levels.ts).
-- `src/render`, `src/ui`: lo que se ve y se toca. La etapa de ladrón (sus cuatro niveles y el mapa), la aldea y el puente ya están pintados al óleo. Lo demás sigue con dibujo provisional hecho por código.
+- `src/render`, `src/ui`: lo que se ve y se toca. La etapa de ladrón (sus cuatro niveles y el mapa), la aldea, el puente y el foso ya están pintados al óleo. Lo demás sigue con dibujo provisional hecho por código.
 - `src/render/art`: las láminas pintadas. Cada personaje es una lámina con sus piezas sueltas (`rigs.ts` dice dónde está
   cada una) que `puppet.ts` monta sobre el esqueleto de `pose.ts`. Se preparan con `tools/arte.py`, que necesita Pillow y numpy.
 - `docs/laminas`: los prompts de cada lámina, por etapas, con sus imágenes de referencia.

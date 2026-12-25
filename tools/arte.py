@@ -130,7 +130,7 @@ def dress(img: Image.Image, box: tuple[int, int, int, int], dye: tuple[float, fl
     return Image.fromarray(px.clip(0, 255).round().astype('uint8'), 'RGBA')
 
 
-for name in ['heroe', 'guardia', 'capitan', 'bandido', 'bruto', 'cazador', 'arquero', 'tuerto', 'cultista', 'muerto', 'sacerdote', 'yara', 'mercenario', 'incendiario', 'brenna', 'lobo', 'soldado', 'clan', 'caballero', 'murtagh', 'armas', 'armas2']:
+for name in ['heroe', 'guardia', 'capitan', 'bandido', 'bruto', 'cazador', 'arquero', 'tuerto', 'cultista', 'muerto', 'sacerdote', 'yara', 'mercenario', 'incendiario', 'brenna', 'lobo', 'soldado', 'clan', 'caballero', 'murtagh', 'simio', 'armas', 'armas2']:
     if not (SRC / f'{name}.png').exists():
         print('falta', name)
         continue
@@ -139,6 +139,14 @@ for name in ['heroe', 'guardia', 'capitan', 'bandido', 'bruto', 'cazador', 'arqu
         img = drop_stubs(img, STUBS[name])
     if name in BARE:
         img = dress(img, *BARE[name])
+    if name == 'simio':
+        # El pelo de la cadera se pierde en el de los muslos, para que no parezca un calzón.
+        k = img.width / 1024
+        x0, y0, x1, y1 = (round(v * k) for v in (650, 262, 950, 400))
+        fade = Image.linear_gradient('L').transpose(Image.FLIP_TOP_BOTTOM).resize((x1 - x0, y1 - y0))
+        alpha = img.getchannel('A')
+        alpha.paste(ImageChops.multiply(alpha.crop((x0, y0, x1, y1)), fade), (x0, y0))
+        img.putalpha(alpha)
     if name == 'yara':
         img = lift(img)
     if name == 'armas':
@@ -223,6 +231,28 @@ save(loop(unpink(valley, 10).crop((14, 480, 2562, 1090)), 300).resize((1700, 461
 save(unpink(cut(Image.open(SRC / 'ejercitos.png')), 16).resize((1800, 1012), Image.LANCZOS), 'ejercitos', 80)
 save(unpink(cut(Image.open(SRC / 'pretil.png')), 8).resize((1600, 900), Image.LANCZOS), 'pretil', 78)
 save(unpink(cut(Image.open(SRC / 'escudos.png')), 8).resize((900, 506), Image.LANCZOS), 'escudos', 82)
+
+# El foso.
+fence = unpink(cut(Image.open(SRC / 'empalizada.png')), 8)
+save(fence.crop((0, 304, 2576, 1050)).resize((1700, 492), Image.LANCZOS), 'empalizada', 78)
+crowd = loop(unpink(cut(Image.open(SRC / 'publico.png')), 8).crop((0, 440, 2576, 1080)), 60)
+save(crowd.resize((1500, 382), Image.LANCZOS), 'publico', 76)
+
+
+def sand(img: Image.Image) -> Image.Image:
+    """De tierra a arena: ocre, más pareja y sin las rodadas que cruzan la lámina."""
+    px = np.asarray(img.convert('RGB')).astype(float)
+    lum = px.mean(axis=2)
+    rows = lum.mean(axis=1)
+    lum = lum - (rows - rows.mean())[:, None] * 0.85
+    lum = 96 + (lum - lum.mean()) * 0.76
+    t = np.clip(lum / 200, 0, 1)[..., None]
+    tone = np.array([42, 27, 23]) * (1 - t) + np.array([236, 176, 112]) * t
+    return Image.fromarray((tone * 0.82 + px * 0.18).clip(0, 255).round().astype('uint8'), 'RGB')
+
+
+pit = loop(sand(Image.open(SRC / 'suelo-arena.png').crop((20, 420, 2556, 1000))), 260)
+save(pit.resize((1560, 300), Image.LANCZOS), 'suelo-arena', 74)
 
 # Las mazmorras. Se quita el poyete de abajo: el suelo va aparte.
 for name in ['celdas', 'celdas-2', 'templo']:
