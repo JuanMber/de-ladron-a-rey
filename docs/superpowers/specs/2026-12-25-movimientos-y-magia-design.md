@@ -4,7 +4,7 @@ Fecha: 25 de diciembre de 2026.
 
 ## Movimientos
 
-Se hacen combinando botones que ya existían. Ninguno necesita láminas nuevas: son posturas del mismo cuerpo.
+Se hacen combinando botones que ya existían. Se juegan con posturas del cuerpo que ya había; la sección «Dibujo» dice qué piezas los mejorarán.
 
 | Movimiento | Teclado | Móvil | Desde | Cuesta |
 |---|---|---|---|---|
@@ -45,3 +45,9 @@ Las partidas automáticas abusan de la voltereta y del salto en el callejón: no
 ## Dibujo
 
 Los cinco objetos usan iconos provisionales hechos con código (`src/render/items.ts`) hasta que llegue su lámina.
+
+Los movimientos funcionan con las piezas de siempre, pero tres momentos piden pieza propia. Hay una lámina por etapa (`heroe-2`, `veterano-2`, `rey-2`):
+
+- **Cara gritando:** para el grito de guerra y la caída del salto.
+- **Cabeza, espalda y cadera vistas por detrás:** para que el molinete gire de verdad en vez de aplanarse.
+- **Cuerpo encogido:** para que la voltereta ruede.

@@ -50,6 +50,121 @@ BACKGROUND: one perfectly flat, uniform pure magenta #FF00FF, from edge to edge.
 NEGATIVE: no text, no letters, no hieroglyphs, no numbers, no labels, no watermark, no frame, no icons in boxes, no hands, no people, no skulls, no extra objects, no loose petals, no smoke, no halo, no glossy mobile-game look, no 3D render, no photo.
 ```
 
+## Los movimientos de Conan
+
+Por pintar.
+
+### Conan ladrón en movimiento (`heroe-2`)
+
+Para la voltereta, el tajo al rodar y el salto con mazazo de la primera etapa.
+
+Referencias:
+
+1. [`ref-1-ocho-piezas`](referencias/ref-1-ocho-piezas.jpg)
+2. [`ref-9-juego`](referencias/ref-9-juego.jpg)
+
+Formato 1:1. Comprobar: Cinco piezas sueltas, sin tocarse. Que sea él, con la misma ropa que en la imagen 1. En las piezas 2, 3 y 4 no se ve ni la cara ni el pecho. El cuerpo encogido es redondo, sin brazos ni piernas estirados.
+
+```text
+Create a square 1:1 image: a second sheet of cut-out puppet parts for a 2D game character who already exists.
+
+IMAGE 1 IS THIS EXACT MAN, on his first parts sheet. Same person, same skin, same hair, same clothes, same materials, same colours, same painting. The new pieces will replace some of those pieces for a moment while he moves, so they must look cut from the same painting. Do NOT copy its layout and do NOT repeat its pieces: paint the 5 NEW pieces listed below.
+IMAGE 2 IS THE FINISHED GAME. Match its painting style only (dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush). Do not copy its people or its scenery.
+
+THE CHARACTER: a young barbarian thief of an ancient age of swords, about twenty-five, lean, fast and very strong, almost naked.
+
+LAYOUT: exactly 5 separate pieces, with wide empty gaps between them. Nothing touches anything else and nothing touches the edge of the image.
+
+TOP ROW, left to right:
+1. SHOUTING HEAD with neck, face in profile looking RIGHT, same size and same angle as the head in image 1: clean-shaven, black fringe thrown back by the movement. The mouth is wide open in a war cry, teeth visible, jaw dropped, brow clenched, the tendons of the neck standing out. Raw fury, not pain and not fear.
+2. THE SAME HEAD SEEN FROM BEHIND, same size: a mane of rough black hair falling to the shoulders, thick bare neck. NO face visible.
+3. TORSO SEEN FROM DIRECTLY BEHIND, from the base of the neck to the waist, NO arms, NO head, same size as the torso in image 1: a wide, powerful bare back, deep line of the spine, strong shoulder blades, crossed by the same single worn leather strap as in image 1.
+
+BOTTOM ROW, left to right:
+4. HIPS SEEN FROM DIRECTLY BEHIND, NO legs, same size as the hips in image 1: the same wide dark leather belt and the same torn dark brown loincloth with ragged points, seen from the back, dressed up to the top edge.
+5. THE WHOLE MAN TUCKED INTO A TIGHT BALL, in the middle of a forward roll, seen from the side and rolling towards the RIGHT: chin on his chest, back fully rounded, knees pulled up against the chest, arms wrapped tight around the shins, boots tucked in under him. Bare back and bare thighs, the ragged loincloth caught between them, the same tall dark boots. One compact, almost circular shape, about as tall as the torso and hips together. He holds NO weapon.
+
+LIGHT: soft even light from above, seen as through a long 100 mm lens at f/11 with everything sharp, thin warm copper edge light (about 2800 K). Everything clearly lighter than pure black, so he reads against a dark background. PALETTE: #B8794F skin, #3A2A20 dark cloth, #5A4030 leather.
+
+BACKGROUND: one flat, uniform, solid magenta, exactly #FF00FF, from edge to edge, like a chroma-key screen: no texture, no gradient, no shadow, no glow, no halo. Never use magenta, pink or purple inside the painting itself.
+
+AVOID: standing full figure, loose arms or legs, extra, missing or duplicated pieces, pieces touching each other or cut by the edge, motion blur, speed lines, weapons, shield, text, letters, numbers, arrows, boxes, grid lines, cast shadows, blood, likeness of any real actor, a different man, different clothes, beard, cloak, armour.
+```
+
+### Conan mercenario en movimiento (`veterano-2`)
+
+Para el molinete, la voltereta y el salto de la segunda etapa. La imagen 1 es tu lámina del mercenario.
+
+Referencias:
+
+1. [`ref-19-rey`](referencias/ref-19-rey.jpg)
+2. [`ref-9-juego`](referencias/ref-9-juego.jpg)
+
+Formato 1:1. Comprobar: Cinco piezas sueltas, sin tocarse. Que sea él, con la misma ropa que en la imagen 1. En las piezas 2, 3 y 4 no se ve ni la cara ni el pecho. El cuerpo encogido es redondo, sin brazos ni piernas estirados.
+
+```text
+Create a square 1:1 image: a second sheet of cut-out puppet parts for a 2D game character who already exists.
+
+IMAGE 1 IS THIS EXACT MAN, on his first parts sheet. Same person, same skin, same hair, same clothes, same materials, same colours, same painting. The new pieces will replace some of those pieces for a moment while he moves, so they must look cut from the same painting. Do NOT copy its layout and do NOT repeat its pieces: paint the 5 NEW pieces listed below.
+IMAGE 2 IS THE FINISHED GAME. Match its painting style only (dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush). Do not copy its people or its scenery.
+
+THE CHARACTER: a barbarian captain of mercenaries of an ancient age of swords, about thirty-five, heavy, hard and dangerous.
+
+LAYOUT: exactly 5 separate pieces, with wide empty gaps between them. Nothing touches anything else and nothing touches the edge of the image.
+
+TOP ROW, left to right:
+1. SHOUTING HEAD with neck, face in profile looking RIGHT, same size and same angle as the head in image 1: the same short thick black beard and the same scar on the cheekbone. The mouth is wide open in a war cry, teeth visible, jaw dropped, brow clenched, the tendons of the neck standing out. Raw fury, not pain and not fear.
+2. THE SAME HEAD SEEN FROM BEHIND, same size: long black hair pushed back, falling over a very thick neck. NO face visible.
+3. TORSO SEEN FROM DIRECTLY BEHIND, from the base of the neck to the waist, NO arms, NO head, same size as the torso in image 1: a huge bare scarred back, crossed by the two straps of the same dark leather harness, which meet between the shoulder blades. NO cloak: the cloak is added later.
+
+BOTTOM ROW, left to right:
+4. HIPS SEEN FROM DIRECTLY BEHIND, NO legs, same size as the hips in image 1: the same very wide leather belt and the same skirt of studded brown leather strips over dark red wool, seen from the back.
+5. THE WHOLE MAN TUCKED INTO A TIGHT BALL, in the middle of a forward roll, seen from the side and rolling towards the RIGHT: chin on his chest, back fully rounded, knees pulled up against the chest, arms wrapped tight around the shins, boots tucked in under him. Bare scarred back with the two harness straps, the strips of the skirt folded over the thighs, the same boots with bronze-edged shin guards. NO cloak. One compact, almost circular shape, about as tall as the torso and hips together. He holds NO weapon.
+
+LIGHT: soft even light from above, seen as through a long 100 mm lens at f/11 with everything sharp, thin warm copper edge light (about 2800 K). Everything clearly lighter than pure black, so he reads against a dark background. PALETTE: #B8794F skin, #8A2A20 red, #5A4030 leather, #A98548 bronze.
+
+BACKGROUND: one flat, uniform, solid magenta, exactly #FF00FF, from edge to edge, like a chroma-key screen: no texture, no gradient, no shadow, no glow, no halo. Never use magenta, pink or purple inside the painting itself.
+
+AVOID: standing full figure, loose arms or legs, extra, missing or duplicated pieces, pieces touching each other or cut by the edge, motion blur, speed lines, weapons, shield, text, letters, numbers, arrows, boxes, grid lines, cast shadows, blood, likeness of any real actor, a different man, different clothes, grey hair, cloak, cape, crown, breastplate.
+```
+
+### El rey Conan en movimiento (`rey-2`)
+
+Para el grito de guerra, el molinete y la voltereta de la última etapa. La imagen 1 es tu lámina del rey.
+
+Referencias:
+
+1. [`ref-25-rey-actual`](referencias/ref-25-rey-actual.jpg)
+2. [`ref-9-juego`](referencias/ref-9-juego.jpg)
+
+Formato 1:1. Comprobar: Cinco piezas sueltas, sin tocarse. Que sea él, con la misma ropa que en la imagen 1. En las piezas 2, 3 y 4 no se ve ni la cara ni el pecho. El cuerpo encogido es redondo, sin brazos ni piernas estirados.
+
+```text
+Create a square 1:1 image: a second sheet of cut-out puppet parts for a 2D game character who already exists.
+
+IMAGE 1 IS THIS EXACT MAN, on his first parts sheet. Same person, same skin, same hair, same clothes, same materials, same colours, same painting. The new pieces will replace some of those pieces for a moment while he moves, so they must look cut from the same painting. Do NOT copy its layout and do NOT repeat its pieces: paint the 5 NEW pieces listed below.
+IMAGE 2 IS THE FINISHED GAME. Match its painting style only (dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush). Do not copy its people or its scenery.
+
+THE CHARACTER: a barbarian who took a kingdom with his own hands, about forty-five, massive and sombre, in the plain dented war gear of a fighting king.
+
+LAYOUT: exactly 5 separate pieces, with wide empty gaps between them. Nothing touches anything else and nothing touches the edge of the image.
+
+TOP ROW, left to right:
+1. SHOUTING HEAD with neck, face in profile looking RIGHT, same size and same angle as the head in image 1: the same full square black beard with a little grey, the same narrow plain band of old gold around the brow. The mouth is wide open in a war cry, teeth visible, jaw dropped, brow clenched, the tendons of the neck standing out. Raw fury, not pain and not fear.
+2. THE SAME HEAD SEEN FROM BEHIND, same size: long black hair pushed back, a little grey at the temples, the same narrow plain gold band around the head, very thick neck. NO face visible.
+3. TORSO SEEN FROM DIRECTLY BEHIND, from the base of the neck to the waist, NO arms, NO head, same size as the torso in image 1: the back plate of the same dark blued steel cuirass, shaped to a huge back, with worn bright edges, hammer marks and an old-gold border, two dark leather side straps. NO cloak: the cloak is added later.
+
+BOTTOM ROW, left to right:
+4. HIPS SEEN FROM DIRECTLY BEHIND, NO legs, same size as the hips in image 1: the same very wide leather belt and the same war skirt of dark leather strips with steel plates at their ends over deep red wool, seen from the back.
+5. THE WHOLE MAN TUCKED INTO A TIGHT BALL, in the middle of a forward roll, seen from the side and rolling towards the RIGHT: chin on his chest, back fully rounded, knees pulled up against the chest, arms wrapped tight around the shins, boots tucked in under him. The rounded blued steel back plate outside, the plated strips of the skirt over the bare thighs, the same steel shin guards, the gold band on his brow. NO cloak. One compact, almost circular shape, about as tall as the torso and hips together. He holds NO weapon.
+
+LIGHT: soft even light from above, seen as through a long 100 mm lens at f/11 with everything sharp, thin warm copper edge light (about 2800 K). Everything clearly lighter than pure black, so he reads against a dark background. PALETTE: #B8794F skin, #7E1F1A red, #4A5260 blued steel, #A98548 old gold.
+
+BACKGROUND: one flat, uniform, solid magenta, exactly #FF00FF, from edge to edge, like a chroma-key screen: no texture, no gradient, no shadow, no glow, no halo. Never use magenta, pink or purple inside the painting itself.
+
+AVOID: standing full figure, loose arms or legs, extra, missing or duplicated pieces, pieces touching each other or cut by the edge, motion blur, speed lines, weapons, shield, text, letters, numbers, arrows, boxes, grid lines, cast shadows, blood, likeness of any real actor, a different man, different clothes, white beard, cloak, cape, crown with points, jewels, helmet, golden armour.
+```
+
 # Etapa de rey
 
 ## Los lugares del rey
