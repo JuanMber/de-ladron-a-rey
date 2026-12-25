@@ -7,9 +7,53 @@ Al guardar, el nombre del archivo es el que va entre paréntesis en cada título
 
 # Etapa de mercenario
 
-Ya montada en el juego.
+## El héroe veterano
+
+Por generar.
+
+### El héroe, diez años después (`veterano`)
+
+Sustituye al héroe joven en los cuatro niveles de la etapa de mercenario. La primera imagen es él mismo, ya ensanchado, con un hueco para la capa.
+
+Referencias:
+
+1. [`ref-18-veterano`](referencias/ref-18-veterano.jpg)
+2. [`ref-9-juego`](referencias/ref-9-juego.jpg)
+
+Formato 1:1. Comprobar: Que sea él, con barba corta y sin canas. Nueve piezas sueltas, sin tocarse, y la capa roja entera. El faldellín, sin piel por encima del cinturón.
+
+```text
+Create a square 1:1 image: a cut-out puppet parts sheet for a 2D game character.
+
+IMAGE 1 IS THE SAME MAN, TEN YEARS YOUNGER, AND ALSO THE TEMPLATE. Keep its layout exactly: 9 separate pieces, each one in the same position, at the same size, at the same angle and seen from the same side as in image 1. The new sheet will be animated with the same skeleton, so the pieces must line up. Keep his identity: the same face, the same blue eyes, the same skin and the same long black hair. Repaint every piece to show what ten years of war have done to him, and give him the new clothes described below. Do not return image 1 unchanged.
+
+IMAGE 2 IS THE FINISHED GAME. Match its painting style only (dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush). Do not copy its people or its scenery.
+
+THE CHARACTER NOW: a barbarian wanderer of an ancient age of swords, about thirty-five, once a thief and now a captain of mercenaries. Harder, heavier, calm and dangerous. Dense, real muscle, thicker neck, wider shoulders and deeper chest than in image 1: the body of a man who has worn armour and marched for years, not a bodybuilder. He should look like someone soldiers follow without being told to.
+
+TOP ROW, left to right:
+1. HEAD with neck, face in profile looking RIGHT: clearly the same man; a short, thick black beard cut close to the jaw, black hair a little longer and pushed back from the face so the eye is clear, weathered skin, one old thin scar across the cheekbone, a heavy steady brow, thick neck. No grey hair, no headband, no helmet.
+2. TORSO only, from the base of the neck to the waist, NO arms, NO head: bare powerful chest and stomach crossed by several old pale scars, a broad worn dark leather war harness with two straps that cross at a plain round bronze disc on the breastbone.
+3. HIPS and skirt only, NO legs, dressed up to its top edge, no bare skin at the waist: very wide dark leather belt with a heavy plain bronze buckle, over a mercenary's war skirt of thick brown leather strips with small bronze studs, and dark red wool showing under them, to mid-thigh.
+4. BACK PIECE alone: a long heavy cloak of deep blood-red wool, dusty, frayed at the hem, with a narrow collar of dark fur and no embroidery, hanging straight down.
+
+BOTTOM ROW, left to right, each limb hanging straight down, rounded at both ends:
+5. UPPER ARM, shoulder to elbow: huge bare muscular arm with two old scars and one plain bronze arm-ring.
+6. FOREARM with a CLOSED FIST, holding nothing: thick bare forearm, a wide dark leather bracer with worn steel strips, big scarred bare fist.
+7. FOREARM with an OPEN hand: the same bracer, big scarred bare hand.
+8. THIGH, hip to knee: massive bare thigh with one long old scar.
+9. LOWER LEG with the foot pointing RIGHT: tall worn brown leather boot with a plain bronze-edged shin guard strapped over it.
+
+LIGHT: soft even light from above, seen as through a long 100 mm lens at f/11 with everything sharp, thin warm copper edge light (about 2800 K). Skin and clothes must stay clearly lighter than pure black, so he reads against a dark background. PALETTE: #B8794F skin, #8A2A20 red, #5A4030 leather, #A98548 bronze.
+
+BACKGROUND: one flat, uniform, solid magenta, exactly #FF00FF, from edge to edge, like a chroma-key screen: no texture, no gradient, no shadow, no glow, no halo. Never use magenta, pink or purple inside the painting itself.
+
+AVOID: assembled full figure, extra, missing or duplicated pieces, pieces touching each other or cut by the edge, weapons, shield, text, letters, numbers, arrows, boxes, grid lines, cast shadows, blood, likeness of any real actor, a different man, old man, grey beard, long braided beard, crown, headband, full armour, breastplate, giant shoulder pads, clean shiny new clothes.
+```
 
 ## La aldea
+
+Ya en el juego.
 
 ### Mercenario de la Compañía del Lobo (`mercenario`)
 
@@ -284,6 +328,8 @@ AVOID: walls, horizon, sky, people, tracks of a single person, objects standing 
 ```
 
 ## El puente
+
+Ya en el juego.
 
 ### Soldado de la Corona (`soldado`)
 
@@ -571,6 +617,8 @@ AVOID: people, animals, flames, smoke, ground, grass under the props, sky, cast 
 
 ## El foso
 
+Ya en el juego.
+
 ### El simio gris (`simio`)
 
 Jefe del foso. Usa la plantilla de ocho piezas.
@@ -693,6 +741,8 @@ AVOID: walls, horizon, sky, people, tracks of a single person, objects standing 
 ```
 
 ## La fortaleza
+
+Ya en el juego.
 
 ### El general Ulmar (`ulmar`)
 
@@ -890,6 +940,8 @@ AVOID: people, animals, monsters, visible flames, sky, windows, perspective line
 
 ## El mapa de la frontera
 
+Ya en el juego.
+
 ### Mapa de la frontera (`mapa-frontera`)
 
 La pantalla donde se elige incursión en esta etapa.
@@ -924,9 +976,9 @@ AVOID: fairy-tale castle, pointed blue roofs, big flames, people, text, labels, 
 
 # Etapa de ladrón
 
-Ya montada en el juego.
-
 ## La caravana
+
+Ya en el juego.
 
 ### Arquero de los Cuervos (`arquero`)
 
@@ -1148,6 +1200,8 @@ AVOID: walls, horizon, sky, people, tracks of a single person, objects standing 
 ```
 
 ## Las mazmorras
+
+Ya en el juego.
 
 ### Cultista de Set (`cultista`)
 
@@ -1391,6 +1445,8 @@ AVOID: walls, horizon, sky, people, tracks of a single person, objects standing 
 
 ## La Torre del Elefante
 
+Ya en el juego.
+
 ### Yara, el hechicero (`yara`)
 
 Jefe final de la etapa.
@@ -1551,6 +1607,8 @@ AVOID: walls, horizon, sky, people, tracks of a single person, objects standing 
 ```
 
 ## El mapa
+
+Ya en el juego.
 
 ### Mapa de Zamora (`mapa-ladron`)
 
