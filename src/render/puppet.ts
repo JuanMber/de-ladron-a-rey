@@ -7,6 +7,7 @@ import { art, type SheetName } from './art';
 import { drawTell, joints, knee, HELD, showsWeapon, WEAPON_LENGTH, type FigureState, type Pt } from './figure';
 import { isHeadless } from '../sim/severed';
 import { blaze, flicker, glow } from './blaze';
+import { drawItem } from './items';
 import { makeCanvas } from './paint';
 import { ARMS, BOW, BUCKLER, FOOT, LIMBS, rigOf, SHOTS, type Bone, type Plate, type Rig, type Shield } from './rigs';
 
@@ -114,7 +115,7 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, rig: Rig, 
   ctx.translate(0, -pose.lift);
   ctx.rotate(pose.rot);
 
-  const both = f.kind === 'captain' || f.kind === 'general' || f.kind === 'usurper' || s.weapon === 'greatsword' || (f.kind === 'hero' && f.attack === 'heavy');
+  const both = f.kind === 'captain' || f.kind === 'general' || f.kind === 'usurper' || s.weapon === 'greatsword' || (f.kind === 'hero' && (f.attack === 'heavy' || f.attack === 'leap'));
   const gripping = both && f.state === 'attack';
   // El arquero tensa la cuerda con la otra mano; al soltar, vuelve de golpe.
   const drawing = f.state === 'attack' && f.attack === 'shoot' && f.t < ATTACKS.shoot.windup;
@@ -158,7 +159,9 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, rig: Rig, 
   if (!isHeadless(f)) plate(rig.head, neck, pose.lean * 0.8 + pose.head, unit * (rig.head.size ?? 1), 'plain', 1, rig.head.sheet);
   else if (f.state !== 'finished' && f.state !== 'dead') { blaze(ctx, neck.x, neck.y + 2, s.time, 0.6, 'witch', 18); ctx.globalAlpha = base; }
 
-  if (showsWeapon(f)) weapon();
+  // Para echarse algo a la boca o al aire, el arma se guarda; para untarla, no.
+  const armed = showsWeapon(f) && !(f.state === 'use' && (s.item ? s.item !== 'veneno' : !s.venom));
+  if (armed) weapon();
   bone(LIMBS.upper, j.shoulder, j.elbow, 'plain', arms);
   bone(rig.claws && !rig.fists ? LIMBS.open : LIMBS.fist, j.elbow, j.hand, 'plain', arms);
 
@@ -168,6 +171,11 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, rig: Rig, 
     ctx.beginPath(); ctx.ellipse(j.hand.x + 5, j.hand.y - 6, 8, 13, 0.9, 0, 7); ctx.fill();
     ctx.fillStyle = '#5a2c1c';
     ctx.beginPath(); ctx.ellipse(j.hand.x + 4, j.hand.y - 4, 8, 13, 0.9, 0, 7); ctx.fill();
+  }
+  if (f.state === 'use' && s.item) {
+    const at = s.item === 'veneno' ? hand2 : j.hand;
+    drawItem(ctx, s.item, at.x + 4, at.y - 8, 30, s.time);
+    ctx.globalAlpha = base;
   }
   if (buckler && guarding) cover({ x: hand2.x - 5, y: hand2.y + 12 });
   if (shielded && f.state !== 'attack') shield(rig.shield!);
@@ -222,6 +230,11 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, rig: Rig, 
       ctx.globalAlpha = base;
     }
     ctx.restore();
+    if (s.venom) {
+      // Lo untado brilla y se escurre hacia la punta.
+      for (let i = 0; i < 3; i++) { const k = (s.time * 0.5 + i / 3) % 1; glow(ctx, len * (0.3 + k * 0.68), 0, 26, 13, base * 0.75 * Math.sin(k * Math.PI), 'witch'); }
+      ctx.globalAlpha = base;
+    }
     if (arm === 'torch') {
       // La llama sube siempre, apunte adonde apunte la antorcha.
       ctx.save();

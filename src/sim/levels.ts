@@ -1,4 +1,4 @@
-import type { Kind } from './types';
+import type { ItemId, Kind } from './types';
 
 export type LevelId = 'callejon' | 'caravana' | 'mazmorras' | 'torre' | 'aldea' | 'puente' | 'foso' | 'fortaleza'
   | 'alcoba' | 'shamar' | 'shamu' | 'trono';
@@ -15,6 +15,8 @@ export interface Spawn {
   patrols?: boolean;
   /** Se cae de la lista si el mapa ha debilitado al enemigo. */
   spare?: boolean;
+  /** Lo que se le cae, la primera vez que juegas la incursión. */
+  carries?: ItemId;
 }
 
 export interface Encounter {
@@ -49,7 +51,7 @@ export const LEVELS: Readonly<Record<LevelId, Level>> = {
         { kind: 'guard', from: 'right', z: 85, far: 160, spare: true },
       ] },
       { x: 1650, foes: [
-        { kind: 'bandit', from: 'right', z: 30 },
+        { kind: 'bandit', from: 'right', z: 30, carries: 'veneno' },
         { kind: 'bandit', from: 'left', z: 80 },
         { kind: 'guard', from: 'right', z: 70, far: 180, spare: true },
       ] },
@@ -77,7 +79,7 @@ export const LEVELS: Readonly<Record<LevelId, Level>> = {
         { kind: 'bandit', from: 'right', z: 80, at: 330, looks: 1, patrols: true },
       ] },
       { x: 1950, foes: [
-        { kind: 'archer', from: 'right', z: 30 },
+        { kind: 'archer', from: 'right', z: 30, carries: 'loto' },
         { kind: 'bandit', from: 'right', z: 75, far: 60 },
         { kind: 'bandit', from: 'left', z: 50, far: 60 },
       ] },
@@ -110,7 +112,7 @@ export const LEVELS: Readonly<Record<LevelId, Level>> = {
       { x: 2600, foes: [
         { kind: 'undead', from: 'right', z: 40 },
         { kind: 'undead', from: 'left', z: 80 },
-        { kind: 'cultist', from: 'right', z: 70, far: 180 },
+        { kind: 'cultist', from: 'right', z: 70, far: 180, carries: 'set' },
       ] },
       { x: 3450, foes: [
         { kind: 'brute', from: 'right', z: 50 },
@@ -128,7 +130,7 @@ export const LEVELS: Readonly<Record<LevelId, Level>> = {
     id: 'torre', name: 'La Torre del Elefante', width: 4300, boss: 'sorcerer',
     encounters: [
       { x: 900, stealth: true, foes: [
-        { kind: 'cultist', from: 'right', z: 30, at: 30, looks: 1, patrols: true },
+        { kind: 'cultist', from: 'right', z: 30, at: 30, looks: 1, patrols: true, carries: 'loto' },
         { kind: 'cultist', from: 'right', z: 80, at: 260, looks: 1 },
         { kind: 'archer', from: 'right', z: 50, at: 440, looks: 1 },
       ] },
@@ -141,7 +143,7 @@ export const LEVELS: Readonly<Record<LevelId, Level>> = {
       { x: 2700, foes: [
         { kind: 'brute', from: 'right', z: 55 },
         { kind: 'undead', from: 'left', z: 30, far: 60, spare: true },
-        { kind: 'cultist', from: 'left', z: 90, far: 160 },
+        { kind: 'cultist', from: 'left', z: 90, far: 160, carries: 'fuego' },
       ] },
       { x: 2700, wait: 200, foes: [
         { kind: 'spider', from: 'right', z: 55 },
@@ -160,7 +162,7 @@ export const LEVELS: Readonly<Record<LevelId, Level>> = {
         { kind: 'merc', from: 'right', z: 60, far: 120 },
       ] },
       { x: 1650, foes: [
-        { kind: 'merc', from: 'right', z: 30 },
+        { kind: 'merc', from: 'right', z: 30, carries: 'veneno' },
         { kind: 'merc', from: 'right', z: 85, far: 140 },
         { kind: 'archer', from: 'right', z: 60, far: 220, spare: true },
       ] },
@@ -192,7 +194,7 @@ export const LEVELS: Readonly<Record<LevelId, Level>> = {
       ] },
       { x: 1700, foes: [
         { kind: 'soldier', from: 'right', z: 25 },
-        { kind: 'merc', from: 'right', z: 60, far: 70 },
+        { kind: 'merc', from: 'right', z: 60, far: 70, carries: 'loto' },
         { kind: 'soldier', from: 'right', z: 95, far: 160 },
         { kind: 'wolf', from: 'left', z: 45, far: 40 },
       ] },
@@ -218,7 +220,7 @@ export const LEVELS: Readonly<Record<LevelId, Level>> = {
       ] },
       { x: 400, wait: 170, foes: [
         { kind: 'clansman', from: 'right', z: 55 },
-        { kind: 'merc', from: 'left', z: 40, far: 80 },
+        { kind: 'merc', from: 'left', z: 40, far: 80, carries: 'veneno' },
         { kind: 'wolf', from: 'left', z: 85, far: 220 },
       ] },
       { x: 400, wait: 170, foes: [
@@ -250,7 +252,7 @@ export const LEVELS: Readonly<Record<LevelId, Level>> = {
         { kind: 'merc', from: 'left', z: 50, far: 260 },
       ] },
       { x: 3250, foes: [
-        { kind: 'merc', from: 'right', z: 30 },
+        { kind: 'merc', from: 'right', z: 30, carries: 'xuthal' },
         { kind: 'soldier', from: 'right', z: 75, far: 60 },
         { kind: 'soldier', from: 'right', z: 20, far: 180, spare: true },
         { kind: 'merc', from: 'left', z: 90, far: 140 },
@@ -269,7 +271,7 @@ export const LEVELS: Readonly<Record<LevelId, Level>> = {
         { kind: 'guard', from: 'right', z: 80, far: 120 },
       ] },
       { x: 1550, foes: [
-        { kind: 'bandit', from: 'right', z: 25 },
+        { kind: 'bandit', from: 'right', z: 25, carries: 'veneno' },
         { kind: 'bandit', from: 'left', z: 85, far: 60 },
         { kind: 'guard', from: 'right', z: 55, far: 180, spare: true },
       ] },
@@ -296,7 +298,7 @@ export const LEVELS: Readonly<Record<LevelId, Level>> = {
       ] },
       { x: 1650, foes: [
         { kind: 'brute', from: 'right', z: 50 },
-        { kind: 'merc', from: 'right', z: 90, far: 60 },
+        { kind: 'merc', from: 'right', z: 90, far: 60, carries: 'fuego' },
         { kind: 'merc', from: 'left', z: 20, far: 120 },
         { kind: 'archer', from: 'right', z: 75, far: 240 },
       ] },
@@ -338,7 +340,7 @@ export const LEVELS: Readonly<Record<LevelId, Level>> = {
         { kind: 'undead', from: 'right', z: 25 },
         { kind: 'undead', from: 'right', z: 85, far: 60 },
         { kind: 'undead', from: 'left', z: 50, far: 40 },
-        { kind: 'cultist', from: 'right', z: 60, far: 160 },
+        { kind: 'cultist', from: 'right', z: 60, far: 160, carries: 'set' },
         { kind: 'merc', from: 'right', z: 95, far: 260, spare: true },
       ] },
       { x: 3600, foes: [
@@ -363,7 +365,7 @@ export const LEVELS: Readonly<Record<LevelId, Level>> = {
         { kind: 'guard', from: 'right', z: 60, far: 120 },
       ] },
       { x: 2650, foes: [
-        { kind: 'merc', from: 'right', z: 20 },
+        { kind: 'merc', from: 'right', z: 20, carries: 'xuthal' },
         { kind: 'merc', from: 'left', z: 90, far: 60 },
         { kind: 'guard', from: 'right', z: 55, far: 80 },
         { kind: 'archer', from: 'right', z: 85, far: 220 },

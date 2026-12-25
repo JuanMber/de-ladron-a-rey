@@ -16,7 +16,9 @@
       <div class="hero">
         <div class="bar life" role="meter" aria-label="Vida" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div>
         <div class="bar breath" role="meter" aria-label="Estamina" aria-valuemin="0" aria-valuemax="100"><b></b></div>
+        <div class="bar breath fury" role="meter" aria-label="Furia" aria-valuemin="0" aria-valuemax="100" hidden><b></b></div>
         <p class="kit"><span id="arm"></span><span id="wine"></span></p>
+        <p id="bag" class="kit" hidden></p>
         <p id="order" class="kit" hidden></p>
       </div>
       <div class="boss" hidden>
@@ -40,14 +42,15 @@
         <div><dt>Agarrar, robar, rematar</dt><dd><kbd>I</kbd></dd></div>
         <div><dt>Esquivar</dt><dd><kbd>Espacio</kbd></dd></div>
         <div><dt>Beber vino</dt><dd><kbd>Q</kbd></dd></div>
+        <div><dt>Usar lo de la bolsa</dt><dd><kbd>E</kbd></dd></div>
         <div><dt>Dar órdenes, de rey</dt><dd><kbd>O</kbd></dd></div>
       </dl>
     </section>
 
     <section id="paused" class="sheet" hidden>
       <h2>En pausa</h2>
-      <button id="btn-resume" class="go" type="button">Seguir</button>
-      <button id="btn-flee" type="button">Huir al mapa</button>
+      <div class="row"><button id="btn-resume" class="go" type="button">Seguir</button><button id="btn-flee" type="button">Huir al mapa</button></div>
+      <dl id="moves" class="moves"></dl>
     </section>
 
     <section id="fallen" class="sheet" hidden>
@@ -97,6 +100,8 @@
       <button type="button" data-b="dodge">Esquivar</button>
       <button type="button" data-b="drink">Vino</button>
       <button type="button" data-b="order">Orden</button>
+      <button type="button" data-b="item" hidden></button>
+      <button type="button" data-b="cry" hidden>Grito</button>
     </div>
   </div>
 </main>

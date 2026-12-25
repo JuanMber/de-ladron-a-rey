@@ -1,4 +1,4 @@
-import type { Fighter, Kind, WeaponId } from '../sim/types';
+import type { Fighter, Kind, WeaponId, ItemId } from '../sim/types';
 import type { Pose } from './pose';
 
 type Arm = WeaponId | 'club' | 'greatsword' | 'bow' | 'staff' | 'claw' | 'torch';
@@ -38,6 +38,10 @@ export interface FigureState {
   weapon?: WeaponId;
   /** Inclinación de la melena y la capa por el movimiento. */
   sway: number;
+  /** Lo que tiene en la mano mientras lo usa. */
+  item?: ItemId | null;
+  /** La hoja va untada. */
+  venom?: boolean;
   /** El héroe lleva la rodela. */
   shield?: boolean;
 }

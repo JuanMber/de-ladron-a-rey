@@ -10,14 +10,16 @@ export type Kind =
   | 'outlaw' | 'overlord' | 'warlock' | 'usurper' | 'severed'
   | 'fiend' | 'iron' | 'naga' | 'spider';
 export type AttackId =
-  | 'light' | 'heavy' | 'slash' | 'stab' | 'smash' | 'cut' | 'sweep' | 'execute'
+  | 'light' | 'heavy' | 'roll' | 'leap' | 'whirl' | 'cry' | 'slash' | 'stab' | 'smash' | 'cut' | 'sweep' | 'execute'
   | 'claw' | 'pierce' | 'shoot' | 'throwKnife' | 'serpents' | 'bolt' | 'eruption'
   | 'bash' | 'chop' | 'bite' | 'burn' | 'charge' | 'pound' | 'signal' | 'swoop'
   | 'pounce' | 'rake' | 'hammer' | 'cuff' | 'ram' | 'tail' | 'fang' | 'drop' | 'sting' | 'silk';
+/** Magia robada y venenos: se gastan al usarlos. */
+export type ItemId = 'xuthal' | 'loto' | 'veneno' | 'set' | 'fuego';
 export type WeaponId = 'sword' | 'axe' | 'spear' | 'dagger' | 'mace' | 'greatsword';
 
 export type State =
-  | 'idle' | 'walk' | 'sneak' | 'attack' | 'block' | 'dodge' | 'stagger' | 'down' | 'drink'
+  | 'idle' | 'walk' | 'sneak' | 'attack' | 'block' | 'dodge' | 'stagger' | 'down' | 'drink' | 'use'
   | 'reach' | 'grab' | 'held' | 'finish' | 'finished'
   | 'surrender' | 'kneel' | 'dead' | 'out' | 'gone';
 
@@ -100,6 +102,10 @@ export interface Fighter {
   lift: number;
   /** Metido en las sombras: ni se le ve ni se le toca. */
   hidden: boolean;
+  /** Fotogramas de veneno en la sangre. */
+  poison: number;
+  /** Lo que se le cae cuando deja de pelear. */
+  carries: ItemId | null;
   /** Quien no ve: dónde te oyó por última vez. */
   heard: { x: number; z: number } | null;
 }
@@ -114,9 +120,11 @@ export interface Input {
   grab: boolean;
   drink: boolean;
   order: boolean;
+  item: boolean;
+  cry: boolean;
 }
 
-export type Action = 'light' | 'heavy' | 'dodge' | 'grab' | 'drink';
+export type Action = 'light' | 'heavy' | 'dodge' | 'grab' | 'drink' | 'item' | 'cry';
 
 export interface Projectile {
   id: number;
@@ -134,13 +142,29 @@ export interface Projectile {
 /** Lo que brota del suelo o cae del cielo: avisa, estalla y se apaga. */
 export interface Hazard {
   id: number;
-  kind: 'serpent' | 'fire' | 'arrows' | 'quake';
+  kind: 'serpent' | 'fire' | 'arrows' | 'quake' | 'lotus';
   x: number;
   z: number;
   /** Fotogramas desde que apareció; negativo si aún espera su turno. */
   t: number;
   damage: number;
   hit: boolean;
+  /** La has soltado tú: va contra los demás. */
+  mine?: boolean;
+  /** A quién sigue por debajo del suelo. */
+  prey?: number;
+  /** A quiénes ha dado ya, cuando puede dar a varios. */
+  struck?: number[];
+}
+
+/** Algo que ha quedado en el suelo. */
+export interface Drop {
+  item: ItemId;
+  x: number;
+  z: number;
+  t: number;
+  /** Ya se ha avisado de que no cabe. */
+  told: boolean;
 }
 
 type At = { x: number; z: number };
@@ -152,9 +176,11 @@ export type SimEvent =
     type: 'finisher' | 'death' | 'surrender' | 'flee' | 'doubt' | 'grab' | 'throw' | 'fall' | 'dodge' | 'exhausted' | 'kneel'
     | 'robbed' | 'alarm' | 'drink' | 'drunk' | 'noWine' | 'weaponBreak' | 'collapse' | 'rise' | 'summon' | 'blink' | 'vanish' | 'cast' | 'shove'
     | 'order' | 'reinforced' | 'fallen' | 'howl' | 'signal' | 'thud' | 'gateBreak' | 'wardHit' | 'wardLost' | 'behead'
-    | 'fiend' | 'lurk' | 'emerge' | 'crack' | 'molten' | 'mend' | 'unmask' | 'climb' | 'webbed' | 'respite';
+    | 'fiend' | 'lurk' | 'emerge' | 'crack' | 'molten' | 'mend' | 'unmask' | 'climb' | 'webbed' | 'respite'
+    | 'cry' | 'furious' | 'notYet' | 'noItem' | 'noTarget' | 'asleep' | 'dazed' | 'fester';
     id: number;
   } & At
+  | { type: 'found' | 'spill' | 'full' | 'swap' | 'use'; id: number; item: ItemId } & At
   | { type: 'erupt'; kind: Hazard['kind'] } & At
   | { type: 'encounter'; index: number }
   | { type: 'clear'; index: number; unseen: boolean };
@@ -201,6 +227,10 @@ export interface Setup {
   against: 'corona' | 'clanes';
   /** Lo que queda de la puerta de la fortaleza (1 es entera). */
   gate: number;
+  /** Lo que llevas en la bolsa. */
+  bag: readonly ItemId[];
+  /** Queda algo por encontrar: solo la primera vez. */
+  finds: boolean;
 }
 
 /** Lo que hay que defender. */
@@ -210,6 +240,8 @@ export interface Stats {
   frames: number; deaths: number; finished: number; killed: number; fled: number; hitsTaken: number; robbed: number; unseen: number;
   /** Hombres de la tropa que han caído. */
   lost: number;
+  /** Pergaminos leídos. */
+  spells: number;
 }
 
 export interface World {
@@ -231,6 +263,20 @@ export interface World {
   drunk: number;
   /** Fotogramas que le quedan al héroe enredado en seda. */
   webbed: number;
+  bag: ItemId[];
+  /** Lo que tiene en la mano mientras lo usa. */
+  using: ItemId | null;
+  drops: Drop[];
+  /** Golpes que le quedan al veneno de la hoja. */
+  venom: number;
+  /** Vida que se han cobrado los pergaminos. */
+  scar: number;
+  /** 0 a 100: llena, da para un grito de guerra. */
+  fury: number;
+  /** Fotogramas que a los tuyos les dura el grito. */
+  heart: number;
+  /** Fotogramas desde que acabó la última voltereta. */
+  rolled: number;
   foes: Fighter[];
   allies: Fighter[];
   /** La última orden del rey, y dónde se planta quien aguanta. */
@@ -255,6 +301,6 @@ export interface World {
   events: SimEvent[];
   nextId: number;
   /** Lo que se llevaba al empezar el encuentro, para reintentarlo igual. */
-  checkpoint: { weapon: WeaponId; uses: number; wine: number; ward: number; reserve: number; lost: number };
+  checkpoint: { weapon: WeaponId; uses: number; wine: number; ward: number; reserve: number; lost: number; bag: ItemId[]; venom: number; scar: number; fury: number; spells: number; drops: Drop[] };
   stats: Stats;
 }

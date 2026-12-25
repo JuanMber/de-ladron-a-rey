@@ -1,6 +1,6 @@
-import { DEFAULT_SETUP, WEAPONS, type Side } from '../sim/tuning';
+import { BAG, DEFAULT_SETUP, ITEMS, WEAPONS, type Side } from '../sim/tuning';
 import type { LevelId } from '../sim/levels';
-import type { Kind, Setup, WeaponId, World } from '../sim/types';
+import type { ItemId, Kind, Setup, WeaponId, World } from '../sim/types';
 import { sparedCount } from '../sim/world';
 
 /** Reglas del mapa: qué queda de cada incursión y qué cambia en la siguiente. Sin pantalla ni azar. */
@@ -26,6 +26,8 @@ export interface Campaign {
   /** Golpes que le quedan al arma; `null` si no se gasta. */
   uses: number | null;
   gear: GearId[];
+  /** Venenos y magia robada. */
+  bag: ItemId[];
   /** Compañero contratado para la próxima incursión, y los que ya no cobran. */
   companion: CompanionId | null;
   sworn: CompanionId[];
@@ -117,7 +119,7 @@ const CONTRACT = 30;
 const MAX_LOG = 12;
 
 export const newCampaign = (): Campaign => ({
-  version: 1, stage: 'ladron', gold: 20, wine: 2, weapon: 'sword', uses: null, gear: [], companion: null, sworn: [],
+  version: 1, stage: 'ladron', gold: 20, wine: 2, weapon: 'sword', uses: null, gear: [], bag: [], companion: null, sworn: [],
   standing: Object.fromEntries(FACTION_IDS.map((f) => [f, { favor: 0, fear: 0 }])) as Record<FactionId, Standing>,
   done: {}, raids: 0, broken: null, taxed: false, pending: null, log: [],
 });
@@ -229,6 +231,11 @@ export const veteranCampaign = (): Campaign => comeOfAge({
 export const disarmed = (c: Campaign, id: LevelId): boolean => id === 'mazmorras' && c.done.callejon !== 'spared';
 
 export function setupRaid(c: Campaign, id: LevelId, realm: Realm | null = null, troop: TroopId = 'dragones'): Setup {
+  // Lo que hay escondido en cada sitio se encuentra una vez.
+  return { ...raidAt(c, id, realm, troop), bag: disarmed(c, id) ? [] : [...c.bag], finds: c.done[id] === undefined };
+}
+
+function raidAt(c: Campaign, id: LevelId, realm: Realm | null, troop: TroopId): Setup {
   if (c.stage === 'rey') return setupCrown(c, id, declines(c, troop) ? 'dragones' : troop);
   if (c.stage === 'mercenario') return setupWar(c, id, realm);
   const lent = disarmed(c, id);
@@ -380,11 +387,14 @@ export interface Outcome {
   wine: number;
   /** Hombres del rey que no vuelven. */
   lost?: number;
+  /** Lo que queda en la bolsa, y los pergaminos leídos. */
+  bag?: readonly ItemId[];
+  spells?: number;
 }
 
 export const outcomeOf = (w: World): Outcome => ({
   level: w.level.id, realm: w.setup.king ? null : w.setup.squad === 'soldier' ? 'corona' : w.setup.squad === 'clansman' ? 'clanes' : null, against: w.setup.against, ending: w.ending ?? 'killed', finished: w.stats.finished, spared: sparedCount(w),
-  robbed: w.stats.robbed, lost: w.stats.lost, weapon: w.weapon, uses: w.uses, wine: w.wine,
+  robbed: w.stats.robbed, lost: w.stats.lost, weapon: w.weapon, uses: w.uses, wine: w.wine, bag: [...w.bag], spells: w.stats.spells,
 });
 
 const clamp = (v: number, min: number, max: number): number => Math.min(max, Math.max(min, v));
@@ -396,8 +406,9 @@ function shift(c: Campaign, f: FactionId, favor: number, fear: number): void {
 }
 
 /** Lo gastado se gasta también si huyes: el arma se mella y el vino se bebe. */
-function wearAndTear(c: Campaign, o: Pick<Outcome, 'level' | 'weapon' | 'uses' | 'wine'>): void {
-  if (disarmed(c, o.level)) return;
+function wearAndTear(c: Campaign, o: Pick<Outcome, 'level' | 'weapon' | 'uses' | 'wine' | 'bag'>): void {
+  if (disarmed(c, o.level)) { c.bag = [...c.bag, ...o.bag ?? []].slice(0, BAG); return; }
+  if (o.bag) c.bag = [...o.bag];
   c.weapon = o.weapon;
   c.uses = o.weapon === 'sword' ? null : o.uses;
   c.wine = Math.min(c.wine, o.wine);
@@ -408,7 +419,11 @@ function wearAndTear(c: Campaign, o: Pick<Outcome, 'level' | 'weapon' | 'uses' |
 
 export function flee(before: Campaign, w: World): Campaign {
   const c = structuredClone(before);
-  wearAndTear(c, outcomeOf(w));
+  const o = outcomeOf(w);
+  // Lo encontrado se queda atrás con el resto del botín.
+  const had = [...before.bag];
+  o.bag = disarmed(c, o.level) ? [] : o.bag!.filter((i) => { const at = had.indexOf(i); if (at >= 0) had.splice(at, 1); return at >= 0; });
+  wearAndTear(c, o);
   return c;
 }
 
@@ -527,6 +542,13 @@ export function settle(before: Campaign, o: Outcome): Report {
   }
 
   const crown = c.stage === 'rey';
+  if (crown && o.spells) {
+    shift(c, 'pueblo', -Math.min(3, o.spells * 2), 0);
+    news.push('Tus hombres te vieron leer un pergamino. El pueblo no quiere un rey hechicero.');
+  }
+  const kept = [...before.bag];
+  const found = c.bag.filter((i) => { const at = kept.indexOf(i); if (at >= 0) kept.splice(at, 1); return at < 0; });
+  if (found.length) news.push(`En la bolsa te llevas: ${found.map((i) => ITEMS[i].name.toLowerCase().replace(/ (set|xuthal)$/, (m) => ` ${m[1]!.toUpperCase()}${m.slice(2)}`)).join(' y ')}.`);
   for (const f of factionsOf(c)) {
     const now = attitudes(c, f);
     const { name } = FACTIONS[f];
@@ -603,18 +625,24 @@ export function take(before: Campaign, offer: Offer): Campaign {
   return c;
 }
 
-export type Good = 'wine' | 'repair' | 'tax' | `bribe:${FactionId}` | `hire:${CompanionId}`;
+export type Good = 'wine' | 'repair' | 'tax' | `item:${ItemId}` | `bribe:${FactionId}` | `hire:${CompanionId}`;
 
 /** El vino lo vende un bando y la forja es del otro. Cada uno cobra según te mire. */
 const seller = (c: Campaign, good: 'wine' | 'repair'): FactionId => factionsOf(c)[good === 'wine' ? 1 : 0];
 const BASE = { wine: 15, repair: 20 } as const;
 const BRIBE = 40;
 
+/** Lo que trae el mercader de Estigia en cada etapa. */
+const WARES: Readonly<Record<StageId, readonly ItemId[]>> = { ladron: ['veneno', 'loto'], mercenario: ['veneno', 'loto', 'set'], rey: ['veneno', 'loto', 'set', 'fuego'] };
+export const waresOf = (c: Campaign): readonly ItemId[] => WARES[c.stage];
+
 /** Lo que se saca de golpe subiendo los impuestos. */
 export const TAX = 60;
 
 export function price(c: Campaign, good: Good): number {
   if (good === 'tax') return 0;
+  // Al mercader le da igual quién seas.
+  if (good.startsWith('item:')) return ITEMS[good.slice(5) as ItemId].price ?? 0;
   if (good.startsWith('hire:')) {
     const who = good.slice(5) as CompanionId;
     return c.sworn.includes(who) ? 0 : COMPANIONS[who].pay;
@@ -628,6 +656,10 @@ export function price(c: Campaign, good: Good): number {
 /** Por qué no se puede comprar algo, o `null` si se puede. */
 export function refusal(c: Campaign, good: Good): string | null {
   if (good === 'wine' && c.wine >= MAX_WINE) return 'No te cabe más';
+  if (good.startsWith('item:')) {
+    if (!waresOf(c).includes(good.slice(5) as ItemId)) return 'No lo tiene';
+    if (c.bag.length >= BAG) return 'Solo caben dos en la bolsa';
+  }
   if (good === 'tax' && c.stage !== 'rey') return 'No eres rey';
   if (good === 'tax' && c.taxed) return 'Ya los has subido. Espera a la próxima incursión';
   if (good === 'repair') {
@@ -650,6 +682,7 @@ export function buy(before: Campaign, good: Good): Campaign {
   if (good === 'wine') c.wine++;
   else if (good === 'tax') { c.gold += TAX; c.taxed = true; shift(c, 'pueblo', -2, 0); }
   else if (good === 'repair') c.uses = WEAPONS[c.weapon].uses;
+  else if (good.startsWith('item:')) c.bag.push(good.slice(5) as ItemId);
   else if (good.startsWith('hire:')) {
     // Cambiar de idea no cuesta dos veces.
     if (c.companion) c.gold += price(before, `hire:${c.companion}`);
@@ -693,6 +726,7 @@ export function sanitizeCampaign(raw: unknown): Campaign | null {
     weapon,
     uses: weapon === 'sword' ? null : num(r.uses, 1, WEAPONS[weapon].uses, WEAPONS[weapon].uses),
     gear: (Object.keys(GEAR) as GearId[]).filter((g) => Array.isArray(r.gear) && r.gear.includes(g)),
+    bag: (Array.isArray(r.bag) ? r.bag : []).filter((i): i is ItemId => typeof i === 'string' && Object.hasOwn(ITEMS, i)).slice(0, BAG),
     companion: COMPANION_IDS.find((id) => id === r.companion) ?? null,
     sworn: COMPANION_IDS.filter((id) => Array.isArray(r.sworn) && r.sworn.includes(id)),
     standing, done,

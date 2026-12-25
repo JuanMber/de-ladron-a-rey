@@ -1,6 +1,7 @@
 import { ATTACKS, RULES } from './tuning';
 import type { AttackId, Fighter, Hazard, Projectile, World } from './types';
 import { DEPTH, hurt, isFighting, isGone, random, shielded } from './fighter';
+import { mine } from './items';
 
 function shoot(w: World, f: Fighter, h: Fighter, kind: Projectile['kind'], speed: number, damage: number, spread = 0): void {
   const flight = Math.max(20, Math.abs(h.x - f.x) / speed);
@@ -9,7 +10,7 @@ function shoot(w: World, f: Fighter, h: Fighter, kind: Projectile['kind'], speed
 }
 
 /** Qué golpe es cada cosa que brota. */
-const HARM: Record<Hazard['kind'], AttackId> = { serpent: 'serpents', fire: 'eruption', arrows: 'signal', quake: 'pound' };
+const HARM: Record<Hazard['kind'], AttackId> = { serpent: 'serpents', fire: 'eruption', arrows: 'signal', quake: 'pound', lotus: 'serpents' };
 
 function sprout(w: World, kind: Hazard['kind'], x: number, z: number, delay: number): void {
   w.hazards.push({ id: w.nextId++, kind, x, z, t: -delay, damage: ATTACKS[HARM[kind]].damage, hit: false });
@@ -79,11 +80,14 @@ export function stepMagic(w: World): void {
 
   for (const z of w.hazards) {
     z.t++;
+    if (z.mine) { mine(w, z); continue; }
     // El fuego busca tus pies en el momento de asomar: hay que seguir moviéndose.
     if (z.t === 0 && z.kind === 'fire') { z.x = h.x; z.z = h.z; }
     if (z.t === RULES.hazardWarn) w.events.push({ type: 'erupt', kind: z.kind, x: z.x, z: z.z });
     const live = z.t >= RULES.hazardWarn && z.t < RULES.hazardWarn + RULES.hazardActive;
     if (!live || z.hit || h.safe > 0 || h.hp <= 0 || h.state === 'down' || h.state === 'finish') continue;
+    // En pleno salto, lo que brota del suelo pasa por debajo.
+    if (h.lift > 24 && z.kind !== 'arrows') continue;
     const r = RULES.hazardRadius;
     if (((h.x - z.x) / r) ** 2 + ((h.z - z.z) / (r * 0.55)) ** 2 > 1) continue;
     z.hit = true;
@@ -91,5 +95,5 @@ export function stepMagic(w: World): void {
     const steel = z.kind === 'arrows';
     hurt(w, h, { id: HARM[z.kind], fromX: z.x === h.x ? h.x + h.facing : z.x, damage: z.damage, magic: !(steel && shielded(w)), overhead: steel });
   }
-  w.hazards = w.hazards.filter((z) => z.t < RULES.hazardWarn + RULES.hazardActive + 24);
+  w.hazards = w.hazards.filter((z) => z.t < RULES.hazardWarn + (z.kind === 'lotus' ? RULES.lotusFor : RULES.hazardActive) + 24);
 }

@@ -2,7 +2,7 @@
  * Todos los números que deciden cómo se siente el combate.
  * Tiempos en fotogramas (60 por segundo), distancias en píxeles de mundo.
  */
-import type { AttackId, Kind, Setup, WeaponId } from './types';
+import type { AttackId, ItemId, Kind, Setup, WeaponId } from './types';
 
 /** Lo que se puede ajustar en vivo desde el panel. */
 export interface Tuning {
@@ -97,6 +97,11 @@ export interface AttackSpec {
 export const ATTACKS: Readonly<Record<AttackId, AttackSpec>> = {
   light:   { windup: 9,  active: 4, recovery: 14, damage: 0,  reach: 112, stamina: 16, knockback: 4,  shieldDamage: 4,  hitstop: 5,  topples: false, lunge: 3 },
   heavy:   { windup: 27, active: 5, recovery: 27, damage: 0,  reach: 132, stamina: 30, knockback: 12, shieldDamage: 34, hitstop: 12, topples: true,  lunge: 6 },
+  // Los cuatro movimientos especiales. El grito no pega: asusta.
+  roll:    { windup: 4,  active: 6, recovery: 24, damage: 0,  reach: 118, stamina: 20, knockback: 8,  shieldDamage: 8,  hitstop: 7,  topples: false, lunge: 6, stun: 36 },
+  leap:    { windup: 23, active: 5, recovery: 46, damage: 0,  reach: 84,  stamina: 56, knockback: 13, shieldDamage: 64, hitstop: 15, topples: true,  lunge: 1 },
+  whirl:   { windup: 11, active: 12, recovery: 30, damage: 0, reach: 122, stamina: 42, knockback: 14, shieldDamage: 16, hitstop: 6,  topples: false, lunge: 0, stun: 38, around: 56 },
+  cry:     { windup: 16, active: 1, recovery: 34, damage: 0,  reach: 0,   stamina: 0,  knockback: 0,  shieldDamage: 0,  hitstop: 0,  topples: false, lunge: 0, ranged: true },
   slash:   { windup: 32, active: 4, recovery: 34, damage: 13, reach: 112, stamina: 0,  knockback: 6,  shieldDamage: 0,  hitstop: 6,  topples: false, lunge: 3 },
   stab:    { windup: 21, active: 4, recovery: 26, damage: 9,  reach: 92,  stamina: 0,  knockback: 4,  shieldDamage: 0,  hitstop: 4,  topples: false, lunge: 7 },
   smash:   { windup: 48, active: 6, recovery: 50, damage: 28, reach: 138, stamina: 0,  knockback: 14, shieldDamage: 0,  hitstop: 13, topples: true,  lunge: 4 },
@@ -157,11 +162,34 @@ export const WEAPONS: Readonly<Record<WeaponId, WeaponSpec>> = {
   greatsword: { name: 'Mandoble', hint: 'Largo y brutal, pero sin escudo.', uses: 70, windup: 1.3, recovery: 1.15, damage: 1.6, reach: 1.28, stamina: 1.3, shieldDamage: 1.7, finishAt: 0.4, twoHands: true },
 };
 
+/** Lo que cabe en la bolsa. */
+export const BAG = 2;
+export interface ItemSpec {
+  name: string;
+  /** Para el botón del móvil. */
+  short: string;
+  hint: string;
+  /** Lo que pide el mercader; sin precio, no se vende. */
+  price?: number;
+  /** Magia: se cobra en vida y da que hablar. */
+  scroll?: boolean;
+  /** Hace falta tener a alguien delante. */
+  aimed?: boolean;
+}
+export const ITEMS: Readonly<Record<ItemId, ItemSpec>> = {
+  veneno: { name: 'Veneno para la hoja', short: 'Veneno', hint: 'Doce golpes que siguen doliendo después. A los muertos no les hace nada.', price: 25 },
+  loto:   { name: 'Polvo de loto negro', short: 'Loto', hint: 'Una nube que duerme a hombres y lobos. A los jefes solo los marea. No la respires.', price: 45, aimed: true },
+  set:    { name: 'Pergamino de Set', short: 'Set', hint: 'Serpientes a los pies de tus enemigos. Se cobra parte de tu vida.', price: 70, scroll: true, aimed: true },
+  fuego:  { name: 'Pergamino del fuego verde', short: 'Fuego', hint: 'Un fuego que barre la pantalla y tumba a todos. Se cobra parte de tu vida.', price: 90, scroll: true, aimed: true },
+  xuthal: { name: 'Vino dorado de Xuthal', short: 'Xuthal', hint: 'Te cura del todo y te devuelve lo que se cobraron los pergaminos. No se vende.' },
+};
+
 export const DEFAULT_SETUP: Readonly<Setup> = {
   weapon: 'sword', uses: Infinity, maxHp: 100, blockCost: 1, sight: 1, wine: 1,
   morale: {}, hunter: false, fewerFoes: false, bossHp: 1,
   veteran: false, companion: null, squad: null, against: 'clanes', gate: 1,
   king: false, bare: false, squadSize: 2, reserve: Infinity, squadHp: 1, sorcery: false,
+  bag: [], finds: false,
 };
 
 export type Side = 'guardia' | 'cuervos' | 'culto' | 'corona' | 'clanes' | 'lobo' | 'fieras' | 'traidores' | 'koth';
@@ -330,4 +358,42 @@ export const RULES = {
   /** El acero ligero apenas araña una puerta. */
   gateLight: 0.3,
   volleyEvery: 250,
+  /** La voltereta: desde cuándo se puede salir cortando o saltando, y cuánto después aún cuenta. */
+  rollFrom: 9,
+  rollAfter: 8,
+  /** El salto: altura, lo que avanza por fotograma y hasta dónde busca a quién caerle encima. */
+  leapHigh: 84,
+  leapSpeed: 9.5,
+  leapReach: 270,
+  /** Lo que pega cada movimiento, respecto al golpe ligero o al pesado. */
+  rollDamage: 1.4,
+  whirlDamage: 1.3,
+  leapDamage: 0.95,
+  /** Furia que da cada cosa; parar cuenta si se levantó la guardia hace menos de estos fotogramas. */
+  furyLight: 5,
+  furyHeavy: 9,
+  furyParry: 10,
+  furyFinish: 25,
+  parryAt: 14,
+  /** El grito: a quién alcanza, cuánto asusta, a quién hace retroceder, y lo que les dura a los tuyos. */
+  cryRadius: 640,
+  cryFear: 62,
+  cryNear: 200,
+  heartFor: 540,
+  heartDamage: 1.6,
+  heartPace: 1.25,
+  /** Usar algo de la bolsa. */
+  useFrames: 46,
+  useAt: 26,
+  venomHits: 12,
+  poisonFor: 210,
+  poisonEvery: 30,
+  poisonBite: 2.6,
+  lotusRadius: 135,
+  lotusFor: 110,
+  serpentBite: 18,
+  serpents: 6,
+  greenFire: 42,
+  /** Vida máxima que se queda cada pergamino hasta el final de la incursión. */
+  toll: 20,
 } as const;

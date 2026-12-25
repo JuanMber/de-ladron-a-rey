@@ -49,7 +49,26 @@ const cast: Swing = {
   back: p({ hip: 86, hx: -6, lean: -0.28, head: -0.2, s1: 2.7, e1: 3.0, w: 3.1, s2: 2.4, e2: 2.9, f1x: 16, f2x: -20 }),
   hit: p({ hip: 72, hx: 14, lean: 0.34, s1: 1.5, e1: 1.5, w: 1.7, s2: 1.3, e2: 1.4, f1x: 40, f2x: -32 }),
 };
+/** Desde el suelo hacia arriba, con el cuerpo detrás del filo. */
+const roll: Swing = {
+  back: p({ hip: 48, hx: -4, lean: 0.95, head: -0.55, s1: -1.3, e1: -0.7, w: -1.3, s2: 0.9, e2: 1.4, f1x: 40, f2x: -46 }),
+  hit: p({ hip: 62, hx: 26, lean: 0.36, head: -0.1, s1: 1.75, e1: 1.9, w: 1.95, s2: -1.2, e2: -0.7, f1x: 60, f2x: -46 }),
+};
+/** De caída: todo el peso, hasta la rodilla. */
+const leap: Swing = {
+  back: p({ hip: 84, hx: -4, lean: -0.34, head: 0.25, s1: 3.1, e1: 4.0, w: 4.7, s2: 2.8, e2: 3.6, f1x: 30, f1y: 30, f2x: -24, f2y: 20 }),
+  hit: p({ hip: 46, hx: 24, lean: 0.95, head: -0.5, s1: 0.8, e1: 0.85, w: 0.92, s2: 0.7, e2: 0.9, f1x: 58, f2x: -46 }),
+};
+const whirl: Swing = {
+  back: p({ hip: 66, hx: -8, lean: 0.1, s1: -1.4, e1: -1.0, w: -1.35, s2: 1.0, e2: 1.7, f1x: 34, f2x: -38 }),
+  hit: p({ hip: 66, hx: 0, lean: 0.12, s1: 1.52, e1: 1.56, w: 1.57, s2: -1.4, e2: -1.2, f1x: 28, f2x: -30 }),
+};
+const bellow: Swing = {
+  back: p({ hip: 66, hx: -6, lean: 0.42, head: 0.4, s1: 0.5, e1: 1.6, w: 2.2, s2: 0.6, e2: 1.8, f1x: 34, f2x: -38 }),
+  hit: p({ hip: 84, hx: 4, lean: -0.3, head: -0.5, s1: 2.75, e1: 2.95, w: 3.0, s2: -1.5, e2: -1.9, f1x: 36, f2x: -40 }),
+};
 const swings: Record<AttackId, Swing> = {
+  roll, leap, whirl, cry: bellow,
   claw: chop, pierce: thrust, shoot: bow, throwKnife: chop, serpents: cast, bolt: cast, eruption: cast,
   swoop: cast,
   // Las criaturas tienen su propio esqueleto: esto solo cubre el hueco.
@@ -126,6 +145,11 @@ export function poseFor(w: World, f: Fighter, time: number): { pose: Pose; rate:
       const { windup, active, total } = timing(w, f, f.attack!);
       const raw = f.kind === 'hero' && f.attack === 'light' ? lightVariants[f.swing]! : swings[f.attack!];
       const s: Swing = { back: mould(raw.back, rest), hit: mould(raw.hit, rest) };
+      // El héroe empieza a descargar un poco antes: la pausa del impacto lo pilla con el arma ya encima.
+      const lead = f.kind !== 'hero' ? 0 : f.attack === 'leap' ? 4 : f.attack === 'roll' ? 2 : 3;
+      if (f.t >= windup - lead && f.t < windup) return { pose: s.hit, rate: 0.62 };
+      // En el aire el cuerpo ya va por encima de la cabeza del otro: se recoge y se abre al caer.
+      if (f.attack === 'leap' && f.t < windup) return { pose: f.t < 4 ? p({ hip: 50, lean: 0.5, s1: 1.6, e1: 2.6, w: 3.2 }) : s.back, rate: 0.42 };
       if (f.t < windup) {
         const k = f.t / windup;
         // Carga rápido y luego aguanta: ese instante quieto es el que se lee.
@@ -148,6 +172,18 @@ export function poseFor(w: World, f: Fighter, time: number): { pose: Pose; rate:
     case 'drink': {
       const up = f.t > 8 && f.t < RULES.drinkFrames - 8;
       return { pose: up ? p({ hip: 80, lean: -0.2, head: -0.4, s1: 1.7, e1: 3.0, w: 0, s2: 0.2, e2: 0.4 }) : base, rate: 0.25 };
+    }
+    case 'use': {
+      if (f.t < 8 || f.t > RULES.useFrames - 8) return { pose: rest, rate: 0.25 };
+      const done = f.t >= RULES.useAt;
+      switch (w.using) {
+        // A la hoja: el frasco la recorre de la guarda a la punta.
+        case 'veneno': return { pose: p({ hip: 78, lean: 0.18, head: 0.3, s1: 0.7, e1: 1.5, w: 1.75, s2: 1.0 + (f.t / RULES.useFrames) * 0.5, e2: 1.7 }), rate: 0.3 };
+        // Un puñado al aire, de abajo arriba.
+        case 'loto': return { pose: done ? p({ hip: 72, hx: 16, lean: 0.36, s1: 1.7, e1: 1.75, s2: -0.7, e2: -0.2, f1x: 44, f2x: -34 }) : p({ hip: 74, hx: -8, lean: 0, s1: -0.7, e1: 0.4, s2: 1.1, e2: 1.6 }), rate: 0.34 };
+        case 'set': case 'fuego': return { pose: done ? p({ hip: 84, lean: -0.26, head: -0.35, s1: 2.6, e1: 2.9, s2: 2.3, e2: 2.8, f1x: 34, f2x: -36 }) : p({ hip: 74, lean: 0.24, head: 0.25, s1: 0.8, e1: 1.75, s2: 0.95, e2: 1.8 }), rate: 0.3 };
+        default: return { pose: p({ hip: 80, lean: -0.2, head: -0.4, s1: 1.7, e1: 3.0, w: 0, s2: 0.2, e2: 0.4 }), rate: 0.25 };
+      }
     }
     case 'block': {
       const shove = Math.max(0, 1 - f.t / 10);

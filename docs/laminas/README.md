@@ -5,6 +5,51 @@ Las referencias están en [`referencias/`](referencias). El fondo magenta lo qui
 
 Al guardar, el nombre del archivo es el que va entre paréntesis en cada título.
 
+# Las tres etapas
+
+## La magia robada
+
+Por pintar.
+
+### Venenos, vino y pergaminos (`objetos`)
+
+Los cinco objetos de la bolsa. Se ven en la mano, en el suelo y en la tienda, así que tienen que leerse en pequeño. Ahora llevan un dibujo provisional.
+
+Referencias:
+
+1. [`ref-5-armas`](referencias/ref-5-armas.jpg)
+2. [`ref-9-juego`](referencias/ref-9-juego.jpg)
+
+Formato 1:1. Comprobar: Cinco objetos, ni uno más, separados y enteros. Los dos pergaminos, a medio abrir y distintos entre sí: uno con una serpiente, otro con una llama. Ninguna letra.
+
+```text
+Create a square 1:1 image: a sheet of 5 separate small objects for a 2D sword-and-sorcery game.
+
+IMAGE 1 IS THE STYLE AND THE BACKGROUND. Same dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush. Same firm dark outline around each object, same flat magenta background. Do not copy its weapons or its rows.
+IMAGE 2 IS THE FINISHED GAME, where these objects will be seen very small in the hero's hand. Match its painting style only. Do not copy its people or its scenery.
+
+LAYOUT: exactly 5 objects, each standing upright, seen straight from the front, each about one third of the image wide. TOP ROW, three objects. BOTTOM ROW, two objects. Wide empty magenta gaps between all of them; nothing touches anything else and nothing touches the edge of the image.
+
+TOP ROW, left to right:
+1. GOLDEN WINE: a squat ancient drinking cup of green jade, with a short thick stem and a worn gold rim, filled to the brim with thick golden wine that glows softly from inside. The cup is complete, foot included.
+2. BLACK LOTUS POWDER: a small round leather pouch, dark purple, tied at the neck with a cord; one black lotus flower with thick pointed petals, violet at the edges, is tucked into the knot. A little violet dust on the leather.
+3. BLADE POISON: a small round-bellied flask of thick cloudy glass, two thirds full of sickly green liquid, with a dark wooden stopper and a turn of bronze wire around the neck.
+
+BOTTOM ROW, left to right:
+4. SCROLL OF THE SERPENT: an old papyrus scroll held upright, half unrolled between its two dark wooden rods, which end in small bronze knobs. In the middle of the papyrus, ONE large, simple, dark green coiled snake painted as a bold sign.
+5. SCROLL OF THE GREEN FIRE: a different scroll, same size and same upright position, darker and scorched, with burnt uneven edges and black iron rods. In the middle, ONE large, simple green flame painted as a bold sign.
+
+SHAPES: bold, simple, chunky silhouettes, as readable as a coin when reduced to 40 pixels tall. Few big details, no small ones. All five objects have the same visual weight and height.
+
+LIGHT: soft warm key light from the upper left (about 3000 K), deep brown shadow on the right side, one small highlight on glass and metal. The glow stays INSIDE the objects: no halo, no rays, no smoke around them.
+
+PALETTE: #4F7A5E jade, #E0A83C golden wine, #4A2E52 purple leather, #7FA23A poison, #C8AE7C papyrus, #3E2A1C wood, #4FA86A green ink.
+
+BACKGROUND: one perfectly flat, uniform pure magenta #FF00FF, from edge to edge. No floor, no table, no cast shadows, no gradient. No magenta or bright pink on the objects.
+
+NEGATIVE: no text, no letters, no hieroglyphs, no numbers, no labels, no watermark, no frame, no icons in boxes, no hands, no people, no skulls, no extra objects, no loose petals, no smoke, no halo, no glossy mobile-game look, no 3D render, no photo.
+```
+
 # Etapa de rey
 
 ## Los lugares del rey

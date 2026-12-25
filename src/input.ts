@@ -1,16 +1,18 @@
 import type { Action, Input } from './sim/types';
 
 export type Button = Action | 'block' | 'order';
+/** Lo que cambia de sentido si se está bloqueando. */
+const WITH_BLOCK = ['light', 'heavy', 'item'] as const;
 
 const MOVE: Record<string, readonly [number, number]> = {
   ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0],
   ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1],
 };
 const BUTTONS: Record<string, Button> = {
-  KeyJ: 'light', KeyK: 'heavy', KeyL: 'block', Space: 'dodge', KeyI: 'grab', KeyQ: 'drink', KeyO: 'order',
+  KeyJ: 'light', KeyK: 'heavy', KeyL: 'block', Space: 'dodge', KeyI: 'grab', KeyQ: 'drink', KeyO: 'order', KeyE: 'item', KeyF: 'cry',
 };
 
-/** Con un solo pulgar no se llega a los dos botones a la vez: Ligero justo después de Bloquear cuenta como junto. */
+/** Con un solo pulgar no se llega a los dos botones a la vez: Ligero, Pesado o la bolsa justo después de Bloquear cuentan como juntos. */
 const THUMB_GRACE = 22;
 
 /** Junta teclado y pantalla táctil. Cada pulsación se entrega una sola vez. */
@@ -64,7 +66,7 @@ export class Controls {
       const m = MOVE[k];
       if (m) { x += m[0]; z += m[1]; }
     }
-    const paired = ++this.sinceBlock <= THUMB_GRACE && this.pressed.has('light');
+    const paired = ++this.sinceBlock <= THUMB_GRACE && WITH_BLOCK.some((b) => this.pressed.has(b));
     const input: Input = {
       x: Math.max(-1, Math.min(1, x)),
       z: Math.max(-1, Math.min(1, z)),
@@ -75,6 +77,8 @@ export class Controls {
       grab: this.pressed.has('grab'),
       drink: this.pressed.has('drink'),
       order: this.pressed.has('order'),
+      item: this.pressed.has('item'),
+      cry: this.pressed.has('cry'),
     };
     this.pressed.clear();
     return input;

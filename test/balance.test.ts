@@ -3,7 +3,7 @@ import { DEFAULT_TUNING } from '../src/sim/tuning';
 import { newCampaign, setupRaid } from '../src/campaign/campaign';
 import { LEVELS, type LevelId } from '../src/sim/levels';
 import { createWorld } from '../src/sim/world';
-import { masher, play, reader, thief } from './bots';
+import { masher, play, reader, roller, thief } from './bots';
 
 const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8].map((s) => s * 99);
 const fresh = (seed: number) => createWorld(seed, { ...DEFAULT_TUNING });
@@ -26,6 +26,12 @@ describe('equilibrio (partidas automáticas)', () => {
     }
   });
 
+  it('abusar del tajo al rodar o del salto cuesta más que leer al enemigo', () => {
+    for (const key of ['light', 'heavy'] as const) {
+      expect(SEEDS.filter((s) => play(fresh(s), roller(key), 0).finished).length, key).toBeLessThanOrEqual(3);
+    }
+  });
+
   it('la misma semilla da la misma partida', () => {
     const a = play(fresh(42), reader, 3);
     const b = play(fresh(42), reader, 3);
@@ -38,7 +44,9 @@ describe('equilibrio (partidas automáticas)', () => {
     const few = SEEDS.slice(0, 5);
     it(`${id}: machacar no basta y leer al enemigo sí`, () => {
       expect(few.filter((s) => play(raid(s), masher, 5).finished).length).toBeLessThanOrEqual(1);
-      expect(few.filter((s) => play(raid(s), reader, 8).finished).length).toBeGreaterThanOrEqual(4);
+      // Veinte partidas y no cinco: en las mazmorras se gana cerca del 90 %, y con pocas una mala racha tumba la prueba.
+      const many = Array.from({ length: 20 }, (_, i) => (i + 1) * 99);
+      expect(many.filter((s) => play(raid(s), reader, 8).finished).length).toBeGreaterThanOrEqual(16);
     }, 30000);
     it(`${id}: también se puede entrar robando`, () => {
       const rs = few.map((s) => play(raid(s), thief, 8));

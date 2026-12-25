@@ -10,14 +10,14 @@ import { loadArt } from './render/art';
 import { FixedStep } from './loop';
 import { View } from './render/view';
 import { LEVELS, type LevelId } from './sim/levels';
-import { KINDS, WEAPONS } from './sim/tuning';
+import { ITEMS, KINDS, WEAPONS } from './sim/tuning';
 import type { Order, World } from './sim/types';
 import { troop } from './sim/allies';
 import { isFighting } from './sim/fighter';
 import { canSpare, createWorld, isDrunk, NO_INPUT, retry, sparedCount, step } from './sim/world';
-import { MapScreen, showSpoils } from './ui/campaign';
+import { itemIcon, MapScreen, showSpoils } from './ui/campaign';
 import { headOf } from './sim/severed';
-import { FIEND, HEADLESS, UNMASKED, hintFor, kneeling, wineHint } from './ui/hints';
+import { FIEND, furyHint, HEADLESS, UNMASKED, hintFor, itemHint, kneeling, lessonFor, moveList, wineHint } from './ui/hints';
 import { buildPanel, loadTuning } from './ui/panel';
 import { bindTouch } from './ui/touch';
 
@@ -40,6 +40,8 @@ let mode: Mode = 'title';
 let touching = false;
 let hintLeft = 0;
 let wineTold = false;
+let furyTold = false;
+let bagShown = '';
 let view: View;
 let map: MapScreen;
 
@@ -70,6 +72,7 @@ function setMode(next: Mode): void {
   $('touch').hidden = !touching || !inRaid();
   if (!inRaid()) { $('fallen').hidden = true; $('choice').hidden = true; $('tune').hidden = true; }
   sound.pause(next === 'paused');
+  if (next === 'paused') $('moves').innerHTML = moveList(world, touching);
   if (next === 'paused') $('btn-resume').focus({ preventScroll: true });
   else if (next === 'play') (document.activeElement as HTMLElement | null)?.blur();
 }
@@ -105,6 +108,7 @@ function enter(id: LevelId, realm: Realm | null = null, troop: TroopId = 'dragon
     view.load(id);
     hintLeft = 0;
     wineTold = false;
+    furyTold = false;
     $('btn-spare').hidden = !canSpare(world);
     const kneel = kneeling(world);
     $('choice-title').textContent = kneel.title;
@@ -158,6 +162,9 @@ function advance(): void {
   sound.play(world.events, world);
   for (const e of world.events) {
     if (e.type === 'encounter') say(hintFor(world.level.id, e.index, touching));
+    if (e.type === 'clear') say(lessonFor(world.level.id, e.index, touching), 420);
+    if (e.type === 'found') say(itemHint(e.item, touching), 360);
+    if (e.type === 'furious' && !furyTold) { furyTold = true; say(furyHint(touching), 360); }
     if (e.type === 'behead') say(HEADLESS, 420);
     if (e.type === 'fiend') say(FIEND, 420);
     if (e.type === 'unmask') say(UNMASKED, 420);
@@ -183,6 +190,23 @@ const ORDERS: Record<Order, string> = { follow: 'Conmigo', charge: 'Cargad', hol
 const heroLife = document.querySelector('.hero .life')!;
 const heroBreath = document.querySelector('.hero .breath')!;
 const boss = document.querySelector<HTMLElement>('.boss')!;
+const heroFury = document.querySelector<HTMLElement>('.hero .fury')!;
+const itemPad = document.querySelector<HTMLElement>('#pads [data-b=item]')!;
+const cryPad = document.querySelector<HTMLElement>('#pads [data-b=cry]')!;
+
+/** Lo que llevas en la bolsa: delante, lo que sale con el botón. */
+function refreshBag(): void {
+  const now = `${world.bag.join()}/${world.venom}`;
+  if (now === bagShown) return;
+  bagShown = now;
+  const [first, second] = world.bag;
+  $('bag').hidden = !first && !world.venom;
+  $('bag').innerHTML = (first ? `<span>${itemIcon(first)}${ITEMS[first].name}<kbd>E</kbd></span>` : '')
+    + (second ? `<span>${itemIcon(second)}${ITEMS[second].short}</span>` : '')
+    + (world.venom ? `<span>Hoja envenenada (${world.venom})</span>` : '');
+  itemPad.hidden = !first;
+  if (first) itemPad.textContent = ITEMS[first].short;
+}
 
 function refreshHud(): void {
   if (!inRaid()) return;
@@ -193,6 +217,10 @@ function refreshHud(): void {
   setText('arm', WEAPONS[world.weapon].name + (Number.isFinite(world.uses) ? ` (${world.uses})` : ''));
   setText('wine', `Vino ${world.wine}${isDrunk(world) ? ', borracho' : ''}`);
   const { king } = world.setup;
+  refreshBag();
+  heroFury.hidden = !king;
+  cryPad.hidden = !king || world.fury < 100;
+  if (king) { setBar(heroFury, world.fury / 100); heroFury.classList.toggle('full', world.fury >= 100); }
   $('order').hidden = !king;
   if (king) {
     const here = world.encounter >= (world.level.relief ?? 0);
@@ -206,7 +234,7 @@ function refreshHud(): void {
     setText('boss-name', KINDS[chief.kind].name);
     setBar(boss.querySelector('.bar')!, chief.hp / chief.maxHp);
   }
-  $('hint').classList.toggle('on', hintLeft > 0 && (world.phase === 'fight' || world.phase === 'prowl'));
+  $('hint').classList.toggle('on', hintLeft > 0 && ['fight', 'prowl', 'walk'].includes(world.phase));
 
   const playing = mode === 'play';
   const fallen = playing && world.phase === 'dead' && world.phaseT > 75;

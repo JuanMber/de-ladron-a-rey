@@ -26,14 +26,14 @@ Opciones:
 
 | De Howard | Inventado para el juego |
 |---|---|
-| Conan, Crom, Zamora, el Maul, la Torre del Elefante, Yara, Set, Aquilonia, Cimmeria, Tarantia, Numedides, Ascalante, los Dragones Negros, Próspero, los arqueros bosonios, Shamar, la llanura de Shamu, Strabonus de Koth, Tsotha-lanti, Arpello de Pellia | El capitán, Los Cuervos y El Tuerto, el sacerdote de Set, La Compañía del Lobo, Brenna la Loba, el general Ulmar, Murtagh Dos Hachas, el caballero de bronce, el simio gris |
+| Conan, Crom, el loto negro, el vino dorado de Xuthal, Zamora, el Maul, la Torre del Elefante, Yara, Set, Aquilonia, Cimmeria, Tarantia, Numedides, Ascalante, los Dragones Negros, Próspero, los arqueros bosonios, Shamar, la llanura de Shamu, Strabonus de Koth, Tsotha-lanti, Arpello de Pellia | El capitán, Los Cuervos y El Tuerto, el sacerdote de Set, La Compañía del Lobo, Brenna la Loba, el general Ulmar, Murtagh Dos Hachas, el caballero de bronce, el simio gris |
 
 Licencias: en el relato, Conan no mata a Yara con la espada ni hay un culto de Set en la ciudad; aquí sí. La guerra de la frontera también es inventada. La etapa de rey mezcla dos relatos, «El fénix en la espada» y «La ciudadela escarlata»: los personajes son suyos, pero lo que ocurre aquí no sigue su orden ni su final.
 
 ## 3. Pilares de diseño
 
-1. **Crom no ayuda.** El jugador no tiene magia ni dioses que lo curen. Se cura con vino, comida y saqueo. La magia es siempre del enemigo y siempre da miedo.
-2. **Combate que pesa.** Nada de combos infinitos: golpes con peso, escudos que se rompen, enemigos que huyen, se rinden o te temen. La brutalidad es un sistema, no solo animación.
+1. **Crom no ayuda.** El jugador no tiene magia propia ni dioses que lo curen. Se cura con vino, comida y saqueo. La magia es del enemigo y siempre da miedo: Conan solo puede robarla, gastarla una vez y pagar por ello.
+2. **Combate que pesa.** Nada de combos infinitos: golpes con peso, movimientos especiales que se pagan con estamina o con furia, escudos que se rompen, enemigos que huyen, se rinden o te temen. La brutalidad es un sistema, no solo animación.
 3. **Incursiones cortas.** Sesiones de 10-15 minutos por nivel, pensadas para jugar una y cerrar, o encadenar varias.
 4. **El mapa recuerda.** Saquear un reino, perdonar a un capitán o matar a un hechicero cambia precios, contratos y enemigos en las siguientes incursiones.
 5. **Arte pintado tipo Frazetta.** Musculoso, cielos enormes, siluetas claras. Debe reconocerse en una miniatura de Steam a un metro.
@@ -65,7 +65,9 @@ Cada etapa dura unas 2-3 horas; campaña total orientativa de 6-9 horas, rejugab
 - **Estamina** para que no se pueda machacar: atacar, bloquear y esquivar cuestan; quedarse sin estamina deja vendido.
 - **Moral enemiga:** rematar y aterrorizar hace que los siguientes enemigos duden, huyan o se rindan. Perdonar da reputación en algunos reinos.
 - **Armas con identidad:** espada equilibrada, hacha lenta que rompe escudos, lanza con alcance, daga rápida para la etapa de ladrón. Se rompen o se pierden; el botín importa.
-- **Sin magia del jugador.** Objetos mundanos: vino (cura, pero emborracha si abusas), antorcha, cuerda, veneno para la hoja.
+- **Movimientos especiales:** tajo al rodar y salto con mazazo desde el principio, molinete de mercenario y grito de guerra de rey. Los tres primeros gastan estamina; el grito, la furia que se junta peleando bien.
+- **Magia robada, con precio.** Una bolsa para dos cosas de un solo uso: veneno para la hoja, polvo de loto negro, vino dorado de Xuthal y dos pergaminos. Leer un pergamino quita vida máxima hasta el final de la incursión y, de rey, el favor del pueblo. Detalle en [su diseño](superpowers/specs/2026-12-25-movimientos-y-magia-design.md).
+- **Objetos mundanos:** vino (cura, pero emborracha si abusas), antorcha, cuerda.
 - **Jefes hechiceros:** la magia enemiga es espectáculo y peligro: serpientes gigantes, muertos que se levantan, ilusiones. Matar al hechicero deshace su magia.
 
 ## 6. Enemigos (primera lista)

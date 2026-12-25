@@ -1,5 +1,5 @@
 import type { Kind, Order, SimEvent, World } from '../sim/types';
-import { KINDS, RULES } from '../sim/tuning';
+import { ITEMS, KINDS, RULES } from '../sim/tuning';
 import { VIEW_W } from '../sim/world';
 import { glow, type Hue } from './blaze';
 import { puff, PUFFS, splat, SPLATS, stampAt, type Smoke } from './brush';
@@ -8,7 +8,7 @@ import { GROUND } from './scene';
 interface Bit {
   x: number; y: number; vx: number; vy: number; floor: number;
   life: number; max: number; size: number; color: string;
-  kind: 'blood' | 'spark' | 'dust' | 'chunk' | 'smoke' | 'burst'; spin: number; turn: number; form: number;
+  kind: 'blood' | 'spark' | 'dust' | 'chunk' | 'smoke' | 'burst' | 'wave'; spin: number; turn: number; form: number;
 }
 interface Stain { x: number; y: number; w: number; life: number; form: number; grow: number }
 /** Hilo de sangre: puntos que vuelan a la vez y se pintan como un solo trazo. */
@@ -71,6 +71,7 @@ export class Effects {
   handle(w: World, events: readonly SimEvent[]): void {
     for (const e of events) {
       if (e.type === 'erupt') {
+        if (e.kind === 'lotus') { this.spray('smoke', 18, e.x, e.z, 40, 0, 1.6, 'lotus'); continue; }
         const green = e.kind === 'serpent';
         if (e.kind === 'arrows' || e.kind === 'quake') { this.spray(e.kind === 'quake' ? 'chunk' : 'dust', 10, e.x, e.z, 10, 0, 1, e.kind === 'quake' ? '#5b463c' : 'dust'); continue; }
         this.spray('spark', 14, e.x, e.z, 14, 0, 1.6, green ? '#b8f08a' : '#d8ff9a');
@@ -173,6 +174,27 @@ if (kind === 'undead') { this.spray('smoke', 16, e.x, e.z, chest - 26, 0, 1, 'as
         case 'unmask': this.flashes.set(e.id, 1); this.burst('witch', e.x, e.z, 120, 1, 230); this.spray('smoke', 30, e.x, e.z, 90, 0, 1.3, 'witch'); this.spray('chunk', 18, e.x, e.z, 110, 0, 1.4, '#b88a3a'); this.say(0, '¡Ka nama kaa lajerama!', '#ffd76a'); break;
         case 'climb': this.spray('dust', 7, e.x, e.z, 6, 0, 1, 'dust'); break;
         case 'respite': this.say(0, 'Recobras el aliento. +1 trago', '#ffd9a0'); break;
+        case 'cry':
+          this.bits.push({ x: e.x, y: GROUND + e.z - 96, vx: 0, vy: 0, floor: 0, life: 0, max: 34, size: RULES.cryRadius, color: 'fire', kind: 'wave', spin: 0, turn: 0, form: 0 });
+          this.spray('dust', 16, e.x, e.z, 4, 0, 1.6, 'dust');
+          this.say(0, '¡CROM!', '#ffd76a');
+          break;
+        case 'furious': this.say(0, 'La sangre hierve', '#ff9a6a'); break;
+        case 'notYet': this.say(0, 'Aún no', '#c5a988'); break;
+        case 'noItem': this.say(0, 'No llevas nada', '#c5a988'); break;
+        case 'noTarget': this.say(0, 'No hay nadie a tiro', '#c5a988'); break;
+        case 'swap': this.say(0, ITEMS[e.item].name, '#ffd9a0'); break;
+        case 'found': this.spray('spark', 12, e.x, e.z, 14, 0, 0.9, '#ffd76a'); this.say(0, ITEMS[e.item].name, '#ffd76a'); break;
+        case 'spill': this.spray('spark', 6, e.x, e.z, 30, 0, 0.7, '#ffd76a'); break;
+        case 'full': this.say(0, 'No te cabe más', '#c5a988'); break;
+        case 'use':
+          this.say(0, ITEMS[e.item].scroll ? `−${RULES.toll} de vida` : ITEMS[e.item].name, ITEMS[e.item].scroll ? '#b8f08a' : '#ffd9a0');
+          if (e.item === 'xuthal') { this.burst('steel', e.x, e.z, 120, 1, 210); this.spray('spark', 34, e.x, e.z, 110, 0, 1.4, '#ffd76a'); } else if (e.item === 'veneno') this.spray('spark', 10, e.x + w.hero.facing * 50, e.z, 110, 0, 0.6, '#9ad86a');
+          else if (ITEMS[e.item].scroll) { this.burst('witch', e.x, e.z, 176, 1, 260); this.spray('spark', 30, e.x, e.z, 170, 0, 1.7, '#c4f09a'); this.spray('smoke', 10, e.x, e.z, 170, 0, 1, 'witch'); }
+          break;
+        case 'asleep': this.spray('smoke', 5, e.x, e.z, 60, 0, 0.8, 'lotus'); this.say(e.id, 'Se duerme', '#c9a8da'); break;
+        case 'dazed': this.say(e.id, 'Se tambalea', '#c9a8da'); break;
+        case 'fester': this.spray('blood', 3, e.x, e.z, chest, 0, 0.5, '#3f5a18'); this.spray('spark', 3, e.x, e.z, chest, 0, 0.5, '#9ad86a'); break;
         case 'webbed': this.say(0, 'Enredado: rueda para soltarte', '#e8e2d2'); break;
         case 'death': if (kind === 'fiend') { this.spray('smoke', 34, e.x, e.z, 50, 0, 1.3, 'soot'); this.spray('chunk', 18, e.x, e.z, 60, 0, 1.2, '#a08a62'); break; } if (kind === 'iron') { this.spray('spark', 44, e.x, e.z, 110, 0, 1.8, '#ffb050'); this.spray('smoke', 18, e.x, e.z, 90, 0, 1.2, 'ash'); break; } if (kind === 'spider') { this.spray('chunk', 16, e.x, e.z, 60, 0, 1.2, '#2c2022'); this.spray('smoke', 8, e.x, e.z, 50, 0, 1, 'gore'); break; } if (kind === 'severed') { this.spray('smoke', 26, e.x, e.z, 60, 0, 1.2, 'witch'); this.spray('spark', 20, e.x, e.z, 60, 0, 1.4, '#c4f09a'); break; } if (kind !== 'undead' && !KINDS[kind].still) this.pool(e.x, e.z, 74); break;
         case 'behead':
@@ -191,7 +213,7 @@ if (kind === 'undead') { this.spray('smoke', 16, e.x, e.z, chest - 26, 0, 1, 'as
     for (const b of this.bits) {
       b.life++;
       b.turn += b.spin;
-      if (b.kind === 'burst') continue;
+      if (b.kind === 'burst' || b.kind === 'wave') continue;
       if (b.kind === 'dust' || b.kind === 'smoke') { b.x += b.vx * 0.5; b.y += b.vy; b.vx *= 0.94; b.vy *= 0.95; b.size += 0.45; continue; }
       if (b.y >= b.floor && b.vy >= 0) {
         if (b.kind === 'blood') {
@@ -256,7 +278,7 @@ if (kind === 'undead') { this.spray('smoke', 16, e.x, e.z, chest - 26, 0, 1, 'as
     }
     ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 1;
-    for (const b of this.bits) if (b.kind === 'burst') this.clash(ctx, b, camX);
+    for (const b of this.bits) if (b.kind === 'burst') this.clash(ctx, b, camX); else if (b.kind === 'wave') this.shout(ctx, b, camX);
   }
 
   /** Gota: cabeza redonda, cola fina y un brillo. */
@@ -304,6 +326,24 @@ if (kind === 'undead') { this.spray('smoke', 16, e.x, e.z, chest - 26, 0, 1, 'as
     ctx.fillStyle = 'rgba(255,222,180,.4)';
     ctx.beginPath(); ctx.moveTo(-w * 0.8, 0); ctx.lineTo(-w * 0.3, -h); ctx.lineTo(w, -h * 0.3); ctx.lineTo(-w * 0.2, -h * 0.5); ctx.fill();
     ctx.restore();
+  }
+
+  /** El grito: ondas de aire caliente que salen del pecho y corren hasta los bordes. */
+  private shout(ctx: CanvasRenderingContext2D, b: Bit, camX: number): void {
+    const x = b.x - camX;
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 4; i++) {
+      const k = b.life / b.max - i * 0.09;
+      if (k <= 0 || k >= 1) continue;
+      const r = 40 + (1 - (1 - k) ** 2) * b.size;
+      for (const [wide, a] of [[26, 0.1], [9, 0.22], [2.5, 0.5]] as const) {
+        ctx.strokeStyle = `rgba(255,190,110,${a * (1 - k) * (1 - i * 0.18)})`;
+        ctx.lineWidth = wide * (1 - k * 0.6);
+        ctx.beginPath(); ctx.ellipse(x, b.y, r, r * 0.42, 0, 0, 7); ctx.stroke();
+      }
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    glow(ctx, x, b.y - 30, 300 * (1 - b.life / b.max) + 60, 220, 0.7 * (1 - b.life / b.max));
   }
 
   /** Choque: un fogonazo y el tajo que lo cruza. */

@@ -69,7 +69,7 @@ export function accompany(w: World, f: Fighter, i: number): void {
   const fighting = w.phase === 'fight';
   const foe = fighting ? pick(w, f) : null;
   const holds = fighting && w.setup.king && w.order === 'hold';
-  const rush = w.setup.king && w.order === 'charge' ? 1.25 : 1;
+  const rush = (w.setup.king && w.order === 'charge' ? 1.25 : 1) * (w.heart > 0 ? RULES.heartPace : 1);
   if (carryOn(w, f, foe ?? w.hero)) return;
   if (f.state === 'block') { setState(f, 'idle'); return; }
   if (!isFree(f)) return;

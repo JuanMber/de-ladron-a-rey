@@ -14,8 +14,10 @@ import { drawNaga } from './naga';
 import { drawSpider, drawWeb } from './spider';
 import type { Look } from './limbs';
 import { rigOf } from './rigs';
+import { glow } from './blaze';
 import { sweep } from './brush';
 import { drawHazards, drawShots } from './hazards';
+import { drawDrop } from './items';
 import { drawGate, drawGatePost } from './siege';
 import { gateKeep } from './crown';
 import { barnKeep, drawKeep } from './village';
@@ -49,6 +51,8 @@ export class View {
   private readonly anims = new Map<Fighter, Anim>();
   readonly fx = new Effects();
   private time = 0;
+  /** Lo que les queda a los tuyos del grito. */
+  private heart = 0;
   private flash = 0;
   private nextFlash = 4;
   /** Avisa de los truenos para que suenen. */
@@ -124,13 +128,16 @@ export class View {
       const j = joints(a.pose, rigOf(f, w.level.id)!);
       const s = this.scaleOf(f);
       const len = weaponLength(f.kind, f.kind === 'hero' ? w.weapon : undefined);
-      const px = (lx: number): number => f.x + lx * s * f.facing;
-      const py = (ly: number): number => GROUND + f.z + (ly - a.pose.lift) * s;
+      const turn = spin(w, f);
+      // Al girar, el filo pasa por delante y por detrás: la estela sube y baja con él.
+      const swing = Math.sin(turnAt(w, f)) * 0.2;
+      const px = (lx: number): number => f.x + lx * s * f.facing * turn;
+      const py = (ly: number, lx = 0): number => GROUND + f.z - (f.kind === 'hero' ? f.lift : 0) + (ly - a.pose.lift + Math.abs(lx) * swing) * s;
       a.trail.push({
-        x: px(j.hand.x + j.tipDir.x * len), y: py(j.hand.y + j.tipDir.y * len),
-        bx: px(j.hand.x + j.tipDir.x * len * 0.35), by: py(j.hand.y + j.tipDir.y * len * 0.35),
+        x: px(j.hand.x + j.tipDir.x * len), y: py(j.hand.y + j.tipDir.y * len, j.hand.x + j.tipDir.x * len),
+        bx: px(j.hand.x + j.tipDir.x * len * 0.35), by: py(j.hand.y + j.tipDir.y * len * 0.35, j.hand.x + j.tipDir.x * len * 0.35),
       });
-      if (a.trail.length > 7) a.trail.shift();
+      if (a.trail.length > (f.attack === 'whirl' ? 9 : 7)) a.trail.shift();
     } else if (a.trail.length) a.trail.shift();
   }
 
@@ -157,9 +164,11 @@ export class View {
     ctx.translate(-VIEW_W / 2, -VIEW_H / 2);
 
     const camX = w.camX;
+    this.heart = w.heart;
     this.scene.draw(ctx, camX, this.time, this.flash);
     this.fx.drawGround(ctx, camX);
     if (w.ward) drawKeep(ctx, w.level.id === 'shamar' ? gateKeep() : barnKeep(), w.ward, camX, this.opts.calm ? 0 : this.time, w.phase === 'fight');
+    for (const d of w.drops) if (d.x > camX - 60 && d.x < camX + VIEW_W + 60) drawDrop(ctx, d.item, d.x - camX, GROUND + d.z, d.t, this.time);
     drawHazards(ctx, w, this.time);
     const gate = w.foes.find((f) => f.kind === 'gate');
     const gated = w.level.id === 'fortaleza';
@@ -205,10 +214,11 @@ export class View {
     }
     ctx.fillStyle = 'rgba(6,4,7,.55)';
     ctx.beginPath();
-    ctx.ellipse(f.x - camX - (lying ? 60 * f.facing * s : 0), GROUND + f.z + 2, (lying ? 82 : 42) * s, 8 * s, 0, 0, 7);
+    const high = f.kind === 'hero' ? 1 - f.lift / 240 : 1;
+    ctx.ellipse(f.x - camX - (lying ? 60 * f.facing * s : 0), GROUND + f.z + 2, (lying ? 82 : 42) * s * high, 8 * s * high, 0, 0, 7);
     ctx.fill();
     // Un aro cálido a los pies distingue a los tuyos en el barullo.
-    if (f.ally && !lying) { ctx.strokeStyle = 'rgba(255,196,110,.75)'; ctx.lineWidth = 2.5; ctx.stroke(); }
+    if (f.ally && !lying) { ctx.strokeStyle = 'rgba(255,196,110,.75)'; ctx.lineWidth = 2.5; ctx.stroke(); if (this.heart > 0) glow(ctx, f.x - camX, GROUND + f.z - 6, 150 * s, 70 * s, 0.55 * Math.min(1, this.heart / 60)); }
   }
 
   private figure(w: World, f: Fighter): void {
@@ -228,15 +238,15 @@ export class View {
     const flash = this.fx.flashes.get(f.id) ?? 0;
     const jolt = w.hitstop > 0 && flash > 0.2 && !this.opts.calm ? (w.hitstop % 2 ? 4 : -4) : 0;
     ctx.save();
-    ctx.translate(f.x - w.camX + jolt, GROUND + f.z);
-    ctx.scale(s * f.facing, s);
+    ctx.translate(f.x - w.camX + jolt, GROUND + f.z - (f.kind === 'hero' ? f.lift : 0));
+    ctx.scale(s * f.facing * spin(w, f), s);
     // Invulnerable tras un golpe: parpadeo suave.
     if (f.kind === 'hero' && f.safe > 0 && f.state !== 'dodge' && f.state !== 'finish' && Math.floor(this.time * 14) % 2) ctx.globalAlpha = 0.6;
     if (isOld(f)) ctx.globalAlpha = 0.85;
     if (f.illusion) ctx.globalAlpha = 0.62 + 0.12 * Math.sin(this.time * 9 + f.id);
     const beast = CREATURES[f.kind];
     if (beast) beast.draw(ctx, f, { flash, tell, danger, time: this.time + f.id * 0.7 }, s);
-    else drawPuppet(ctx, f, rigOf(f, w.level.id)!, { pose: a.pose, tell, danger, flash, time: this.time + f.id * 0.7, sway: a.sway, weapon: f.kind === 'hero' ? w.weapon : undefined, shield: f.kind === 'hero' && shielded(w) });
+    else drawPuppet(ctx, f, rigOf(f, w.level.id)!, { pose: a.pose, tell, danger, flash, time: this.time + f.id * 0.7, sway: a.sway, weapon: f.kind === 'hero' ? w.weapon : undefined, shield: f.kind === 'hero' && shielded(w), item: f.kind === 'hero' && f.t < RULES.useAt + (w.using === 'veneno' ? 14 : 0) ? w.using : null, venom: f.kind === 'hero' && w.venom > 0 });
     if (f.kind === 'hero' && w.webbed > 0) drawWeb(ctx, w.webbed / RULES.webFor, this.time);
     ctx.restore();
   }
@@ -308,6 +318,18 @@ export class View {
     ctx.fill();
     ctx.restore();
   }
+}
+
+/** Por dónde va el molinete: de 0 a una vuelta entera. */
+function turnAt(w: World, f: Fighter): number {
+  if (f.state !== 'attack' || f.attack !== 'whirl') return 0;
+  const { windup, active } = timing(w, f, 'whirl');
+  return Math.min(1, Math.max(0, (f.t - windup + 3) / (active + 3))) * Math.PI * 2;
+}
+/** Estrecha y da la vuelta a la figura para que parezca que gira sobre los pies. */
+function spin(w: World, f: Fighter): number {
+  const c = Math.cos(turnAt(w, f));
+  return Math.abs(c) < 0.22 ? (c < 0 ? -0.22 : 0.22) : c;
 }
 
 const everyone = (w: World): Fighter[] => [w.hero, ...w.allies, ...w.foes];

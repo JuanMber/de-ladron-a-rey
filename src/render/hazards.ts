@@ -17,8 +17,11 @@ export function drawHazards(ctx: Ctx, w: World, time: number): void {
     const warn = Math.min(1, z.t / RULES.hazardWarn);
     const past = z.t - RULES.hazardWarn;
     const fade = past > RULES.hazardActive ? Math.max(0, 1 - (past - RULES.hazardActive) / 24) : 1;
+    if (z.kind === 'lotus') { lotus(ctx, z.id, x, y, z.t, time); continue; }
     const steel = z.kind === 'arrows' || z.kind === 'quake';
-    warning(ctx, x, y, warn, fade, steel, steel ? z.id : time * 0.9 + z.id);
+    // El cerco avisa de lo que te hace daño a ti: lo que sueltas tú no lo lleva.
+    if (z.mine) glow(ctx, x, y, 110 * warn, 30 * warn, 0.5 * warn * fade, 'witch');
+    else warning(ctx, x, y, warn, fade, steel, steel ? z.id : time * 0.9 + z.id);
     ctx.globalAlpha = fade;
     if (z.kind === 'arrows') arrows(ctx, z.id, x, y, past);
     else if (past >= 0) {
@@ -33,6 +36,33 @@ export function drawHazards(ctx: Ctx, w: World, time: number): void {
     }
     ctx.globalAlpha = 1;
   }
+}
+
+/** Nube de loto negro: se abre deprisa, se queda baja y se deshace. */
+function lotus(ctx: Ctx, id: number, x: number, y: number, t: number, time: number): void {
+  const end = RULES.hazardWarn + RULES.lotusFor;
+  const open = Math.min(1, Math.max(0, (t - RULES.hazardWarn + 14) / 26));
+  const fade = t > end - 26 ? Math.max(0, 1 - (t - end + 26) / 50) : 1;
+  const r = RULES.lotusRadius * (0.35 + 0.65 * open);
+  for (let i = 0; i < 26; i++) {
+    const a = i * 2.4 + time * (i % 2 ? 0.35 : -0.28);
+    const d = Math.sqrt((i + 0.5) / 26) * r;
+    const size = (74 + ((i * 31 + id) % 40)) * (0.6 + 0.4 * open);
+    ctx.globalAlpha = 0.62 * open * fade;
+    stampAt(ctx, puff('lotus', i % 3), x + Math.cos(a) * d, y + Math.sin(a) * d * 0.36 - 18 - (i % 5) * 13 - Math.sin(time * 1.6 + i) * 5, size * 1.5, size, i + time * 0.2);
+  }
+  // Pétalos que giran dentro.
+  for (let i = 0; i < 9; i++) {
+    const a = i * 0.7 + time * 1.3;
+    ctx.globalAlpha = 0.8 * open * fade;
+    ctx.fillStyle = i % 3 ? '#1c1024' : '#7d5a8e';
+    ctx.save();
+    ctx.translate(x + Math.cos(a) * r * (0.3 + (i % 4) * 0.17), y - 30 - (i % 4) * 22 + Math.sin(a * 1.7) * 12);
+    ctx.rotate(a * 2);
+    ctx.beginPath(); ctx.ellipse(0, 0, 7, 2.8, 0, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
 }
 
 /** El cerco no cambia de tamaño: marca justo dónde duele. Lo de dentro se llena al llegar la hora. */

@@ -2,7 +2,7 @@ import { WEAPONS } from '../sim/tuning';
 import type { AttackId, Fighter, Kind, SimEvent, World } from '../sim/types';
 import type { Mixer, Touch } from './mixer';
 
-const HEAVY: readonly AttackId[] = ['heavy', 'smash', 'execute', 'chop', 'charge'];
+const HEAVY: readonly AttackId[] = ['heavy', 'smash', 'execute', 'chop', 'charge', 'leap', 'whirl'];
 /** Llevan metal encima: el golpe también lo hace sonar. */
 const ARMOURED: readonly Kind[] = ['guard', 'captain', 'soldier', 'knight', 'general', 'merc', 'lieutenant', 'hunter', 'outlaw', 'overlord', 'usurper'];
 /** Tono de voz y aspereza. Los que no están, no tienen garganta. */
@@ -95,7 +95,8 @@ export class Effects {
       if (e.type === 'clear') { m.play('mazazo', { vol: 0.6, rate: 0.55, wet: 0.8 }); continue; }
       if (e.type === 'erupt') {
         m.play(e.kind === 'arrows' ? 'astilla' : 'mazazo', this.at(w, e.x, { vol: 0.8, rate: 0.7, wet: 0.5 }));
-        if (e.kind === 'arrows') for (let i = 0; i < 4; i++) m.play('seco', this.at(w, e.x + i * 12, { vol: 0.5, rate: 1.4, delay: i * 0.035 }));
+        if (e.kind === 'lotus') m.hiss(1200, 260, 1.4, 0.6, 1, 0.1, this.at(w, e.x, { wet: 0.6 }));
+        else if (e.kind === 'arrows') for (let i = 0; i < 4; i++) m.play('seco', this.at(w, e.x + i * 12, { vol: 0.5, rate: 1.4, delay: i * 0.035 }));
         else m.hiss(900, 130, 0.5, 0.7, 0.7, 0.05, this.at(w, e.x, { wet: 0.5 }));
         continue;
       }
@@ -103,6 +104,8 @@ export class Effects {
       const at = (o: Touch = {}): Touch => this.at(w, e.x, o);
       switch (e.type) {
         case 'swing': {
+          if (e.attack === 'cry') break;
+          if (e.attack === 'whirl') m.hiss(900, 2400, 0.34, 0.5, 1.6, 0.6, at({ delay: 0.12 }));
           if (e.attack === 'shoot') { m.play('correa', at({ vol: 0.5, rate: 1.3 })); m.tone(300, 120, 0.12, 0.3, 'triangle', at()); m.hiss(2600, 900, 0.22, 0.25, 1.2, 0.1, at()); break; }
           if (e.attack === 'fang' || e.attack === 'silk') { m.hiss(4200, 1500, 0.4, 0.6, 3, 0.12, at({ wet: 0.3 })); if (e.attack === 'fang') this.cry(w, f, 'roar'); break; }
           if (e.attack === 'drop' || e.attack === 'hammer') { m.play('mazazo', at({ vol: 1, rate: 0.6, wet: 0.4 })); m.tone(90, 34, 0.5, 0.8, 'sine', at({ wet: 0.2 })); break; }
@@ -141,6 +144,20 @@ export class Effects {
         case 'unmask': m.play('chapa', at({ vol: 0.8, rate: 0.7, wet: 0.5 })); m.hiss(5200, 900, 1.8, 0.8, 3, 0.3, at({ wet: 0.8, delay: 0.25 })); m.voice(70, 1.7, 0.6, 0.6, 1, at({ wet: 1, delay: 0.3 }), 0.6); m.duck(0.1, 2.4); break;
         case 'climb': this.rasp(0.5, at({ vol: 0.8, wet: 0.5 })); break;
         case 'respite': m.voice(150, 0.9, 0.3, 0.7, 0.3, at({ delay: 0.5 }), 0.6); break;
+        case 'cry': m.voice(92, 1.5, 0.8, 1, 1, at({ wet: 0.7 }), 0.62); m.voice(139, 1.3, 0.4, 0.9, 1, at({ wet: 0.9, delay: 0.04 }), 0.6); m.tone(70, 32, 1.1, 0.7, 'sine', at({ wet: 0.5 })); m.duck(0.15, 1.6); if (w.allies.length) for (const d of [0.7, 0.9, 1.1]) m.play('madera', at({ vol: 0.6, rate: 1.1, delay: d, wet: 0.4 })); break;
+        case 'furious': m.play('mazazo', at({ vol: 0.6, rate: 0.8, wet: 0.5 })); m.play('mazazo', at({ vol: 0.6, rate: 0.8, wet: 0.5, delay: 0.22 })); break;
+        case 'noItem': case 'notYet': case 'noTarget': case 'full': m.play('cuero', at({ vol: 0.5, rate: 1.3 })); break;
+        case 'swap': m.play('ropa', at({ vol: 0.6, rate: 1.3 })); break;
+        case 'spill': m.play('monedas', at({ vol: 0.35, rate: 1.3 })); break;
+        case 'found': m.play('ropa', at({ vol: 0.7 })); m.play('tintineo', at({ vol: 0.5, rate: 1.4, delay: 0.06 })); break;
+        case 'use':
+          if (e.item === 'xuthal') { for (const [i, hz] of [392, 494, 587, 784].entries()) m.tone(hz, hz, 0.7, 0.2, 'triangle', at({ delay: i * 0.09, wet: 0.8 })); } else if (e.item === 'veneno') m.hiss(2600, 1200, 0.4, 0.35, 3, 0.2, at());
+          else if (e.item === 'loto') m.play('ropa', at({ vol: 0.9, rate: 1.2 }));
+          else { m.hiss(300, 3600, 0.9, 0.6, 4, 0.7, at({ wet: 1 })); m.voice(66, 1.2, 0.5, 0.4, 1, at({ wet: 1 }), 1.2); m.duck(0.2, 1.4); }
+          break;
+        case 'asleep': m.play('blando', at({ vol: 0.7, delay: 0.25 })); m.play('cuero', at({ vol: 0.4, delay: 0.28 })); break;
+        case 'dazed': this.cry(w, f, 'pain'); break;
+        case 'fester': m.hiss(1700, 900, 0.12, 0.16, 2, 0.1, at()); break;
         case 'webbed': m.play('ropa', at({ vol: 0.9, rate: 0.7 })); m.hiss(2600, 1200, 0.35, 0.4, 2, 0.1, at()); break;
         case 'kneel': m.play('placa', at({ vol: 0.8, wet: 0.7 })); m.play('blando', at()); m.tone(92, 40, 1.8, 0.5, 'triangle', at({ wet: 0.8 })); m.duck(0.1, 3); break;
         case 'dodge': m.play('ropa', at({ vol: 0.6, rate: 1.2 })); m.hiss(500, 1200, 0.2, 0.25, 1, 0.4, at()); break;

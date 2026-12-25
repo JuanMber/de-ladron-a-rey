@@ -11,6 +11,7 @@ etapas (ladrón, mercenario y rey) que cambian cómo se juega.
 - [Diseño del vertical slice](docs/superpowers/specs/2026-12-23-vertical-slice-design.md)
 - [Diseño de la etapa de mercenario](docs/superpowers/specs/2026-12-23-mercenario-design.md)
 - [Diseño de la etapa de rey](docs/superpowers/specs/2026-12-25-rey-design.md)
+- [Movimientos especiales y magia robada](docs/superpowers/specs/2026-12-25-movimientos-y-magia-design.md)
 
 ## Estado: las tres etapas se juegan enteras
 
@@ -49,10 +50,12 @@ Tres etapas, cada una con su mapa de cuatro nodos y su manera de pelear.
 - **Sigilo** (ladrón): por la espalda se roba sin matar, y paga más.
 - **Escudo, armas pesadas, compañeros y tropas** (mercenario).
 - **Órdenes y reservas** (rey): eliges tropa, le das tres órdenes y cuentas los hombres que quedan. El pueblo también los cuenta.
+- **Movimientos especiales:** tajo al rodar, salto con mazazo, molinete (desde mercenario) y grito de guerra (rey). La pausa los recuerda.
+- **Magia robada:** la bolsa lleva dos objetos de un solo uso, comprados o quitados a quien los llevaba. Los pergaminos cuestan vida hasta el final de la incursión.
 - **Final:** el epílogo se escribe con lo que hiciste en las tres etapas.
 
 La partida se guarda en el navegador. Desde el título se puede empezar directamente de
-mercenario o de rey. Faltan por decisión: trepar, antorcha, cuerda y veneno. Las tres etapas
+mercenario o de rey. Faltan por decisión: trepar, antorcha y cuerda. Las tres etapas
 están pintadas enteras, con sus criaturas (`docs/superpowers/specs/2026-12-25-criaturas-design.md`).
 
 ## Jugar
@@ -70,9 +73,13 @@ npm run dev
 | Golpe ligero / pesado | J / K |
 | Bloquear; de ladrón y fuera de la pelea, ir agachado | L |
 | Empellón con el escudo, de mercenario | L y J a la vez |
+| Molinete, desde mercenario | L y K a la vez |
 | Agarrar; otra vez para rematar o lanzar. Por la espalda, robar | I |
 | Esquivar | Espacio |
+| Tajo al rodar / salto con mazazo | Espacio y enseguida J / K |
 | Beber vino | Q |
+| Usar lo de la bolsa / cambiar cuál va primero | E / L y E a la vez |
+| Grito de guerra, de rey y con la furia llena | F |
 | Dar órdenes, de rey: Conmigo, Cargad, Aguantad | O |
 | Ajustes del combate | T |
 | Pausa | Esc o P |

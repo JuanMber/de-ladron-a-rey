@@ -28,6 +28,20 @@ export const masher: Bot = (w) => {
   return input({ ...approach(w, f, 80), light: close && w.frame % 4 === 0 });
 };
 
+/** Abusa de un movimiento: voltereta hacia el más cercano y, a media vuelta, `key`. Espera a tener aliento. */
+export const roller = (key: 'light' | 'heavy'): Bot => (w) => {
+  if (w.phase === 'choice') return input({ grab: true });
+  const f = nearest(w);
+  if (!f) return input({ x: 1 });
+  const h = w.hero;
+  const to = Math.sign(f.x - h.x);
+  if (h.state === 'dodge') return input({ [key]: h.t === 7, x: to });
+  if (h.stamina < (key === 'heavy' ? 63 : 45) || h.exhausted) return input({ x: -to });
+  const from = key === 'heavy' ? 300 : 200;
+  const near = Math.abs(f.x - h.x) < from && Math.abs(f.z - h.z) < 30;
+  return near ? input({ dodge: w.frame % 4 === 0, x: to }) : input(approach(w, f, from - 20));
+};
+
 /** Lee al enemigo como lo haría una persona con reflejos normales: reacciona 14 fotogramas tarde. */
 export const reader: Bot = (w) => {
   const h = w.hero;

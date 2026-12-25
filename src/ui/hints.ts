@@ -1,5 +1,6 @@
 import type { LevelId } from '../sim/levels';
-import type { World } from '../sim/types';
+import { ITEMS } from '../sim/tuning';
+import type { ItemId, World } from '../sim/types';
 
 /** Un consejo por encuentro: [con teclado, con pantalla táctil]. */
 type Hint = readonly [keys: string, touch: string];
@@ -89,6 +90,29 @@ const HINTS: Record<LevelId, readonly (Hint | null)[]> = {
 };
 
 export const hintFor = (id: LevelId, encounter: number, touch: boolean): string => HINTS[id][encounter]?.[touch ? 1 : 0] ?? '';
+
+/** Al despejar un encuentro, un movimiento nuevo: hay sitio para probarlo antes del siguiente. */
+const LESSONS: Partial<Record<LevelId, Partial<Record<number, Hint>>>> = {
+  callejon: {
+    0: ['Tajo al rodar: Espacio y enseguida J. Sales de la voltereta cortando', 'Tajo al rodar: Esquivar y enseguida Ligero. Sales de la voltereta cortando'],
+    1: ['Salto con mazazo: Espacio y enseguida K. Caes encima y rompes escudos', 'Salto con mazazo: Esquivar y enseguida Pesado. Caes encima y rompes escudos'],
+  },
+  aldea: { 0: ['Molinete: L y K a la vez. Golpeas a los dos lados cuando te rodean', 'Molinete: Bloquear y Pesado. Golpeas a los dos lados cuando te rodean'] },
+};
+export const lessonFor = (id: LevelId, encounter: number, touch: boolean): string => LESSONS[id]?.[encounter]?.[touch ? 1 : 0] ?? '';
+export const furyHint = (touch: boolean): string => (touch ? 'Furia llena. Grito: los débiles huyen y los tuyos se crecen' : 'Furia llena. F, grito de guerra: los débiles huyen y los tuyos se crecen');
+export const itemHint = (id: ItemId, touch: boolean): string => `${ITEMS[id].name}${touch ? '' : ' (E)'}. ${ITEMS[id].hint}`;
+
+/** Los movimientos que ya sabes, para leerlos en pausa. */
+export function moveList(w: World, touch: boolean): string {
+  const rows: [string, string, string][] = [['Tajo al rodar', 'Espacio, J', 'Esquivar, Ligero'], ['Salto con mazazo', 'Espacio, K', 'Esquivar, Pesado']];
+  if (w.setup.veteran) rows.push(['Molinete', 'L + K', 'Bloquear + Pesado']);
+  if (w.setup.veteran && !w.setup.bare) rows.push(['Empellón', 'L + J', 'Bloquear + Ligero']);
+  if (w.setup.king) rows.push(['Grito de guerra, con la furia llena', 'F', 'Grito']);
+  if (w.bag.length) rows.push([ITEMS[w.bag[0]!].name, 'E', ITEMS[w.bag[0]!].short]);
+  if (w.bag.length > 1) rows.push(['Cambiar de objeto', 'L + E', `Bloquear + ${ITEMS[w.bag[0]!].short}`]);
+  return rows.map(([name, keys, pads]) => `<div><dt>${name}</dt><dd>${touch ? pads : keys}</dd></div>`).join('');
+}
 /** Cuando Tsotha-lanti pierde la cabeza. */
 export const HEADLESS = 'La cabeza manda: pégale cuando baje. Si tumbas el cuerpo, bajará a levantarlo';
 /** Cuando cae Ascalante y llega lo que Toth-Amón mandó. */

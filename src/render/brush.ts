@@ -2,7 +2,7 @@ import { makeCanvas, seeded } from './paint';
 
 /** Pinceladas sueltas de los efectos: se pintan una vez y luego solo se estampan. */
 
-export type Smoke = 'dust' | 'witch' | 'soot' | 'gore' | 'ash';
+export type Smoke = 'dust' | 'witch' | 'soot' | 'gore' | 'ash' | 'lotus';
 /** De la sombra a la luz. */
 const SMOKE: Record<Smoke, readonly [string, string, string]> = {
   dust: ['74,60,50', '132,110,90', '184,160,132'],
@@ -10,6 +10,7 @@ const SMOKE: Record<Smoke, readonly [string, string, string]> = {
   soot: ['20,17,20', '48,42,44', '92,80,74'],
   gore: ['50,6,8', '104,14,14', '150,34,26'],
   ash: ['58,52,38', '112,102,74', '160,150,112'],
+  lotus: ['20,12,28', '58,36,74', '128,96,142'],
 };
 const cache = new Map<string, HTMLCanvasElement>();
 function once(key: string, w: number, h: number, paint: (ctx: CanvasRenderingContext2D, rnd: () => number) => void, seed: number): HTMLCanvasElement {
