@@ -58,13 +58,13 @@ export class MapScreen {
       this.tab = 'raid';
       this.haggle();
       this.refresh();
-      this.panel.scrollTop = 0;
+      this.top();
     });
     panel.addEventListener('click', (e) => {
       const el = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
       if (!el) return;
       const { tab, good, enter, realm, troop } = el.dataset;
-      if (tab) { this.tab = tab as Tab; this.refresh(`[data-tab=${tab}]`); this.panel.scrollTop = 0; }
+      if (tab) { this.tab = tab as Tab; this.refresh(`[data-tab=${tab}]`); this.top(); }
       else if (el.dataset.grow !== undefined) this.on.grow();
       else if (realm !== undefined && el.getAttribute('aria-disabled') !== 'true') { this.realm = (realm || null) as Realm | null; this.refresh(`[data-realm="${realm}"]`); }
       else if (troop && el.getAttribute('aria-disabled') !== 'true') { this.troop = troop as TroopId; this.refresh(`[data-troop=${troop}]`); }
@@ -98,15 +98,28 @@ export class MapScreen {
     this.nodes.innerHTML = nodesOf(c).map((n) => {
       const fate = c.done[n.id];
       const state = !isOpen(c, n.id) ? 'Cerrada' : fate ? (n.id === 'torre' || n.id === 'shamu' || fate === 'killed' ? 'Hecho: remate' : 'Hecho: perdón') : `Riesgo ${RISK[n.risk]!.toLowerCase()}`;
-      return `<button type="button" data-node="${n.id}" class="${fate ? 'done' : ''} ${isOpen(c, n.id) ? '' : 'shut'} ${n.at[0] > 0.45 ? 'edge' : ''} ${n.id === 'alcoba' ? 'west' : ''}" aria-pressed="${n.id === this.node}"
+      return `<button type="button" data-node="${n.id}" class="${fate ? 'done' : ''} ${isOpen(c, n.id) ? '' : 'shut'} ${n.at[0] > 0.45 ? 'edge' : ''} ${{ alcoba: 'west', shamu: 'under' }[n.id as string] ?? ''}" aria-pressed="${n.id === this.node}"
         style="left:${n.at[0] * 100}%;top:${n.at[1] * 100}%"><i></i><span>${n.name}<small>${state}</small></span></button>`;
     }).join('');
     if (held) this.nodes.querySelector<HTMLElement>(`[data-node=${held}]`)?.focus({ preventScroll: true });
     const body = { raid: () => this.raid(), tavern: () => this.tavern(), memory: () => this.memory() }[this.tab]();
-    this.panel.innerHTML = `${this.purse()}
+    const at = this.scroller?.scrollTop ?? 0;
+    this.panel.innerHTML = `<div class="scroll">${this.purse()}
       <nav>${TABS.map(([id, name]) => `<button type="button" data-tab="${id}" aria-pressed="${id === this.tab}">${id === 'tavern' && c.stage === 'rey' ? 'Consejo' : name}</button>`).join('')}</nav>
-      <div class="body">${body}</div>`;
+      <div class="body">${body}</div></div>${this.tab === 'raid' ? this.foot() : ''}`;
+    this.scroller!.scrollTop = at;
     if (focus) this.panel.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true });
+  }
+
+  /** Lo que se desplaza. Los botones de entrar van aparte, para no tapar nada. */
+  private get scroller(): HTMLElement | null { return this.panel.querySelector('.scroll'); }
+  private top(): void { this.scroller!.scrollTop = 0; }
+
+  private foot(): string {
+    const { c } = this;
+    const open = isOpen(c, this.node);
+    return `<div class="foot">${GROW[c.stage] && stageCleared(c) ? `<button type="button" data-grow>${GROW[c.stage]}</button>` : ''}
+      <button type="button" class="go" data-enter ${open ? '' : 'disabled'}>${!open ? 'Cerrada' : c.done[this.node] !== undefined ? 'Volver a entrar' : 'Entrar'}</button></div>`;
   }
 
   private purse(): string {
@@ -131,9 +144,7 @@ export class MapScreen {
         ${n.bids ? '' : `<div><dt>Controla</dt><dd>${n.owner ? `${FACTIONS[n.owner].name} ${mood(c, n.owner)}` : n.holder ?? ''}</dd></div>`}
         ${c.companion ? `<div><dt>Contigo</dt><dd>${COMPANIONS[c.companion].name}</dd></div>` : ''}
       </dl>
-      ${changes.length ? `<h3>${c.raids ? 'El mapa recuerda' : 'Antes de entrar'}</h3><ul>${changes.map((x) => `<li class="${x.good ? 'good' : 'bad'}">${x.text}</li>`).join('')}</ul>` : ''}
-      ${GROW[c.stage] && stageCleared(c) ? `<button type="button" data-grow>${GROW[c.stage]}</button>` : ''}
-      <button type="button" class="go" data-enter ${open ? '' : 'disabled'}>${!open ? 'Cerrada' : done ? 'Volver a entrar' : 'Entrar'}</button>`;
+      ${changes.length ? `<h3>${c.raids ? 'El mapa recuerda' : 'Antes de entrar'}</h3><ul>${changes.map((x) => `<li class="${x.good ? 'good' : 'bad'}">${x.text}</li>`).join('')}</ul>` : ''}`;
   }
 
   private contracts(): string {

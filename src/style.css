@@ -75,12 +75,13 @@ h2 { font-weight: 700; font-size: clamp(28px, 8cqh, 64px); line-height: 1; }
 .bar.fury.full { border-color: #ffd76a; box-shadow: 0 0 10px #ff8a3c; }
 .bar.fury.full b { background: linear-gradient(#ff9a3c, #e23a14); }
 #bag { align-items: center; gap: 4px 12px; }
+.kit span { flex: none; }
 #bag span { display: inline-flex; align-items: center; gap: 5px; }
 #bag img { flex: none; width: clamp(20px, 4.4cqh, 30px); height: auto; }
 #bag span + span { opacity: .62; }
 #bag kbd { line-height: 18px; font-size: 13px; min-width: 20px; padding: 0 5px; }
 .touching #bag kbd { display: none; }
-.kit { white-space: nowrap; display: flex; gap: 14px; font-weight: 600; font-size: clamp(13px, 2.9cqh, 19px); line-height: 1.1; color: var(--ink); text-shadow: 0 1px 4px #000; }
+.kit { width: max-content; white-space: nowrap; display: flex; gap: 14px; font-weight: 600; font-size: clamp(13px, 2.9cqh, 19px); line-height: 1.1; color: var(--ink); text-shadow: 0 1px 4px #000; }
 .boss { position: absolute; left: 50%; bottom: 3.4cqh; width: 52cqw; transform: translateX(-50%); text-align: center; font-weight: 600; font-size: clamp(14px, 3.4cqh, 24px); text-shadow: 0 1px 4px #000; }
 #hint {
   position: absolute; left: 50%; top: 28cqh; transform: translateX(-50%); width: max-content; max-width: 80cqw; text-align: center; text-wrap: balance;
@@ -120,12 +121,20 @@ h2 { font-weight: 700; font-size: clamp(28px, 8cqh, 64px); line-height: 1; }
 #nodes [aria-pressed=true] i::before { width: 28px; height: 28px; background: var(--ember); border-color: #ffe2b0; }
 #nodes .done i::before { border-color: #a38b72; }
 #nodes .shut i::before { border-color: #7c9a68; background: #131a13; }
-#nodes small { display: block; font-weight: 400; font-size: .82em; color: #e2c7a2; }
-#panel, #spoils { pointer-events: auto; overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; }
+#nodes small { display: block; font-weight: 400; font-size: max(.82em, 12px); color: #e2c7a2; }
+#panel, #spoils { pointer-events: auto; }
+#panel .scroll, #spoils { overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; }
 #panel {
-  position: absolute; right: 0; top: 0; bottom: 0; width: 36%; padding: 70px 20px 18px; background: rgba(20, 13, 15, .9);
-  border-left: 1px solid var(--bronze); display: flex; flex-direction: column; gap: 12px;
+  position: absolute; right: 0; top: 0; bottom: 0; width: 36%; padding: 70px 0 18px; background: rgba(20, 13, 15, .9);
+  border-left: 1px solid var(--bronze); display: flex; flex-direction: column; gap: 6px;
 }
+/* Se difumina por abajo: si el texto se corta, es que hay más. */
+#panel .scroll {
+  flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 4px 20px 24px;
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 26px), transparent); mask-image: linear-gradient(#000 calc(100% - 26px), transparent);
+}
+#panel .scroll > * { flex: none; }
+#panel .foot { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 0 20px; }
 #panel h2 { font-size: 30px; }
 #panel h3, #spoils h3 { margin: 0; font-size: 19px; color: var(--ember); }
 #panel p { color: var(--dim); }
@@ -134,7 +143,7 @@ h2 { font-weight: 700; font-size: clamp(28px, 8cqh, 64px); line-height: 1; }
 #panel nav { display: flex; gap: 4px; }
 #panel nav button { flex: 1; padding: 0 4px; font-size: 16px; background: none; border-width: 0 0 2px; border-color: #4e382a; border-radius: 0; color: var(--dim); }
 #panel nav [aria-pressed=true] { border-color: var(--ember); color: var(--ink); }
-#panel .body { display: flex; flex-direction: column; gap: 12px; flex: 1; }
+#panel .body { display: flex; flex-direction: column; gap: 12px; }
 #panel dl { display: grid; gap: 6px; }
 #panel dl div { display: grid; grid-template-columns: 74px 1fr; gap: 8px; }
 #panel dt { color: var(--dim); }
@@ -149,7 +158,6 @@ h2 { font-weight: 700; font-size: clamp(28px, 8cqh, 64px); line-height: 1; }
 #panel li.good::before, #panel li.bad::before { position: absolute; left: 2px; font-weight: 700; }
 #panel li.good::before { content: '+'; color: #a5d48a; }
 #panel li.bad::before { content: '\2212'; color: #ff8a62; }
-#panel .go { margin-top: auto; align-self: stretch; flex: none; position: sticky; bottom: 0; box-shadow: 0 0 0 6px rgba(20, 13, 15, .9); }
 #panel .shop li { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-top: 1px solid #3a2a22; padding-top: 7px; }
 #panel small { display: block; color: var(--dim); font-size: 15px; line-height: 1.2; }
 #panel .item, #panel .wares b { display: inline-flex; align-items: center; gap: 6px; }
@@ -222,24 +230,29 @@ h2 { font-weight: 700; font-size: clamp(28px, 8cqh, 64px); line-height: 1; }
   #touch { top: 57vw; }
   #stick { bottom: 40px; }
   #pads { bottom: 40px; }
-  #title .keys, .moves { display: none; }
+  #title .keys { display: none; }
+  /* La lista de movimientos no cabe sobre la escena: va debajo de los botones. */
+  [data-mode=paused] #stage { overflow: visible; }
+  .moves { position: absolute; left: 0; right: 0; top: calc(100% + 78px); padding: 0 18px; gap: 7px 18px; font-size: 17px; }
   .touching .turn { display: block; }
   #tools { top: calc(56.25vw + 12px); right: 16px; left: 16px; }
   #tools button { flex: 1; }
   /* El panel del mapa y el botín pasan debajo de la escena. */
   #deck { position: absolute; top: 56.25vw; left: 0; right: 0; bottom: 0; width: auto; aspect-ratio: auto; container-type: normal; }
-  #panel { position: absolute; inset: 0; width: auto; padding: 14px 18px 18px; border: 0; background: none; }
+  #panel { position: absolute; inset: 0; width: auto; padding: 10px 0 16px; border: 0; background: none; }
   #spoils { background: none; }
   #spoils .inner { margin: 0 auto; }
   #spoils .tally { grid-template-columns: auto auto; }
   .offers { grid-template-columns: 1fr; }
   #spoils h2 { font-size: 28px; }
-  #panel .go { box-shadow: none; }
   #nodes button { font-size: 13px; gap: 0; }
   #nodes small { display: none; }
+  #nodes [aria-pressed=true] i::before { width: 23px; height: 23px; }
   #nodes .edge span { width: auto; white-space: nowrap; }
   /* La alcoba y el trono están muy juntos: aquí el nombre va al otro lado. */
   #nodes .west span { position: absolute; right: calc(100% + 3px); white-space: nowrap; }
+  /* Y la llanura de Shamu choca con las puertas de Shamar: el suyo, debajo. */
+  #nodes .under span { position: absolute; top: calc(100% - 6px); left: 4px; white-space: nowrap; }
   #nosave { left: 0; right: 0; bottom: 0; }
   [data-mode=map] #tools { display: none; }
 }
@@ -248,7 +261,9 @@ h2 { font-weight: 700; font-size: clamp(28px, 8cqh, 64px); line-height: 1; }
   .hero { width: 27cqw; }
   .sheet { gap: 1.6cqh; }
   .sheet .keys { font-size: 14px; gap: 2px 14px; }
-  #panel { padding: 10px 14px 12px; gap: 8px; font-size: 16px; }
+  #panel { font-size: 16px; }
+  #panel .scroll { padding: 0 14px 20px; gap: 8px; }
+  #panel .foot { padding: 0 14px; }
   #panel h2 { font-size: 24px; }
   #spoils .inner { padding: 12px 16px; gap: 9px; }
   .offers button { padding: 9px 12px 11px; }
@@ -256,8 +271,30 @@ h2 { font-weight: 700; font-size: clamp(28px, 8cqh, 64px); line-height: 1; }
   .sheet kbd { line-height: 18px; font-size: 13px; }
   button.go { font-size: 18px; min-height: 44px; }
 }
-@media (max-height: 430px) { [data-mode=map] #tools { right: auto; left: calc((100vw - min(100vw, 100vh * 16 / 9)) / 2 + 10px); } }
-[data-mode=paused] #touch { visibility: hidden; }
+/* Móvil tumbado: el mapa se arrima a la izquierda y el panel aprovecha lo que sobra. */
+@media (max-height: 430px) and (min-aspect-ratio: 1/1) {
+  [data-mode=map] #stage, [data-mode=map] #deck { justify-self: start; }
+  [data-mode=map] #tools { right: auto; left: 10px; top: 8px; }
+  #panel { left: 64%; right: auto; width: calc(100vw - 64%); padding: 8px 0 10px; }
+  #panel p { line-height: 1.3; }
+  /* De lo que llevas en la bolsa basta el dibujo: los contratos y la tropa tienen que asomar. */
+  #panel .purse { font-size: 15px; gap: 2px 12px; }
+  #panel .purse .item { font-size: 0; gap: 0; }
+  #panel .foot { flex-direction: row; }
+  #panel .foot button { flex: 1; min-height: 44px; line-height: 1.1; padding: 0 10px; }
+  #spoils .inner { gap: 6px; padding: 10px 16px; }
+  #spoils h2 { font-size: 26px; }
+  #spoils p, #spoils .news { font-size: 17px; line-height: 1.2; }
+  #spoils ul { gap: 3px; }
+  #spoils .tally { font-size: 15px; gap: 0 18px; grid-template-columns: repeat(3, auto auto); }
+  .offers button { gap: 2px; }
+  #spoils .row { position: sticky; bottom: 0; }
+}
+/* En los móviles más estrechos, la palanca y los botones se tocaban. */
+@media (max-aspect-ratio: 1/1) and (max-width: 385px) { #pads { transform: scale(.88); transform-origin: 100% 100%; } }
+/* Con algo que leer o decidir delante, ni marcador ni mandos encima. */
+[data-mode=paused] #touch, #game:has(#choice:not([hidden]), #fallen:not([hidden])) #touch { visibility: hidden; }
+[data-mode=paused] .hero, #game:has(#choice:not([hidden]), #fallen:not([hidden])) .hero { visibility: hidden; }
 .touching .keys, .touching #choice kbd { display: none; }
 @media (max-aspect-ratio: 1/1) and (max-width: 760px) { .tally { gap: 0 14px; font-size: 14px; } .sheet > p { font-size: 15px; line-height: 1.2; } }
 @media (prefers-reduced-motion: reduce) { .bar i, #hint { transition: none; } }
