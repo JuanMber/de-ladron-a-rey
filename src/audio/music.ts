@@ -1,187 +1,212 @@
 import type { StageId } from '../campaign/campaign';
+import type { LevelId } from '../sim/levels';
 import type { Mixer } from './mixer';
+import { CUES, pieceFor, read, type Cue, type Drum, type Mood, type Part, type Piece, type Section, type Who } from './score';
 
-/** `silencio`: justo antes del jefe no suena nada; es el aviso. */
-export type Mood = 'mapa' | 'camino' | 'acecho' | 'pelea' | 'jefe' | 'silencio';
+const FILES = import.meta.glob<string>('./orquesta/*.mp3', { query: '?inline', import: 'default', eager: true });
 
-const BPM: Record<Mood, number> = { mapa: 68, camino: 76, acecho: 60, pelea: 104, jefe: 118, silencio: 60 };
-
-/** Un compás en semicorcheas. T y t: tambor grande; m: timbal; r: aro; x: hierro. */
-const BEATS: Record<StageId, Record<'pelea' | 'jefe', readonly string[]>> = {
-  ladron: {
-    pelea: ['T..t..T...t.T...', '..m...m..m....mm', 'r.rrr.r.r.rrr.r.'],
-    jefe: ['T..T..T.T..T.tTt', '..mm..m...mm.mmm', 'rrr.rrr.rrr.rrrr', 'x.......x.......'],
-  },
-  mercenario: {
-    pelea: ['T...T..tT...T.tt', '......m.......mm', 'x.......x.......', 'r...r...r...r.r.'],
-    jefe: ['T.t.T.tTT.t.T.TT', '..m...m...m.mmmm', 'x...x...x...x.x.', 'r.r.r.r.r.r.r.r.'],
-  },
-  rey: {
-    pelea: ['T.....T.T.....tt', '..r.r...r.r.r...', '....m.......m.mm', 'x...............'],
-    jefe: ['T.tT..T.T.tT..TT', '....m..m....mmmm', 'x.....x.x.....x.', 'rr.rrr.rrr.rrr.r'],
-  },
+/** Sitio en el escenario, cuánto va al eco, cuánto tarda en entrar la nota y cuánto en irse. */
+const SEATS: Record<Who | 'coro', readonly [pan: number, wet: number, attack: number, release: number]> = {
+  cello: [0.3, 0.5, 0.08, 0.35], arco: [0.22, 0.25, 0.004, 0.12], violin: [-0.35, 0.55, 0.07, 0.35], tremolo: [-0.2, 0.55, 0.15, 0.5],
+  trompa: [-0.15, 0.55, 0.03, 0.22], trombon: [0.25, 0.45, 0.02, 0.2], golpe: [0.2, 0.4, 0.004, 0.15], trompeta: [0.1, 0.45, 0.015, 0.16],
+  oboe: [-0.1, 0.5, 0.02, 0.16], arpa: [-0.4, 0.5, 0.002, 0.9], coro: [0, 0.35, 0.6, 1],
 };
+/** Quien suele llevar la melodía va por delante del acompañamiento. */
+const FORWARD: Partial<Record<Who | 'coro', number>> = { oboe: 1.5, trompeta: 1.55, trompa: 1.45, violin: 1.8, trombon: 1.15 };
+const DRUM_PAN: Partial<Record<Drum, number>> = { caja: -0.3, tek: 0.3, mano: -0.2, yunque: 0.4, pandereta: 0.45, cascabel: -0.45, tambor: 0.12 };
+/** El timbal grabado da un do sostenido algo alto; todo está en re. */
+const TIMPANI = 2 ** (0.62 / 12);
+const HIT: Record<string, number> = { X: 1, x: 0.62, o: 0.36 };
+/** Lo más que da de sí una grabación antes de que empiece a apagarse. */
+const AHEAD = 0.18;
 
-/** Semitonos sobre re. Zamora suena a oriente; la frontera, a norte; la corona, a lo que pesa. */
-const SCALES: Record<StageId, readonly number[]> = { ladron: [0, 1, 4, 5, 7, 8, 10, 12, 13], mercenario: [0, 2, 3, 5, 7, 9, 10, 12, 14], rey: [0, 2, 3, 5, 7, 8, 11, 12, 14] };
-/** Frases en corcheas: grados de la escala; -1 calla. */
-const PHRASES: readonly (readonly number[])[] = [
-  [4, -1, 5, 4, 3, -1, 2, -1], [0, -1, -1, 2, 3, 2, 1, 0], [7, -1, 6, 5, 4, -1, -1, -1], [2, 3, 4, -1, 3, 2, 1, -1], [0, -1, 4, -1, -1, 3, 1, 0], [4, 5, 7, -1, 5, 4, 5, -1],
-];
-const RIFFS: Record<StageId, readonly number[]> = { ladron: [0, 0, 1, 0, 0, 0, -2, -1], mercenario: [0, 0, 3, 0, 0, 0, -2, -4], rey: [0, 3, 5, 3, 0, -4, -5, -1] };
-const D2 = 73.42;
-const hz = (semi: number): number => D2 * 2 ** (semi / 12);
+interface Event { at: number; len: number; part: Part; keys: number[] }
+interface Ready { len: number; notes: Map<number, Event[]> }
+/** Cuánto se oye cada momento: el mapa se escucha, el camino acompaña. */
+const LOUD: Record<Mood, number> = { mapa: 1.3, camino: 1.5, acecho: 1.6, pelea: 1.05, jefe: 1.2, silencio: 1.5 };
+/** Lo que está sonando ahora; al cambiar de música se apaga entero sin cortar el eco de golpe. */
+interface Strand { dry: GainNode; wet: GainNode; seats: Map<string, AudioNode> }
 
-/** Música compuesta sobre la marcha: percusión, cuerda pulsada, cuernos y un bordón. */
+export interface Moment { mood: Mood; stage: StageId; place: LevelId | null; /** Por dónde va la pelea, de 0 a 1. */ heat: number }
+
+const sections = new WeakMap<Section, Ready>();
+function ready(s: Section, bar: number): Ready {
+  let r = sections.get(s);
+  if (r) return r;
+  const len = s.bars * bar;
+  const notes = new Map<number, Event[]>();
+  for (const part of s.parts) {
+    const line = read(part.line, bar);
+    for (let from = 0; from < len; from += line.len) {
+      for (const n of line.notes) {
+        const at = from + n.at;
+        const e = { at, len: n.len, part, keys: n.keys };
+        if (notes.has(at)) notes.get(at)!.push(e); else notes.set(at, [e]);
+      }
+    }
+  }
+  sections.set(s, r = { len, notes });
+  return r;
+}
+
+/** Toca la partitura con las notas grabadas y va cambiando con la pelea. */
 export class Music {
-  private readonly drums: Record<'T' | 't' | 'm' | 'r' | 'x', AudioBuffer>;
-  private readonly string: AudioBuffer;
+  private readonly zones = new Map<string, { key: number; buffer: AudioBuffer; start: number }[]>();
+  private readonly hits = new Map<string, { buffer: AudioBuffer; start: number }>();
   private readonly choir: AudioBuffer;
-  private mood: Mood | null = null;
-  private stage: StageId = 'ladron';
+  private strand: Strand | null = null;
+  private piece: Piece | null = null;
+  private cue: Piece | null = null;
+  private part = 0;
   private step = 0;
   private next = 0;
-  private phrase: readonly number[] | null = null;
+  readonly loaded: Promise<void>;
 
   constructor(private readonly m: Mixer) {
-    const drum = (len: number, from: number, to: number, skin: number, bright: number): AudioBuffer => this.render(len, (t, s) => {
-      s.phase += (to + (from - to) * Math.exp(-t * 28)) / m.ctx.sampleRate;
-      s.y += (Math.random() * 2 - 1 - s.y) * bright;
-      const body = Math.sin(s.phase * 2 * Math.PI) + 0.4 * Math.sin(s.phase * 2 * Math.PI * 1.59) * Math.exp(-t * 9) + 0.25 * Math.sin(s.phase * 2 * Math.PI * 2.92) * Math.exp(-t * 16);
-      return body * Math.exp(-t * (3.6 / len)) * 0.62 + s.y * Math.exp(-t * 45) * skin;
-    });
-    const big = drum(1.3, 150, 58, 1.1, 0.3);
-    this.drums = {
-      T: big, t: big, m: drum(0.6, 210, 118, 0.9, 0.4), r: drum(0.09, 900, 620, 0.8, 0.7),
-      x: this.render(1.4, (t) => [523, 1187, 1693, 2411, 3307].reduce((a, f, i) => a + Math.sin(2 * Math.PI * f * t + i) * Math.exp(-t * (4 + i * 2.2)), 0) * 0.22),
-    };
-    // Coro: dos gargantas algo desafinadas. Se suman armónicos que caben enteros en el bucle, para que no chasque.
-    const loop = 4;
-    const throats = [73.25, 73.75].map((f) => Array.from({ length: 16 }, (_, n) => {
+    this.choir = this.throats();
+    this.loaded = Promise.all(Object.entries(FILES).map(async ([path, url]) => {
+      const take = await m.decode(url);
+      if (!take) return;
+      const [, name, key] = /([a-z]+)(?:-(\d+))?\.mp3$/.exec(path)!;
+      if (!key) { this.hits.set(name!, take); return; }
+      const zone = this.zones.get(name!) ?? [];
+      zone.push({ key: Number(key), ...take });
+      this.zones.set(name!, zone);
+    })).then(() => {});
+  }
+
+  /** Coro: dos gargantas algo desafinadas en re. Los armónicos caben enteros en el bucle, para que no chasque. */
+  private throats(): AudioBuffer {
+    const rate = 8000;
+    const b = this.m.ctx.createBuffer(1, rate * 4, rate);
+    const d = b.getChannelData(0);
+    const waves = [73.25, 73.75].flatMap((f) => Array.from({ length: 16 }, (_, n) => {
       const h = f * (n + 1);
       const mouth = [[250, 110, 1], [480, 70, 1.5], [860, 90, 0.8]].reduce((a, [c, w, l]) => a + l! * Math.exp(-(((h - c!) / w!) ** 2)), 0.05);
       return [2 * Math.PI * h, (mouth / (n + 1)) * 1.5, Math.random() * 6.3] as const;
-    }).filter(([, a]) => a > 0.012)).flat();
-    this.choir = this.render(loop, (t) => { let v = 0; for (const [w, a, p] of throats) v += a * Math.sin(w * t + p); return v; }, false, 8000);
-    // Cuerda pulsada (Karplus-Strong), afinada en re.
-    const period = Math.round(m.ctx.sampleRate / (D2 * 2));
-    const ring = Float32Array.from({ length: period }, () => Math.random() * 2 - 1);
-    let k = 0;
-    this.string = this.render(1.9, (t) => {
-      const v = ring[k]!;
-      const n = (k + 1) % period;
-      ring[k] = (v * 0.52 + ring[n]! * 0.48) * 0.9965;
-      k = n;
-      return v * Math.min(1, t * 400) * Math.exp(-t * 1.3) * 0.8;
-    });
-  }
-
-  private render(len: number, f: (t: number, s: { phase: number; y: number }) => number, fade = true, rate = this.m.ctx.sampleRate): AudioBuffer {
-    const { ctx } = this.m;
-    const b = ctx.createBuffer(1, Math.floor(rate * len), rate);
-    const d = b.getChannelData(0);
-    const s = { phase: 0, y: 0 };
-    for (let i = 0; i < d.length; i++) d[i] = f(i / rate, s) * (fade ? Math.min(1, (d.length - i) / 400) : 1);
+    })).filter(([, a]) => a > 0.012);
+    for (let i = 0; i < d.length; i++) for (const [w, a, p] of waves) d[i]! += a * Math.sin((w * i) / rate + p);
+    // A la misma altura que las notas grabadas.
+    const loud = Math.sqrt(d.reduce((a, v) => a + v * v, 0) / d.length);
+    for (let i = 0; i < d.length; i++) d[i]! *= 0.11 / loud;
     return b;
   }
 
   /** Se llama en cada fotograma: programa con un poco de adelanto lo que toca sonar. */
-  tick(mood: Mood, stage: StageId): void {
+  tick({ mood, stage, place, heat }: Moment): void {
     const { m } = this;
-    const loud = (x: Mood | null): boolean => x === 'pelea' || x === 'jefe';
-    if (mood !== this.mood || stage !== this.stage) {
-      // La pelea entra de golpe; lo demás espera al siguiente compás.
-      if (loud(mood) !== loud(this.mood) || mood === 'silencio' || this.mood === null || stage !== this.stage) { this.step = 0; this.next = m.now + 0.06; }
-      this.mood = mood;
-      this.stage = stage;
-    }
+    const piece = this.cue ?? pieceFor(mood, stage, place);
+    if (piece !== this.piece) this.start(piece, this.cue ? 1.15 : LOUD[mood]);
+    // Tras una pausa larga no se recupera lo perdido.
     if (this.next < m.now - 0.3) this.next = m.now + 0.05;
-    while (this.next < m.now + 0.18) {
-      this.sound(this.next - m.now, mood, stage);
-      this.next += 60 / BPM[mood] / 4;
-      this.step++;
+    while (this.next < m.now + AHEAD) {
+      const s = piece.form[this.part]!;
+      const r = ready(s, piece.bar);
+      this.sound(s, r, piece, heat, Math.max(m.now, this.next));
+      this.next += 15 / piece.bpm;
+      if (++this.step < r.len) continue;
+      this.step = 0;
+      if (++this.part < piece.form.length) continue;
+      this.part = piece.loop;
+      if (this.cue) { this.cue = null; return; }
     }
   }
 
-  private sound(delay: number, mood: Mood, stage: StageId): void {
-    const { m } = this;
-    const s = this.step % 16;
-    const bar = Math.floor(this.step / 16);
-    const long = (60 / BPM[mood]) * 4;
-    delay = Math.max(0, delay);
-    if (mood === 'silencio') { if (s === 0 && bar % 2 === 0) this.pad([0], long * 2, 0.05, delay); return; }
+  /** Suena una vez por encima de todo; al acabar vuelve lo que toque. */
+  announce(cue: Cue, stage: StageId): void { this.cue = CUES[stage][cue]; }
 
-    if (mood === 'pelea' || mood === 'jefe') {
-      for (const line of BEATS[stage][mood]) {
-        const c = line[s] as 'T' | 't' | 'm' | 'r' | 'x' | '.';
-        if (c === '.') continue;
-        const vol = { T: 0.95, t: 0.5, m: 0.6, r: 0.3, x: 0.35 }[c] * (0.9 + Math.random() * 0.2);
-        m.buffer(this.drums[c], { bus: 'music', vol, delay, pan: { T: 0, t: -0.1, m: 0.25, r: -0.35, x: 0.4 }[c], wet: 0.18, rate: 0.98 + Math.random() * 0.04 });
-      }
-      // Cada cuatro compases respira la melodía; con el jefe no descansa.
-      const riff = RIFFS[stage][(Math.floor(this.step / 4)) % 8]!;
-      if (s % 4 === 0 && (mood === 'jefe' || bar % 4 >= 2)) this.horn(riff, long / 4 * 0.9, mood === 'jefe' ? 0.2 : 0.15, delay);
-      if (s === 0 && bar % 2 === 0) this.pad(mood === 'jefe' ? [0, 7, 12] : [0, 7], long * 2, 0.12, delay);
-      return;
-    }
-
-    if (s === 0 && bar % 2 === 0) this.pad(bar % 8 === 6 ? [{ ladron: 1, mercenario: -2, rey: -4 }[stage], 5] : [0, 7], long * 2.1, 0.14, delay);
-    if (s === 0 || (s === 10 && mood !== 'mapa')) m.buffer(this.drums.t, { bus: 'music', vol: s === 0 ? 0.42 : 0.24, delay, wet: 0.5, rate: 0.85 });
-    if (mood === 'acecho') { if (s === 8 && bar % 2 === 1) this.pluck(0, 0.3, delay); return; }
-    if (s === 0) this.phrase = Math.random() < 0.68 ? PHRASES[Math.floor(Math.random() * PHRASES.length)]! : null;
-    if (s % 2 === 0 && this.phrase) {
-      const g = this.phrase[s / 2]!;
-      if (g < 0) return;
-      const note = SCALES[stage][g]!;
-      if (stage === 'ladron') this.pluck(note, 0.5, delay);
-      // El norte toca la mitad de notas, más largas.
-      else if (s % 4 === 0) this.horn(note + 12, long / 4 * 1.3, 0.12, delay);
-      else this.pluck(note - 5, 0.16, delay);
-    }
-  }
-
-  private pluck(semi: number, vol: number, delay: number): void {
-    this.m.buffer(this.string, { bus: 'music', vol: vol * (0.85 + Math.random() * 0.3), delay: delay + Math.random() * 0.012, rate: 2 ** (semi / 12), wet: 0.45, pan: -0.15 });
-  }
-
-  /** Cuerno: tres sierras algo desafinadas que se abren al soplar. */
-  private horn(semi: number, len: number, vol: number, delay: number): void {
+  private start(piece: Piece, loud: number): void {
     const { m } = this;
     const { ctx } = m;
-    const t = m.now + delay;
-    const f = ctx.createBiquadFilter();
-    f.type = 'lowpass'; f.Q.value = 1.2;
-    f.frequency.setValueAtTime(260, t);
-    f.frequency.linearRampToValueAtTime(1250, t + Math.min(0.14, len * 0.4));
-    f.frequency.linearRampToValueAtTime(500, t + len);
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(vol, t + 0.05);
-    g.gain.setValueAtTime(vol, t + len * 0.6);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + len + 0.15);
-    for (const cents of [-7, 0, 8]) {
-      const o = ctx.createOscillator();
-      o.type = 'sawtooth'; o.frequency.value = hz(semi + 12); o.detune.value = cents;
-      o.connect(f); o.start(t); o.stop(t + len + 0.2);
+    if (this.strand) {
+      for (const g of [this.strand.dry, this.strand.wet]) { g.gain.setTargetAtTime(0, m.now, 0.28); setTimeout(() => g.disconnect(), 4000); }
     }
-    f.connect(g);
-    m.route(g, { bus: 'music', wet: 0.5, pan: 0.12 });
+    const dry = ctx.createGain();
+    const wet = ctx.createGain();
+    dry.gain.value = loud;
+    wet.gain.value = loud * 0.7;
+    dry.connect(m.bus.music);
+    wet.connect(m.reverb);
+    this.strand = { dry, wet, seats: new Map() };
+    this.piece = piece;
+    this.part = 0;
+    this.step = 0;
+    this.next = m.now + 0.06;
   }
 
-  /** Bordón: voces graves en «o» que entran y salen despacio. */
-  private pad(semis: readonly number[], len: number, vol: number, delay: number): void {
-    const { m } = this;
-    const t = m.now + delay;
-    const g = m.ctx.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(vol, t + len * 0.3);
-    g.gain.setValueAtTime(vol, t + len * 0.6);
-    g.gain.linearRampToValueAtTime(0.0001, t + len * 1.15);
-    for (const s of semis) {
-      const o = m.ctx.createBufferSource();
-      o.buffer = this.choir; o.loop = true; o.playbackRate.value = 2 ** (s / 12);
-      o.connect(g); o.start(t, Math.random()); o.stop(t + len * 1.16);
+  /** La silla de cada instrumento: su sitio en estéreo y su eco. */
+  private seat(name: string, pan: number, wet: number): AudioNode {
+    const { ctx } = this.m;
+    const s = this.strand!;
+    const known = s.seats.get(name);
+    if (known) return known;
+    const p = ctx.createStereoPanner();
+    p.pan.value = pan;
+    p.connect(s.dry);
+    const send = ctx.createGain();
+    send.gain.value = wet;
+    p.connect(send).connect(s.wet);
+    s.seats.set(name, p);
+    return p;
+  }
+
+  private sound(s: Section, r: Ready, piece: Piece, heat: number, t: number): void {
+    const step = 15 / piece.bpm;
+    for (const e of r.notes.get(this.step) ?? []) {
+      if ((e.part.heat ?? 0) > heat) continue;
+      // En un acorde se reparte la fuerza entre las notas.
+      const vol = (e.part.vol / Math.sqrt(e.keys.length)) * (0.93 + Math.random() * 0.14);
+      for (const key of e.keys) this.note(e.part.who, key, e.len * step, vol, t + Math.random() * 0.01);
     }
-    m.route(g, { bus: 'music', wet: 0.5 });
+    for (const b of s.beats) {
+      if ((b.heat ?? 0) > heat) continue;
+      const c = b.line[this.step % b.line.length]!;
+      if (c !== '.') this.drum(b.drum, b.vol * HIT[c]! * (0.92 + Math.random() * 0.16), t + Math.random() * 0.006);
+    }
+  }
+
+  private note(who: Who | 'coro', key: number, len: number, vol: number, t: number): void {
+    const { m } = this;
+    const [pan, wet, attack, release] = SEATS[who];
+    vol *= FORWARD[who] ?? 1;
+    const src = m.ctx.createBufferSource();
+    let start = 0;
+    let rate: number;
+    if (who === 'coro') {
+      src.buffer = this.choir; src.loop = true; start = Math.random() * 3;
+      rate = 2 ** ((key - 38) / 12);
+    } else {
+      const zone = this.zones.get(who)?.reduce((a, b) => (Math.abs(b.key - key) < Math.abs(a.key - key) ? b : a));
+      if (!zone) return;
+      src.buffer = zone.buffer; start = zone.start;
+      rate = 2 ** ((key - zone.key) / 12);
+    }
+    if (!m.admit(src, 'music')) return;
+    src.playbackRate.value = rate;
+    const g = m.ctx.createGain();
+    const rise = Math.min(attack, len * 0.4);
+    // El arpa se deja vibrar; los demás callan cuando acaba la nota.
+    const off = t + (who === 'arpa' ? Math.max(len, 0.7) : len);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + rise);
+    g.gain.setValueAtTime(vol, Math.max(t + rise, off - release * 0.35));
+    g.gain.linearRampToValueAtTime(0.0001, off + release);
+    src.connect(g).connect(this.seat(who, pan, wet));
+    src.start(t, start);
+    src.stop(off + release + 0.02);
+  }
+
+  private drum(name: Drum, vol: number, t: number): void {
+    const { m } = this;
+    const hit = this.hits.get(name);
+    if (!hit) return;
+    const src = m.ctx.createBufferSource();
+    if (!m.admit(src, 'music')) return;
+    src.buffer = hit.buffer;
+    src.playbackRate.value = name === 'timbal' || name === 'redoble' ? TIMPANI : 0.98 + Math.random() * 0.04;
+    const g = m.ctx.createGain();
+    g.gain.value = vol;
+    src.connect(g).connect(this.seat(name, DRUM_PAN[name] ?? 0, 0.3));
+    src.start(t, hit.start);
   }
 }

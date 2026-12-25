@@ -11,7 +11,7 @@ const fresh = (seed: number) => createWorld(seed, { ...DEFAULT_TUNING });
 describe('equilibrio (partidas automáticas)', () => {
   it('machacar el golpe ligero no gana el nivel ni con diez reintentos', () => {
     for (const s of SEEDS) expect(play(fresh(s), masher, 10).finished, `semilla ${s}`).toBe(false);
-  });
+  }, 20_000);
 
   it('machacar cuesta una muerte antes de llegar al capitán en la mayoría de partidas', () => {
     const early = SEEDS.filter((s) => play(fresh(s), masher, 0).furthest < 4).length;

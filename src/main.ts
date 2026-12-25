@@ -127,6 +127,7 @@ function leaveRaid(): void {
 function finishRaid(): void {
   const report = settle(campaign!, outcomeOf(world));
   store(report.campaign);
+  sound.announce(nodeOf(world.level.id).last ? 'ascenso' : 'victoria', campaign!.stage);
   sound.coins();
   spoils(report.campaign, world.level.id, report);
 }

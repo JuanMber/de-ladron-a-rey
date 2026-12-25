@@ -25,9 +25,10 @@ export interface Touch {
   bus?: Bus;
 }
 
-const MAX_VOICES = 40;
+/** Lo que puede sonar a la vez sin ahogar un móvil. La música lleva su propia cuenta para no comerse los golpes. */
+const MAX_VOICES = { fx: 40, music: 44 };
 /** Los golpes van muy por encima de la música y del ambiente. */
-const LEVELS: Record<Bus, number> = { fx: 1.15, music: 0.3, bed: 0.3 };
+const LEVELS: Record<Bus, number> = { fx: 1.15, music: 0.45, bed: 0.3 };
 
 export class Mixer {
   readonly noise: AudioBuffer;
@@ -38,7 +39,7 @@ export class Mixer {
   private readonly takes = new Map<string, { buffer: AudioBuffer; start: number }[]>();
   private readonly last = new Map<string, number>();
   private room: Room | null = null;
-  private voices = 0;
+  private readonly voices = { fx: 0, music: 0 };
   readonly ready: Promise<void>;
 
   constructor(readonly ctx: BaseAudioContext) {
@@ -60,25 +61,32 @@ export class Mixer {
   }
 
   get now(): number { return this.ctx.currentTime; }
+  /** La entrada al eco del lugar. */
+  get reverb(): AudioNode { return this.echo; }
   volume(v: number): void { this.master.gain.setTargetAtTime(v, this.now, 0.03); }
 
   private async load(): Promise<void> {
     await Promise.all(Object.entries(FILES).map(async ([path, url]) => {
-      try {
-        const raw = atob(url.slice(url.indexOf(',') + 1));
-        const bytes = new Uint8Array(raw.length);
-        for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
-        const buffer = await this.ctx.decodeAudioData(bytes.buffer);
-        // El MP3 añade un silencio al principio; con él, el golpe sonaría tarde.
-        const data = buffer.getChannelData(0);
-        let i = 0;
-        while (i < data.length && Math.abs(data[i]!) < 0.02) i++;
-        const name = path.replace(/^.*\/(.+)-\d+\.mp3$/, '$1');
-        const takes = this.takes.get(name) ?? [];
-        takes.push({ buffer, start: Math.max(0, i / buffer.sampleRate - 0.001) });
-        this.takes.set(name, takes);
-      } catch { /* sin esa grabación, suenan las demás */ }
+      const take = await this.decode(url);
+      if (!take) return;
+      const name = path.replace(/^.*\/(.+)-\d+\.mp3$/, '$1');
+      this.takes.set(name, [...this.takes.get(name) ?? [], take]);
     }));
+  }
+
+  /** Abre una grabación y busca dónde empieza a sonar. Si falla, suenan las demás. */
+  async decode(url: string): Promise<{ buffer: AudioBuffer; start: number } | null> {
+    try {
+      const raw = atob(url.slice(url.indexOf(',') + 1));
+      const bytes = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+      const buffer = await this.ctx.decodeAudioData(bytes.buffer);
+      // El MP3 añade un silencio al principio; con él, el golpe sonaría tarde.
+      const data = buffer.getChannelData(0);
+      let i = 0;
+      while (i < data.length && Math.abs(data[i]!) < 0.02) i++;
+      return { buffer, start: Math.max(0, i / buffer.sampleRate - 0.001) };
+    } catch { return null; }
   }
 
   /** Cambia el eco al del lugar. */
@@ -116,10 +124,10 @@ export class Mixer {
   }
 
   /** Lleva la cuenta de lo que suena para no saturar un móvil. */
-  private admit(src: AudioScheduledSourceNode): boolean {
-    if (this.voices >= MAX_VOICES) return false;
-    this.voices++;
-    src.onended = () => { this.voices--; };
+  admit(src: AudioScheduledSourceNode, who: 'fx' | 'music' = 'fx'): boolean {
+    if (this.voices[who] >= MAX_VOICES[who]) return false;
+    this.voices[who]++;
+    src.onended = () => { this.voices[who]--; };
     return true;
   }
 

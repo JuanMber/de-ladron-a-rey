@@ -97,12 +97,14 @@ daños, estamina, vida y miedo.
 
 - `src/campaign`: las reglas del mapa: reputación, botín, precios y consecuencias.
 - `src/sim`: las reglas del combate, sin nada de pantalla. Los niveles son datos en [`levels.ts`](src/sim/levels.ts).
-- `src/render`, `src/ui`: lo que se ve y se toca. Las etapas de ladrón y mercenario están pintadas al óleo; la de rey tiene su reparto y reutiliza los lugares (`crown.ts`). Quién va vestido de qué en cada nivel lo decide `rigOf`, en `rigs.ts`.
+- `src/render`, `src/ui`: lo que se ve y se toca. Las tres etapas están pintadas al óleo; lo propio de la de rey está en `crown.ts`. Quién va vestido de qué en cada nivel lo decide `rigOf`, en `rigs.ts`.
 - `src/render/art`: las láminas pintadas. Cada personaje es una lámina con sus piezas sueltas (`rigs.ts` dice dónde está
   cada una) que `puppet.ts` monta sobre el esqueleto de `pose.ts`. Se preparan con `tools/arte.py`, que necesita Pillow y numpy.
 - `docs/laminas`: los prompts de cada lámina, por etapas, con sus imágenes de referencia.
-- `src/audio`: la mezcla (`mixer`), los golpes y voces (`effects`), la música compuesta sobre la marcha (`music`) y el
-  ambiente de cada lugar (`bed`). El volumen de cada canal está en `LEVELS`, en `mixer.ts`.
+- `src/audio`: la mezcla (`mixer`), los golpes y voces (`effects`), la partitura (`score`), quien la toca (`music`) y el
+  ambiente de cada lugar (`bed`). El protagonista tiene un tema que cambia de ladrón a rey, y cada jefe, su motivo. El volumen de cada canal está en `LEVELS`, en `mixer.ts`.
+- `src/audio/orquesta`: las notas grabadas, una por archivo. Se preparan con `tools/orquesta.py`, que necesita ffmpeg y numpy.
+- `docs/musica.md`: los prompts para generar pistas con Lyria.
 - `test`: pruebas de las reglas y partidas automáticas. Comprueban que leer al enemigo termina todos los nodos y que machacar un botón no basta.
 
 ```bash
@@ -119,5 +121,5 @@ ni cuenta con su permiso. Conan y su mundo son creación de Robert E. Howard.
 El juego toma nombres solo de los relatos de Howard, no de películas, cómics, otros
 juegos ni autores posteriores. La música y las voces se hacen aquí. Las láminas al óleo (`src/render/art`) están generadas con inteligencia
 artificial en [Higgsfield](https://higgsfield.ai) y en [Gemini](https://gemini.google.com), y recortadas y montadas aquí. Las grabaciones de
-golpes, pasos y metal son de [Kenney](https://kenney.nl), de dominio público (CC0). Qué es de
+golpes, pasos y metal son de [Kenney](https://kenney.nl), y las notas de orquesta, de [Versilian Studios](https://github.com/sgossner/VSCO-2-CE); todas de dominio público (CC0). Qué es de
 Howard y qué es inventado está en la [sección 2 del documento de diseño](docs/documento-de-diseno.md).

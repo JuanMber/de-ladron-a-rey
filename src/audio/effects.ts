@@ -136,7 +136,7 @@ export class Effects {
           m.play('filo', at({ vol: 0.9, rate: 0.55, wet: 0.6 })); m.play('tajo', at({ vol: 0.8, rate: 0.7 }));
           m.voice(150, 1.6, 0.6, 0.8, 0.9, at({ wet: 1, delay: 0.35 }), 1.7); m.hiss(3000, 240, 1.2, 0.6, 4, 0.1, at({ wet: 1, delay: 0.2 })); m.duck(0.1, 2); break;
         case 'fiend': m.voice(120, 1.8, 0.7, 0.9, 1, at({ wet: 1 }), 1.9); m.hiss(200, 2600, 1.6, 0.6, 3, 0.5, at({ wet: 1 })); m.tone(60, 28, 2, 0.6, 'sawtooth', at({ wet: 1, low: 400 })); m.duck(0.15, 2.2); break;
-        case 'lurk': m.hiss(1600, 180, 0.5, 0.4, 3, 0.1, at({ wet: 0.8 })); break;
+        case 'lurk': m.hiss(1600, 180, 0.5, 1.1, 3, 0.1, at({ wet: 0.8 })); break;
         case 'emerge': m.hiss(160, 1400, 0.45, 0.5, 2, 0.6, at({ wet: 0.6 })); this.cry(w, f, 'roar'); break;
         case 'crack': m.play('olla', at({ vol: 0.8, rate: 0.5, wet: 0.6 })); m.play('crujido', at({ vol: 0.9, rate: 0.7 })); break;
         case 'molten': m.play('olla', at({ vol: 1, rate: 0.4, wet: 0.8 })); for (const d of [0, 0.08, 0.2]) m.play('astilla', at({ rate: 0.6, delay: d })); m.hiss(700, 3000, 1.2, 0.7, 0.8, 0.2, at({ wet: 0.5 })); this.cry(w, f, 'roar'); m.duck(0.2, 1.4); break;
@@ -146,12 +146,12 @@ export class Effects {
         case 'respite': m.voice(150, 0.9, 0.3, 0.7, 0.3, at({ delay: 0.5 }), 0.6); break;
         case 'cry': m.voice(92, 1.5, 0.8, 1, 1, at({ wet: 0.7 }), 0.62); m.voice(139, 1.3, 0.4, 0.9, 1, at({ wet: 0.9, delay: 0.04 }), 0.6); m.tone(70, 32, 1.1, 0.7, 'sine', at({ wet: 0.5 })); m.duck(0.15, 1.6); if (w.allies.length) for (const d of [0.7, 0.9, 1.1]) m.play('madera', at({ vol: 0.6, rate: 1.1, delay: d, wet: 0.4 })); break;
         case 'furious': m.play('mazazo', at({ vol: 0.6, rate: 0.8, wet: 0.5 })); m.play('mazazo', at({ vol: 0.6, rate: 0.8, wet: 0.5, delay: 0.22 })); break;
-        case 'noItem': case 'notYet': case 'noTarget': case 'full': m.play('cuero', at({ vol: 0.5, rate: 1.3 })); break;
+        case 'noItem': case 'notYet': case 'noTarget': case 'full': m.play('cuero', at({ vol: 0.3, rate: 1.3 })); break;
         case 'swap': m.play('ropa', at({ vol: 0.6, rate: 1.3 })); break;
         case 'spill': m.play('monedas', at({ vol: 0.35, rate: 1.3 })); break;
         case 'found': m.play('ropa', at({ vol: 0.7 })); m.play('tintineo', at({ vol: 0.5, rate: 1.4, delay: 0.06 })); break;
         case 'use':
-          if (e.item === 'xuthal') { for (const [i, hz] of [392, 494, 587, 784].entries()) m.tone(hz, hz, 0.7, 0.2, 'triangle', at({ delay: i * 0.09, wet: 0.8 })); } else if (e.item === 'veneno') m.hiss(2600, 1200, 0.4, 0.35, 3, 0.2, at());
+          if (e.item === 'xuthal') { for (const [i, hz] of [392, 494, 587, 784].entries()) m.tone(hz, hz, 0.7, 0.2, 'triangle', at({ delay: i * 0.09, wet: 0.8 })); } else if (e.item === 'veneno') m.hiss(2600, 1200, 0.4, 0.9, 3, 0.2, at());
           else if (e.item === 'loto') m.play('ropa', at({ vol: 0.9, rate: 1.2 }));
           else { m.hiss(300, 3600, 0.9, 0.6, 4, 0.7, at({ wet: 1 })); m.voice(66, 1.2, 0.5, 0.4, 1, at({ wet: 1 }), 1.2); m.duck(0.2, 1.4); }
           break;
@@ -175,7 +175,7 @@ export class Effects {
         case 'noWine': m.play('cuero', at({ vol: 0.5, rate: 1.3 })); break;
         case 'weaponBreak': this.steel(w, e.x, 1); m.play('tintineo', at({ delay: 0.09, rate: 0.7 })); m.play('tintineo', at({ delay: 0.2, rate: 0.9, vol: 0.6 })); break;
         case 'cast': m.hiss(500, 3200, 0.55, 0.45, 5, 0.7, at({ wet: 0.9 })); m.tone(140, 420, 0.5, 0.2, 'sawtooth', at({ wet: 0.9, low: 1400 }), 0.2); break;
-        case 'blink': case 'vanish': m.hiss(3400, 260, 0.45, 0.6, 4, 0.05, at({ wet: 1 })); m.tone(880, 110, 0.4, 0.2, 'triangle', at({ wet: 1 })); break;
+        case 'blink': case 'vanish': m.hiss(3400, 260, 0.45, 1.2, 4, 0.05, at({ wet: 1 })); m.tone(880, 110, 0.4, 0.4, 'triangle', at({ wet: 1 })); break;
         case 'summon': m.voice(74, 1.4, 0.5, 0.3, 0.9, at({ wet: 1 }), 1.3); m.play('crujido', at({ vol: 0.6, rate: 0.5, wet: 1 })); break;
         case 'howl': for (const [i, p] of [340, 390, 300].entries()) this.howl(p, i * 0.35, at({ wet: 0.9 })); break;
         // Tu voz manda, y ellos contestan golpeando el escudo.
