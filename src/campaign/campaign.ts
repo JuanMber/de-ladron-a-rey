@@ -466,8 +466,8 @@ const FATES: Record<LevelId, Record<Fate, string>> = {
     spared: 'Tsotha-lanti ha muerto. En la llanura, los muertos vuelven a estar quietos.',
   },
   trono: {
-    killed: 'Arpello muere en los escalones del trono. No llegó a calentarlo.',
-    spared: 'Arpello baja del trono de rodillas y sale de Tarantia encadenado.',
+    killed: 'Lo que se hacía llamar Arpello muere en los escalones del trono. No llegó a calentarlo.',
+    spared: 'Lo que se hacía llamar Arpello sale de Tarantia encadenado y con una manta por encima.',
   },
 };
 
@@ -548,7 +548,7 @@ const canPardon = (id: LevelId): boolean => id !== 'torre' && id !== 'shamu';
 export function epilogue(c: Campaign): string[] {
   const out: string[] = [];
   const tell = (id: LevelId, killed: string, spared: string): void => { const f = c.done[id]; if (f) out.push(f === 'killed' ? killed : spared); };
-  tell('trono', 'Nadie más ha vuelto a sentarse en tu sitio.', 'Arpello vive en una torre sin ventanas al camino. Todavía firma como rey.');
+  tell('trono', 'Nadie más ha vuelto a sentarse en tu sitio.', 'Lo que fue Arpello vive en una torre sin ventanas al camino. Todavía firma como rey.');
   tell('callejon', 'En Zamora aún hay una patrulla que jura encontrarte. Ya no recuerdan por qué.', 'En una taberna de Zamora, un capitán viejo cuenta que un rey le perdonó la vida. Nadie le cree.');
   tell('fortaleza', 'De la Compañía del Lobo queda una bandera en tu salón.', 'Ulmar guarda tu frontera norte con los que fueron sus lobos.');
   tell('shamar', 'Koth sigue buscando rey.', 'Strabonus no ha vuelto a cruzar el río.');

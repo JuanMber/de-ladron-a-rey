@@ -53,7 +53,7 @@ Tres etapas, cada una con su mapa de cuatro nodos y su manera de pelear.
 
 La partida se guarda en el navegador. Desde el título se puede empezar directamente de
 mercenario o de rey. Faltan por decisión: trepar, antorcha, cuerda y veneno. Las tres etapas
-están pintadas enteras; quedan por pintar cuatro criaturas (`docs/superpowers/specs/2026-12-25-criaturas-design.md`).
+están pintadas enteras, con sus criaturas (`docs/superpowers/specs/2026-12-25-criaturas-design.md`).
 
 ## Jugar
 

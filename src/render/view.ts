@@ -1,13 +1,18 @@
 import type { LevelId } from '../sim/levels';
-import { ATTACKS, KINDS } from '../sim/tuning';
+import { ATTACKS, KINDS, RULES } from '../sim/tuning';
 import { isFighting, isGone, shielded, timing } from '../sim/fighter';
-import type { Fighter, SimEvent, World } from '../sim/types';
+import type { Fighter, Kind, SimEvent, World } from '../sim/types';
 import { canFinish, grabTarget, heldFoe, VIEW_W } from '../sim/world';
 import { Effects } from './fx';
 import { drawWolf } from './wolf';
 import { joints, weaponLength } from './figure';
 import { drawPuppet } from './puppet';
 import { drawSevered } from './severed';
+import { drawFiend } from './fiend';
+import { drawIron } from './iron';
+import { drawNaga } from './naga';
+import { drawSpider, drawWeb } from './spider';
+import type { Look } from './limbs';
 import { rigOf } from './rigs';
 import { sweep } from './brush';
 import { drawHazards, drawShots } from './hazards';
@@ -19,6 +24,18 @@ import { GROUND, VIEW_H, type Scene } from './scene';
 import { paintAquilonia, paintFrontier, paintMap } from './map';
 import type { StageId } from '../campaign/campaign';
 import { paintLevel } from './backdrop';
+
+type Ctx = CanvasRenderingContext2D;
+/** Quien no es un muñeco de nueve piezas: cómo se pinta, su sombra (de pie y en el suelo) y lo alto que llega. */
+interface Creature { draw: (ctx: Ctx, f: Fighter, s: Look, scale: number) => void; shade: number; flat: number; tall: number }
+const CREATURES: Partial<Record<Kind, Creature>> = {
+  wolf: { draw: drawWolf, shade: 56, flat: 82, tall: 104 },
+  severed: { draw: (ctx, f, s, k) => drawSevered(ctx, f, f.lift / k, s), shade: 26, flat: 26, tall: 62 },
+  fiend: { draw: drawFiend, shade: 78, flat: 90, tall: 168 },
+  iron: { draw: drawIron, shade: 58, flat: 96, tall: 214 },
+  naga: { draw: drawNaga, shade: 104, flat: 110, tall: 218 },
+  spider: { draw: (ctx, f, s, k) => drawSpider(ctx, f, f.lift / k, s), shade: 98, flat: 78, tall: 124 },
+};
 
 interface Anim { pose: Pose; trail: { x: number; y: number; bx: number; by: number }[]; sway: number; lastX: number }
 
@@ -103,7 +120,7 @@ export class View {
       const { windup, active } = timing(w, f, f.attack);
       cutting = f.t >= windup - 1 && f.t < windup + active + 3;
     }
-    if (cutting && f.kind !== 'wolf' && f.kind !== 'severed') {
+    if (cutting && !CREATURES[f.kind]) {
       const j = joints(a.pose, rigOf(f, w.level.id)!);
       const s = this.scaleOf(f);
       const len = weaponLength(f.kind, f.kind === 'hero' ? w.weapon : undefined);
@@ -165,16 +182,30 @@ export class View {
     const { ctx } = this;
     const lying = isLying(f) || f.state === 'down';
     const s = this.scaleOf(f);
-    if (f.kind === 'severed') {
-      // Más pequeña y más tenue cuanto más alto vuela.
-      const k = 1 - f.lift / 420;
+    const beast = CREATURES[f.kind];
+    if (beast) {
+      if (f.hidden || (f.kind === 'fiend' && f.state === 'dead')) return;
+      if (f.kind === 'spider' && f.lift > 40 && !lying) {
+        // Su sombra avisa de dónde va a caer: crece y enrojece antes de soltarse.
+        const soon = f.attack === 'drop' ? Math.min(1, f.t / ATTACKS.drop.windup) : 0;
+        const [x, y, r] = [f.x - camX, GROUND + f.z + 2, (46 + soon * 44) * s];
+        const g = ctx.createRadialGradient(0, 0, r * 0.2, 0, 0, r);
+        g.addColorStop(0, `rgba(4,2,5,${0.72 + soon * 0.2})`); g.addColorStop(0.7, `rgba(${8 + soon * 90},4,6,${0.55 + soon * 0.25})`); g.addColorStop(1, 'rgba(8,4,6,0)');
+        ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.24); ctx.fillStyle = g; ctx.fillRect(-r, -r, r * 2, r * 2);
+        if (soon > 0) { ctx.strokeStyle = `rgba(255,74,40,${0.35 + soon * 0.6})`; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(0, 0, r * 0.94, 0, 7); ctx.stroke(); }
+        ctx.restore();
+        return;
+      }
+      // Más pequeña y más tenue cuanto más alto está.
+      const k = Math.max(0.3, 1 - f.lift / 420);
+      const wide = (lying ? beast.flat : beast.shade) * s * k;
       ctx.fillStyle = `rgba(6,4,7,${0.55 * k})`;
-      ctx.beginPath(); ctx.ellipse(f.x - camX, GROUND + f.z + 2, 26 * s * k, 6 * s * k, 0, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(f.x - camX - (f.kind === 'naga' ? 42 * f.facing * s : 0), GROUND + f.z + 2, wide, Math.max(6, Math.min(11, wide * 0.14)) * s, 0, 0, 7); ctx.fill();
       return;
     }
     ctx.fillStyle = 'rgba(6,4,7,.55)';
     ctx.beginPath();
-    ctx.ellipse(f.x - camX - (lying ? (f.kind === 'wolf' ? 0 : 60) * f.facing * s : 0), GROUND + f.z + 2, (lying ? 82 : f.kind === 'wolf' ? 56 : 42) * s, 8 * s, 0, 0, 7);
+    ctx.ellipse(f.x - camX - (lying ? 60 * f.facing * s : 0), GROUND + f.z + 2, (lying ? 82 : 42) * s, 8 * s, 0, 0, 7);
     ctx.fill();
     // Un aro cálido a los pies distingue a los tuyos en el barullo.
     if (f.ally && !lying) { ctx.strokeStyle = 'rgba(255,196,110,.75)'; ctx.lineWidth = 2.5; ctx.stroke(); }
@@ -203,16 +234,17 @@ export class View {
     if (f.kind === 'hero' && f.safe > 0 && f.state !== 'dodge' && f.state !== 'finish' && Math.floor(this.time * 14) % 2) ctx.globalAlpha = 0.6;
     if (isOld(f)) ctx.globalAlpha = 0.85;
     if (f.illusion) ctx.globalAlpha = 0.62 + 0.12 * Math.sin(this.time * 9 + f.id);
-    if (f.kind === 'wolf') drawWolf(ctx, f, { flash, tell, time: this.time + f.id * 0.7 });
-    else if (f.kind === 'severed') drawSevered(ctx, f, f.lift / s, { flash, tell, time: this.time + f.id * 0.7 });
+    const beast = CREATURES[f.kind];
+    if (beast) beast.draw(ctx, f, { flash, tell, danger, time: this.time + f.id * 0.7 }, s);
     else drawPuppet(ctx, f, rigOf(f, w.level.id)!, { pose: a.pose, tell, danger, flash, time: this.time + f.id * 0.7, sway: a.sway, weapon: f.kind === 'hero' ? w.weapon : undefined, shield: f.kind === 'hero' && shielded(w) });
+    if (f.kind === 'hero' && w.webbed > 0) drawWeb(ctx, w.webbed / RULES.webFor, this.time);
     ctx.restore();
   }
 
   private marker(w: World, f: Fighter): void {
     const { ctx } = this;
     const x = f.x - w.camX;
-    const top = GROUND + f.z - (f.kind === 'severed' ? f.lift / this.scaleOf(f) + 62 : f.kind === 'wolf' ? 104 : 186) * this.scaleOf(f);
+    const top = GROUND + f.z - (CREATURES[f.kind]?.tall ?? 186) * this.scaleOf(f) - f.lift;
     ctx.textAlign = 'center';
     if (!f.aware && !isGone(f)) this.eye(x, top - 6, f.suspicion);
     if (f.kind !== 'hero' && (f.ally || !KINDS[f.kind].boss) && isFighting(f) && !isGone(f) && f.sinceHit < 150) {
@@ -282,4 +314,4 @@ const everyone = (w: World): Fighter[] => [w.hero, ...w.allies, ...w.foes];
 const isLying = (f: Fighter): boolean => f.state === 'dead' || f.state === 'finished' || f.state === 'out';
 const isOld = (f: Fighter): boolean => isLying(f) && f.t > 60;
 /** Los caídos se pintan debajo de los que siguen en pie. */
-const layer = (f: Fighter): number => (isLying(f) ? -500 : 0) + f.z;
+const layer = (f: Fighter): number => (isLying(f) ? -500 : f.lift > 100 ? 300 : f.hidden ? -300 : 0) + f.z;

@@ -35,10 +35,15 @@ export function shaded(name: SheetName, shade: Shade = 'plain'): HTMLCanvasEleme
 }
 
 /** Prepara las láminas del reparto con el decorado, para que nada se atasque en mitad de la pelea, y suelta las demás. */
+/** Criaturas y lobos: su lámina, y quién se convierte en qué. */
+const BEASTS: Partial<Record<Kind, SheetName>> = { wolf: 'lobo', fiend: 'demonio', iron: 'hierro', naga: 'serpiente', spider: 'arana' };
+const TURNS: Partial<Record<Kind, Kind>> = { outlaw: 'fiend', usurper: 'naga' };
+
 export function warmPuppets(id: LevelId): void {
   const cast = new Set<SheetName>(['armas', 'armas2', 'escudos']);
   const add = (kind: Kind, ally = false): void => {
-    if (kind === 'wolf') { cast.add('lobo'); return; }
+    const beast = BEASTS[kind];
+    if (beast) { cast.add(beast); return; }
     const rig = rigOf({ kind, ally, companion: false }, id);
     for (const sheet of [rig?.sheet, rig?.head.sheet, rig?.shield?.sheet]) if (sheet) cast.add(sheet);
   };
@@ -47,6 +52,7 @@ export function warmPuppets(id: LevelId): void {
     add(kind);
     // En la guerra puede tocar un bando o el otro.
     if (CLAN[kind]) add(CLAN[kind]);
+    if (TURNS[kind]) add(TURNS[kind]);
   }
   // Con el rey va una de sus tres tropas, y un hechicero puede levantar muertos en cualquier sitio.
   if (nodeOf(id).stage === 'rey') { add('undead'); for (const t of TROOP_IDS) add(TROOPS[t].kind, true); }

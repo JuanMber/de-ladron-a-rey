@@ -27,7 +27,7 @@ export function createWorld(seed: number, tuning: Tuning, level: Level = LEVELS.
   const { weapon, uses, wine } = setup;
   const w: World = {
     tuning, level, setup, rng: seed | 0, frame: 0, hitstop: 0, shake: 0, camX: 0, lockX: 0,
-    hero: createHero(260, setup), weapon, uses, wine, drunk: 0, guard: 99,
+    hero: createHero(260, setup), weapon, uses, wine, drunk: 0, webbed: 0, guard: 99,
     foes: [], allies: [], shots: [],
     order: 'follow', rally: 260, reserve: setup.reserve,
     ward: level.ward === undefined ? null : { x: level.ward, z: 8, hp: RULES.wardHp, maxHp: RULES.wardHp },
@@ -102,6 +102,7 @@ export function retry(w: World): void {
   w.uses = w.checkpoint.uses;
   w.wine = Math.max(1, w.checkpoint.wine);
   w.drunk = 0;
+  w.webbed = 0;
   w.buffer = null;
   w.hitstop = 0;
   w.shake = 0;
@@ -310,6 +311,7 @@ function heroAct(w: World, input: Input): void {
         h.vx = (len > 0.2 ? input.x / len : -h.facing) * RULES.dodgeSpeed;
         h.vz = (len > 0.2 ? input.z / len : 0) * RULES.dodgeSpeed * 0.6;
         setState(h, 'dodge');
+        w.webbed = Math.max(0, w.webbed - RULES.webShake);
         w.events.push({ type: 'dodge', id: h.id, x: h.x, z: h.z });
       }
       return;
@@ -332,7 +334,7 @@ function heroAct(w: World, input: Input): void {
     return;
   }
   if (len > 0.2 && Math.hypot(input.x, input.z) > 0.2) {
-    const speed = (sneaking ? RULES.sneakSpeed : KINDS.hero.speed * (h.exhausted ? 0.55 : 1)) * Math.min(1, len);
+    const speed = (sneaking ? RULES.sneakSpeed : KINDS.hero.speed * (h.exhausted ? 0.55 : 1) * (w.webbed > 0 ? RULES.webPace : 1)) * Math.min(1, len);
     const mx = (ix / len) * speed;
     const mz = (iz / len) * speed * 0.65;
     h.x += mx;
@@ -451,6 +453,7 @@ export function step(w: World, input: Input): void {
   w.frame++;
   w.phaseT++;
   if (w.drunk > 0) w.drunk--;
+  if (w.webbed > 0) w.webbed--;
   if (w.phase !== 'end') w.stats.frames++;
   const h = w.hero;
 
@@ -528,7 +531,7 @@ export function step(w: World, input: Input): void {
     for (const f of w.allies) if (w.phaseT > 90 || f.x > cam + 45) f.x = Math.min(cam + VIEW_W - 45, Math.max(cam + 45, f.x));
     if (gate) for (const f of [h, ...w.allies]) f.x = Math.min(gate.x - 66, f.x);
     if (h.hp <= 0 || w.ward?.hp === 0) setPhase(w, 'dead');
-    else if (w.foes.some((f) => f.state === 'kneel')) bossFalls(w);
+    else if (w.foes.some((f) => f.state === 'kneel')) { if (!w.foes.some((f) => KINDS[f.kind].passing && isFighting(f))) bossFalls(w); }
     else if (!w.foes.some((f) => f.encounter === w.encounter && isFighting(f))) clearEncounter(w, false);
   } else if (w.phase === 'walk' || w.phase === 'prowl') {
     h.x = Math.min(w.level.width - 60, Math.max(w.camX + 45, h.x));

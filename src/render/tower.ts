@@ -1,9 +1,13 @@
 import { glow } from './blaze';
 import { paintHall } from './hall';
+import { drawCocoon } from './spider';
 import { CHUNK, motes, type Scene } from './scene';
 
 /** La gema late en la mesa, junto al trono de Yara. */
 const HEART = { x: 3 * CHUNK + 763, y: 280 };
+
+/** Lo que cuelga del techo donde vive la araña: distancia, largo de la cuerda y tamaño. */
+const LARDER = [[2352, 34, 0.33], [2446, 76, 0.24], [3002, 52, 0.36], [3096, 22, 0.25]] as const;
 
 /** Por dentro de la Torre del Elefante: se entra y se sale por puertas de marfil. */
 export const paintTowerHall = (density: number): Scene => paintHall(density, {
@@ -22,6 +26,7 @@ export const paintTowerHall = (density: number): Scene => paintHall(density, {
     const k = time % 1.5;
     const beat = Math.exp(-k * 6) + 0.7 * Math.exp(-Math.max(0, k - 0.28) * 6) * (k > 0.28 ? 1 : 0);
     glow(ctx, HEART.x - camX, HEART.y, 150, 130, 0.2 + 0.35 * beat, 'ruby');
+    for (const [x, y, size] of LARDER) if (x > camX - 60 && x < camX + 1020) drawCocoon(ctx, x - camX, y, size, time);
   },
   front(ctx, camX, time) { motes(ctx, camX, time, '#b8f090', 30, 20); },
 });

@@ -6,8 +6,8 @@ import { LEVELS, type LevelId } from '../src/sim/levels';
 import type { Kind } from '../src/sim/types';
 
 const SHEETS = Object.keys(import.meta.glob('../src/render/art/*.webp'));
-/** El lobo no es un muñeco: se monta en `wolf.ts`. Ni la puerta, que está en `siege.ts`. El arco va aparte, en `BOW`: la cuerda tiene que seguir a la mano. */
-const CAST: Kind[] = ['hero', 'hunter', 'clansman', 'warlord', ...Object.values(LEVELS).flatMap((l) => l.encounters.flatMap((e) => e.foes.map((f) => f.kind))).filter((k) => k !== 'wolf' && k !== 'gate')];
+/** El lobo y las criaturas no son muñecos: cada uno tiene su esqueleto. Ni la puerta, que está en `siege.ts`. El arco va aparte, en `BOW`: la cuerda tiene que seguir a la mano. */
+const CAST: Kind[] = ['hero', 'hunter', 'clansman', 'warlord', ...Object.values(LEVELS).flatMap((l) => l.encounters.flatMap((e) => e.foes.map((f) => f.kind))).filter((k) => !['wolf', 'gate', 'iron', 'spider'].includes(k))];
 
 const DRESSED = [VETERAN, KING, IN_BED, DRAGON, KOTHIAN];
 
@@ -39,6 +39,10 @@ describe('láminas pintadas', () => {
     const ways = kinds.map((kind) => JSON.stringify(stanceOf({ kind, stage: 0 }).rest));
     expect(new Set(ways).size).toBe(kinds.length);
     expect(stanceOf({ kind: 'warlock', stage: 4 })).not.toBe(stanceOf({ kind: 'warlock', stage: 3 }));
+  });
+
+  it('las cuatro criaturas tienen lámina', () => {
+    for (const sheet of ['demonio', 'hierro', 'serpiente', 'arana']) expect(SHEETS).toContain(`../src/render/art/${sheet}.webp`);
   });
 
   it('los recortes no se salen de la lámina', () => {

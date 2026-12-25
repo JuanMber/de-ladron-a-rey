@@ -32,6 +32,7 @@ const HINTS: Record<LevelId, readonly (Hint | null)[]> = {
     SNEAK,
     null,
     null,
+    ['Cuando su sombra te busque, apártate. Abajo se la puede herir', 'Cuando su sombra te busque, apártate. Abajo se la puede herir'],
     ['Su magia no se bloquea: esquívala. Las copias se deshacen al tocarlas', 'Su magia no se bloquea: esquívala. Las copias se deshacen al tocarlas'],
   ],
   aldea: [
@@ -70,7 +71,7 @@ const HINTS: Record<LevelId, readonly (Hint | null)[]> = {
     ['O manda a los tuyos. Cargad: pegan más, pero se alejan', 'Orden manda a los tuyos. Cargad: pegan más, pero se alejan'],
     ['Quien cae no vuelve. Mira cuántos hombres te quedan', 'Quien cae no vuelve. Mira cuántos hombres te quedan'],
     ['Aguantad delante de la puerta: O hasta que se planten', 'Aguantad delante de la puerta: Orden hasta que se planten'],
-    null,
+    ['El acero rebota en el hierro. Agriétalo con K, o hazle fallar junto a la muralla', 'El acero rebota en el hierro. Agriétalo con el golpe pesado, o hazle fallar junto a la muralla'],
     ['Strabonus pide más antorchas cuando sangra. Vigila la puerta', 'Strabonus pide más antorchas cuando sangra. Vigila la puerta'],
   ],
   shamu: [
@@ -90,6 +91,10 @@ const HINTS: Record<LevelId, readonly (Hint | null)[]> = {
 export const hintFor = (id: LevelId, encounter: number, touch: boolean): string => HINTS[id][encounter]?.[touch ? 1 : 0] ?? '';
 /** Cuando Tsotha-lanti pierde la cabeza. */
 export const HEADLESS = 'La cabeza manda: pégale cuando baje. Si tumbas el cuerpo, bajará a levantarlo';
+/** Cuando cae Ascalante y llega lo que Toth-Amón mandó. */
+export const FIEND = 'Algo corre por las sombras. No le pegas hasta que salta y aterriza';
+/** Cuando Arpello se quita la máscara. */
+export const UNMASKED = 'Las escamas paran casi todo. Haz que muerda el suelo y pégale en la cabeza';
 export const wineHint = (touch: boolean): string => (touch ? 'Un trago de vino cura. Muchos seguidos emborrachan' : 'Q: un trago de vino cura. Muchos seguidos emborrachan');
 
 const KNEELING: Record<LevelId, readonly [title: string, text: string]> = {
@@ -104,7 +109,7 @@ const KNEELING: Record<LevelId, readonly [title: string, text: string]> = {
   alcoba: ['Ascalante está de rodillas', 'Sabe quién más quería tu corona.'],
   shamar: ['Un rey está de rodillas', 'Koth pagaría por él.'],
   shamu: ['Tsotha-lanti busca su cabeza a tientas', 'Mientras se mueva, los muertos no descansan.'],
-  trono: ['Arpello está de rodillas', 'La sala entera mira qué haces.'],
+  trono: ['La Serpiente que Habla baja la cabeza', 'Bajo la corona nunca hubo un hombre. La sala entera mira qué haces.'],
 };
 /** Lo que se lee ante el jefe caído, y los dos botones. */
 export function kneeling(w: World): { title: string; text: string; kill: string; spare: string } {

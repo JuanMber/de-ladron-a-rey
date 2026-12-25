@@ -1,5 +1,5 @@
 import type { Kind, Order, SimEvent, World } from '../sim/types';
-import { KINDS } from '../sim/tuning';
+import { KINDS, RULES } from '../sim/tuning';
 import { VIEW_W } from '../sim/world';
 import { glow, type Hue } from './blaze';
 import { puff, PUFFS, splat, SPLATS, stampAt, type Smoke } from './brush';
@@ -89,6 +89,11 @@ export class Effects {
           const far = e.x + e.dir * 26;
           // Los muertos no sangran: se deshacen en polvo.
           if (kind === 'severed') { this.spray('smoke', e.heavy ? 9 : 5, far, e.z, chest, e.dir * 0.4, 1, 'witch'); this.spray('spark', 12, far, e.z, chest, e.dir, 1.2, '#c4f09a'); break; }
+          // El de hierro sangra metal fundido; el del anillo es hueso y polvo; la araña, caparazón.
+          if (kind === 'iron') { this.spray('spark', e.heavy ? 34 : 18, far, e.z, chest, e.dir, 1.5, '#ffb050'); this.spray('chunk', e.heavy ? 9 : 4, far, e.z, chest, e.dir, 1, '#4a4642'); break; }
+          if (kind === 'fiend' || kind === 'spider') { const bone = kind === 'fiend'; this.spray('smoke', e.heavy ? 8 : 4, far, e.z, chest - 40, e.dir * 0.4, 1, bone ? 'soot' : 'gore'); this.spray('chunk', e.heavy ? 12 : 6, far, e.z, chest - 40, e.dir, 1, bone ? '#a08a62' : '#2c2022'); break; }
+          // Entre las escamas apenas entra.
+          if (kind === 'naga' && e.damage < w.tuning.lightDamage * RULES.scales * 1.1) { this.spray('spark', 9, e.x, e.z, chest, -e.dir, 0.9, '#d8e0a0'); this.spray('blood', 3, far, e.z, chest, e.dir, 0.6, '#5e0c0c'); break; }
           if (kind === 'undead') { this.spray('smoke', e.heavy ? 9 : 4, far, e.z, chest, e.dir * 0.4, 1, 'ash'); this.spray('chunk', e.heavy ? 9 : 4, far, e.z, chest, e.dir, 0.9, '#8a7a58'); break; }
           this.spray('blood', e.heavy ? 22 : 9, far, e.z, chest, e.dir, e.heavy ? 1.35 : 0.8, '#5e0c0c');
           this.spray('dust', e.heavy ? 4 : 2, far, e.z, chest, e.dir * 0.9, 1, 'gore');
@@ -159,7 +164,17 @@ if (kind === 'undead') { this.spray('smoke', 16, e.x, e.z, chest - 26, 0, 1, 'as
         case 'thud': this.spray('chunk', 5, e.x, e.z, chest, -1, 0.8, '#6b4630'); this.spray('dust', 3, e.x, e.z, 60, -1, 0.7, 'dust'); break;
         case 'gateBreak': for (const z of [10, 50, 95]) { this.spray('chunk', 22, e.x, z, 110, 1, 1.5, '#5a3d2c'); this.spray('dust', 10, e.x, z, 40, 0, 1.4, 'dust'); } break;
         case 'wardHit': case 'wardLost': this.spray('spark', 16, e.x, e.z, 60, 0, 1.4, '#ffb45a'); this.spray('smoke', 6, e.x, e.z, 90, 0, 1, 'soot'); break;
-        case 'death': if (kind === 'severed') { this.spray('smoke', 26, e.x, e.z, 60, 0, 1.2, 'witch'); this.spray('spark', 20, e.x, e.z, 60, 0, 1.4, '#c4f09a'); break; } if (kind !== 'undead' && !KINDS[kind].still) this.pool(e.x, e.z, 74); break;
+        case 'fiend': this.spray('smoke', 34, e.x, e.z, 14, 0, 1.6, 'soot'); this.spray('spark', 18, e.x, e.z, 20, 0, 1.4, '#ff6a5a'); break;
+        case 'lurk': this.spray('smoke', 14, e.x, e.z, 34, 0, 1, 'soot'); break;
+        case 'emerge': this.spray('smoke', 12, e.x, e.z, 12, 0, 1.1, 'soot'); this.spray('dust', 6, e.x, e.z, 4, 0, 1, 'dust'); break;
+        case 'crack': this.flashes.set(e.id, 0.7); this.spray('chunk', 12, e.x, e.z, 130, 0, 1.2, '#4a4642'); this.spray('spark', 16, e.x, e.z, 130, 0, 1.4, '#ffb050'); this.say(e.id, 'Se agrieta', '#ffb878'); break;
+        case 'molten': this.flashes.set(e.id, 1); this.burst('fire', e.x, e.z, 130, 1, 240); this.spray('chunk', 24, e.x, e.z, 130, 0, 1.6, '#4a4642'); this.spray('spark', 40, e.x, e.z, 130, 0, 2, '#ffb050'); this.say(e.id, 'Sangra hierro', '#ffb050'); break;
+        case 'mend': this.spray('smoke', 14, e.x, e.z, 120, 0, 1, 'ash'); this.say(e.id, 'El hierro se cierra', '#c5b8a8'); break;
+        case 'unmask': this.flashes.set(e.id, 1); this.burst('witch', e.x, e.z, 120, 1, 230); this.spray('smoke', 30, e.x, e.z, 90, 0, 1.3, 'witch'); this.spray('chunk', 18, e.x, e.z, 110, 0, 1.4, '#b88a3a'); this.say(0, '¡Ka nama kaa lajerama!', '#ffd76a'); break;
+        case 'climb': this.spray('dust', 7, e.x, e.z, 6, 0, 1, 'dust'); break;
+        case 'respite': this.say(0, 'Recobras el aliento. +1 trago', '#ffd9a0'); break;
+        case 'webbed': this.say(0, 'Enredado: rueda para soltarte', '#e8e2d2'); break;
+        case 'death': if (kind === 'fiend') { this.spray('smoke', 34, e.x, e.z, 50, 0, 1.3, 'soot'); this.spray('chunk', 18, e.x, e.z, 60, 0, 1.2, '#a08a62'); break; } if (kind === 'iron') { this.spray('spark', 44, e.x, e.z, 110, 0, 1.8, '#ffb050'); this.spray('smoke', 18, e.x, e.z, 90, 0, 1.2, 'ash'); break; } if (kind === 'spider') { this.spray('chunk', 16, e.x, e.z, 60, 0, 1.2, '#2c2022'); this.spray('smoke', 8, e.x, e.z, 50, 0, 1, 'gore'); break; } if (kind === 'severed') { this.spray('smoke', 26, e.x, e.z, 60, 0, 1.2, 'witch'); this.spray('spark', 20, e.x, e.z, 60, 0, 1.4, '#c4f09a'); break; } if (kind !== 'undead' && !KINDS[kind].still) this.pool(e.x, e.z, 74); break;
         case 'behead':
           this.flashes.set(e.id, 1);
           this.burst('witch', e.x, e.z, 165, 1, 190);

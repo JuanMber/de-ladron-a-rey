@@ -2,6 +2,7 @@ import { ATTACKS, KINDS, RULES, WEAPONS, type AttackSpec } from './tuning';
 import type { AttackId, Fighter, Kind, State, World } from './types';
 import { scare, scareNearby } from './morale';
 import { outlives } from './severed';
+import { hide, isPlated, rebound, yields } from './beasts';
 
 export const DEPTH = 110;
 
@@ -21,7 +22,7 @@ export function createFighter(id: number, kind: Kind, x: number, z: number, enco
     cooldown: 0, engaged: 0, drift: 1, walked: 0,
     aware: true, suspicion: 0, post: x, patrols: false, round: id * 47,
     risen: false, illusion: false, stage: 0,
-    ally: false, companion: false, prey: 0, lift: 0, heard: null,
+    ally: false, companion: false, prey: 0, lift: 0, hidden: false, heard: null,
   };
 }
 
@@ -129,7 +130,7 @@ export function kill(w: World, f: Fighter, by: 'blade' | 'finisher', heavy = fal
     w.events.push({ type: f.companion ? 'fallen' : 'death', id: f.id, x: f.x, z: f.z });
     return;
   }
-  if (w.phase !== 'choice' && by === 'blade' && outlives(w, f)) return;
+  if (w.phase !== 'choice' && by === 'blade' && (outlives(w, f) || yields(w, f))) return;
   if (KINDS[f.kind].rises && !f.risen && by === 'blade' && !heavy && w.phase !== 'choice') {
     // Vuelve a levantarse: a los muertos hay que tumbarlos o rematarlos.
     f.risen = true;
@@ -139,13 +140,20 @@ export function kill(w: World, f: Fighter, by: 'blade' | 'finisher', heavy = fal
     return;
   }
   f.hp = 0;
-  if (KINDS[f.kind].boss && by === 'blade') {
+  if (KINDS[f.kind].boss && !KINDS[f.kind].passing && by === 'blade') {
     setState(f, 'kneel');
     f.vx = 0;
     w.events.push({ type: 'kneel', id: f.id, x: f.x, z: f.z });
     return;
   }
   setState(f, by === 'finisher' ? 'finished' : 'dead');
+  if (KINDS[f.kind].passing && w.hero.hp > 0) {
+    // Vencida la criatura, un respiro: queda incursión por delante.
+    w.hero.hp = Math.min(w.hero.maxHp, w.hero.hp + RULES.respite);
+    w.wine++;
+    w.webbed = 0;
+    w.events.push({ type: 'respite', id: w.hero.id, x: w.hero.x, z: w.hero.z });
+  }
   w.events.push({ type: 'death', id: f.id, x: f.x, z: f.z });
   if (f.kind !== 'hero') w.stats.killed++;
   if (f.kind !== 'hero') scareNearby(w, f, by === 'finisher' ? w.tuning.fearOnFinish : 12);
@@ -228,6 +236,8 @@ export function hurt(w: World, victim: Fighter, blow: Blow): void {
     return;
   }
 
+  if (isPlated(victim)) { rebound(w, victim, a, attacker, at); return; }
+
   // El escudo cubre mientras espera o prepara el golpe, no mientras golpea.
   const covered = victim.state === 'idle' || victim.state === 'walk' ||
     (victim.state === 'attack' && victim.attack !== null && victim.t < timing(w, victim, victim.attack).windup);
@@ -253,6 +263,7 @@ export function hurt(w: World, victim: Fighter, blow: Blow): void {
     return;
   }
 
+  damage *= hide(w, victim);
   if (victim.exhausted) damage *= RULES.exhaustedDamage;
   victim.hp -= damage;
   w.events.push({ type: 'hit', ...at, damage, heavy: a.topples });
@@ -325,8 +336,9 @@ export function resolveAttack(w: World, f: Fighter, targets: Fighter[]): void {
     if (v.state === 'kneel' || v.state === 'down' || v.state === 'held') continue;
     // El filo no busca a quien ya se ha rendido, salvo que vaya a por él.
     if (f.kind === 'hero' && v.state === 'surrender' && w.aim !== v.id) continue;
-    const ahead = (v.x - f.x) * f.facing;
-    if (ahead < -14 || ahead > specOf(w, f, id).reach || Math.abs(v.z - f.z) > (f.kind === 'hero' ? RULES.heroDepth : RULES.depth)) continue;
+    const { around } = ATTACKS[id];
+    const ahead = around ? Math.abs(v.x - f.x) : (v.x - f.x) * f.facing;
+    if (ahead < -14 || ahead > specOf(w, f, id).reach || Math.abs(v.z - f.z) > (around ?? (f.kind === 'hero' ? RULES.heroDepth : RULES.depth))) continue;
     f.hitIds.push(v.id);
     strike(w, f, v, id);
     if (f.state !== 'attack') return;

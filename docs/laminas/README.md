@@ -269,7 +269,7 @@ AVOID: fairy-tale castle, onion domes, minarets, big flames, people, text, label
 
 ## Las criaturas
 
-Por pintar.
+Ya en el juego.
 
 ### El demonio del anillo (`demonio`)
 

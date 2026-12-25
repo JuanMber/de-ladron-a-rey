@@ -52,6 +52,8 @@ const cast: Swing = {
 const swings: Record<AttackId, Swing> = {
   claw: chop, pierce: thrust, shoot: bow, throwKnife: chop, serpents: cast, bolt: cast, eruption: cast,
   swoop: cast,
+  // Las criaturas tienen su propio esqueleto: esto solo cubre el hueco.
+  pounce: chop, rake: chop, hammer: chop, cuff: chop, ram: chop, tail: chop, fang: chop, drop: chop, sting: chop, silk: chop,
   bash: { back: p({ hip: 70, hx: -10, lean: -0.05, s1: -0.6, e1: 0.4, w: 1.0, s2: 1.0, e2: 2.2, f2x: -36 }), hit: p({ hip: 66, hx: 26, lean: 0.48, s1: -0.9, e1: 0.1, w: 0.6, s2: 1.5, e2: 1.6, f1x: 52, f2x: -42 }) },
   chop: great, bite: chop, burn: thrust, pound: cast, signal: { back: cast.back, hit: cast.back },
   charge: { back: p({ hip: 62, hx: -18, lean: 0.55, s1: -0.9, e1: -0.2, w: -0.6, s2: 0.4, e2: 1.2, f1x: 20, f2x: -44 }), hit: p({ hip: 62, hx: 24, lean: 0.95, head: -0.6, s1: 1.2, e1: 1.5, w: 1.5, s2: 1.0, e2: 1.8, f1x: 50, f2x: -50 }) },

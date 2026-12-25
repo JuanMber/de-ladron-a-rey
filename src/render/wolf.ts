@@ -1,7 +1,7 @@
 import { ATTACKS } from '../sim/tuning';
 import type { Fighter } from '../sim/types';
 import { drawTell, type Pt } from './figure';
-import { shaded } from './puppet';
+import { kit } from './limbs';
 import type { Bone, Box, Dot } from './rigs';
 
 type Ctx = CanvasRenderingContext2D;
@@ -22,7 +22,6 @@ type Leg = typeof FRONT | typeof HIND;
 const UNIT = 0.15;
 /** Punto del lomo que hace de origen, a medio camino entre hombro y cadera. */
 const MIDDLE: Dot = [478, 512];
-const span = ({ a, b }: Bone): number => Math.hypot(b[0] - a[0], b[1] - a[1]) * UNIT;
 
 /** Un lobo pintado, mirando a la derecha y con el origen entre las patas. */
 export function drawWolf(ctx: Ctx, f: Fighter, s: { flash: number; tell: number; time: number }): void {
@@ -34,48 +33,9 @@ export function drawWolf(ctx: Ctx, f: Fighter, s: { flash: number; tell: number;
   const run = f.state === 'walk';
   const hurt = f.state === 'stagger' || f.state === 'kneel';
   const a = f.walked * 0.055;
-  const base = ctx.globalAlpha;
 
-  const stamp = (box: Box, at: Dot, shade: 'plain' | 'far'): void => {
-    const [x, y, w, h] = box;
-    const k = shaded('lobo').width / 1024;
-    ctx.scale(UNIT, UNIT);
-    ctx.drawImage(shaded('lobo', shade), x * k, y * k, w * k, h * k, x - at[0], y - at[1], w, h);
-    if (s.flash > 0) {
-      ctx.globalAlpha = base * s.flash * 0.55;
-      ctx.drawImage(shaded('lobo', 'flash'), x * k, y * k, w * k, h * k, x - at[0], y - at[1], w, h);
-      ctx.globalAlpha = base;
-    }
-  };
-  const plate = (box: Box, at: Dot, x: number, y: number, angle: number, flip = false): void => {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(angle);
-    if (flip) ctx.scale(-1, 1);
-    stamp(box, at, 'plain');
-    ctx.restore();
-  };
-  const bone = (b: Bone, from: Pt, to: Pt, shade: 'plain' | 'far'): void => {
-    ctx.save();
-    ctx.translate(from.x, from.y);
-    ctx.rotate(Math.atan2(to.y - from.y, to.x - from.x) - Math.atan2(b.b[1] - b.a[1], b.b[0] - b.a[0]));
-    stamp(b.box, b.a, shade);
-    ctx.restore();
-  };
-  /** `bend`: hacia dónde dobla la pata. El codo va atrás; la rodilla, adelante. */
-  const leg = (l: Leg, top: Pt, paw: Pt, bend: 1 | -1, shade: 'plain' | 'far'): void => {
-    const u = span(l.upper);
-    const v = span(l.lower);
-    const dx = paw.x - top.x;
-    const dy = paw.y - top.y;
-    const d = Math.max(Math.abs(u - v) + 1, Math.min(u + v - 0.4, Math.hypot(dx, dy)));
-    const toward = Math.atan2(dy, dx);
-    const open = Math.acos((u * u + d * d - v * v) / (2 * u * d));
-    const joint = { x: top.x + Math.cos(toward - bend * open) * u, y: top.y + Math.sin(toward - bend * open) * u };
-    const end = { x: top.x + Math.cos(toward) * d, y: top.y + Math.sin(toward) * d };
-    bone(l.lower, joint, end, shade);
-    bone(l.upper, top, joint, shade);
-  };
+  const { plate: put, limb } = kit(ctx, 'lobo', UNIT, s.flash);
+  const plate = (box: Box, at: Dot, x: number, y: number, angle: number, flip = false): void => put({ box, at }, { x, y }, angle, 'plain', { flip });
 
   ctx.save();
   if (!lying) { ctx.translate(0, -leap * 26); ctx.rotate(-leap * 0.18 + (hurt ? 0.08 : 0)); }
@@ -89,7 +49,8 @@ export function drawWolf(ctx: Ctx, f: Fighter, s: { flash: number; tell: number;
     else if (leap) paw = { x: x + (front ? 40 : -40) * (0.4 + leap * 0.6), y: y + 28 };
     else if (run) paw = { x: x + Math.sin(a + phase) * 27, y: -4 - Math.max(0, Math.cos(a + phase)) * 13 };
     else paw = { x: x + (front ? 3 + crouch * 9 : -4 - crouch * 9) + (shade === 'far' ? 6 : 0), y: -4 - crouch * 2 };
-    leg(l, top, paw, front ? -1 : 1, shade);
+    // El codo dobla atrás; la rodilla, adelante.
+    limb(l.upper, l.lower, top, paw, front ? -1 : 1, shade);
   };
   legs(HIND, 2.2, -31, 'far');
   legs(FRONT, 5.2, 38, 'far');

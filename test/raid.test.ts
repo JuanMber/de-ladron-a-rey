@@ -175,13 +175,13 @@ describe('armas y vino', () => {
 describe('el hechicero', () => {
   it('su muerte deshace las copias y a los muertos, y no se le perdona', () => {
     const w = createWorld(1, { ...DEFAULT_TUNING }, LEVELS.torre);
-    w.encounter = 3;
+    w.encounter = 4;
     w.hero.x = 3650; w.camX = 3250;
     step(w, input());
     const s = w.foes[0]!;
-    const copy = createFighter(90, 'sorcerer', s.x + 200, 20, 3);
+    const copy = createFighter(90, 'sorcerer', s.x + 200, 20, 4);
     copy.illusion = true;
-    const dead = createFighter(91, 'undead', s.x + 100, 90, 3);
+    const dead = createFighter(91, 'undead', s.x + 100, 90, 4);
     w.foes.push(copy, dead);
     s.x = w.hero.x + 80; s.z = w.hero.z; s.hp = 1;
     Object.assign(s, { state: 'stagger', t: 0, duration: 200 });

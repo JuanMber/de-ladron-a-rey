@@ -35,6 +35,7 @@ export function unleash(w: World, f: Fighter, h: Fighter = w.hero): void {
       shoot(w, f, h, 'bolt', 5.6, damage);
       if (f.stage >= 2 && !f.illusion) { shoot(w, f, h, 'bolt', 5.2, damage, 0.55); shoot(w, f, h, 'bolt', 5.2, damage, -0.55); }
       break;
+    case 'silk': shoot(w, f, h, 'silk', 7.2, damage); break;
     case 'serpents': {
       // Una fila de serpientes que avanza por el suelo hacia donde estabas.
       const n = 7;
@@ -69,7 +70,8 @@ export function stepMagic(w: World): void {
     const struck = !s.ally && open && near(h) ? h : others.find(near);
     if (!struck) continue;
     s.life = 0;
-    const id = s.kind === 'arrow' ? 'shoot' : s.kind === 'knife' ? 'throwKnife' : 'bolt';
+    if (s.kind === 'silk' && struck === h && h.state !== 'block') { w.webbed = RULES.webFor; w.events.push({ type: 'webbed', id: h.id, x: h.x, z: h.z }); }
+    const id = s.kind === 'arrow' ? 'shoot' : s.kind === 'knife' ? 'throwKnife' : s.kind === 'silk' ? 'silk' : 'bolt';
     hurt(w, struck, { id, fromX: struck.x - Math.sign(s.vx) * 20, damage: s.damage, magic: s.kind === 'bolt', ally: s.ally });
     if (struck === h) break;
   }

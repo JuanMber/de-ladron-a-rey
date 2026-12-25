@@ -9,7 +9,7 @@ export type Bot = (w: World) => Input;
 const rank = (w: World, f: Fighter): number =>
   Math.abs(f.x - w.hero.x) + (KINDS[f.kind].still ? 3000 : 0) - (w.ward && KINDS[f.kind].arson && f.x > w.lockX ? 1500 : 0);
 const nearest = (w: World): Fighter | null =>
-  w.foes.filter((f) => (isFighting(f) && f.state !== 'down' && f.lift < RULES.overhead) || (f.mood === 'flee' && !isGone(f)))
+  w.foes.filter((f) => (isFighting(f) && f.state !== 'down' && f.lift < RULES.overhead && !f.hidden) || (f.mood === 'flee' && !isGone(f)))
     .sort((a, b) => rank(w, a) - rank(w, b))[0] ?? null;
 
 const approach = (w: World, f: Fighter, dist: number): Partial<Input> => {
@@ -34,7 +34,8 @@ export const reader: Bot = (w) => {
   if (w.phase === 'choice') return input(canSpare(w) ? { block: w.phaseT % 60 > 50 } : { grab: w.phaseT % 60 === 50 });
   if (w.phase === 'walk' && w.wine > 0 && h.hp < h.maxHp * 0.5) return input({ drink: w.frame % 60 === 0 });
   const f = nearest(w);
-  if (!f) return input({ x: 1 });
+  // Si lo único que queda está en las sombras o en el techo, espera a que salga.
+  if (!f) return input({ x: w.phase === 'fight' ? 0 : 1 });
   const held = heldFoe(w);
   if (held) return input({ grab: h.t > 12 && w.frame % 6 === 0 });
 

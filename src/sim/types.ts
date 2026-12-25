@@ -7,11 +7,13 @@ export type Kind =
   | 'chief' | 'priest' | 'sorcerer'
   | 'soldier' | 'clansman' | 'merc' | 'wolf' | 'torcher'
   | 'lieutenant' | 'knight' | 'warlord' | 'ape' | 'general' | 'gate'
-  | 'outlaw' | 'overlord' | 'warlock' | 'usurper' | 'severed';
+  | 'outlaw' | 'overlord' | 'warlock' | 'usurper' | 'severed'
+  | 'fiend' | 'iron' | 'naga' | 'spider';
 export type AttackId =
   | 'light' | 'heavy' | 'slash' | 'stab' | 'smash' | 'cut' | 'sweep' | 'execute'
   | 'claw' | 'pierce' | 'shoot' | 'throwKnife' | 'serpents' | 'bolt' | 'eruption'
-  | 'bash' | 'chop' | 'bite' | 'burn' | 'charge' | 'pound' | 'signal' | 'swoop';
+  | 'bash' | 'chop' | 'bite' | 'burn' | 'charge' | 'pound' | 'signal' | 'swoop'
+  | 'pounce' | 'rake' | 'hammer' | 'cuff' | 'ram' | 'tail' | 'fang' | 'drop' | 'sting' | 'silk';
 export type WeaponId = 'sword' | 'axe' | 'spear' | 'dagger' | 'mace' | 'greatsword';
 
 export type State =
@@ -96,6 +98,8 @@ export interface Fighter {
   prey: number;
   /** Altura a la que flota, en píxeles de mundo. */
   lift: number;
+  /** Metido en las sombras: ni se le ve ni se le toca. */
+  hidden: boolean;
   /** Quien no ve: dónde te oyó por última vez. */
   heard: { x: number; z: number } | null;
 }
@@ -116,7 +120,7 @@ export type Action = 'light' | 'heavy' | 'dodge' | 'grab' | 'drink';
 
 export interface Projectile {
   id: number;
-  kind: 'arrow' | 'knife' | 'bolt';
+  kind: 'arrow' | 'knife' | 'bolt' | 'silk';
   x: number;
   z: number;
   vx: number;
@@ -147,7 +151,8 @@ export type SimEvent =
   | {
     type: 'finisher' | 'death' | 'surrender' | 'flee' | 'doubt' | 'grab' | 'throw' | 'fall' | 'dodge' | 'exhausted' | 'kneel'
     | 'robbed' | 'alarm' | 'drink' | 'drunk' | 'noWine' | 'weaponBreak' | 'collapse' | 'rise' | 'summon' | 'blink' | 'vanish' | 'cast' | 'shove'
-    | 'order' | 'reinforced' | 'fallen' | 'howl' | 'signal' | 'thud' | 'gateBreak' | 'wardHit' | 'wardLost' | 'behead';
+    | 'order' | 'reinforced' | 'fallen' | 'howl' | 'signal' | 'thud' | 'gateBreak' | 'wardHit' | 'wardLost' | 'behead'
+    | 'fiend' | 'lurk' | 'emerge' | 'crack' | 'molten' | 'mend' | 'unmask' | 'climb' | 'webbed' | 'respite';
     id: number;
   } & At
   | { type: 'erupt'; kind: Hazard['kind'] } & At
@@ -224,6 +229,8 @@ export interface World {
   wine: number;
   /** Fotogramas de borrachera acumulados. */
   drunk: number;
+  /** Fotogramas que le quedan al héroe enredado en seda. */
+  webbed: number;
   foes: Fighter[];
   allies: Fighter[];
   /** La última orden del rey, y dónde se planta quien aguanta. */

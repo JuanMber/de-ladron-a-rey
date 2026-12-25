@@ -3,6 +3,7 @@ import type { AttackId, Fighter, Kind, World } from './types';
 import { createFighter, DEPTH, isFighting, isFree, isGone, random, setState, startAttack, timing } from './fighter';
 import { unleash, volley } from './magic';
 import { drift, grope, isHeadless } from './severed';
+import { unmask, WAYS } from './beasts';
 import { watch } from './stealth';
 
 export function walk(f: Fighter, dx: number, dz: number, speed: number): void {
@@ -73,7 +74,7 @@ function raise(w: World, n: number): void {
 }
 
 /** Los que han caído vuelven a ponerse en pie, fueran de quien fueran. */
-function raiseFallen(w: World, n: number): void {
+export function raiseFallen(w: World, n: number): void {
   const fallen = [...w.allies, ...w.foes].filter((f) => f.state === 'dead' && !KINDS[f.kind].still && f.kind !== 'undead' && f.x > w.lockX + 40 && f.x < w.lockX + 920).slice(0, n);
   for (const [i, c] of fallen.entries()) {
     const u = join(w, 'undead', c.x, c.z);
@@ -166,12 +167,7 @@ function bossTurn(w: World, f: Fighter): void {
       w.events.push({ type: 'summon', id: f.id, x: f.x, z: f.z });
       join(w, 'guard', w.lockX - 60, 25);
       if (!w.setup.fewerFoes) join(w, 'guard', w.lockX + 1020, 85);
-    } else if (f.stage === 1 && left < 0.4) {
-      f.stage = 2;
-      // Con el hechicero vivo, los muertos también pelean por él.
-      if (w.setup.sorcery) raiseFallen(w, 2);
-      else { w.events.push({ type: 'summon', id: f.id, x: f.x, z: f.z }); join(w, 'bandit', w.lockX - 60, 60); }
-    }
+    } else if (left < 0.5) unmask(w, f);
   } else if (f.kind === 'priest') {
     if (f.stage === 0 && left < 0.65) { f.stage = 1; raise(w, 2); }
     else if (f.stage === 1 && left < 0.3) { f.stage = 2; raise(w, 1); }
@@ -220,10 +216,10 @@ export function carryOn(w: World, f: Fighter, h: Fighter): boolean {
 
 const BURN_FROM = 92;
 
-function scorch(w: World, f: Fighter): void {
+export function scorch(w: World, f: Fighter, by: number = RULES.wardBurn): void {
   const { ward } = w;
   if (!ward || ward.hp <= 0 || Math.abs(ward.x - f.x) > BURN_FROM + 30) return;
-  ward.hp = Math.max(0, ward.hp - RULES.wardBurn);
+  ward.hp = Math.max(0, ward.hp - by);
   w.events.push({ type: ward.hp > 0 ? 'wardHit' : 'wardLost', id: f.id, x: ward.x, z: ward.z });
 }
 
@@ -242,6 +238,8 @@ function torchWard(w: World, f: Fighter, spec: (typeof KINDS)[Kind]): boolean {
 export function think(w: World, f: Fighter): void {
   const spec = KINDS[f.kind];
   if (spec.still) return;
+  const own = WAYS[f.kind];
+  if (own) { own(w, f); return; }
   if (f.kind === 'severed') { drift(w, f); return; }
   if (isHeadless(f)) { grope(w, f); return; }
   const h = preyOf(w, f);
@@ -296,7 +294,7 @@ export function think(w: World, f: Fighter): void {
   if (spec.boss) {
     const before = f.x;
     bossTurn(w, f);
-    if (f.x !== before) return;
+    if (f.x !== before || !isFree(f)) return;
   }
   if (torchWard(w, f, spec)) return;
   if (guards(w, f)) {
@@ -377,10 +375,10 @@ function fightFromAfar(w: World, f: Fighter, dz: number, dist: number, side: 1 |
 export function separate(foes: Fighter[]): void {
   for (let i = 0; i < foes.length; i++) {
     const a = foes[i]!;
-    if (!isFree(a) || a.mood === 'flee' || !a.aware || a.lift) continue;
+    if (!isFree(a) || a.mood === 'flee' || !a.aware || a.lift || a.hidden) continue;
     for (let j = i + 1; j < foes.length; j++) {
       const b = foes[j]!;
-      if (!isFree(b) || b.mood === 'flee' || !b.aware || b.lift) continue;
+      if (!isFree(b) || b.mood === 'flee' || !b.aware || b.lift || b.hidden) continue;
       const dx = b.x - a.x;
       const dz = b.z - a.z;
       if (Math.abs(dx) > 58 || Math.abs(dz) > 26) continue;

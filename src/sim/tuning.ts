@@ -89,6 +89,8 @@ export interface AttackSpec {
   ranged?: boolean;
   /** Fotogramas que deja aturdido, si no son los normales. */
   stun?: number;
+  /** Alcanza también a la espalda, y a esta distancia en profundidad. */
+  around?: number;
 }
 
 /** El daño del héroe viene de `Tuning`; aquí vale 0. */
@@ -115,6 +117,17 @@ export const ATTACKS: Readonly<Record<AttackId, AttackSpec>> = {
   pound:      { windup: 48, active: 1, recovery: 56, damage: 17, reach: 420, stamina: 0, knockback: 7, shieldDamage: 0, hitstop: 9, topples: false, lunge: 0, ranged: true },
   signal:     { windup: 40, active: 1, recovery: 34, damage: 12, reach: 900, stamina: 0, knockback: 4, shieldDamage: 0, hitstop: 5, topples: false, lunge: 0, ranged: true },
   swoop:      { windup: 40, active: 22, recovery: 72, damage: 15, reach: 62,  stamina: 0, knockback: 8, shieldDamage: 0, hitstop: 7, topples: false, lunge: 14 },
+  // Las criaturas.
+  pounce:  { windup: 40, active: 16, recovery: 66, damage: 17, reach: 74,  stamina: 0, knockback: 9,  shieldDamage: 0, hitstop: 8,  topples: false, lunge: 14 },
+  rake:    { windup: 20, active: 5,  recovery: 34, damage: 10, reach: 104, stamina: 0, knockback: 5,  shieldDamage: 0, hitstop: 5,  topples: false, lunge: 5 },
+  hammer:  { windup: 52, active: 6,  recovery: 60, damage: 30, reach: 138, stamina: 0, knockback: 16, shieldDamage: 0, hitstop: 14, topples: true,  lunge: 4 },
+  cuff:    { windup: 34, active: 5,  recovery: 38, damage: 16, reach: 128, stamina: 0, knockback: 11, shieldDamage: 0, hitstop: 8,  topples: false, lunge: 4 },
+  ram:     { windup: 48, active: 1,  recovery: 60, damage: 0,  reach: 120, stamina: 0, knockback: 0,  shieldDamage: 0, hitstop: 0,  topples: false, lunge: 0, ranged: true },
+  tail:    { windup: 36, active: 10, recovery: 40, damage: 16, reach: 158, stamina: 0, knockback: 12, shieldDamage: 0, hitstop: 8,  topples: false, lunge: 0, around: 44 },
+  fang:    { windup: 48, active: 7,  recovery: 78, damage: 29, reach: 188, stamina: 0, knockback: 13, shieldDamage: 0, hitstop: 13, topples: true,  lunge: 5 },
+  drop:    { windup: 64, active: 4,  recovery: 62, damage: 22, reach: 78,  stamina: 0, knockback: 12, shieldDamage: 0, hitstop: 11, topples: true,  lunge: 0, around: 34 },
+  sting:   { windup: 28, active: 6,  recovery: 40, damage: 12, reach: 112, stamina: 0, knockback: 6,  shieldDamage: 0, hitstop: 6,  topples: false, lunge: 5 },
+  silk:    { windup: 38, active: 1,  recovery: 30, damage: 3,  reach: 620, stamina: 0, knockback: 2,  shieldDamage: 0, hitstop: 4,  topples: false, lunge: 0, ranged: true },
   eruption:   { windup: 50, active: 1, recovery: 66, damage: 20, reach: 700, stamina: 0, knockback: 6, shieldDamage: 0, hitstop: 9, topples: false, lunge: 0, ranged: true },
 };
 
@@ -157,6 +170,8 @@ export interface KindSpec {
   name: string;
   side: Side | null;
   boss?: boolean;
+  /** Jefe de paso: muere sin pedir clemencia y la incursión sigue. */
+  passing?: boolean;
   /** Prefiere pelear de lejos, a esta distancia. */
   keeps?: number;
   /** Se levanta una vez si no se le tumba con un golpe pesado o un remate. */
@@ -214,6 +229,10 @@ export const KINDS: Readonly<Record<Kind, KindSpec>> = {
   warlock: { name: 'Tsotha-lanti', side: 'culto', boss: true, keeps: 360, hp: 200, speed: 1.9, shield: 0, morale: Infinity, sturdy: true, attacks: ['bolt', 'serpents', 'eruption'], cooldown: [42, 82], hover: 360, scale: 1.18 },
   usurper: { name: 'Arpello de Pellia', side: 'traidores', boss: true, charges: true, guards: 0.28, hp: 320, speed: 2.6, shield: 0, morale: Infinity, sturdy: true, attacks: ['cut', 'execute', 'charge'], cooldown: [30, 66], hover: 190, scale: 1.24 },
   severed: { name: 'La cabeza de Tsotha-lanti', side: 'culto', boss: true, beast: true, keeps: 270, hp: 125, speed: 3.4, shield: 0, morale: Infinity, sturdy: true, attacks: ['bolt', 'swoop'], cooldown: [70, 120], hover: 270, scale: 1.18 },
+  fiend:   { name: 'El demonio del anillo', side: null, boss: true, passing: true, beast: true, hp: 150, speed: 6.4, shield: 0, morale: Infinity, sturdy: false, attacks: ['pounce', 'rake'], cooldown: [30, 60], hover: 205, scale: 1.16 },
+  iron:    { name: 'El demonio de hierro', side: null, boss: true, passing: true, beast: true, hp: 110, speed: 1.5, shield: 100, morale: Infinity, sturdy: true, attacks: ['hammer', 'cuff', 'ram'], cooldown: [40, 80], hover: 100, scale: 1.22 },
+  naga:    { name: 'Arpello, la Serpiente que Habla', side: 'traidores', boss: true, beast: true, hp: 320, speed: 2.7, shield: 0, morale: Infinity, sturdy: true, attacks: ['fang', 'tail'], cooldown: [34, 70], hover: 190, scale: 1.2 },
+  spider:  { name: 'La araña de la torre', side: null, boss: true, passing: true, beast: true, hp: 120, speed: 3, shield: 0, morale: Infinity, sturdy: true, attacks: ['drop', 'sting', 'silk'], cooldown: [34, 70], hover: 190, scale: 1.1 },
   gate:    { name: 'La puerta', side: null, still: true, hp: 190, speed: 0, shield: 0, morale: Infinity, sturdy: true, attacks: [], cooldown: [0, 0], hover: 0, scale: 1 },
 };
 
@@ -293,6 +312,21 @@ export const RULES = {
   holdReach: 190,
   wardHp: 100,
   wardBurn: 7,
+  wardRam: 11,
+  /** Vida que recobras al vencer a una criatura de paso; además, deja un trago de vino. */
+  respite: 40,
+  /** El demonio de hierro: cuánto dura abierto, lo que le entra entonces, y cuánto se agrieta si falla contra la muralla (a esta profundidad o menos). */
+  moltenFor: 400,
+  moltenHurt: 1.25,
+  wallCrack: 50,
+  wallDepth: 40,
+  /** La serpiente: lo que paran las escamas y lo que duele con la cabeza en el suelo. */
+  scales: 0.6,
+  spentHurt: 1.5,
+  /** La seda: cuánto dura, a qué paso te deja y lo que suelta una voltereta. */
+  webFor: 210,
+  webPace: 0.45,
+  webShake: 80,
   /** El acero ligero apenas araña una puerta. */
   gateLight: 0.3,
   volleyEvery: 250,

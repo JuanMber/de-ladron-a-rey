@@ -10,6 +10,7 @@ export const HELD: Record<Kind, Arm> = {
   soldier: 'spear', clansman: 'axe', merc: 'sword', wolf: 'claw', torcher: 'torch', lieutenant: 'sword',
   knight: 'spear', warlord: 'axe', ape: 'claw', general: 'greatsword', gate: 'claw',
   outlaw: 'sword', overlord: 'sword', warlock: 'staff', usurper: 'greatsword', severed: 'claw',
+  fiend: 'claw', iron: 'claw', naga: 'claw', spider: 'claw',
 };
 
 export interface Pt { x: number; y: number }

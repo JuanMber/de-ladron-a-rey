@@ -143,6 +143,9 @@ export const LEVELS: Readonly<Record<LevelId, Level>> = {
         { kind: 'undead', from: 'left', z: 30, far: 60, spare: true },
         { kind: 'cultist', from: 'left', z: 90, far: 160 },
       ] },
+      { x: 2700, wait: 200, foes: [
+        { kind: 'spider', from: 'right', z: 55 },
+      ] },
       { x: 3650, foes: [
         { kind: 'sorcerer', from: 'right', z: 55 },
       ] },
@@ -306,7 +309,7 @@ export const LEVELS: Readonly<Record<LevelId, Level>> = {
       { x: 2500, wait: 170, foes: [
         { kind: 'torcher', from: 'right', z: 20 },
         { kind: 'torcher', from: 'right', z: 90, far: 180 },
-        { kind: 'brute', from: 'left', z: 55, far: 60 },
+        { kind: 'iron', from: 'left', z: 55, far: 60 },
         { kind: 'torcher', from: 'left', z: 35, far: 380, spare: true },
       ] },
       { x: 2500, wait: 190, foes: [

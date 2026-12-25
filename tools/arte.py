@@ -159,13 +159,15 @@ def dress(img: Image.Image, box: tuple[int, int, int, int], dye: tuple[float, fl
     return Image.fromarray(px.clip(0, 255).round().astype('uint8'), 'RGBA')
 
 
-for name in ['heroe', 'veterano', 'guardia', 'capitan', 'bandido', 'bruto', 'cazador', 'arquero', 'tuerto', 'cultista', 'muerto', 'sacerdote', 'yara', 'mercenario', 'incendiario', 'brenna', 'lobo', 'soldado', 'clan', 'caballero', 'murtagh', 'simio', 'ulmar', 'ascalante', 'strabonus', 'tsotha', 'arpello', 'rey', 'dragon', 'koth', 'armas', 'armas2']:
+for name in ['heroe', 'veterano', 'guardia', 'capitan', 'bandido', 'bruto', 'cazador', 'arquero', 'tuerto', 'cultista', 'muerto', 'sacerdote', 'yara', 'mercenario', 'incendiario', 'brenna', 'lobo', 'soldado', 'clan', 'caballero', 'murtagh', 'simio', 'ulmar', 'ascalante', 'strabonus', 'tsotha', 'arpello', 'rey', 'dragon', 'koth', 'demonio', 'hierro', 'serpiente', 'arana', 'armas', 'armas2']:
     if not (SRC / f'{name}.png').exists():
         print('falta', name)
         continue
     img = cut(Image.open(SRC / f'{name}.png')).convert('RGBA')
     if name in ('veterano', 'ascalante', 'strabonus', 'tsotha', 'arpello', 'rey', 'dragon', 'koth'):
         img = unpink(img, 6)
+    if name in ('demonio', 'hierro', 'serpiente', 'arana'):
+        img = unpink(img, 12)
     if name in STUBS:
         img = drop_stubs(img, STUBS[name])
     if name in BARE:

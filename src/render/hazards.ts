@@ -117,6 +117,7 @@ export function drawShots(ctx: Ctx, w: World, time: number): void {
     const x = s.x - w.camX;
     const y = GROUND + s.z - 104;
     const dir = Math.sign(s.vx);
+    if (s.kind === 'silk') { silk(ctx, x, y + 34, dir, time * 9 + s.id); continue; }
     if (s.kind === 'bolt') { bolt(ctx, x, y, GROUND + s.z, dir, time + s.x * 0.01); continue; }
     ctx.fillStyle = 'rgba(6,4,7,.4)';
     ctx.beginPath(); ctx.ellipse(x, GROUND + s.z, 18, 4, 0, 0, 7); ctx.fill();
@@ -128,6 +129,22 @@ export function drawShots(ctx: Ctx, w: World, time: number): void {
     drawShot(ctx, s.kind, s.kind === 'arrow' ? 66 : 20);
     ctx.restore();
   }
+}
+
+/** Un ovillo de seda que se va abriendo, con la hebra detrás. */
+function silk(ctx: Ctx, x: number, y: number, dir: number, turn: number): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 9; i++) {
+    const a = turn + i * 0.7;
+    ctx.strokeStyle = i % 2 ? 'rgba(240,234,218,.95)' : 'rgba(198,190,174,.85)';
+    ctx.lineWidth = 1.3 + (i % 3) * 0.7;
+    ctx.beginPath(); ctx.ellipse(0, 0, 15, 5 + (i % 4) * 3, a, 0, 4.6); ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(226,218,200,.5)';
+  for (const o of [-6, 0, 7]) { ctx.beginPath(); ctx.moveTo(0, o * 0.5); ctx.quadraticCurveTo(-dir * 34, o * 2 + Math.sin(turn + o) * 5, -dir * 74, o); ctx.stroke(); }
+  ctx.restore();
 }
 
 /** Fuego de brujo: un corazón blanco, la llama que deja atrás y su luz en el suelo. */
