@@ -7,6 +7,130 @@ Al guardar, el nombre del archivo es el que va entre paréntesis en cada título
 
 # Etapa de rey
 
+## El rey y los soldados
+
+Por pintar.
+
+### El rey Conan (`rey`)
+
+Sustituye al veterano en la etapa de rey. La primera imagen es él mismo, tu lámina del mercenario. En la alcoba, donde pelea sin armadura, pondré esta cabeza sobre el cuerpo que ya tenemos.
+
+Referencias:
+
+1. [`ref-19-rey`](referencias/ref-19-rey.jpg)
+2. [`ref-9-juego`](referencias/ref-9-juego.jpg)
+
+Formato 1:1. Comprobar: Que sea él, con más años y algo de gris en las sienes. Aro de oro liso, sin puntas. Los brazos y los muslos, desnudos y enormes. Nueve piezas sueltas.
+
+```text
+Create a square 1:1 image: a cut-out puppet parts sheet for a 2D game character.
+
+IMAGE 1 IS THE SAME MAN, TEN YEARS YOUNGER, AND ALSO THE TEMPLATE. Keep its layout exactly: 9 separate pieces, each one in the same position, at the same size, at the same angle and seen from the same side as in image 1. The new sheet will be animated with the same skeleton, so the pieces must line up. Keep his identity: the same face, the same blue eyes, the same skin, the same scar on the cheekbone, the same long black hair. Repaint every piece to show ten more years, and give him the new clothes described below. Do not return image 1 unchanged.
+
+IMAGE 2 IS THE FINISHED GAME. Match its painting style only (dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush). Do not copy its people or its scenery.
+
+THE CHARACTER NOW: a barbarian who took a civilised kingdom with his own hands and wears its crown without ever having been tamed by it, in an ancient age of swords. About forty-five, at the height of his strength, massive, sombre and watchful: even broader and heavier than in image 1. War gear of a fighting king: plain, costly, dented by real use. He should look like a lion that has learned to sit on a throne.
+
+TOP ROW, left to right:
+1. HEAD with neck, face in profile looking RIGHT: clearly the same man, older; deeper lines at the brow and beside the mouth, a full thick black beard cut square, a little grey only at the temples and in the beard at the chin, long black hair pushed back behind the ear, a very thick neck; around the brow one narrow plain band of old gold, smooth, with NO points and NO jewels.
+2. TORSO only, from the base of the neck to the waist, NO arms, NO head: a heavy breastplate of dark blued steel shaped to a huge chest, with bright worn edges, hammer marks and two old sword cuts, a border of old gold, and on the breastbone one round old-gold disc with a simple lion's head in relief; tall enough to cover the stomach; dark red wool at the neck.
+3. HIPS and skirt only, NO legs, dressed up to its top edge, no bare skin at the waist: very wide dark leather belt with a heavy round old-gold buckle, over a war skirt of thick dark leather strips with steel plates at their ends, and deep red wool showing under them, to mid-thigh.
+4. BACK PIECE alone: a very long heavy royal cloak of deep blood-red wool with a worn old-gold border, and a big thick collar made from the tawny mane of a lion, hanging straight down.
+
+BOTTOM ROW, left to right, each limb hanging straight down, rounded at both ends:
+5. UPPER ARM, shoulder to elbow: enormous bare muscular arm with old scars, and one broad old-gold arm-ring.
+6. FOREARM with a CLOSED FIST, holding nothing: very thick bare forearm, a long bracer of dark blued steel with an old-gold rim, big scarred bare fist.
+7. FOREARM with an OPEN hand: the same bracer, big scarred bare hand.
+8. THIGH, hip to knee: massive bare thigh with long old scars.
+9. LOWER LEG with the foot pointing RIGHT: tall dark leather boot with a full shin guard of dark blued steel and an old-gold rim.
+
+LIGHT: soft even light from above, seen as through a long 100 mm lens at f/11 with everything sharp, thin warm copper edge light (about 2800 K). Skin, steel and clothes must stay clearly lighter than pure black, so he reads against a dark background. PALETTE: #B8794F skin, #7E1F1A red, #4A5260 blued steel, #A98548 old gold, #9A7446 lion mane.
+
+BACKGROUND: one flat, uniform, solid magenta, exactly #FF00FF, from edge to edge, like a chroma-key screen: no texture, no gradient, no shadow, no glow, no halo. Never use magenta, pink or purple inside the painting itself.
+
+AVOID: assembled full figure, extra, missing or duplicated pieces, pieces touching each other or cut by the edge, weapons, shield, text, letters, numbers, arrows, boxes, grid lines, cast shadows, blood, likeness of any real actor, a different man, frail old man, white beard, braided beard, tall crown, crown with points, helmet, armoured arms, sleeves, trousers, giant shoulder pads, clean shiny new armour, golden armour.
+```
+
+### Dragón Negro (`dragon`)
+
+Tu guardia personal: la tropa que siempre acude. Su escudo lo saco yo del que ya tenemos, pintado de negro.
+
+Referencias:
+
+1. [`ref-4-nueve-piezas-jefe`](referencias/ref-4-nueve-piezas-jefe.jpg)
+2. [`ref-9-juego`](referencias/ref-9-juego.jpg)
+
+Formato 1:1. Comprobar: Se le ve la cara. El acero negro se distingue del fondo por los bordes gastados. Sin dragones dibujados ni cuernos.
+
+```text
+Create a square 1:1 image: a cut-out puppet parts sheet for a 2D game character.
+
+IMAGE 1 IS THE TEMPLATE. Keep its layout exactly: 9 separate pieces, each one in the same position, at the same size, at the same angle and seen from the same side as in image 1. The new sheet will be animated with the same skeleton, so the pieces must line up. Repaint every piece as a DIFFERENT character; do not keep the face, clothes or colours of image 1.
+
+IMAGE 2 IS THE FINISHED GAME. Match its painting style only (dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush). Do not copy its people or its scenery.
+
+NEW CHARACTER: a BLACK DRAGON: one of the picked household guards of a king, in an ancient age of swords: tall, hard, loyal, about thirty-five, a veteran chosen man by man. Black steel, worn silver edges, dark red cloth. He should look like the last door between the king and his enemies.
+
+TOP ROW, left to right:
+1. HEAD with neck, face in profile looking RIGHT: strong weathered face with a short dark beard and a steady look, clearly visible; an open-faced helmet of black steel with cheek guards, bright worn edges and one low ridge of small overlapping steel scales running from front to back like the spine of a lizard; a mail curtain behind the neck; the ridge is whole and inside the image.
+2. TORSO only, from the base of the neck to the waist, NO arms, NO head: black steel breastplate with bright worn edges and scratches, plain, over fine grey mail, with dark red cloth at the neck.
+3. HIPS and skirt only, NO legs, dressed up to its top edge, no bare skin at the waist: broad black leather belt with a plain silver buckle, a skirt of overlapping black steel plates over grey mail and dark red cloth, to mid-thigh.
+4. BACK PIECE alone: a mid-length heavy black wool cloak with a narrow dark red border, hanging straight down.
+
+BOTTOM ROW, left to right, each limb hanging straight down, rounded at both ends:
+5. UPPER ARM, shoulder to elbow: shoulder guard of three overlapping black steel plates with worn silver edges, over a grey mail sleeve.
+6. FOREARM with a CLOSED FIST, holding nothing: black steel forearm guard with worn silver edges, black leather glove, closed fist.
+7. FOREARM with an OPEN hand: black steel forearm guard with worn silver edges, black leather glove, open hand.
+8. THIGH, hip to knee: grey mail over dark cloth with a black steel thigh plate.
+9. LOWER LEG with the foot pointing RIGHT: black steel greave with worn silver edges over a black leather boot.
+
+LIGHT: soft even light from above, seen as through a long 100 mm lens at f/11 with everything sharp, cold silver edge light (about 6000 K) on every black steel edge. The clothes must stay clearly lighter than pure black, so they read against a dark background. PALETTE: #3E4048 black steel, #A9ADB2 worn silver, #6E2420 dark red, #5B5F66 mail.
+
+BACKGROUND: one flat, uniform, solid magenta, exactly #FF00FF, from edge to edge, like a chroma-key screen: no texture, no gradient, no shadow, no glow, no halo. Never use magenta, pink or purple inside the painting itself.
+
+AVOID: assembled full figure, extra, missing or duplicated pieces, pieces touching each other or cut by the edge, weapons, text, letters, numbers, arrows, boxes, grid lines, cast shadows, blood, likeness of any real actor, spear, shield, dragon emblem, dragon head, horns, wings, plume, closed visor, gold, samurai, knight in full plate, modern or fantasy-game armour, giant shoulder pads, glowing eyes.
+```
+
+### Soldado de Koth (`koth`)
+
+Sustituye al mercenario del Lobo en Shamar y en la llanura. Es el enemigo que más se ve en la etapa.
+
+Referencias:
+
+1. [`ref-4-nueve-piezas-jefe`](referencias/ref-4-nueve-piezas-jefe.jpg)
+2. [`ref-9-juego`](referencias/ref-9-juego.jpg)
+
+Formato 1:1. Comprobar: El azafrán manda sobre el metal, para no confundirlo con tus Dragones. El pico del yelmo, entero.
+
+```text
+Create a square 1:1 image: a cut-out puppet parts sheet for a 2D game character.
+
+IMAGE 1 IS THE TEMPLATE. Keep its layout exactly: 9 separate pieces, each one in the same position, at the same size, at the same angle and seen from the same side as in image 1. The new sheet will be animated with the same skeleton, so the pieces must line up. Repaint every piece as a DIFFERENT character; do not keep the face, clothes or colours of image 1.
+
+IMAGE 2 IS THE FINISHED GAME. Match its painting style only (dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush). Do not copy its people or its scenery.
+
+NEW CHARACTER: a FOOT SOLDIER in the invading army of a rich, greedy southern kingdom, in an ancient age of swords: wiry and strong, about thirty, dark-skinned, tired, cruel, badly paid. Saffron-yellow cloth, brown leather and dull bronze: far more yellow cloth than metal, so that he can be told at a glance from soldiers in black steel.
+
+TOP ROW, left to right:
+1. HEAD with neck, face in profile looking RIGHT: lean dark-skinned face with a hooked nose, a short curled black beard and narrow eyes, clearly visible; a simple conical bronze helmet, dented, with a saffron-yellow cloth wound around its base and hanging behind the neck; the point of the helmet is whole and inside the image.
+2. TORSO only, from the base of the neck to the waist, NO arms, NO head: thick saffron-yellow quilted coat, stained by smoke and dust, with a small square of overlapping dull bronze scales tied over the chest by two brown leather straps.
+3. HIPS and skirt only, NO legs, dressed up to its top edge, no bare skin at the waist: wide brown leather belt with a plain bronze buckle, the saffron-yellow quilted coat continuing to mid-thigh, split at the front, with a frayed dark brown border.
+4. BACK PIECE alone: a short rough brown wool cloak with a saffron-yellow edge, dusty and torn at the hem, hanging straight down.
+
+BOTTOM ROW, left to right, each limb hanging straight down, rounded at both ends:
+5. UPPER ARM, shoulder to elbow: loose saffron-yellow quilted sleeve with a small brown leather shoulder cap.
+6. FOREARM with a CLOSED FIST, holding nothing: brown leather bracer with three bronze strips, bare dark-skinned closed fist.
+7. FOREARM with an OPEN hand: brown leather bracer with three bronze strips, bare dark-skinned open hand.
+8. THIGH, hip to knee: loose dark brown wool trousers.
+9. LOWER LEG with the foot pointing RIGHT: brown leather boot wrapped in cloth strips, with a small bronze shin plate.
+
+LIGHT: soft even light from above, seen as through a long 100 mm lens at f/11 with everything sharp, thin warm torch edge light (about 2500 K). The clothes must stay clearly lighter than pure black, so they read against a dark background. PALETTE: #B98528 saffron, #5C4030 leather, #8C6A3A dull bronze, #8E5C40 skin.
+
+BACKGROUND: one flat, uniform, solid magenta, exactly #FF00FF, from edge to edge, like a chroma-key screen: no texture, no gradient, no shadow, no glow, no halo. Never use magenta, pink or purple inside the painting itself.
+
+AVOID: assembled full figure, extra, missing or duplicated pieces, pieces touching each other or cut by the edge, weapons, text, letters, numbers, arrows, boxes, grid lines, cast shadows, blood, likeness of any real actor, sword, spear, shield, crown, turban without helmet, black armour, blue clothes, red clothes, emblem, shiny new metal, caricature, modern or fantasy-game armour, giant shoulder pads, glowing eyes.
+```
+
 ## Los cuatro jefes
 
 Ya en el juego.
