@@ -3,8 +3,7 @@ import { VIEW_W } from '../sim/world';
 import { art } from './art';
 import { dusk, hearth, paintTrail, prop, shadow, type Box } from './outdoor';
 import { warmPuppets } from './puppet';
-import { GROUND, motes, vignette, type Scene } from './scene';
-import { inChunks } from './themes';
+import { GROUND, inChunks, motes, type Scene, vignette } from './scene';
 
 const LEVEL_W = LEVELS.caravana.width;
 
@@ -42,7 +41,6 @@ export function paintSteppe(density: number): Scene {
   });
   return {
     stormy: false,
-    painted: true,
     draw(ctx, camX, time) {
       const p = Math.min(1, camX / (LEVEL_W - VIEW_W));
       ctx.drawImage(sky, 20 + p * 230, 96, 1230, sky.height - 96, 0, 0, VIEW_W, 258);

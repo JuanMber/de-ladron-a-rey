@@ -25,7 +25,7 @@ const MIDDLE: Dot = [478, 512];
 const span = ({ a, b }: Bone): number => Math.hypot(b[0] - a[0], b[1] - a[1]) * UNIT;
 
 /** Un lobo pintado, mirando a la derecha y con el origen entre las patas. */
-export function drawPaintedWolf(ctx: Ctx, f: Fighter, s: { flash: number; tell: number; time: number }): void {
+export function drawWolf(ctx: Ctx, f: Fighter, s: { flash: number; tell: number; time: number }): void {
   const lying = f.state === 'dead' || f.state === 'down' || f.state === 'finished' || f.state === 'out';
   const biting = f.state === 'attack';
   const { windup, active } = ATTACKS.bite;

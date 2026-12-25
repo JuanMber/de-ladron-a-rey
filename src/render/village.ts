@@ -7,8 +7,7 @@ import { puff, PUFFS, stampAt } from './brush';
 import { dusk, hearth, paintTrail, prop, shadow, type Box } from './outdoor';
 import { makeCanvas } from './paint';
 import { warmPuppets } from './puppet';
-import { GROUND, motes, vignette, type Scene } from './scene';
-import { inChunks } from './themes';
+import { GROUND, inChunks, motes, type Scene, vignette } from './scene';
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -55,7 +54,6 @@ export function paintVillage(density: number): Scene {
   });
   return {
     stormy: false,
-    painted: true,
     draw(ctx, camX, time) {
       const p = Math.min(1, camX / (LEVEL_W - VIEW_W));
       // El resplandor del ocaso queda justo encima de las colinas.

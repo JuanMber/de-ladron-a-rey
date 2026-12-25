@@ -1,6 +1,6 @@
 import type { LevelId } from '../sim/levels';
 import { paintBridge } from './bridge';
-import { paintFortress } from './frontier';
+import { paintFortress } from './fortress';
 import { paintPit } from './pit';
 import { paintAlley } from './alley';
 import type { Scene } from './scene';

@@ -184,6 +184,13 @@ export const RIGS: Partial<Record<Kind, Rig>> = {
     torso: { box: [322, 68, 298, 386], at: [490, 535] },
     hips: { box: [662, 127, 277, 265], at: [798, 258] },
   },
+  general: {
+    sheet: 'ulmar', size: 1.04, girth: 1.2, shoulders: 17, broad: { torso: 1.16, hips: 1.1, arms: 1.24 },
+    head: { box: [59, 40, 230, 279], at: [190, 278] },
+    torso: { box: [297, 90, 248, 345], at: [430, 512] },
+    hips: { box: [570, 140, 232, 300], at: [688, 262] },
+    cape: { box: [822, 90, 172, 425], at: [908, 112], size: 1.55 },
+  },
   warlord: {
     sheet: 'murtagh', size: 1.02, girth: 1.24, shoulders: 18, broad: { torso: 1.16, hips: 1.12, arms: 1.34 }, twin: true,
     head: { box: [55, 72, 226, 300], at: [160, 270] },

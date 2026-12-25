@@ -5,8 +5,7 @@ import { blaze, flicker, glow } from './blaze';
 import { dusk, paintTrail } from './outdoor';
 import { makeCanvas } from './paint';
 import { warmPuppets } from './puppet';
-import { CHUNK, GROUND, motes, vignette, type Scene } from './scene';
-import { inChunks } from './themes';
+import { CHUNK, GROUND, inChunks, motes, type Scene, vignette } from './scene';
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -88,7 +87,6 @@ export function paintPit(density: number): Scene {
   });
   return {
     stormy: false,
-    painted: true,
     draw(ctx, camX, time) {
       ctx.drawImage(sky, 200, 60, 960, 220, 0, 0, VIEW_W, 220);
       drawCrowd(ctx, crowd, camX, time);

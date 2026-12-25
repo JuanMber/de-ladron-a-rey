@@ -3,8 +3,7 @@ import { VIEW_W } from '../sim/world';
 import { art } from './art';
 import { dusk, hearth, paintTrail, prop, shadow, type Box } from './outdoor';
 import { warmPuppets } from './puppet';
-import { CHUNK, GROUND, motes, VIEW_H, vignette, type Scene } from './scene';
-import { inChunks } from './themes';
+import { CHUNK, GROUND, inChunks, motes, type Scene, VIEW_H, vignette } from './scene';
 
 type Ctx = CanvasRenderingContext2D;
 const LEVEL_W = LEVELS.puente.width;
@@ -127,7 +126,6 @@ export function paintBridge(density: number): Scene {
   });
   return {
     stormy: false,
-    painted: true,
     draw(ctx, camX, time) {
       const p = Math.min(1, camX / (LEVEL_W - VIEW_W));
       ctx.drawImage(sky, 20 + p * 230, 176, 1230, 400, 0, 0, VIEW_W, 250);

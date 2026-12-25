@@ -76,7 +76,7 @@ daños, estamina, vida y miedo.
 
 - `src/campaign`: las reglas del mapa: reputación, botín, precios y consecuencias.
 - `src/sim`: las reglas del combate, sin nada de pantalla. Los niveles son datos en [`levels.ts`](src/sim/levels.ts).
-- `src/render`, `src/ui`: lo que se ve y se toca. La etapa de ladrón (sus cuatro niveles y el mapa), la aldea, el puente y el foso ya están pintados al óleo. Lo demás sigue con dibujo provisional hecho por código.
+- `src/render`, `src/ui`: lo que se ve y se toca. Las dos etapas, con sus ocho niveles y sus dos mapas, están pintadas al óleo.
 - `src/render/art`: las láminas pintadas. Cada personaje es una lámina con sus piezas sueltas (`rigs.ts` dice dónde está
   cada una) que `puppet.ts` monta sobre el esqueleto de `pose.ts`. Se preparan con `tools/arte.py`, que necesita Pillow y numpy.
 - `docs/laminas`: los prompts de cada lámina, por etapas, con sus imágenes de referencia.
@@ -96,8 +96,7 @@ No tiene relación con los dueños de la marca Conan (Conan Properties Internati
 ni cuenta con su permiso. Conan y su mundo son creación de Robert E. Howard.
 
 El juego toma nombres solo de los relatos de Howard, no de películas, cómics, otros
-juegos ni autores posteriores. La música y las voces se hacen aquí, y
-el dibujo provisional también. Las láminas al óleo (`src/render/art`) están generadas con inteligencia
+juegos ni autores posteriores. La música y las voces se hacen aquí. Las láminas al óleo (`src/render/art`) están generadas con inteligencia
 artificial en [Higgsfield](https://higgsfield.ai) y en [Gemini](https://gemini.google.com), y recortadas y montadas aquí. Las grabaciones de
 golpes, pasos y metal son de [Kenney](https://kenney.nl), de dominio público (CC0). Qué es de
 Howard y qué es inventado está en la [sección 2 del documento de diseño](docs/documento-de-diseno.md).

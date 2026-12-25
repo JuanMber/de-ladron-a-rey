@@ -1,119 +1,55 @@
 import { VIEW_W } from '../sim/world';
-import { css, fbm, makeCanvas, mix, seeded, type RGB } from './paint';
+import { makeCanvas } from './paint';
 
 export const VIEW_H = 540;
 /** Altura en pantalla de la línea del fondo del callejón. */
 export const GROUND = 394;
 export const CHUNK = 1000;
 
-export interface SkyLook { night: RGB; storm: RGB; bone: RGB; ember: RGB; horizon: RGB; seed: number }
-export const STORM_SKY: SkyLook = {
-  night: [20, 24, 33], storm: [62, 72, 82], bone: [226, 196, 150], ember: [206, 104, 44], horizon: [112, 38, 28], seed: 0,
-};
-
 export interface Torch { x: number; y: number }
 
 export interface Scene {
   /** Con relámpagos y truenos. */
   stormy: boolean;
-  /** Decorado al óleo: los personajes se pintan con sus láminas. */
-  painted?: boolean;
   draw(ctx: CanvasRenderingContext2D, camX: number, time: number, flash: number): void;
   /** Lluvia, polvo y viñeta: por encima de los personajes. */
   front(ctx: CanvasRenderingContext2D, camX: number, time: number): void;
 }
 
-/** Cielo de tormenta: nubes iluminadas desde el horizonte y repintadas a pinceladas. */
-const skies = new Map<SkyLook, HTMLCanvasElement>();
-export function skyOf(look: SkyLook): HTMLCanvasElement {
-  let c = skies.get(look);
-  if (!c) { c = paintSky(look); skies.set(look, c); }
-  return c;
-}
-
-function paintSky(look: SkyLook): HTMLCanvasElement {
-  const { night: NIGHT, storm: STORM, bone: BONE, ember: EMBER, horizon: BLOODSKY, seed } = look;
-  const W = 1200;
-  const H = 440;
-  const sw = W / 4;
-  const sh = H / 4;
-  const field = new Float32Array(sw * sh * 3);
-  const lightX = sw * 0.62;
-  const lightY = sh * 0.86;
-  for (let y = 0; y < sh; y++) {
-    for (let x = 0; x < sw; x++) {
-      const v = y / sh;
-      const wx = fbm(x * 0.018 + seed, y * 0.03, 3) * 2.2;
-      const d = fbm(x * 0.022 + wx + seed, y * 0.045 + wx * 0.6);
-      const toL = Math.atan2(lightY - y, lightX - x);
-      const lx = x + Math.cos(toL) * 5;
-      const ly = y + Math.sin(toL) * 5;
-      const d2 = fbm(lx * 0.022 + wx + seed, ly * 0.045 + wx * 0.6);
-      const dist = Math.hypot((x - lightX) / sw, (y - lightY) / sh);
-      const glow = Math.max(0, 1 - dist * 1.25);
-      let c = mix(NIGHT, BLOODSKY, v * v * 0.9);
-      c = mix(c, EMBER, glow * glow * 0.95);
-      const cloud = Math.min(1, Math.max(0, (d - 0.4) * 5));
-      const lit = Math.min(1, Math.max(0, 0.32 + (d - d2) * 7));
-      const lightCol = mix(STORM, mix(EMBER, BONE, glow), Math.min(1, glow * 1.5));
-      c = mix(c, mix([15, 17, 24], lightCol, lit), cloud * 0.93);
-      const i = (y * sw + x) * 3;
-      field[i] = c[0]; field[i + 1] = c[1]; field[i + 2] = c[2];
-    }
+/** Pinta el suelo y lo que toca el suelo en tramos, para no tener un lienzo gigante. */
+export function inChunks(width: number, density: number, paint: (ctx: CanvasRenderingContext2D, x0: number) => void): (ctx: CanvasRenderingContext2D, camX: number) => void {
+  const res = Math.min(2, Math.max(1, density));
+  const chunks: HTMLCanvasElement[] = [];
+  for (let i = 0; i * CHUNK < width; i++) {
+    const [c, ctx] = makeCanvas(CHUNK * res, VIEW_H * res);
+    ctx.scale(res, res);
+    ctx.translate(-i * CHUNK, 0);
+    paint(ctx, i * CHUNK);
+    chunks.push(c);
   }
-  const sample = (x: number, y: number): RGB => {
-    const xi = Math.min(sw - 1, Math.max(0, (x / 4) | 0));
-    const yi = Math.min(sh - 1, Math.max(0, (y / 4) | 0));
-    const i = (yi * sw + xi) * 3;
-    return [field[i]!, field[i + 1]!, field[i + 2]!];
+  return (ctx, camX) => {
+    for (let i = Math.max(0, Math.floor(camX / CHUNK)); i < chunks.length && i * CHUNK < camX + VIEW_W; i++) {
+      ctx.drawImage(chunks[i]!, i * CHUNK - camX, 0, CHUNK, VIEW_H);
+    }
   };
-  const [c, ctx] = makeCanvas(W, H);
-  ctx.fillStyle = css(NIGHT);
-  ctx.fillRect(0, 0, W, H);
-  ctx.lineCap = 'round';
-  const rnd = seeded(5);
-  // Tres pasadas, de brocha gorda a pincel fino.
-  for (const [n, size, len] of [[2600, 24, 40], [6000, 11, 26], [9000, 5, 15]] as const) {
-    for (let i = 0; i < n; i++) {
-      const x = rnd() * W;
-      const y = rnd() * H;
-      const a = (fbm(x * 0.006, y * 0.01, 3) - 0.45) * 5;
-      const k = 0.92 + rnd() * 0.18;
-      const s = sample(x, y);
-      ctx.strokeStyle = css([Math.min(255, s[0] * k), Math.min(255, s[1] * k), Math.min(255, s[2] * k)], 0.85);
-      ctx.lineWidth = size * (0.5 + rnd() * 0.7);
-      ctx.beginPath();
-      ctx.moveTo(x - Math.cos(a) * len * 0.5, y - Math.sin(a) * len * 0.5);
-      ctx.quadraticCurveTo(x, y - 3, x + Math.cos(a) * len * 0.5, y + Math.sin(a) * len * 0.5);
-      ctx.stroke();
-    }
-  }
-  return c;
 }
 
-const FLAMES = {
-  fire: { glow: ['rgba(255,170,80,.55)', 'rgba(230,110,40,.2)', 'rgba(230,110,40,0)'], tongues: ['#c4491c', '#f09a3a', '#fff0c0'] },
-  witch: { glow: ['rgba(150,240,120,.5)', 'rgba(70,160,70,.2)', 'rgba(60,150,60,0)'], tongues: ['#2f7a34', '#7fd45c', '#eaffd0'] },
-} as const;
-export type Flame = keyof typeof FLAMES;
-const glows = new Map<Flame, HTMLCanvasElement>();
-
-function glowOf(kind: Flame): HTMLCanvasElement {
-  let c = glows.get(kind);
-  if (c) return c;
-  const [canvas, ctx] = makeCanvas(256, 256);
+let halo: HTMLCanvasElement | null = null;
+function glowOf(): HTMLCanvasElement {
+  if (halo) return halo;
+  const [c, ctx] = makeCanvas(256, 256);
   const g = ctx.createRadialGradient(128, 128, 4, 128, 128, 128);
-  FLAMES[kind].glow.forEach((col, i) => g.addColorStop([0, 0.35, 1][i]!, col));
+  g.addColorStop(0, 'rgba(255,170,80,.55)');
+  g.addColorStop(0.35, 'rgba(230,110,40,.2)');
+  g.addColorStop(1, 'rgba(230,110,40,0)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 256, 256);
-  c = canvas;
-  glows.set(kind, c);
+  halo = c;
   return c;
 }
 
-export function drawFires(ctx: CanvasRenderingContext2D, fires: readonly Torch[], camX: number, time: number, kind: Flame = 'fire', size = 1): void {
-  const glow = glowOf(kind);
-  const [a, b, c] = FLAMES[kind].tongues;
+export function drawFires(ctx: CanvasRenderingContext2D, fires: readonly Torch[], camX: number, time: number, size = 1): void {
+  const glow = glowOf();
   for (const t of fires) {
     const x = t.x - camX;
     if (x < -160 || x > VIEW_W + 160) continue;
@@ -125,7 +61,7 @@ export function drawFires(ctx: CanvasRenderingContext2D, fires: readonly Torch[]
     ctx.drawImage(glow, x - 120 * size, GROUND - 14, 240 * size, 70);
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
-    for (const [w0, h0, col] of [[9, 25, a], [6, 17, b], [3, 9, c]] as const) {
+    for (const [w0, h0, col] of [[9, 25, '#c4491c'], [6, 17, '#f09a3a'], [3, 9, '#fff0c0']] as const) {
       const w = w0 * size;
       const h = h0 * size;
       const lean = Math.sin(time * 9 + t.x) * 3 * size;

@@ -1,9 +1,9 @@
 import { LEVELS, type LevelId } from '../sim/levels';
 import { ATTACKS, KINDS } from '../sim/tuning';
 import { CLAN } from '../sim/world';
-import type { Fighter, Kind } from '../sim/types';
+import type { Fighter } from '../sim/types';
 import { art, type SheetName } from './art';
-import { drawTell, joints, knee, LOOKS, showsWeapon, WEAPON_LENGTH, type Build, type FigureState, type Pt } from './figure';
+import { drawTell, joints, knee, HELD, showsWeapon, WEAPON_LENGTH, type FigureState, type Pt } from './figure';
 import { blaze, flicker, glow } from './blaze';
 import { makeCanvas } from './paint';
 import { ARMS, BOW, BUCKLER, FOOT, LIMBS, RIGS, SHOTS, type Bone, type Plate, type Shield } from './rigs';
@@ -31,9 +31,6 @@ export function shaded(name: SheetName, shade: Shade = 'plain'): HTMLCanvasEleme
   s[shade] = c;
   return c;
 }
-
-/** Nada, si ese personaje aún no tiene lámina. */
-export const buildOf = (k: Kind): Build | undefined => RIGS[k];
 
 /** Prepara las láminas del reparto con el decorado, para que nada se atasque en mitad de la pelea, y suelta las demás. */
 export function warmPuppets(id: LevelId): void {
@@ -104,7 +101,7 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, s: FigureS
   ctx.translate(0, -pose.lift);
   ctx.rotate(pose.rot);
 
-  const both = f.kind === 'captain' || s.weapon === 'greatsword' || (f.kind === 'hero' && f.attack === 'heavy');
+  const both = f.kind === 'captain' || f.kind === 'general' || s.weapon === 'greatsword' || (f.kind === 'hero' && f.attack === 'heavy');
   const gripping = both && f.state === 'attack';
   // El arquero tensa la cuerda con la otra mano; al soltar, vuelve de golpe.
   const drawing = f.state === 'attack' && f.attack === 'shoot' && f.t < ATTACKS.shoot.windup;
@@ -185,7 +182,7 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, s: FigureS
   }
 
   function weapon(): void {
-    const arm = s.weapon ?? LOOKS[f.kind].weapon;
+    const arm = s.weapon ?? HELD[f.kind];
     if (arm === 'bow') { bow(); return; }
     if (rig.claws) {
       if (s.tell > 0) { ctx.save(); ctx.translate(j.hand.x, j.hand.y); drawTell(ctx, 12, s.tell, s.danger ? '255,74,40' : '255,232,190', s.time); ctx.restore(); }
@@ -260,8 +257,8 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, s: FigureS
 
   /** La otra hacha, en penumbra: siempre a punto, un poco más baja al golpear. */
   function second(): void {
-    const w = ARMS[LOOKS[f.kind].weapon as keyof typeof ARMS]!;
-    const size = WEAPON_LENGTH[LOOKS[f.kind].weapon] / (w.tip - w.at[0]);
+    const w = ARMS[HELD[f.kind] as keyof typeof ARMS]!;
+    const size = WEAPON_LENGTH[HELD[f.kind]] / (w.tip - w.at[0]);
     ctx.save();
     ctx.translate(hand2.x, hand2.y);
     ctx.rotate(-0.9 + (f.state === 'attack' ? 0.5 : 0));

@@ -88,10 +88,10 @@ export const NODES: readonly NodeInfo[] = [
   { id: 'caravana', stage: 'ladron', name: 'La caravana', what: 'Los Cuervos duermen junto a lo que robaron ayer.', risk: 2, gold: 60, owner: 'cuervos', boss: 'El Tuerto', at: [0.14, 0.40] },
   { id: 'mazmorras', stage: 'ladron', name: 'Las mazmorras', what: 'Te encierran bajo el templo de Set. Hay que salir.', risk: 3, gold: 50, owner: null, holder: 'El culto de Set', boss: 'Sacerdote de Set', at: [0.24, 0.84] },
   { id: 'torre', stage: 'ladron', name: 'La Torre del Elefante', what: 'Arriba vive Yara. Su magia muere con él.', risk: 4, gold: 100, owner: null, holder: 'Yara, el sacerdote', last: true, boss: 'Yara', at: [0.5, 0.30] },
-  { id: 'aldea', stage: 'mercenario', name: 'La aldea', what: 'La Compañía del Lobo viene a quemar el granero. No lo dejes arder.', risk: 2, gold: 50, owner: null, holder: 'La Compañía del Lobo', boss: 'Brenna la Loba', at: [0.12, 0.62] },
-  { id: 'puente', stage: 'mercenario', name: 'El puente', what: 'Aquilonia quiere pasar y Cimmeria no la deja. Los clanes son tu gente. El oro no es de nadie.', risk: 3, gold: 40, owner: null, holder: 'Nadie, todavía', bids: true, boss: 'El campeón del otro bando', at: [0.35, 0.5] },
-  { id: 'foso', stage: 'mercenario', name: 'El foso', what: 'Cuatro rondas en la arena. Nadie ha visto acabar la última.', risk: 3, gold: 70, owner: null, holder: 'Quien apuesta', boss: 'El simio gris', at: [0.30, 0.83] },
-  { id: 'fortaleza', stage: 'mercenario', name: 'La fortaleza', what: 'El general Ulmar espera detrás de una puerta que nadie ha tirado.', risk: 4, gold: 100, owner: null, holder: 'La Compañía del Lobo', bids: true, last: true, boss: 'El general Ulmar', at: [0.47, 0.22] },
+  { id: 'aldea', stage: 'mercenario', name: 'La aldea', what: 'La Compañía del Lobo viene a quemar el granero. No lo dejes arder.', risk: 2, gold: 50, owner: null, holder: 'La Compañía del Lobo', boss: 'Brenna la Loba', at: [0.10, 0.60] },
+  { id: 'puente', stage: 'mercenario', name: 'El puente', what: 'Aquilonia quiere pasar y Cimmeria no la deja. Los clanes son tu gente. El oro no es de nadie.', risk: 3, gold: 40, owner: null, holder: 'Nadie, todavía', bids: true, boss: 'El campeón del otro bando', at: [0.46, 0.63] },
+  { id: 'foso', stage: 'mercenario', name: 'El foso', what: 'Cuatro rondas en la arena. Nadie ha visto acabar la última.', risk: 3, gold: 70, owner: null, holder: 'Quien apuesta', boss: 'El simio gris', at: [0.27, 0.84] },
+  { id: 'fortaleza', stage: 'mercenario', name: 'La fortaleza', what: 'El general Ulmar espera detrás de una puerta que nadie ha tirado.', risk: 4, gold: 100, owner: null, holder: 'La Compañía del Lobo', bids: true, last: true, boss: 'El general Ulmar', at: [0.50, 0.34] },
 ];
 export const nodesOf = (c: Campaign): readonly NodeInfo[] => NODES.filter((n) => n.stage === c.stage);
 export const nodeOf = (id: LevelId): NodeInfo => NODES.find((n) => n.id === id)!;

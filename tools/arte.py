@@ -130,7 +130,7 @@ def dress(img: Image.Image, box: tuple[int, int, int, int], dye: tuple[float, fl
     return Image.fromarray(px.clip(0, 255).round().astype('uint8'), 'RGBA')
 
 
-for name in ['heroe', 'guardia', 'capitan', 'bandido', 'bruto', 'cazador', 'arquero', 'tuerto', 'cultista', 'muerto', 'sacerdote', 'yara', 'mercenario', 'incendiario', 'brenna', 'lobo', 'soldado', 'clan', 'caballero', 'murtagh', 'simio', 'armas', 'armas2']:
+for name in ['heroe', 'guardia', 'capitan', 'bandido', 'bruto', 'cazador', 'arquero', 'tuerto', 'cultista', 'muerto', 'sacerdote', 'yara', 'mercenario', 'incendiario', 'brenna', 'lobo', 'soldado', 'clan', 'caballero', 'murtagh', 'simio', 'ulmar', 'armas', 'armas2']:
     if not (SRC / f'{name}.png').exists():
         print('falta', name)
         continue
@@ -254,6 +254,15 @@ def sand(img: Image.Image) -> Image.Image:
 pit = loop(sand(Image.open(SRC / 'suelo-arena.png').crop((20, 420, 2556, 1000))), 260)
 save(pit.resize((1560, 300), Image.LANCZOS), 'suelo-arena', 74)
 
+# La fortaleza.
+castle = unpink(cut(Image.open(SRC / 'castillo.png')), 8)
+save(castle.crop((220, 140, 2356, 1449)).resize((1000, 613), Image.LANCZOS), 'castillo', 78)
+save(unpink(cut(Image.open(SRC / 'asedio.png')), 16).resize((1800, 1012), Image.LANCZOS), 'asedio', 80)
+save(unpink(cut(Image.open(SRC / 'porton.png')), 8).resize((1600, 900), Image.LANCZOS), 'porton', 80)
+for name in ['patio', 'patio-2']:
+    wall = Image.open(SRC / f'{name}.png').convert('RGB')
+    save(wall.crop((8, 0, 2568, 1024)).resize((1500, 600), Image.LANCZOS), name, 76)
+
 # Las mazmorras. Se quita el poyete de abajo: el suelo va aparte.
 for name in ['celdas', 'celdas-2', 'templo']:
     wall = Image.open(SRC / f'{name}.png').convert('RGB')
@@ -268,7 +277,8 @@ for name in ['salon', 'santuario', 'camara']:
 flags = loop(Image.open(SRC / 'suelo-torre.png').convert('RGB').crop((10, 380, 2566, 926)), 200)
 save(flags.resize((1500, 320), Image.LANCZOS), 'suelo-torre', 74)
 
-save(Image.open(SRC / 'mapa-ladron.png').convert('RGB').resize((1600, 900), Image.LANCZOS), 'mapa-ladron', 78)
+for name in ['mapa-ladron', 'mapa-frontera']:
+    save(Image.open(SRC / f'{name}.png').convert('RGB').resize((1600, 900), Image.LANCZOS), name, 78)
 
 # La serpiente del relieve, suelta: cuello y cabeza, para el conjuro del sacerdote.
 NECK = [

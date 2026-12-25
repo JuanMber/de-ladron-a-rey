@@ -7,7 +7,7 @@ Al guardar, el nombre del archivo es el que va entre paréntesis en cada título
 
 # Etapa de mercenario
 
-La aldea, el puente y el foso ya están montados en el juego. Lo demás, por generar.
+Ya montada en el juego.
 
 ## La aldea
 

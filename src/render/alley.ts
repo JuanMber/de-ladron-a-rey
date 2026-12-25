@@ -39,7 +39,6 @@ export function paintAlley(density: number): Scene {
   }
   return {
     stormy: true,
-    painted: true,
     front(ctx, camX, time) { rain(ctx, camX, time); vignette(ctx); },
     draw(ctx, camX, time, flash) {
       const p = Math.min(1, camX / (LEVEL_W - VIEW_W));
@@ -55,7 +54,7 @@ export function paintAlley(density: number): Scene {
       for (let i = Math.max(0, Math.floor(camX / CHUNK)); i < chunks.length && i * CHUNK < camX + VIEW_W; i++) {
         ctx.drawImage(chunks[i]!, i * CHUNK - camX, 0, CHUNK, VIEW_H);
       }
-      drawFires(ctx, LANTERNS, camX, time, 'fire', 0.5);
+      drawFires(ctx, LANTERNS, camX, time, 0.5);
     },
   };
 }

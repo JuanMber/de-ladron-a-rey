@@ -4,10 +4,10 @@ import { isFighting, isGone, shielded, timing } from '../sim/fighter';
 import type { Fighter, SimEvent, World } from '../sim/types';
 import { canFinish, grabTarget, heldFoe, VIEW_W } from '../sim/world';
 import { Effects } from './fx';
-import { drawWolf } from './beast';
-import { drawPaintedWolf } from './wolf';
-import { drawFigure, joints, weaponLength, type Build } from './figure';
-import { drawPuppet, buildOf } from './puppet';
+import { drawWolf } from './wolf';
+import { joints, weaponLength } from './figure';
+import { drawPuppet } from './puppet';
+import { RIGS } from './rigs';
 import { sweep } from './brush';
 import { drawHazards, drawShots } from './hazards';
 import { drawGate, drawGatePost } from './siege';
@@ -93,9 +93,6 @@ export class View {
     return a;
   }
 
-  /** Los niveles ya pintados al óleo usan las figuras de lámina. */
-  private build(f: Fighter): Build | undefined { return this.scene.painted ? buildOf(f.kind) : undefined; }
-
   private scaleOf(f: Fighter): number { return KINDS[f.kind].scale * (0.93 + (f.z / 110) * 0.12); }
 
   private trace(w: World, f: Fighter, a: Anim): void {
@@ -105,7 +102,7 @@ export class View {
       cutting = f.t >= windup - 1 && f.t < windup + active + 3;
     }
     if (cutting && f.kind !== 'wolf') {
-      const j = joints(a.pose, this.build(f));
+      const j = joints(a.pose, RIGS[f.kind]!);
       const s = this.scaleOf(f);
       const len = weaponLength(f.kind, f.kind === 'hero' ? w.weapon : undefined);
       const px = (lx: number): number => f.x + lx * s * f.facing;
@@ -146,7 +143,8 @@ export class View {
     if (w.ward) drawBarn(ctx, w.ward, camX, this.opts.calm ? 0 : this.time, w.phase === 'fight');
     drawHazards(ctx, w, this.time);
     const gate = w.foes.find((f) => f.kind === 'gate');
-    if (gate) drawGate(ctx, gate, camX);
+    const gated = w.level.id === 'fortaleza';
+    if (gated) drawGate(ctx, gate, camX);
 
     const all = everyone(w)
       .filter((f) => f.kind !== 'gate' && f.state !== 'gone' && f.x > camX - 160 && f.x < camX + VIEW_W + 160)
@@ -156,7 +154,7 @@ export class View {
     drawShots(ctx, w, this.time);
     this.fx.drawAir(ctx, camX);
     for (const f of all) this.marker(w, f);
-    if (gate) drawGatePost(ctx, gate, camX);
+    if (gated) drawGatePost(ctx, camX);
     this.scene.front(ctx, camX, this.time);
     if (w.phase === 'walk' && !w.level.encounters[w.encounter]?.wait && w.encounter > 0 && w.phaseT > 60) this.goArrow();
   }
@@ -196,8 +194,8 @@ export class View {
     if (f.kind === 'hero' && f.safe > 0 && f.state !== 'dodge' && f.state !== 'finish' && Math.floor(this.time * 14) % 2) ctx.globalAlpha = 0.6;
     if (isOld(f)) ctx.globalAlpha = 0.85;
     if (f.illusion) ctx.globalAlpha = 0.62 + 0.12 * Math.sin(this.time * 9 + f.id);
-    if (f.kind === 'wolf') (this.scene.painted ? drawPaintedWolf : drawWolf)(ctx, f, { flash, tell, time: this.time + f.id * 0.7 });
-    else (this.build(f) ? drawPuppet : drawFigure)(ctx, f, { pose: a.pose, tell, danger, flash, time: this.time + f.id * 0.7, sway: a.sway, weapon: f.kind === 'hero' ? w.weapon : undefined, veteran: w.setup.veteran, shield: f.kind === 'hero' && shielded(w) });
+    if (f.kind === 'wolf') drawWolf(ctx, f, { flash, tell, time: this.time + f.id * 0.7 });
+    else drawPuppet(ctx, f, { pose: a.pose, tell, danger, flash, time: this.time + f.id * 0.7, sway: a.sway, weapon: f.kind === 'hero' ? w.weapon : undefined, shield: f.kind === 'hero' && shielded(w) });
     ctx.restore();
   }
 
