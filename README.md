@@ -52,8 +52,8 @@ Tres etapas, cada una con su mapa de cuatro nodos y su manera de pelear.
 - **Final:** el epílogo se escribe con lo que hiciste en las tres etapas.
 
 La partida se guarda en el navegador. Desde el título se puede empezar directamente de
-mercenario o de rey. Faltan por decisión: trepar, antorcha, cuerda y veneno. La etapa de rey
-tiene ya pintados al rey, a su guardia, al ejército de Koth y a los cuatro jefes; sus lugares y su mapa usan de momento láminas de las otras dos.
+mercenario o de rey. Faltan por decisión: trepar, antorcha, cuerda y veneno. Las tres etapas
+están pintadas enteras; quedan por pintar cuatro criaturas (`docs/superpowers/specs/2026-12-25-criaturas-design.md`).
 
 ## Jugar
 

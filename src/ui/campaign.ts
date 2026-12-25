@@ -88,7 +88,7 @@ export class MapScreen {
     this.nodes.innerHTML = nodesOf(c).map((n) => {
       const fate = c.done[n.id];
       const state = !isOpen(c, n.id) ? 'Cerrada' : fate ? (n.id === 'torre' || n.id === 'shamu' || fate === 'killed' ? 'Hecho: remate' : 'Hecho: perdón') : `Riesgo ${RISK[n.risk]!.toLowerCase()}`;
-      return `<button type="button" data-node="${n.id}" class="${fate ? 'done' : ''} ${isOpen(c, n.id) ? '' : 'shut'} ${n.at[0] > 0.45 ? 'edge' : ''}" aria-pressed="${n.id === this.node}"
+      return `<button type="button" data-node="${n.id}" class="${fate ? 'done' : ''} ${isOpen(c, n.id) ? '' : 'shut'} ${n.at[0] > 0.45 ? 'edge' : ''} ${n.id === 'alcoba' ? 'west' : ''}" aria-pressed="${n.id === this.node}"
         style="left:${n.at[0] * 100}%;top:${n.at[1] * 100}%"><i></i><span>${n.name}<small>${state}</small></span></button>`;
     }).join('');
     if (held) this.nodes.querySelector<HTMLElement>(`[data-node=${held}]`)?.focus({ preventScroll: true });

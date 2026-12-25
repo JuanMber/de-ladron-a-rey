@@ -312,8 +312,17 @@ for name in ['salon', 'santuario', 'camara']:
 flags = loop(Image.open(SRC / 'suelo-torre.png').convert('RGB').crop((10, 380, 2566, 926)), 200)
 save(flags.resize((1500, 320), Image.LANCZOS), 'suelo-torre', 74)
 
-for name in ['mapa-ladron', 'mapa-frontera']:
+for name in ['mapa-ladron', 'mapa-frontera', 'mapa-aquilonia']:
     save(Image.open(SRC / f'{name}.png').convert('RGB').resize((1600, 900), Image.LANCZOS), name, 78)
+
+# Los lugares del rey.
+for name in ['palacio', 'alcoba', 'trono']:
+    wall = Image.open(SRC / f'{name}.png').convert('RGB')
+    save(wall.crop((8, 0, 2568, 1012)).resize((1500, 593), Image.LANCZOS), name, 76)
+town = unpink(cut(Image.open(SRC / 'shamar.png')), 8)
+save(town.crop((20, 320, 2556, 1236)).resize((1300, 470), Image.LANCZOS), 'shamar', 78)
+for name in ['muralla', 'campamento-koth', 'campo-muertos']:
+    save(unpink(cut(Image.open(SRC / f'{name}.png')), 12).resize((1800, 1012), Image.LANCZOS), name, 80)
 
 # La serpiente del relieve, suelta: cuello y cabeza, para el conjuro del sacerdote.
 NECK = [

@@ -67,14 +67,15 @@ export function paintVillage(density: number): Scene {
   };
 }
 
+type Spot = readonly [dx: number, dy: number, size: number];
 /** Por dónde prende el granero, por orden. Desde el centro de su base, en pantalla. */
-const SPOTS = [
+const SPOTS: readonly Spot[] = [
   [-172, 0, 1.3], [166, 0, 1.3], [-158, -146, 1.7], [150, -142, 1.7], [-52, -122, 1.3], [62, -124, 1.3],
   [4, -214, 1.7], [-112, -218, 1.8], [116, -216, 1.8], [2, -8, 1.9],
-] as const;
+];
 
 /** Lo que se defiende: su dibujo, su tamaño en pantalla y su nombre. */
-export interface Keep { name: string; image: HTMLCanvasElement; w: number; h: number }
+export interface Keep { name: string; image: HTMLCanvasElement; w: number; h: number; /** Cómo queda si se pierde; si no la hay, se carboniza. */ ruin?: HTMLCanvasElement; /** Por dónde prende. */ spots?: readonly Spot[] }
 let barn: Keep | null = null;
 export function barnKeep(): Keep {
   if (barn) return barn;
@@ -108,8 +109,8 @@ export function drawKeep(ctx: Ctx, keep: Keep, ward: Ward, camX: number, time: n
   ctx.drawImage(keep.image, x - w / 2, y - h, w, h);
   const burnt = 1 - ward.hp / ward.maxHp;
   if (burnt > 0) {
-    ctx.globalAlpha = Math.min(1, burnt * 1.1);
-    ctx.drawImage(cinder(keep), x - w / 2, y - h, w, h);
+    ctx.globalAlpha = Math.min(1, burnt * (keep.ruin ? 1.5 : 1.1));
+    ctx.drawImage(keep.ruin ?? cinder(keep), x - w / 2, y - h, w, h);
     ctx.globalAlpha = 1;
     const beat = flicker(time);
     glow(ctx, x, y - 130, 620, 520, 0.3 * burnt * beat);
@@ -122,8 +123,9 @@ export function drawKeep(ctx: Ctx, keep: Keep, ward: Ward, camX: number, time: n
       stampAt(ctx, puff('soot', i % PUFFS), x + ((i * 5) % 6 - 2.5) * 58 + k * 60, y - h * 0.62 - k * 190, size, size);
     }
     ctx.globalAlpha = 1;
-    for (const [i, [dx, dy, size]] of SPOTS.entries()) {
-      const k = Math.min(1, burnt * SPOTS.length - i);
+    const spots = keep.spots ?? SPOTS;
+    for (const [i, [dx, dy, size]] of spots.entries()) {
+      const k = Math.min(1, burnt * spots.length - i);
       if (k > 0) blaze(ctx, x + dx, y + dy, time + i * 1.7, size * (0.4 + k * 0.6 + burnt * 0.25), 'fire', 20);
     }
   }

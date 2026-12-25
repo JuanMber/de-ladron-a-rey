@@ -16,7 +16,7 @@ import { gateKeep } from './crown';
 import { barnKeep, drawKeep } from './village';
 import { blend, poseFor, type Pose } from './pose';
 import { GROUND, VIEW_H, type Scene } from './scene';
-import { paintFrontier, paintMap } from './map';
+import { paintAquilonia, paintFrontier, paintMap } from './map';
 import type { StageId } from '../campaign/campaign';
 import { paintLevel } from './backdrop';
 
@@ -119,7 +119,7 @@ export class View {
 
   /** Mientras se mira el mapa: mismo lienzo, sin mundo. */
   drawMap(stage: StageId): void {
-    const map = this.maps[stage] ??= stage === 'ladron' ? paintMap() : paintFrontier();
+    const map = this.maps[stage] ??= stage === 'ladron' ? paintMap() : stage === 'rey' ? paintAquilonia() : paintFrontier();
     this.time += 1 / 60;
     const k = this.canvas.width / VIEW_W;
     this.ctx.setTransform(k, 0, 0, k, 0, 0);

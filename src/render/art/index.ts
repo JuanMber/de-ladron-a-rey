@@ -10,6 +10,7 @@ export type ArtName = SheetName | 'muro1' | 'muro2' | 'cielo' | 'suelo' | 'torre
   | 'cielo-frontera' | 'campos' | 'aldea' | 'suelo-aldea' | 'valle' | 'pretil' | 'ejercitos'
   | 'empalizada' | 'publico' | 'suelo-arena'
   | 'castillo' | 'asedio' | 'porton' | 'patio' | 'patio-2' | 'mapa-frontera'
+  | 'palacio' | 'alcoba' | 'trono' | 'shamar' | 'muralla' | 'campamento-koth' | 'campo-muertos' | 'mapa-aquilonia'
   | 'sierpe';
 
 const images = new Map<string, HTMLImageElement>();

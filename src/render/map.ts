@@ -36,3 +36,23 @@ export function paintFrontier(): (ctx: Ctx, time: number) => void {
     vignette(out);
   };
 }
+
+/** Ventanas y puertas encendidas de Tarantia y de Shamar. */
+const TARANTIA = [[288, 172], [360, 238], [392, 226], [573, 240], [600, 247], [410, 264], [512, 264], [440, 331], [452, 333]] as const;
+const TENTS = [[343, 440], [362, 429]] as const;
+
+/** Aquilonia al anochecer: la corona en lo alto, Shamar a sus pies y los muertos al otro lado del camino. */
+export function paintAquilonia(): (ctx: Ctx, time: number) => void {
+  const img = art('mapa-aquilonia');
+  return (out, time) => {
+    out.drawImage(img, 0, 0, VIEW_W, VIEW_H);
+    glow(out, 480, 228, 120, 130, 0.34 * flicker(time * 0.6));
+    for (const [i, [x, y]] of TARANTIA.entries()) glow(out, x, y, 24, 28, 0.4 * flicker(time * 0.5 + i * 5));
+    for (const [i, [x, y]] of TENTS.entries()) {
+      glow(out, x, y - 2, 74, 40, 0.42 * flicker(time + i * 3));
+      blaze(out, x, y, time + i * 3, 0.17, 'fire', 12);
+    }
+    glow(out, 122, 400, 260, 110, 0.24 + 0.12 * Math.sin(time * 1.3), 'witch');
+    vignette(out);
+  };
+}

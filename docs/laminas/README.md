@@ -9,7 +9,7 @@ Al guardar, el nombre del archivo es el que va entre paréntesis en cada título
 
 ## Los lugares del rey
 
-Por pintar.
+Ya en el juego.
 
 ### Galería del palacio (`palacio`)
 
