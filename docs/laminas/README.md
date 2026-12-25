@@ -7,6 +7,427 @@ Al guardar, el nombre del archivo es el que va entre paréntesis en cada título
 
 # Etapa de rey
 
+## Los lugares del rey
+
+Por pintar.
+
+### Galería del palacio (`palacio`)
+
+Se repite en la alcoba, de noche, y en la sala del trono, encendida.
+
+Referencias:
+
+1. [`ref-13-muro`](referencias/ref-13-muro.jpg)
+2. [`ref-6-decorado`](referencias/ref-6-decorado.jpg)
+
+Formato 21:9. Comprobar: Media columna igual en cada borde. Los dos braseros, apagados: el fuego lo pongo yo. Un solo león.
+
+```text
+Create a wide 21:9 image: a scenery strip for a 2D side-scrolling game, seen strictly from the front.
+
+IMAGE 1 IS THE STYLE. Match its dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush. Same flat, frontal, stage-like view and same level of detail, but a completely different place. Take from image 1 only the scale, the flat view and the half column at each edge: this is a palace, not a dungeon. Image 2 is a second example of the technique.
+
+PLACE: a gallery in the royal palace of the proudest kingdom of the west, in an ancient age of swords. Solid, noble and old: smooth warm grey-brown stone, plain round columns with a band of old gold, deep blue cloth. Rich, but built by soldiers.
+
+COMPOSITION: orthographic, like a very long 100 mm lens at f/11, no vanishing point, no ceiling visible, no side walls. The wall runs parallel to the picture across the whole width and fills it to the top edge. A straight horizontal base line sits at 90% of the height; below it, only a plain strip of dark floor. A standing man would be one third of the image height. The left and right edges each cut exactly through the middle of an identical plain round column, the same height and colour on both sides, so that several strips placed side by side join into whole columns.
+
+FROM LEFT TO RIGHT between the two half columns:
+- Left: a tall double door of dark polished oak with old-gold nails, 60% of the image height, closed, in a plain carved stone frame.
+- Centre: a smooth wall with a long deep-blue banner hanging straight down, 60% of the image height, with one simple golden lion painted on it by hand; on each side of it, a tall slim bronze brazier on a foot, unlit.
+- Right: a round-arched niche, 55% of the image height, with the weathered stone statue of an ancient bearded king leaning on his sword, and a stone bench beside it.
+
+LIGHT: soft and dim, warm, about 2800 K, falling on the stone around the two braziers; everything else sinks into deep brown shadow. The lower third stays dark and quiet, because the characters fight in front of it.
+
+PALETTE: #2A2622, #5C5044, #8A7A62 warm stone, #2F4668 royal blue, #A98548 old gold.
+
+AVOID: people, animals, monsters, visible flames, sky, windows, perspective lines, strong focal point, text, letters, frame, border, dungeon, chains, prison bars, green cloth, coats of arms with shields, readable writing, gothic pointed arches, stained glass, baroque gilding, marble white palace.
+```
+
+### La alcoba del rey (`alcoba`)
+
+Donde te despiertan los conjurados.
+
+Referencias:
+
+1. la lámina `palacio`, ya generada
+2. [`ref-6-decorado`](referencias/ref-6-decorado.jpg)
+
+Formato 21:9. Comprobar: La cama, vacía y deshecha. La chimenea, con brasas y sin llama.
+
+```text
+Create a wide 21:9 image: a scenery strip for a 2D side-scrolling game, seen strictly from the front.
+
+IMAGE 1 IS THE STYLE. Match its dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush. Same flat, frontal, stage-like view and same level of detail, but a completely different place. It must look like the same building as image 1: same stone, same columns at the edges, at night. Image 2 is only a second example of the technique.
+
+PLACE: the private bedchamber of the king, in the same palace. The room of a warrior who never got used to soft things: few objects, all heavy and good.
+
+COMPOSITION: orthographic, like a very long 100 mm lens at f/11, no vanishing point, no ceiling visible, no side walls. The wall runs parallel to the picture across the whole width and fills it to the top edge. A straight horizontal base line sits at 90% of the height; below it, only a plain strip of dark floor. A standing man would be one third of the image height. The left and right edges each cut exactly through the middle of an identical plain round column, the same height and colour on both sides, so that several strips placed side by side join into whole columns.
+
+FROM LEFT TO RIGHT between the two half columns:
+- Left: a heavy wooden rack with an empty suit of dark blued steel armour on a stand and an old battle axe hung on the wall above it.
+- Centre: a huge low bed of dark carved oak seen from the side, 45% of the image width, with a deep-blue canopy hanging from the wall, thrown-back furs and tangled dark red blankets, as if somebody had just jumped out of it.
+- Right: a wide stone fireplace with old embers and no flames, a big bear skin nailed above it, and a small table with an overturned wine cup.
+
+LIGHT: midnight: cold blue moonlight of about 7500 K from above and from the left, and a weak ember glow of about 1900 K at the mouth of the fireplace. The lower third stays dark and quiet, because the characters fight in front of it.
+
+PALETTE: #1C202C, #3A4256, #6A5A4A, #5E2A26 dark red, #8A6A3C old gold.
+
+AVOID: people, animals, monsters, visible flames, sky, windows, perspective lines, strong focal point, text, letters, frame, border, people in the bed, body under the blankets, window, curtains closed, children's room, romantic candles, roses.
+```
+
+### La sala del trono (`trono`)
+
+El final del juego: aquí está Arpello.
+
+Referencias:
+
+1. la lámina `palacio`, ya generada
+2. [`ref-6-decorado`](referencias/ref-6-decorado.jpg)
+
+Formato 21:9. Comprobar: El trono, vacío y en el centro. En el relieve de detrás, un rey contra una serpiente con cara humana: anuncia lo que es Arpello.
+
+```text
+Create a wide 21:9 image: a scenery strip for a 2D side-scrolling game, seen strictly from the front.
+
+IMAGE 1 IS THE STYLE. Match its dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush. Same flat, frontal, stage-like view and same level of detail, but a completely different place. It must look like the same building as image 1: same stone, same columns at the edges, same day. Image 2 is only a second example of the technique.
+
+PLACE: the end of the throne hall in the same palace: the most solemn place of the kingdom, with something quietly wrong in it.
+
+COMPOSITION: orthographic, like a very long 100 mm lens at f/11, no vanishing point, no ceiling visible, no side walls. The wall runs parallel to the picture across the whole width and fills it to the top edge. A straight horizontal base line sits at 90% of the height; below it, only a plain strip of dark floor. A standing man would be one third of the image height. The left and right edges each cut exactly through the middle of an identical plain round column, the same height and colour on both sides, so that several strips placed side by side join into whole columns.
+
+FROM LEFT TO RIGHT between the two half columns:
+- Left: a deep-blue banner with a simple golden lion, 60% of the image height, slashed by a long cut and half torn down, and an unlit tall bronze brazier.
+- Centre: an empty massive throne of dark stone and old gold, its arms carved as two lions, on five wide low steps, 60% of the image height in all; on the wall behind it, a very large round relief of old carved stone, worn by the centuries, where a king fights a gigantic coiled serpent with a human face.
+- Right: the same kind of banner, whole, with an unlit tall bronze brazier, and under it a pile of new, showy, ivory and pale gold cloth covering an old war shield.
+
+LIGHT: warm brazier light of about 2600 K on the steps and on the stone relief, deep shadow above and at both sides. The lower third stays dark and quiet, because the characters fight in front of it.
+
+PALETTE: #2A2622, #5C5044, #8A7A62 warm stone, #2F4668 royal blue, #A98548 old gold.
+
+AVOID: people, animals, monsters, visible flames, sky, windows, perspective lines, strong focal point, text, letters, frame, border, people, skulls, pointed gothic throne, iron spikes, throne made of swords, readable writing, coats of arms with shields.
+```
+
+### Shamar a lo lejos (`shamar`)
+
+La ciudad que defiendes, al fondo.
+
+Referencias:
+
+1. la lámina `castillo`, ya generada
+2. [`ref-6-decorado`](referencias/ref-6-decorado.jpg)
+
+Formato 16:9. Comprobar: Una ciudad entera, no un castillo. Cortada recta por abajo.
+
+```text
+Create a wide 16:9 image: one single distant CITY for a 2D side-scrolling game, cut out on a flat background.
+
+IMAGE 1 IS THE KIND OF IMAGE: one distant place, seen from the plain, cut out on flat magenta. IMAGE 2 IS THE STYLE. Match their dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush. A completely different place.
+
+SUBJECT: a rich old walled trading city on a low rise above a river, seen from the fields, far away and slightly from below. A long pale stone wall with square towers and plain battlements; behind it, packed roofs of dull blue slate and warm tile climbing towards one broad temple with a low bronze dome and two slender bell-less towers. A few tiny warm windows. Two thin scars of fire on the wall. A place worth defending.
+
+COMPOSITION: the city and its rise are centred, 88% of the image width and 60% of the image height. The rise widens downwards and is cut straight by the bottom edge of the image. Free magenta at the left, at the right and above. 100 mm lens feel, f/11.
+
+LIGHT: dusk before a siege: dim cold light, about 6000 K, on the left faces, and a dying ember line, about 2200 K, on the right edges and on the dome. Hazy and low in contrast, because it is far away. PALETTE: #6A6058, #3E4C5E slate, #8A5A42, #9A7A48 bronze, tiny lights #FFB45C.
+
+BACKGROUND: one flat, uniform, solid magenta, exactly #FF00FF, from edge to edge, like a chroma-key screen: no texture, no gradient, no shadow, no glow, no halo. Never use magenta, pink or purple inside the painting itself.
+
+AVOID: sky, clouds, smoke, big flames, hills around it, trees, people, army, flags with emblems, fairy-tale castle, onion domes, minarets, cross, clock, dragons, text, frame.
+```
+
+### La muralla y la puerta (`muralla`)
+
+La puerta que se defiende en Shamar, entera y quemada.
+
+Referencias:
+
+1. [`ref-14-piezas`](referencias/ref-14-piezas.jpg)
+2. [`ref-13-muro`](referencias/ref-13-muro.jpg)
+
+Formato 16:9. Comprobar: Las dos puertas, del mismo tamaño y con los bronces en el mismo sitio. Las dos, cerradas.
+
+```text
+Create a wide 16:9 image: a sheet of 4 separate pieces of a city wall for a 2D side-scrolling game.
+
+IMAGE 1 IS THE KIND OF SHEET: separate objects in strict front view on flat magenta, with wide empty gaps. IMAGE 2 SHOWS HOW TO PAINT STONE AND IRON. Match their dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush. Do not repeat any object from either image.
+
+All pieces seen perfectly flat from the front, with no perspective, all of the same pale old stone.
+
+TOP ROW, left to right:
+1. A long straight section of CITY WALL, three and a half times as wide as it is tall: big worn blocks of pale warm-grey stone, plain square battlements along the top. Its left and right ends are cut perfectly straight and vertical, in the middle of a battlement, so that the piece can be repeated side by side.
+2. A square WALL TOWER with plain battlements, one and a half times as tall as the wall, with one narrow dark slit.
+
+BOTTOM ROW, left to right:
+3. The CITY GATE, closed and whole: two thick square stone posts joined by a heavy flat stone lintel with plain battlements, and between them a big double door of honey-brown oak with three broad bronze bands. The gate is slightly wider than it is tall, 45% of the image height.
+4. THE SAME GATE, same size, same stones and same bronze bands in the same places, now BURNT AND BATTERED: charred black planks, two splintered holes with darkness behind, one band bent, soot on the stone. It is still closed and its outline is complete.
+
+LIGHT: dusk, dim, cold light from above and a warm 2200 K edge light from the left. Lens feel 100 mm, f/11, everything sharp. PALETTE: #8A7C6A pale stone, #4E463E, #7A5230 oak, #8C6A3A bronze.
+
+BACKGROUND: one flat, uniform, solid magenta, exactly #FF00FF, from edge to edge, like a chroma-key screen: no texture, no gradient, no shadow, no glow, no halo. Never use magenta, pink or purple inside the painting itself.
+
+AVOID: arch, open door, light behind the holes, flames, smoke, banners, emblems, perspective, ground, grass, people, weapons, text, numbers, cast shadows on the background, extra pieces, anything cut by the edge.
+```
+
+### El campamento de Koth (`campamento-koth`)
+
+En Shamar y en la llanura. Azafrán y bronce, como sus soldados.
+
+Referencias:
+
+1. [`ref-14-piezas`](referencias/ref-14-piezas.jpg)
+
+Formato 16:9. Comprobar: Seis piezas. El ariete mira a la derecha. Nada de lobos ni de tela roja.
+
+```text
+Create a wide 16:9 image: a sheet of 6 separate scenery props for a 2D side-scrolling game.
+
+IMAGE 1 IS THE STYLE AND THE KIND OF SHEET. Match its dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush, its strict side view and its wide empty gaps on flat magenta. Paint DIFFERENT props; do not repeat any object from image 1.
+
+PROPS, the siege camp of the army of a rich, greedy southern kingdom, dusty and tired. Saffron-yellow cloth, brown leather, dull bronze. Exactly 6, nothing touching anything else. All seen straight from the front at ground level, no perspective, standing on an invisible flat ground, and all at the same scale:
+
+TOP ROW, left to right:
+1. A big round royal PAVILION of stained saffron-yellow canvas with a broad dark border, one tall centre pole with a plain bronze ball on top, its entrance half open on darkness.
+2. A roofed BATTERING RAM in profile on four solid wooden wheels, under a low roof of wet hides, with a huge bronze bull's head at its RIGHT end.
+3. A low four-wheeled WAGON in profile, loaded with big clay oil jars packed in straw, no animals.
+
+BOTTOM ROW, left to right:
+4. A battle STANDARD: a tall pole with a pair of big bronze bull horns on top and a long narrow torn saffron-yellow cloth, no drawing on it.
+5. A rack of six tall SPEARS and two round plain bronze shields leaning on it.
+6. A wide low bronze FIRE BOWL on three legs, full of charcoal, NO flame.
+
+LIGHT: dusk: dim cold light from above with a warm 2300 K edge light from the right. Lens feel 100 mm, f/11, everything sharp. PALETTE: #B98528 saffron, #5C4030, #8C6A3A dull bronze, #2A2020.
+
+BACKGROUND: one flat, uniform, solid magenta, exactly #FF00FF, from edge to edge, like a chroma-key screen: no texture, no gradient, no shadow, no glow, no halo. Never use magenta, pink or purple inside the painting itself.
+
+AVOID: people, animals, flames, smoke, ground, grass under the props, sky, cast shadows on the background, extra or missing props, anything cut by the edge, text, numbers, boxes, wolf, wolf pelt, red cloth, blue cloth, cannons, gunpowder, wheels cut off.
+```
+
+### La llanura de los muertos (`campo-muertos`)
+
+Lo que hay en Shamu: Tsotha-lanti eligió el sitio por sus muertos.
+
+Referencias:
+
+1. [`ref-14-piezas`](referencias/ref-14-piezas.jpg)
+
+Formato 16:9. Comprobar: Seis piezas separadas. Sin cruces ni lápidas modernas, y sin nada que brille.
+
+```text
+Create a wide 16:9 image: a sheet of 6 separate scenery props for a 2D side-scrolling game.
+
+IMAGE 1 IS THE STYLE AND THE KIND OF SHEET. Match its dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush, its strict side view and its wide empty gaps on flat magenta. Paint DIFFERENT props; do not repeat any object from image 1.
+
+PROPS, an ancient battlefield where a sorcerer raises the dead. Everything here is old, half buried, and faintly wrong. Exactly 6, nothing touching anything else. All seen straight from the front at ground level, no perspective, standing on an invisible flat ground, and all at the same scale:
+
+TOP ROW, left to right:
+1. A ring fragment of three black STANDING STONES leaning towards each other, with worn carved serpents that are not letters, half sunk in the ground.
+2. A sorcerer's ALTAR: a low slab of green-veined black stone on two carved blocks, with a wide shallow bowl of green old copper on it, empty, and long black vulture feathers tied at its corners.
+3. A broken ancient WAR CHARIOT in profile, bronze plates green with age, one wheel fallen flat, no animals.
+
+BOTTOM ROW, left to right:
+4. A low mound of earth bristling with rusted spears, split shields and old helmets, three times as wide as it is tall.
+5. A DEAD TREE, bare and twisted, bent by the wind to the right, with torn strips of grave cloth hanging from its branches.
+6. An open GRAVE seen from the front as a low broken heap of soil and slabs with a dark gap in the middle, twice as wide as it is tall.
+
+LIGHT: a red storm sunset: dim, with a warm 2300 K edge light from the right and a faint cold green-grey light, about 6500 K, in the hollows. Lens feel 100 mm, f/11, everything sharp. PALETTE: #3A3436, #5A5048, #5E7A68 green copper, #6A3A2E.
+
+BACKGROUND: one flat, uniform, solid magenta, exactly #FF00FF, from edge to edge, like a chroma-key screen: no texture, no gradient, no shadow, no glow, no halo. Never use magenta, pink or purple inside the painting itself.
+
+AVOID: people, animals, flames, smoke, ground, grass under the props, sky, cast shadows on the background, extra or missing props, anything cut by the edge, text, numbers, boxes, skeletons standing, corpses, skull piles, gore, crosses, modern tombstones, glowing runes, bright saturated green, birds.
+```
+
+### Mapa de Aquilonia (`mapa-aquilonia`)
+
+La pantalla donde se elige incursión en la etapa de rey.
+
+Referencias:
+
+1. [`ref-24-mapa-rey`](referencias/ref-24-mapa-rey.jpg)
+2. [`ref-17-mapa-pintado`](referencias/ref-17-mapa-pintado.jpg)
+
+Formato 16:9. Comprobar: Cada lugar, donde está en el boceto. La torre sola y la sala de la cúpula se distinguen bien: son dos botones.
+
+```text
+Create a wide 16:9 image: the illustrated map screen of a 2D sword-and-sorcery game.
+
+IMAGE 1 IS THE LAYOUT, a rough sketch. Keep every place exactly where it is, at the same size: the great city behind its long wall, with ONE lone tall tower standing apart at its left and ONE broad domed hall between two slender towers in its middle; below it, the small walled river town with a dark gate; the river at its right, leaving through the bottom edge; the small yellow tents in front of the town; and the reddish plain with the dead tree and the standing stones at the far left. Repaint everything; do not keep its flat style.
+
+IMAGE 2 IS THE STYLE: the map of an earlier chapter, already finished. The new one must look painted by the same hand on the same day. Match its dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush. Do not copy its places.
+
+SCENE: the heart of the proudest kingdom of the west, at sunset on the eve of war, seen from a hill, under a vast sky where the last gold light is being closed by dark storm clouds.
+- THE CAPITAL: old, rich, solid: pale warm stone, dull blue slate roofs, a bronze dome, many tiny warm windows. It dominates the picture.
+- THE LONE TOWER: the king's private tower, tall and plain, with a single lit window near the top.
+- THE DOMED HALL: the throne hall, its tall door open and glowing.
+- THE RIVER TOWN: a pale stone wall, one gate, crowded roofs; in front of it, a few tiny saffron-yellow army tents.
+- THE PLAIN: dark reddish earth, one dead tree, a few leaning black stones, a few tiny torn standards, and a thin greenish mist close to the ground.
+- THE REST: broad fertile fields, hedges, dark woods, pale dirt roads that join the places, blue mountains far away.
+Keep the right third of the image, the lower right corner and the sky quiet and dark: buttons go there.
+
+LIGHT: sunset, 3000 K gold from low on the left, cold blue-grey shadow above. Lens feel 50 mm, f/11, everything sharp. PALETTE: #20222C, #5C5044, #A98548, #3E4C5E slate, plain #5A3028, water #6F7B80.
+
+AVOID: fairy-tale castle, onion domes, minarets, big flames, people, text, labels, place names, compass, parchment, borders, frame.
+```
+
+## Las criaturas
+
+Por pintar.
+
+### El demonio del anillo (`demonio`)
+
+En la alcoba, cuando cae Ascalante. Se mueve encorvado, casi a cuatro patas, y es más alto que el rey si se yergue.
+
+Referencias:
+
+1. [`ref-20-demonio`](referencias/ref-20-demonio.jpg)
+2. [`ref-9-juego`](referencias/ref-9-juego.jpg)
+
+Formato 1:1. Comprobar: Siete piezas: dos cabezas iguales, una con la boca cerrada y otra abierta. El cuerpo, sin brazos, patas ni cuello. Que parezca un babuino seco y antiguo, no un gorila ni un lobo.
+
+```text
+Create a square 1:1 image: a cut-out puppet parts sheet of a DEMON for a 2D sword-and-sorcery game.
+
+IMAGE 1 IS THE TEMPLATE, a rough grey sketch. Keep its layout exactly: 7 separate pieces, each one in the same position, at the same size, at the same angle and seen from the same side. The pieces will be animated with a skeleton, so the joints must line up. Replace the crude grey shapes with real anatomy and real surfaces; do not keep the thick black outlines or the flat grey.
+
+IMAGE 2 IS THE FINISHED GAME. Match its painting style only (dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush). Do not copy its people or its scenery.
+
+CREATURE: a thing called up out of the ancient dark by a sorcerer's serpent ring, to kill in the night: something like a GIGANTIC MUMMIFIED BABOON, dead for three thousand years and terribly awake. Dry leathery skin stretched over long bones, the colour of old papyrus; patches of thin dusty grey-brown mane; remains of rotten burial linen; and far more intelligence in its face than any animal should have. It is seen in strict profile looking RIGHT.
+
+TOP ROW, left to right:
+1. HEAD AND NECK with the mouth CLOSED: long heavy dog-like baboon muzzle with deep ridges along it, shrunken lips, a thick bony brow, a small sunken eye like a dull ember, and a ragged dry mane behind the skull and down the neck.
+2. THE SAME HEAD AND NECK with the mouth OPEN in a scream: dry black gums, huge yellow baboon fangs. Same head, same size, same neck.
+
+MIDDLE:
+3. BODY only, hunched: a great humped back and shoulders at the upper RIGHT, visible dry ribs, a hollow belly, narrow bony hips at the lower LEFT, a few loose bands of old burial linen. NO head, NO neck, NO arms, NO legs, NO tail. Closed and rounded all around.
+
+BOTTOM ROW, left to right, each limb hanging straight down, rounded at the top:
+4. UPPER ARM: very long, thin, sinewy.
+5. FOREARM with a huge open HAND: long bony fingers with thick dark curved nails.
+6. THIGH: lean and dry, partly wrapped in old linen.
+7. LOWER LEG with a long grasping baboon foot pointing RIGHT.
+Seven pieces in all: two heads, one body and four limb pieces.
+
+LIGHT: soft even light from above, seen as through a long 100 mm lens at f/11 with everything sharp, cold moonlight edge (about 7000 K) along the back and the arms, strong enough to read against a dark blue room. PALETTE: #8A7458 dry skin, #5A4E42, #B09A74 linen, eye #C2502A.
+
+BACKGROUND: one flat, uniform, solid magenta, exactly #FF00FF, from edge to edge, like a chroma-key screen: no texture, no gradient, no shadow, no glow, no halo. Never use magenta, pink or purple inside the painting itself. The outline is short and clean, with nothing thin or hair-like floating over the magenta.
+
+AVOID: a whole assembled creature, extra, missing or duplicated pieces, pieces touching each other or cut by the edge, cute or cartoon look, modern fantasy-game monster, horns, wings, text, numbers, arrows, grid lines, cast shadows, blood, gore, gorilla, wolf, werewolf, human face, wet flesh, smooth skin, jewellery, bright glowing eyes.
+```
+
+### El demonio de hierro (`hierro`)
+
+En Shamar, contra la puerta. El doble de ancho que un hombre y una cabeza y media más alto. La espada no lo corta: primero hay que agrietarlo.
+
+Referencias:
+
+1. [`ref-21-hierro`](referencias/ref-21-hierro.jpg)
+2. [`ref-9-juego`](referencias/ref-9-juego.jpg)
+
+Formato 1:1. Comprobar: Ocho piezas. Los dos cuerpos, iguales: uno entero y otro agrietado, con hierro al rojo dentro. La cabeza, pequeña para ese cuerpo.
+
+```text
+Create a square 1:1 image: a cut-out puppet parts sheet of a living IRON GIANT for a 2D sword-and-sorcery game.
+
+IMAGE 1 IS THE TEMPLATE, a rough grey sketch. Keep its layout exactly: 8 separate pieces, each one in the same position, at the same size, at the same angle and seen from the same side. The pieces will be animated with a skeleton, so the joints must line up. Replace the crude grey shapes with real anatomy and real surfaces; do not keep the thick black outlines or the flat grey.
+
+IMAGE 2 IS THE FINISHED GAME. Match its painting style only (dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush). Do not copy its people or its scenery.
+
+CREATURE: an ancient demon who took the shape of a man and made his flesh of living iron, asleep for ages and now chained to the will of a sorcerer to break the gates of a city. Not a machine and not a suit of armour: one solid colossal body of dark iron that moves like flesh, with the calm, cruel, beautiful face of an archaic statue. Enormous shoulders, a small head, arms down to the knees. The iron is black-brown, pitted, streaked with old rust, with worn bright edges and faint bands of carved serpents.
+
+TOP ROW, left to right:
+1. HEAD in profile looking RIGHT, small, smooth, bald, with a short thick iron neck: the serene face of an ancient bronze-age statue, straight nose, closed mouth, tight rows of short iron curls as a beard, a dark eye socket with a faint ember in it.
+2. WHOLE BODY from the base of the neck to the hips, one single block, NO head, NO arms, NO legs, turned slightly to the right: vast rounded iron chest and shoulders, heavy belly, a plain wide iron girdle, short iron plates to the top of the thighs.
+3. THE SAME BODY, same size and same shapes, now CRACKED: a few deep jagged cracks across the chest, with dull orange-hot metal inside them. Its outline is complete.
+
+BOTTOM ROW, left to right, each limb hanging straight down:
+4. UPPER ARM: a huge smooth mass of iron muscle, wide and round at the shoulder.
+5. FOREARM with a gigantic CLOSED FIST, as big as a man's chest.
+6. FOREARM with a gigantic OPEN HAND.
+7. THIGH: short and thick as a tree trunk.
+8. LOWER LEG with a broad heavy bare iron foot pointing RIGHT.
+
+LIGHT: soft even light from above, seen as through a long 100 mm lens at f/11 with everything sharp, warm torch edge light (about 2300 K) on every rim, so that the dark iron reads against a night wall. PALETTE: #4A4442 iron, #7A5A44 rust, #B4A898 worn edge, cracks #E0782C.
+
+BACKGROUND: one flat, uniform, solid magenta, exactly #FF00FF, from edge to edge, like a chroma-key screen: no texture, no gradient, no shadow, no glow, no halo. Never use magenta, pink or purple inside the painting itself. The outline is short and clean, with nothing thin or hair-like floating over the magenta.
+
+AVOID: a whole assembled creature, extra, missing or duplicated pieces, pieces touching each other or cut by the edge, cute or cartoon look, modern fantasy-game monster, horns, wings, text, numbers, arrows, grid lines, cast shadows, blood, gore, robot, steampunk, rivets, bolts, gears, visor, helmet, knight armour, joints with gaps, skin, cloth, big glowing eyes.
+```
+
+### Arpello sin máscara (`serpiente`)
+
+Segunda mitad del último combate: la cara de Arpello era prestada. De cintura para abajo, una serpiente.
+
+Referencias:
+
+1. [`ref-22-sierpe`](referencias/ref-22-sierpe.jpg)
+2. la lámina `arpello`, ya generada
+3. [`ref-9-juego`](referencias/ref-9-juego.jpg)
+
+Formato 1:1. Comprobar: Siete piezas. La cola, recta y entera, sin enroscar: la curva la hago yo. Que se reconozca la coraza dorada de Arpello, rota.
+
+```text
+Create a square 1:1 image: a cut-out puppet parts sheet of a SERPENT-MAN for a 2D sword-and-sorcery game.
+
+IMAGE 1 IS THE TEMPLATE, a rough grey sketch. Keep its layout exactly: 7 separate pieces, each one in the same position, at the same size, at the same angle and seen from the same side. The pieces will be animated with a skeleton, so the joints must line up. Replace the crude grey shapes with real anatomy and real surfaces; do not keep the thick black outlines or the flat grey.
+
+IMAGE 2 IS WHO HE WAS UNTIL A MOMENT AGO: take from it only the pale gold armour, the ivory silk and the crown. Do not copy its layout, its face or its legs. IMAGE 3 IS THE FINISHED GAME. Match its painting style only (dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush). Do not copy its people or its scenery.
+
+CREATURE: one of the last of the serpent people, who were old before mankind and who sit on human thrones wearing human faces. This one wore the face of the golden usurper of image 2, and the mask has just fallen. Above the waist, a tall lean body with a man's shoulders and arms, covered in fine scales; below the waist, no legs, only one immense snake. Remains of his false splendour still hang on him: the split pale gold cuirass and torn ivory silk of image 2.
+
+TOP ROW, left to right:
+1. SERPENT HEAD with a wide cobra-like hood and neck, in profile looking RIGHT, mouth CLOSED: flat noble skull, heavy brow scale, a cold intelligent pale-green eye with a vertical pupil, thin lipless mouth. A dented old-gold crown band, without points, is stuck around the brow.
+2. THE SAME HEAD, HOOD AND CROWN with the mouth wide OPEN: long curved ivory fangs, a dark red mouth, a short forked tongue that stays close to the jaw. Same size, same neck.
+3. TORSO from the base of the neck to the waist, NO head, NO arms: lean scaled chest under a cracked, half-torn pale gold cuirass, a loose rag of ivory silk; at the waist it narrows and ends in broad belly scales.
+
+MIDDLE ROW, left to right, each hanging straight down, rounded at the top:
+4. UPPER ARM: lean, scaled, with one bent pale gold plate at the shoulder.
+5. FOREARM with a long OPEN clawed hand.
+6. FOREARM with a CLOSED clawed fist, holding nothing.
+
+BOTTOM, across almost the whole width:
+7. THE TAIL: one single, perfectly STRAIGHT, horizontal snake body, very thick and rounded at its LEFT end, tapering evenly to a fine point at the RIGHT. Dark patterned scales on its upper side, a pale row of broad belly scales along its lower side. It is NOT coiled, NOT curved.
+
+LIGHT: soft even light from above, seen as through a long 100 mm lens at f/11 with everything sharp, warm brazier edge light (about 2600 K) from the left, with deep green-brown shadow. PALETTE: #5E6A48 scales, #3A3F2E, #B8AE86 belly, #C9A765 pale gold, #D6C6A2 ivory, eye #A8C46A.
+
+BACKGROUND: one flat, uniform, solid magenta, exactly #FF00FF, from edge to edge, like a chroma-key screen: no texture, no gradient, no shadow, no glow, no halo. Never use magenta, pink or purple inside the painting itself. The outline is short and clean, with nothing thin or hair-like floating over the magenta.
+
+AVOID: a whole assembled creature, extra, missing or duplicated pieces, pieces touching each other or cut by the edge, cute or cartoon look, modern fantasy-game monster, horns, wings, text, numbers, arrows, grid lines, cast shadows, blood, gore, human face, hair, legs, feet, coiled tail, bright saturated green, naga woman, jewels, second tail.
+```
+
+### La araña de la torre (`arana`)
+
+Para la etapa de ladrón: la guardiana del tesoro en la Torre del Elefante. Baja del techo antes de llegar a Yara.
+
+Referencias:
+
+1. [`ref-23-arana`](referencias/ref-23-arana.jpg)
+2. [`ref-9-juego`](referencias/ref-9-juego.jpg)
+
+Formato 1:1. Comprobar: Cinco cosas: el cuerpo sin patas, dos colmillos, dos trozos de pata y un capullo. Las ocho patas salen de repetir esos dos trozos.
+
+```text
+Create a square 1:1 image: a cut-out puppet parts sheet of a giant SPIDER for a 2D sword-and-sorcery game.
+
+IMAGE 1 IS THE TEMPLATE, a rough grey sketch. Keep its layout exactly: 6 separate pieces, each one in the same position, at the same size, at the same angle and seen from the same side. The pieces will be animated with a skeleton, so the joints must line up. Replace the crude grey shapes with real anatomy and real surfaces; do not keep the thick black outlines or the flat grey.
+
+IMAGE 2 IS THE FINISHED GAME. Match its painting style only (dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush). Do not copy its people or its scenery.
+
+CREATURE: the guardian of a sorcerer's treasure room: a black SPIDER as big as a pig, centuries old, patient and heavy, with scars and dust on its shell. Swollen velvety abdomen, hard glossy armoured front, short stiff grey bristles. Realistic, like an old natural history engraving painted in oil. Seen in strict profile looking RIGHT.
+
+TOP ROW, left to right:
+1. BODY only: the huge round abdomen on the LEFT, joined by a narrow waist to the smaller armoured front part on the RIGHT, with a cluster of four small dull red eyes. NO legs, NO fangs.
+2 and 3. TWO matching FANGS, thick, black, shiny and curved, with their points down.
+
+BOTTOM ROW, left to right, each piece vertical:
+4. UPPER LEG segment: long, rounded at the top, narrower at the bottom, armoured, with short bristles.
+5. LOWER LEG segment: longer and thinner, ending at the bottom in a hard sharp claw.
+6. A hanging COCOON: something the size of a man tightly wrapped in old grey silk, with a short thick rope of silk at the top. Only the vague shape of shoulders can be guessed.
+
+LIGHT: soft even light from above, seen as through a long 100 mm lens at f/11 with everything sharp, thin cold silver-green edge light (about 6500 K) on every rim, strong enough for the black shell to read against a dark blue wall. PALETTE: #2E2C34 shell, #5A5860 rim, #6E685E silk, eyes #8F2A20.
+
+BACKGROUND: one flat, uniform, solid magenta, exactly #FF00FF, from edge to edge, like a chroma-key screen: no texture, no gradient, no shadow, no glow, no halo. Never use magenta, pink or purple inside the painting itself. The outline is short and clean, with nothing thin or hair-like floating over the magenta.
+
+AVOID: a whole assembled creature, extra, missing or duplicated pieces, pieces touching each other or cut by the edge, cute or cartoon look, modern fantasy-game monster, horns, wings, text, numbers, arrows, grid lines, cast shadows, blood, gore, web, whole spider with legs, tarantula pet, human face, long loose hairs, bright glowing eyes, corpse, face inside the cocoon.
+```
+
 ## El rey y los soldados
 
 Ya en el juego.
