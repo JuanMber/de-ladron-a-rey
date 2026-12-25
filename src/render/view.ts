@@ -7,7 +7,7 @@ import { Effects } from './fx';
 import { drawWolf } from './wolf';
 import { joints, weaponLength } from './figure';
 import { drawPuppet } from './puppet';
-import { RIGS } from './rigs';
+import { rigOf } from './rigs';
 import { sweep } from './brush';
 import { drawHazards, drawShots } from './hazards';
 import { drawGate, drawGatePost } from './siege';
@@ -102,7 +102,7 @@ export class View {
       cutting = f.t >= windup - 1 && f.t < windup + active + 3;
     }
     if (cutting && f.kind !== 'wolf') {
-      const j = joints(a.pose, RIGS[f.kind]!);
+      const j = joints(a.pose, rigOf(f.kind, w.setup.veteran)!);
       const s = this.scaleOf(f);
       const len = weaponLength(f.kind, f.kind === 'hero' ? w.weapon : undefined);
       const px = (lx: number): number => f.x + lx * s * f.facing;
@@ -195,7 +195,7 @@ export class View {
     if (isOld(f)) ctx.globalAlpha = 0.85;
     if (f.illusion) ctx.globalAlpha = 0.62 + 0.12 * Math.sin(this.time * 9 + f.id);
     if (f.kind === 'wolf') drawWolf(ctx, f, { flash, tell, time: this.time + f.id * 0.7 });
-    else drawPuppet(ctx, f, { pose: a.pose, tell, danger, flash, time: this.time + f.id * 0.7, sway: a.sway, weapon: f.kind === 'hero' ? w.weapon : undefined, shield: f.kind === 'hero' && shielded(w) });
+    else drawPuppet(ctx, f, { pose: a.pose, tell, danger, flash, time: this.time + f.id * 0.7, sway: a.sway, weapon: f.kind === 'hero' ? w.weapon : undefined, veteran: w.setup.veteran, shield: f.kind === 'hero' && shielded(w) });
     ctx.restore();
   }
 

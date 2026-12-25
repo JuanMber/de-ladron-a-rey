@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { HELD } from '../src/render/figure';
-import { ARMS, BOW, RIGS, SHOTS } from '../src/render/rigs';
+import { ARMS, BOW, RIGS, SHOTS, VETERAN } from '../src/render/rigs';
 import { LEVELS } from '../src/sim/levels';
 import type { Kind } from '../src/sim/types';
 
@@ -18,12 +18,14 @@ describe('láminas pintadas', () => {
     }
   });
 
+  it('el veterano tiene su lámina', () => expect(SHEETS).toContain(`../src/render/art/${VETERAN.sheet}.webp`));
+
   it('los recortes no se salen de la lámina', () => {
     const boxes = [
       BOW.box,
       ...Object.values(SHOTS).map((a) => a.box),
       ...Object.values(ARMS).map((a) => a.box),
-      ...Object.values(RIGS).flatMap((r) => [r.head, r.torso, r.hips, r.cape, r.shield].flatMap((p) => (p ? [p.box] : []))),
+      ...[VETERAN, ...Object.values(RIGS)].flatMap((r) => [r.head, r.torso, r.hips, r.cape, r.shield].flatMap((p) => (p ? [p.box] : []))),
     ];
     for (const [x, y, w, h] of boxes) {
       expect(Math.min(x, y)).toBeGreaterThanOrEqual(0);

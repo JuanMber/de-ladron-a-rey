@@ -1,3 +1,4 @@
+import { nodeOf } from '../campaign/campaign';
 import { LEVELS, type LevelId } from '../sim/levels';
 import { ATTACKS, KINDS } from '../sim/tuning';
 import { CLAN } from '../sim/world';
@@ -6,7 +7,7 @@ import { art, type SheetName } from './art';
 import { drawTell, joints, knee, HELD, showsWeapon, WEAPON_LENGTH, type FigureState, type Pt } from './figure';
 import { blaze, flicker, glow } from './blaze';
 import { makeCanvas } from './paint';
-import { ARMS, BOW, BUCKLER, FOOT, LIMBS, RIGS, SHOTS, type Bone, type Plate, type Shield } from './rigs';
+import { ARMS, BOW, BUCKLER, FOOT, LIMBS, rigOf, RIGS, SHOTS, type Bone, type Plate, type Shield } from './rigs';
 
 /** Figuras pintadas: piezas recortadas de una lámina y montadas sobre el esqueleto de siempre. */
 
@@ -34,7 +35,7 @@ export function shaded(name: SheetName, shade: Shade = 'plain'): HTMLCanvasEleme
 
 /** Prepara las láminas del reparto con el decorado, para que nada se atasque en mitad de la pelea, y suelta las demás. */
 export function warmPuppets(id: LevelId): void {
-  const cast = new Set<SheetName>(['heroe', 'armas', 'armas2', 'escudos']);
+  const cast = new Set<SheetName>([nodeOf(id).stage === 'mercenario' ? 'veterano' : 'heroe', 'armas', 'armas2', 'escudos']);
   for (const { foes } of LEVELS[id].encounters) for (const { kind } of foes) {
     // En la guerra puede tocar un bando o el otro.
     for (const k of [kind, CLAN[kind]]) {
@@ -56,7 +57,7 @@ export function drawShot(ctx: CanvasRenderingContext2D, kind: keyof typeof SHOTS
 }
 
 export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, s: FigureState): void {
-  const rig = RIGS[f.kind]!;
+  const rig = rigOf(f.kind, !!s.veteran)!;
   const { sheet } = rig;
   const { pose } = s;
   const j = joints(pose, rig);
@@ -138,7 +139,7 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, s: FigureS
   leg(pose.f2x, pose.f2y, false);
   leg(pose.f1x, pose.f1y, true);
 
-  plate(rig.hips, j.hip, pose.lean * 0.55 - s.sway * 0.012, unit, 'plain', rig.broad?.hips);
+  plate(rig.hips, j.hip, pose.lean * 0.55 - s.sway * 0.012, unit * (rig.hips.size ?? 1), 'plain', rig.broad?.hips);
   plate(rig.torso, j.hip, pose.lean, unit, 'plain', 0.92 * (rig.broad?.torso ?? 1));
   plate(rig.head, neck, pose.lean * 0.8 + pose.head, unit);
 

@@ -17,9 +17,9 @@ export interface Shield extends Plate { size: number; sheet?: SheetName }
 
 /** Los brazos y las piernas caen en el mismo sitio en todas las láminas. */
 export const LIMBS = {
-  upper: { box: [60, 498, 160, 290], a: [160, 560], b: [116, 748] },
+  upper: { box: [60, 498, 166, 290], a: [160, 560], b: [116, 748] },
   fist: { box: [232, 626, 148, 298], a: [289, 668], b: [328, 874] },
-  open: { box: [391, 604, 155, 336], a: [446, 648], b: [482, 858] },
+  open: { box: [391, 604, 159, 336], a: [446, 648], b: [482, 858] },
   thigh: { box: [566, 500, 164, 344], a: [654, 566], b: [632, 798] },
   shin: { box: [756, 584, 204, 309], a: [840, 626], b: [820, 893] },
 } as const satisfies Record<string, Bone>;
@@ -36,7 +36,7 @@ export interface Rig extends Build {
   head: Plate;
   /** Tronco y cadera giran por la articulación de la cadera. */
   torso: Plate;
-  hips: Plate;
+  hips: Plate & { size?: number };
   /** `flip`: la lámina se voltea, para que lo que cuelga de ella asome por la espalda. */
   cape?: Plate & { size: number; flip?: boolean };
   shield?: Shield;
@@ -199,6 +199,18 @@ export const RIGS: Partial<Record<Kind, Rig>> = {
     cape: { box: [847, 76, 142, 466], at: [890, 116], size: 1.35, flip: true },
   },
 };
+
+/** El héroe diez años después: más ancho, con barba y capa. La cadera viene más pequeña en su lámina. */
+export const VETERAN: Rig = {
+  sheet: 'veterano', size: 1.03, girth: 1.14, shoulders: 19, broad: { torso: 1.16, hips: 1.1, arms: 1.26 },
+  head: { box: [30, 68, 206, 248], at: [132, 268] },
+  torso: { box: [265, 67, 321, 388], at: [449, 535] },
+  hips: { box: [595, 126, 253, 313], at: [725, 240], size: 1.16 },
+  cape: { box: [857, 88, 146, 408], at: [956, 118], size: 1.95 },
+};
+
+/** El muñeco de cada uno: el del héroe depende de la etapa. */
+export const rigOf = (kind: Kind, veteran: boolean): Rig | undefined => (kind === 'hero' && veteran ? VETERAN : RIGS[kind]);
 
 /** Lámina `escudos`. La rodela lleva clavada la flecha que paró. */
 export const BUCKLER: Shield = { sheet: 'escudos', box: [692, 122, 280, 334], at: [828, 288], size: 1.24 };

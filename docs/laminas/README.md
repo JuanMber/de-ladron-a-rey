@@ -9,7 +9,7 @@ Al guardar, el nombre del archivo es el que va entre paréntesis en cada título
 
 ## El héroe veterano
 
-Por generar.
+Ya en el juego.
 
 ### El héroe, diez años después (`veterano`)
 
