@@ -28,6 +28,11 @@ export const LIMBS = {
 } as const satisfies Record<string, Bone>;
 export const FOOT: Plate = { box: [756, 866, 204, 98], at: [820, 893] };
 
+/** Una pieza que sustituye a la de siempre mientras dura un movimiento. `size`, respecto a la lámina del personaje. */
+export interface Stunt extends Plate { sheet: SheetName; size: number }
+/** Lo que el héroe enseña al moverse: el grito, el cuerpo por detrás y el cuerpo encogido. */
+export interface Stunts { shout: Stunt; ball: Stunt; nape?: Stunt; spine?: Stunt }
+
 /** `size`: cuerpo entero, respecto al héroe. `shoulders`, en unidades del esqueleto. */
 export interface Rig extends Build {
   sheet: SheetName;
@@ -52,6 +57,7 @@ export interface Rig extends Build {
   /** Ataca con las manos: abiertas, o a puño cerrado. */
   claws?: boolean;
   fists?: boolean;
+  stunts?: Stunts;
 }
 
 export const RIGS: Partial<Record<Kind, Rig>> = {
@@ -60,6 +66,10 @@ export const RIGS: Partial<Record<Kind, Rig>> = {
     head: { box: [62, 62, 222, 258], at: [168, 268] },
     torso: { box: [326, 64, 288, 394], at: [490, 535] },
     hips: { box: [654, 124, 288, 358], at: [798, 258] },
+    stunts: {
+      shout: { sheet: 'heroe-2', box: [36, 66, 290, 306], at: [163, 335], size: 0.78 },
+      ball: { sheet: 'heroe-2', box: [490, 504, 470, 482], at: [722, 742], size: 1.16 },
+    },
   },
   guard: {
     sheet: 'guardia', size: 1, girth: 1, shoulders: 14,
@@ -239,12 +249,26 @@ export const VETERAN: Rig = {
   torso: { box: [265, 67, 321, 388], at: [449, 535] },
   hips: { box: [595, 126, 253, 313], at: [725, 240], size: 1.16 },
   cape: { box: [857, 88, 146, 408], at: [956, 118], size: 1.95 },
+  stunts: {
+    shout: { sheet: 'veterano-2', box: [26, 62, 214, 260], at: [126, 286], size: 0.94 },
+    ball: { sheet: 'veterano-2', box: [490, 530, 456, 454], at: [716, 758], size: 1.2 },
+    nape: { sheet: 'veterano-2', box: [326, 62, 232, 258], at: [440, 278], size: 0.94 },
+    spine: { sheet: 'veterano-2', box: [612, 62, 364, 394], at: [793, 532], size: 1 },
+  },
 };
 
 /** Con corona y coraza. Su lámina sale de la del veterano, así que cada pieza cae en el mismo sitio. */
-export const KING: Rig = { ...VETERAN, sheet: 'rey', size: 1.05, girth: 1.18, shoulders: 20, broad: { torso: 1.2, hips: 1.14, arms: 1.3 } };
+export const KING: Rig = { ...VETERAN, sheet: 'rey', size: 1.05, girth: 1.18, shoulders: 20, broad: { torso: 1.2, hips: 1.14, arms: 1.3 },
+  stunts: {
+    shout: { sheet: 'rey-2', box: [44, 64, 268, 314], at: [172, 342], size: 0.76 },
+    ball: { sheet: 'rey-2', box: [462, 514, 520, 454], at: [716, 744], size: 1.2 },
+    nape: { sheet: 'rey-2', box: [340, 64, 276, 310], at: [478, 330], size: 0.76 },
+    spine: { sheet: 'rey-2', box: [660, 64, 300, 404], at: [809, 535], size: 1 },
+  },
+};
 /** Recién saltado de la cama: su cabeza sobre el cuerpo de siempre, sin coraza ni capa. */
-export const IN_BED: Rig = { ...VETERAN, size: 1.05, girth: 1.18, shoulders: 20, broad: KING.broad, head: { ...VETERAN.head, sheet: 'rey-lecho' }, cape: undefined };
+export const IN_BED: Rig = { ...VETERAN, size: 1.05, girth: 1.18, shoulders: 20, broad: KING.broad, head: { ...VETERAN.head, sheet: 'rey-lecho' }, cape: undefined,
+  stunts: { ...VETERAN.stunts!, shout: { ...KING.stunts!.shout, box: [44, 564, 268, 314], at: [172, 842] }, nape: KING.stunts!.nape! } };
 
 /** La guardia del rey. */
 export const DRAGON: Rig = {

@@ -9,11 +9,11 @@ Al guardar, el nombre del archivo es el que va entre paréntesis en cada título
 
 ## La magia robada
 
-Por pintar.
+Ya en el juego.
 
 ### Venenos, vino y pergaminos (`objetos`)
 
-Los cinco objetos de la bolsa. Se ven en la mano, en el suelo y en la tienda, así que tienen que leerse en pequeño. Ahora llevan un dibujo provisional.
+Los cinco objetos de la bolsa. Se ven en la mano, en el suelo y en la tienda, así que tienen que leerse en pequeño.
 
 Referencias:
 
@@ -52,7 +52,7 @@ NEGATIVE: no text, no letters, no hieroglyphs, no numbers, no labels, no waterma
 
 ## Los movimientos de Conan
 
-Por pintar.
+Ya en el juego.
 
 ### Conan ladrón en movimiento (`heroe-2`)
 

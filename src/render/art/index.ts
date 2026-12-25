@@ -1,7 +1,7 @@
 /** Láminas pintadas al óleo. Se preparan con `tools/arte.py` y viajan dentro del propio juego. */
 const URLS = import.meta.glob<string>('./*.webp', { query: '?inline', import: 'default', eager: true });
 
-export type SheetName = 'heroe' | 'veterano' | 'guardia' | 'capitan' | 'bandido' | 'bruto' | 'cazador' | 'arquero' | 'tuerto' | 'cultista' | 'muerto' | 'sacerdote' | 'yara'
+export type SheetName = 'heroe' | 'veterano' | 'heroe-2' | 'veterano-2' | 'rey-2' | 'guardia' | 'capitan' | 'bandido' | 'bruto' | 'cazador' | 'arquero' | 'tuerto' | 'cultista' | 'muerto' | 'sacerdote' | 'yara'
   | 'mercenario' | 'incendiario' | 'brenna' | 'lobo'
   | 'soldado' | 'clan' | 'caballero' | 'murtagh' | 'simio' | 'ulmar' | 'ascalante' | 'strabonus' | 'tsotha' | 'arpello' | 'rey' | 'rey-lecho' | 'dragon' | 'koth' | 'demonio' | 'hierro' | 'serpiente' | 'arana' | 'armas' | 'armas2' | 'escudos' | 'escudo-negro';
 export type ArtName = SheetName | 'muro1' | 'muro2' | 'cielo' | 'suelo' | 'torre' | 'cielo-estepa' | 'colinas' | 'campamento' | 'suelo-estepa'
@@ -11,7 +11,7 @@ export type ArtName = SheetName | 'muro1' | 'muro2' | 'cielo' | 'suelo' | 'torre
   | 'empalizada' | 'publico' | 'suelo-arena'
   | 'castillo' | 'asedio' | 'porton' | 'patio' | 'patio-2' | 'mapa-frontera'
   | 'palacio' | 'alcoba' | 'trono' | 'shamar' | 'muralla' | 'campamento-koth' | 'campo-muertos' | 'mapa-aquilonia'
-  | 'sierpe';
+  | 'sierpe' | 'objetos';
 
 const images = new Map<string, HTMLImageElement>();
 

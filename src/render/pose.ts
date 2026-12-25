@@ -65,7 +65,7 @@ const whirl: Swing = {
 };
 const bellow: Swing = {
   back: p({ hip: 66, hx: -6, lean: 0.42, head: 0.4, s1: 0.5, e1: 1.6, w: 2.2, s2: 0.6, e2: 1.8, f1x: 34, f2x: -38 }),
-  hit: p({ hip: 84, hx: 4, lean: -0.3, head: -0.5, s1: 2.75, e1: 2.95, w: 3.0, s2: -1.5, e2: -1.9, f1x: 36, f2x: -40 }),
+  hit: p({ hip: 84, hx: 4, lean: -0.24, head: -0.22, s1: 3.0, e1: 3.1, w: 3.05, s2: -1.5, e2: -1.9, f1x: 36, f2x: -40 }),
 };
 const swings: Record<AttackId, Swing> = {
   roll, leap, whirl, cry: bellow,

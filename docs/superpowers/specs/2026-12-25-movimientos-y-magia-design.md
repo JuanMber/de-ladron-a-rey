@@ -4,7 +4,7 @@ Fecha: 25 de diciembre de 2026.
 
 ## Movimientos
 
-Se hacen combinando botones que ya existían. Se juegan con posturas del cuerpo que ya había; la sección «Dibujo» dice qué piezas los mejorarán.
+Se hacen combinando botones que ya existían. La sección «Dibujo» dice qué piezas propias usan.
 
 | Movimiento | Teclado | Móvil | Desde | Cuesta |
 |---|---|---|---|---|
@@ -44,10 +44,12 @@ Las partidas automáticas abusan de la voltereta y del salto en el callejón: no
 
 ## Dibujo
 
-Los cinco objetos usan iconos provisionales hechos con código (`src/render/items.ts`) hasta que llegue su lámina.
+Los cinco objetos salen de la lámina `objetos`: en la mano, en el suelo, en el marcador y en la tienda.
 
-Los movimientos funcionan con las piezas de siempre, pero tres momentos piden pieza propia. Hay una lámina por etapa (`heroe-2`, `veterano-2`, `rey-2`):
+Los movimientos usan piezas propias, en una lámina por etapa (`heroe-2`, `veterano-2`, `rey-2`):
 
-- **Cara gritando:** para el grito de guerra y la caída del salto.
-- **Cabeza, espalda y cadera vistas por detrás:** para que el molinete gire de verdad en vez de aplanarse.
-- **Cuerpo encogido:** para que la voltereta ruede.
+- **Cara gritando:** en el grito de guerra, en la caída del salto y en el remate. En el grito, el brazo del arma pasa por detrás de la cabeza para no tapar la boca.
+- **Cabeza y espalda vistas por detrás:** en la media vuelta del molinete, con la capa por encima. El ladrón no las usa, porque no tiene molinete.
+- **Cuerpo encogido:** en la voltereta, girando con el arma empuñada.
+
+La cadera «por detrás» de las tres láminas salió de frente. No se guarda: en el molinete sigue la de siempre, que la capa tapa. De rey en la alcoba, sin capa, se ve la hebilla durante unas centésimas.

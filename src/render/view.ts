@@ -5,7 +5,7 @@ import type { Fighter, Kind, SimEvent, World } from '../sim/types';
 import { canFinish, grabTarget, heldFoe, VIEW_W } from '../sim/world';
 import { Effects } from './fx';
 import { drawWolf } from './wolf';
-import { joints, weaponLength } from './figure';
+import { joints, weaponLength, type FigureState } from './figure';
 import { drawPuppet } from './puppet';
 import { drawSevered } from './severed';
 import { drawFiend } from './fiend';
@@ -246,7 +246,7 @@ export class View {
     if (f.illusion) ctx.globalAlpha = 0.62 + 0.12 * Math.sin(this.time * 9 + f.id);
     const beast = CREATURES[f.kind];
     if (beast) beast.draw(ctx, f, { flash, tell, danger, time: this.time + f.id * 0.7 }, s);
-    else drawPuppet(ctx, f, rigOf(f, w.level.id)!, { pose: a.pose, tell, danger, flash, time: this.time + f.id * 0.7, sway: a.sway, weapon: f.kind === 'hero' ? w.weapon : undefined, shield: f.kind === 'hero' && shielded(w), item: f.kind === 'hero' && f.t < RULES.useAt + (w.using === 'veneno' ? 14 : 0) ? w.using : null, venom: f.kind === 'hero' && w.venom > 0 });
+    else drawPuppet(ctx, f, rigOf(f, w.level.id)!, { pose: a.pose, tell, danger, flash, time: this.time + f.id * 0.7, sway: a.sway, weapon: f.kind === 'hero' ? w.weapon : undefined, shield: f.kind === 'hero' && shielded(w), item: f.kind === 'hero' && f.t < RULES.useAt + (w.using === 'veneno' ? 14 : 0) ? w.using : null, venom: f.kind === 'hero' && w.venom > 0, ...stunt(w, f) });
     if (f.kind === 'hero' && w.webbed > 0) drawWeb(ctx, w.webbed / RULES.webFor, this.time);
     ctx.restore();
   }
@@ -326,10 +326,25 @@ function turnAt(w: World, f: Fighter): number {
   const { windup, active } = timing(w, f, 'whirl');
   return Math.min(1, Math.max(0, (f.t - windup + 3) / (active + 3))) * Math.PI * 2;
 }
-/** Estrecha y da la vuelta a la figura para que parezca que gira sobre los pies. */
+/** Estrecha y da la vuelta a la figura para que parezca que gira sobre los pies. De perfil, un cuerpo sigue teniendo fondo. */
 function spin(w: World, f: Fighter): number {
   const c = Math.cos(turnAt(w, f));
-  return Math.abs(c) < 0.22 ? (c < 0 ? -0.22 : 0.22) : c;
+  return (c < 0 ? -1 : 1) * Math.hypot(c, 0.5 * Math.sqrt(1 - c * c));
+}
+
+/** Qué piezas especiales tocan: el ovillo de la voltereta, la espalda del molinete o la boca abierta. */
+function stunt(w: World, f: Fighter): Pick<FigureState, 'behind' | 'shout' | 'tuck'> {
+  if (f.kind !== 'hero') return {};
+  if (f.state === 'dodge') {
+    const k = (f.t / RULES.dodgeFrames - 0.12) / 0.62;
+    if (k < 0 || k > 1) return {};
+    return { tuck: (f.vx * f.facing < 0 ? -1 : 1) * (0.5 + k * (Math.PI * 2 - 0.5)) };
+  }
+  if (f.state === 'finish') return { shout: f.t > RULES.finishImpact - 6 && f.t < RULES.finishImpact + 16 };
+  if (f.state !== 'attack') return {};
+  const { windup, active } = timing(w, f, f.attack!);
+  if (f.attack === 'whirl') return { behind: Math.cos(turnAt(w, f)) < 0 };
+  return { shout: (f.attack === 'cry' || f.attack === 'leap') && f.t >= windup - 6 && f.t < windup + active + (f.attack === 'cry' ? 22 : 10) };
 }
 
 const everyone = (w: World): Fighter[] => [w.hero, ...w.allies, ...w.foes];

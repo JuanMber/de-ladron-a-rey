@@ -115,17 +115,17 @@ def unpink(img: Image.Image, reach: int) -> Image.Image:
     return Image.fromarray(px.clip(0, 255).round().astype('uint8'), 'RGBA')
 
 
-def in_bed(img: Image.Image) -> Image.Image:
+def in_bed(img: Image.Image, box: tuple[int, int, int, int] = (28, 66, 240, 318), since: int = 236) -> Image.Image:
     """La cabeza del rey sola y sin el cuello de lana roja: en la alcoba pelea medio desnudo."""
     k = img.width / 1024
     out = Image.new('RGBA', img.size)
-    x0, y0, x1, y1 = (round(v * k) for v in (28, 66, 240, 318))
+    x0, y0, x1, y1 = (round(v * k) for v in box)
     px = np.asarray(img.crop((x0, y0, x1, y1))).astype(float)
-    rows = np.arange(y1 - y0)[:, None] / k + 66
-    red = (px[..., 0] > 2.25 * px[..., 1]) & (rows > 236)
+    rows = np.arange(y1 - y0)[:, None] / k + box[1]
+    red = (px[..., 0] > 2.25 * px[..., 1]) & (rows > since)
     keep = Image.fromarray(np.where(red, 0, 255).astype('uint8')).filter(ImageFilter.MedianFilter(9)).filter(ImageFilter.MinFilter(27)).filter(ImageFilter.GaussianBlur(2 * k))
     # El borde de abajo se funde con el pecho.
-    fade = np.clip((308 - rows) / 26, 0, 1)
+    fade = np.clip((box[3] - 10 - rows) / 26, 0, 1)
     px[..., 3] *= np.asarray(keep).astype(float) / 255 * fade
     out.paste(Image.fromarray(px.clip(0, 255).round().astype('uint8'), 'RGBA'), (x0, y0))
     return out
@@ -188,6 +188,57 @@ for name in ['heroe', 'veterano', 'guardia', 'capitan', 'bandido', 'bruto', 'caz
         # La cruz del mandoble invade la fila de la espada.
         img.paste((0, 0, 0, 0), tuple(round(v * img.width / 1024) for v in (280, 168, 340, 191)))
     save(img.resize((SHEET, SHEET), Image.LANCZOS), name, 84)
+
+
+# Las piezas de los movimientos. Solo se guardan las que se usan: la cadera ya estaba.
+MOVES = {
+    'heroe-2': [(36, 66, 290, 306), (490, 504, 470, 482)],
+    'veterano-2': [(26, 62, 214, 260), (326, 62, 232, 258), (612, 62, 364, 394), (490, 530, 456, 454)],
+    'rey-2': [(44, 64, 268, 314), (340, 64, 276, 310), (660, 64, 300, 404), (462, 514, 520, 454)],
+}
+
+
+def hair_only(img: Image.Image, box: tuple[int, int, int, int], since: int) -> None:
+    """De la nuca solo queda la melena: los hombros los pone el tronco, y la capa va por encima."""
+    k = img.width / 1024
+    x, y, w, h = box
+    crop = tuple(round(v * k) for v in (x, y, x + w, y + h))
+    px = np.asarray(img.crop(crop)).astype(float)
+    rows = np.arange(px.shape[0])[:, None] / k + y
+    skin = (px[..., 0] - px[..., 2] > 34) & (rows > since)
+    # Se abre la máscara para que no quede suelta la línea del contorno de los hombros.
+    keep = Image.fromarray(np.where(skin | (px[..., 3] < 128), 0, 255).astype('uint8')).filter(ImageFilter.MinFilter(9)).filter(ImageFilter.MaxFilter(13)).filter(ImageFilter.GaussianBlur(k))
+    keep = Image.fromarray(np.where(rows > since, np.asarray(keep), 255).astype('uint8'))
+    px[..., 3] *= np.asarray(keep).astype(float) / 255
+    img.paste(Image.fromarray(px.clip(0, 255).round().astype('uint8'), 'RGBA'), crop[:2])
+
+
+for name, boxes in MOVES.items():
+    img = unpink(cut(Image.open(SRC / f'{name}.png')).convert('RGBA'), 6)
+    if len(boxes) > 2:
+        hair_only(img, boxes[1], 236)
+    sheet = Image.new('RGBA', img.size)
+    for x, y, w, h in boxes:
+        crop = tuple(round(v * img.width / 1024) for v in (x, y, x + w, y + h))
+        sheet.paste(img.crop(crop), crop[:2])
+    if name == 'rey-2':
+        # El mismo grito sin el cuello rojo, para la alcoba: va debajo.
+        sheet.alpha_composite(in_bed(img, (44, 64, 312, 372), 270), (0, 1000))
+    save(sheet.resize((SHEET, SHEET), Image.LANCZOS), name, 84)
+
+# Los cinco objetos de la bolsa, en fila y cada uno en su casilla.
+goods = unpink(cut(Image.open(SRC / 'objetos.png')).convert('RGBA'), 6)
+CELL = 160
+row = Image.new('RGBA', (CELL * 5, CELL))
+for i, box in enumerate([(70, 110, 340, 480), (380, 90, 675, 480), (700, 95, 955, 480), (95, 545, 485, 940), (535, 545, 930, 940)]):
+    one = goods.crop(tuple(round(v * 2) for v in box))
+    one = one.crop(one.getchannel('A').point(lambda a: 255 if a > 40 else 0).getbbox())
+    # Lo morado de la bolsa se parece al fondo: por dentro, todo es macizo.
+    solid = one.getchannel('A').point(lambda a: 255 if a > 90 else 0).filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.MinFilter(9))
+    one.putalpha(ImageChops.lighter(one.getchannel('A'), solid))
+    one.thumbnail((CELL - 6, CELL - 6), Image.LANCZOS)
+    row.paste(one, (i * CELL + (CELL - one.width) // 2, (CELL - one.height) // 2))
+save(row, 'objetos', 84)
 
 for name in ['muro1', 'muro2']:
     img = Image.open(SRC / f'{name}.png').convert('RGBA')

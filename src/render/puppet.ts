@@ -9,7 +9,7 @@ import { isHeadless } from '../sim/severed';
 import { blaze, flicker, glow } from './blaze';
 import { drawItem } from './items';
 import { makeCanvas } from './paint';
-import { ARMS, BOW, BUCKLER, FOOT, LIMBS, rigOf, SHOTS, type Bone, type Plate, type Rig, type Shield } from './rigs';
+import { ARMS, BOW, BUCKLER, FOOT, LIMBS, rigOf, SHOTS, type Bone, type Plate, type Rig, type Shield, type Stunt } from './rigs';
 
 /** Figuras pintadas: piezas recortadas de una lámina y montadas sobre el esqueleto de siempre. */
 
@@ -46,7 +46,7 @@ export function warmPuppets(id: LevelId): void {
     const beast = BEASTS[kind];
     if (beast) { cast.add(beast); return; }
     const rig = rigOf({ kind, ally, companion: false }, id);
-    for (const sheet of [rig?.sheet, rig?.head.sheet, rig?.shield?.sheet]) if (sheet) cast.add(sheet);
+    for (const sheet of [rig?.sheet, rig?.head.sheet, rig?.shield?.sheet, rig?.stunts?.shout.sheet, rig?.stunts?.ball.sheet, rig?.stunts?.nape?.sheet]) if (sheet) cast.add(sheet);
   };
   add('hero');
   for (const { kind } of LEVELS[id].encounters.flatMap((e) => e.foes)) {
@@ -111,6 +111,10 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, rig: Rig, 
     ctx.restore();
   };
 
+  const { stunts } = rig;
+  if (stunts && s.tuck != null) { tumble(stunts.ball, s.tuck); return; }
+  const { nape, spine } = (s.behind && stunts) || {};
+
   ctx.save();
   ctx.translate(0, -pose.lift);
   ctx.rotate(pose.rot);
@@ -127,7 +131,7 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, rig: Rig, 
   const elbow2 = drawing ? { x: hand2.x - 21, y: hand2.y + 5 } : gripping || strapped ? { x: (j.shoulder2.x + hand2.x) / 2 - 3, y: (j.shoulder2.y + hand2.y) / 2 + 11 } : j.elbow2;
   const neck = { x: j.hip.x + Math.sin(pose.lean) * 58 * rig.size + 2, y: j.hip.y - Math.cos(pose.lean) * 58 * rig.size };
 
-  if (rig.cape) cape(rig.cape, neck);
+  if (rig.cape && !spine) cape(rig.cape, neck);
 
   bone(LIMBS.upper, j.shoulder2, elbow2, 'far', arms);
   if (rig.twin && showsWeapon(f)) second();
@@ -155,8 +159,16 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, rig: Rig, 
   leg(pose.f1x, pose.f1y, true);
 
   plate(rig.hips, j.hip, pose.lean * 0.55 - s.sway * 0.012, unit * (rig.hips.size ?? 1), 'plain', rig.broad?.hips);
-  plate(rig.torso, j.hip, pose.lean, unit, 'plain', 0.92 * (rig.broad?.torso ?? 1));
-  if (!isHeadless(f)) plate(rig.head, neck, pose.lean * 0.8 + pose.head, unit * (rig.head.size ?? 1), 'plain', 1, rig.head.sheet);
+  if (spine) plate(spine, j.hip, pose.lean, unit * spine.size, 'plain', 0.92 * (rig.broad?.torso ?? 1), spine.sheet);
+  else plate(rig.torso, j.hip, pose.lean, unit, 'plain', 0.92 * (rig.broad?.torso ?? 1));
+  // Por detrás, la capa tapa la espalda y la melena cae sobre ella.
+  if (spine && rig.cape) cape(rig.cape, neck);
+  const face = nape ?? (s.shout ? stunts?.shout : undefined);
+  // Al bramar con la hoja en alto, el brazo pasa por detrás de la cabeza: si no, taparía la boca.
+  const bawling = f.attack === 'cry' && s.shout;
+  const show = (p: Stunt): void => plate(p, neck, pose.lean * 0.8 + pose.head, unit * p.size, 'plain', 1, p.sheet);
+  if (face) { if (!bawling) show(face); }
+  else if (!isHeadless(f)) plate(rig.head, neck, pose.lean * 0.8 + pose.head, unit * (rig.head.size ?? 1), 'plain', 1, rig.head.sheet);
   else if (f.state !== 'finished' && f.state !== 'dead') { blaze(ctx, neck.x, neck.y + 2, s.time, 0.6, 'witch', 18); ctx.globalAlpha = base; }
 
   // Para echarse algo a la boca o al aire, el arma se guarda; para untarla, no.
@@ -164,6 +176,7 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, rig: Rig, 
   if (armed) weapon();
   bone(LIMBS.upper, j.shoulder, j.elbow, 'plain', arms);
   bone(rig.claws && !rig.fists ? LIMBS.open : LIMBS.fist, j.elbow, j.hand, 'plain', arms);
+  if (face && bawling) show(face);
 
   if (f.state === 'drink') {
     // El odre, por encima de la mano.
@@ -181,6 +194,33 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, rig: Rig, 
   if (shielded && f.state !== 'attack') shield(rig.shield!);
   ctx.restore();
 
+  /** La voltereta: el cuerpo encogido gira sobre su centro, con la hoja empuñada y un par de estelas detrás. */
+  function tumble(ball: Stunt, turned: number): void {
+    const size = unit * ball.size;
+    const at = { x: 0, y: -ball.box[3] * size * 0.5 };
+    const way = Math.sign(turned) || 1;
+    const held = s.weapon && ARMS[s.weapon as keyof typeof ARMS];
+    for (const [behind, alpha] of [[0.7, 0.16], [0.36, 0.3], [0, 1]] as const) {
+      ctx.globalAlpha = base * alpha;
+      const angle = turned - way * behind;
+      const from = { x: at.x - way * behind * 26, y: at.y };
+      plate(ball, from, angle, size, 'plain', 1, ball.sheet);
+      if (behind || !held) continue;
+      // Empuñada delante de las rodillas, con la hoja a lo largo de la espalda.
+      const k = WEAPON_LENGTH[s.weapon!] / (held.tip - held.at[0]);
+      ctx.save();
+      ctx.translate(from.x, from.y);
+      ctx.rotate(angle);
+      ctx.translate(ball.box[2] * size * 0.36, ball.box[3] * size * 0.16);
+      ctx.rotate(-2.75);
+      ctx.scale(k, held.flip ? -k : k);
+      ctx.translate(-held.at[0], -held.at[1]);
+      stamp(held.sheet ?? 'armas', held.box, 'plain');
+      ctx.restore();
+    }
+    ctx.globalAlpha = base;
+  }
+
   /** La capa se pinta a tiras, cada una un poco más ladeada, para que ondee. */
   function cape(c: Plate & { size: number; flip?: boolean }, at: Pt): void {
     const side = c.flip ? -1 : 1;
@@ -188,9 +228,10 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, rig: Rig, 
     const n = 7;
     const size = unit * c.size;
     ctx.save();
-    ctx.translate(at.x - 3, at.y + 2);
-    ctx.rotate(pose.lean * 0.5 + 0.1);
-    ctx.scale(size * side, size);
+    // Vista por detrás cuelga de los dos hombros, no de uno.
+    ctx.translate(at.x + (spine ? 13 : -3), at.y + 2);
+    ctx.rotate(pose.lean * 0.5 + (spine ? 0 : 0.1));
+    ctx.scale(size * side * (spine ? 1.3 : 1), size);
     let off = 0;
     for (let i = 0; i < n; i++) {
       const top = y + (h * i) / n;
