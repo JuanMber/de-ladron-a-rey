@@ -53,7 +53,7 @@ Tres etapas, cada una con su mapa de cuatro nodos y su manera de pelear.
 
 La partida se guarda en el navegador. Desde el título se puede empezar directamente de
 mercenario o de rey. Faltan por decisión: trepar, antorcha, cuerda y veneno. La etapa de rey
-tiene ya pintados a sus cuatro jefes; sus lugares, su tropa y su mapa usan de momento láminas de las otras dos.
+tiene ya pintados al rey, a su guardia, al ejército de Koth y a los cuatro jefes; sus lugares y su mapa usan de momento láminas de las otras dos.
 
 ## Jugar
 
@@ -90,7 +90,7 @@ daños, estamina, vida y miedo.
 
 - `src/campaign`: las reglas del mapa: reputación, botín, precios y consecuencias.
 - `src/sim`: las reglas del combate, sin nada de pantalla. Los niveles son datos en [`levels.ts`](src/sim/levels.ts).
-- `src/render`, `src/ui`: lo que se ve y se toca. Las etapas de ladrón y mercenario están pintadas al óleo; la de rey tiene sus jefes y reutiliza lo demás (`crown.ts`).
+- `src/render`, `src/ui`: lo que se ve y se toca. Las etapas de ladrón y mercenario están pintadas al óleo; la de rey tiene su reparto y reutiliza los lugares (`crown.ts`). Quién va vestido de qué en cada nivel lo decide `rigOf`, en `rigs.ts`.
 - `src/render/art`: las láminas pintadas. Cada personaje es una lámina con sus piezas sueltas (`rigs.ts` dice dónde está
   cada una) que `puppet.ts` monta sobre el esqueleto de `pose.ts`. Se preparan con `tools/arte.py`, que necesita Pillow y numpy.
 - `docs/laminas`: los prompts de cada lámina, por etapas, con sus imágenes de referencia.

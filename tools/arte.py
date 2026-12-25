@@ -115,6 +115,35 @@ def unpink(img: Image.Image, reach: int) -> Image.Image:
     return Image.fromarray(px.clip(0, 255).round().astype('uint8'), 'RGBA')
 
 
+def in_bed(img: Image.Image) -> Image.Image:
+    """La cabeza del rey sola y sin el cuello de lana roja: en la alcoba pelea medio desnudo."""
+    k = img.width / 1024
+    out = Image.new('RGBA', img.size)
+    x0, y0, x1, y1 = (round(v * k) for v in (28, 66, 240, 318))
+    px = np.asarray(img.crop((x0, y0, x1, y1))).astype(float)
+    rows = np.arange(y1 - y0)[:, None] / k + 66
+    red = (px[..., 0] > 2.25 * px[..., 1]) & (rows > 236)
+    keep = Image.fromarray(np.where(red, 0, 255).astype('uint8')).filter(ImageFilter.MedianFilter(9)).filter(ImageFilter.MinFilter(27)).filter(ImageFilter.GaussianBlur(2 * k))
+    # El borde de abajo se funde con el pecho.
+    fade = np.clip((308 - rows) / 26, 0, 1)
+    px[..., 3] *= np.asarray(keep).astype(float) / 255 * fade
+    out.paste(Image.fromarray(px.clip(0, 255).round().astype('uint8'), 'RGBA'), (x0, y0))
+    return out
+
+
+def blacken(img: Image.Image) -> Image.Image:
+    """El escudo azul, repintado de negro para la guardia del rey: solo cambian las tablas."""
+    k = img.width / 1024
+    out = Image.new('RGBA', img.size)
+    box = tuple(round(v * k) for v in (61, 96, 299, 504))
+    px = np.asarray(img.crop(box)).astype(float)
+    grey = px[..., :3].mean(axis=2, keepdims=True)
+    blue = np.clip((px[..., 2:3] - px[..., 0:1] + 4) / 12, 0, 1)
+    px[..., :3] = px[..., :3] * (1 - blue) + grey * np.array([0.62, 0.58, 0.6]) * blue
+    out.paste(Image.fromarray(px.clip(0, 255).round().astype('uint8'), 'RGBA'), box[:2])
+    return out
+
+
 def dress(img: Image.Image, box: tuple[int, int, int, int], dye: tuple[float, float, float]) -> Image.Image:
     k = img.width / 1024
     x0, y0, x1, y1 = (round(v * k) for v in box)
@@ -130,12 +159,12 @@ def dress(img: Image.Image, box: tuple[int, int, int, int], dye: tuple[float, fl
     return Image.fromarray(px.clip(0, 255).round().astype('uint8'), 'RGBA')
 
 
-for name in ['heroe', 'veterano', 'guardia', 'capitan', 'bandido', 'bruto', 'cazador', 'arquero', 'tuerto', 'cultista', 'muerto', 'sacerdote', 'yara', 'mercenario', 'incendiario', 'brenna', 'lobo', 'soldado', 'clan', 'caballero', 'murtagh', 'simio', 'ulmar', 'ascalante', 'strabonus', 'tsotha', 'arpello', 'armas', 'armas2']:
+for name in ['heroe', 'veterano', 'guardia', 'capitan', 'bandido', 'bruto', 'cazador', 'arquero', 'tuerto', 'cultista', 'muerto', 'sacerdote', 'yara', 'mercenario', 'incendiario', 'brenna', 'lobo', 'soldado', 'clan', 'caballero', 'murtagh', 'simio', 'ulmar', 'ascalante', 'strabonus', 'tsotha', 'arpello', 'rey', 'dragon', 'koth', 'armas', 'armas2']:
     if not (SRC / f'{name}.png').exists():
         print('falta', name)
         continue
     img = cut(Image.open(SRC / f'{name}.png')).convert('RGBA')
-    if name in ('veterano', 'ascalante', 'strabonus', 'tsotha', 'arpello'):
+    if name in ('veterano', 'ascalante', 'strabonus', 'tsotha', 'arpello', 'rey', 'dragon', 'koth'):
         img = unpink(img, 6)
     if name in STUBS:
         img = drop_stubs(img, STUBS[name])
@@ -151,6 +180,8 @@ for name in ['heroe', 'veterano', 'guardia', 'capitan', 'bandido', 'bruto', 'caz
         img.putalpha(alpha)
     if name == 'yara':
         img = lift(img)
+    if name == 'rey':
+        save(in_bed(img).resize((640, 640), Image.LANCZOS), 'rey-lecho', 84)
     if name == 'armas':
         # La cruz del mandoble invade la fila de la espada.
         img.paste((0, 0, 0, 0), tuple(round(v * img.width / 1024) for v in (280, 168, 340, 191)))
@@ -232,7 +263,9 @@ valley.putalpha(valley.getchannel('A').filter(ImageFilter.MinFilter(5)))
 save(loop(unpink(valley, 10).crop((14, 480, 2562, 1090)), 300).resize((1700, 461), Image.LANCZOS), 'valle', 76)
 save(unpink(cut(Image.open(SRC / 'ejercitos.png')), 16).resize((1800, 1012), Image.LANCZOS), 'ejercitos', 80)
 save(unpink(cut(Image.open(SRC / 'pretil.png')), 8).resize((1600, 900), Image.LANCZOS), 'pretil', 78)
-save(unpink(cut(Image.open(SRC / 'escudos.png')), 8).resize((900, 506), Image.LANCZOS), 'escudos', 82)
+shields = unpink(cut(Image.open(SRC / 'escudos.png')), 8).resize((900, 506), Image.LANCZOS)
+save(shields, 'escudos', 82)
+save(blacken(shields), 'escudo-negro', 82)
 
 # El foso.
 fence = unpink(cut(Image.open(SRC / 'empalizada.png')), 8)

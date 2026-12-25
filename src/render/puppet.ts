@@ -7,7 +7,7 @@ import { art, type SheetName } from './art';
 import { drawTell, joints, knee, HELD, showsWeapon, WEAPON_LENGTH, type FigureState, type Pt } from './figure';
 import { blaze, flicker, glow } from './blaze';
 import { makeCanvas } from './paint';
-import { ARMS, BOW, BUCKLER, FOOT, LIMBS, rigOf, RIGS, SHOTS, type Bone, type Plate, type Shield } from './rigs';
+import { ARMS, BOW, BUCKLER, FOOT, LIMBS, rigOf, SHOTS, type Bone, type Plate, type Rig, type Shield } from './rigs';
 
 /** Figuras pintadas: piezas recortadas de una lámina y montadas sobre el esqueleto de siempre. */
 
@@ -35,16 +35,20 @@ export function shaded(name: SheetName, shade: Shade = 'plain'): HTMLCanvasEleme
 
 /** Prepara las láminas del reparto con el decorado, para que nada se atasque en mitad de la pelea, y suelta las demás. */
 export function warmPuppets(id: LevelId): void {
-  const cast = new Set<SheetName>([nodeOf(id).stage === 'ladron' ? 'heroe' : 'veterano', 'armas', 'armas2', 'escudos']);
-  // Con el rey va una de sus tres tropas, y un hechicero puede levantar muertos en cualquier sitio.
-  const called: Kind[] = nodeOf(id).stage === 'rey' ? [...TROOP_IDS.map((t) => TROOPS[t].kind), 'undead'] : [];
-  for (const kind of [...LEVELS[id].encounters.flatMap((e) => e.foes.map((f) => f.kind)), ...called]) {
+  const cast = new Set<SheetName>(['armas', 'armas2', 'escudos']);
+  const add = (kind: Kind, ally = false): void => {
+    if (kind === 'wolf') { cast.add('lobo'); return; }
+    const rig = rigOf({ kind, ally, companion: false }, id);
+    for (const sheet of [rig?.sheet, rig?.head.sheet, rig?.shield?.sheet]) if (sheet) cast.add(sheet);
+  };
+  add('hero');
+  for (const { kind } of LEVELS[id].encounters.flatMap((e) => e.foes)) {
+    add(kind);
     // En la guerra puede tocar un bando o el otro.
-    for (const k of [kind, CLAN[kind]]) {
-      const sheet = k === 'wolf' ? 'lobo' : k && RIGS[k]?.sheet;
-      if (sheet) cast.add(sheet);
-    }
+    if (CLAN[kind]) add(CLAN[kind]);
   }
+  // Con el rey va una de sus tres tropas, y un hechicero puede levantar muertos en cualquier sitio.
+  if (nodeOf(id).stage === 'rey') { add('undead'); for (const t of TROOP_IDS) add(TROOPS[t].kind, true); }
   for (const name of sheets.keys()) if (!cast.has(name)) sheets.delete(name);
   for (const name of cast) for (const shade of ['plain', 'far', 'flash'] as const) shaded(name, shade);
 }
@@ -58,8 +62,7 @@ export function drawShot(ctx: CanvasRenderingContext2D, kind: keyof typeof SHOTS
   ctx.drawImage(plain, x * k, y * k, w * k, h * k, (x - at[0]) * size, (y - at[1]) * size, w * size, h * size);
 }
 
-export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, s: FigureState): void {
-  const rig = rigOf(f.kind, !!s.veteran)!;
+export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, rig: Rig, s: FigureState): void {
   const { sheet } = rig;
   const { pose } = s;
   const j = joints(pose, rig);
@@ -143,7 +146,7 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, s: FigureS
 
   plate(rig.hips, j.hip, pose.lean * 0.55 - s.sway * 0.012, unit * (rig.hips.size ?? 1), 'plain', rig.broad?.hips);
   plate(rig.torso, j.hip, pose.lean, unit, 'plain', 0.92 * (rig.broad?.torso ?? 1));
-  plate(rig.head, neck, pose.lean * 0.8 + pose.head, unit);
+  plate(rig.head, neck, pose.lean * 0.8 + pose.head, unit, 'plain', 1, rig.head.sheet);
 
   if (showsWeapon(f)) weapon();
   bone(LIMBS.upper, j.shoulder, j.elbow, 'plain', arms);

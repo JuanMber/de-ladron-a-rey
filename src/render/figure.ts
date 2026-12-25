@@ -37,8 +37,6 @@ export interface FigureState {
   weapon?: WeaponId;
   /** Inclinación de la melena y la capa por el movimiento. */
   sway: number;
-  /** El héroe en la etapa de mercenario. */
-  veteran?: boolean;
   /** El héroe lleva la rodela. */
   shield?: boolean;
 }

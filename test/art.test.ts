@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { HELD } from '../src/render/figure';
-import { ARMS, BOW, RIGS, SHOTS, VETERAN } from '../src/render/rigs';
-import { LEVELS } from '../src/sim/levels';
+import { ARMS, BOW, DRAGON, IN_BED, KING, KOTHIAN, rigOf, RIGS, SHOTS, VETERAN } from '../src/render/rigs';
+import { LEVELS, type LevelId } from '../src/sim/levels';
 import type { Kind } from '../src/sim/types';
 
 const SHEETS = Object.keys(import.meta.glob('../src/render/art/*.webp'));
 /** El lobo no es un muñeco: se monta en `wolf.ts`. Ni la puerta, que está en `siege.ts`. El arco va aparte, en `BOW`: la cuerda tiene que seguir a la mano. */
 const CAST: Kind[] = ['hero', 'hunter', 'clansman', 'warlord', ...Object.values(LEVELS).flatMap((l) => l.encounters.flatMap((e) => e.foes.map((f) => f.kind))).filter((k) => k !== 'wolf' && k !== 'gate')];
+
+const DRESSED = [VETERAN, KING, IN_BED, DRAGON, KOTHIAN];
 
 describe('láminas pintadas', () => {
   it('todo el que pisa un nivel ya pintado tiene lámina y arma pintadas', () => {
@@ -18,14 +20,25 @@ describe('láminas pintadas', () => {
     }
   });
 
-  it('el veterano tiene su lámina', () => expect(SHEETS).toContain(`../src/render/art/${VETERAN.sheet}.webp`));
+  it('quien cambia de ropa con la etapa tiene su lámina', () => {
+    for (const { sheet, head, shield } of DRESSED) for (const s of [sheet, head.sheet, shield?.sheet]) if (s) expect(SHEETS).toContain(`../src/render/art/${s}.webp`);
+  });
+
+  it('cada uno lleva lo suyo en cada nivel', () => {
+    const wears = (kind: Kind, id: LevelId, ally = false, companion = false): string => rigOf({ kind, ally, companion }, id)!.sheet;
+    expect(['callejon', 'puente', 'shamar'].map((id) => wears('hero', id as LevelId))).toEqual(['heroe', 'veterano', 'rey']);
+    expect(rigOf({ kind: 'hero', ally: false, companion: false }, 'alcoba')).toBe(IN_BED);
+    expect([wears('soldier', 'trono', true), wears('soldier', 'puente', true), wears('soldier', 'puente')]).toEqual(['dragon', 'soldado', 'soldado']);
+    // El veterano a sueldo no se cambia de bando.
+    expect([wears('merc', 'shamu'), wears('merc', 'shamu', true, true), wears('merc', 'trono'), wears('merc', 'aldea')]).toEqual(['koth', 'mercenario', 'mercenario', 'mercenario']);
+  });
 
   it('los recortes no se salen de la lámina', () => {
     const boxes = [
       BOW.box,
       ...Object.values(SHOTS).map((a) => a.box),
       ...Object.values(ARMS).map((a) => a.box),
-      ...[VETERAN, ...Object.values(RIGS)].flatMap((r) => [r.head, r.torso, r.hips, r.cape, r.shield].flatMap((p) => (p ? [p.box] : []))),
+      ...[...DRESSED, ...Object.values(RIGS)].flatMap((r) => [r.head, r.torso, r.hips, r.cape, r.shield].flatMap((p) => (p ? [p.box] : []))),
     ];
     for (const [x, y, w, h] of boxes) {
       expect(Math.min(x, y)).toBeGreaterThanOrEqual(0);

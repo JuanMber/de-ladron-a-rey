@@ -9,7 +9,7 @@ Al guardar, el nombre del archivo es el que va entre paréntesis en cada título
 
 ## El rey y los soldados
 
-Por pintar.
+Ya en el juego.
 
 ### El rey Conan (`rey`)
 

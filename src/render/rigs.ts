@@ -1,4 +1,6 @@
-import type { Kind, WeaponId } from '../sim/types';
+import { nodeOf } from '../campaign/campaign';
+import type { LevelId } from '../sim/levels';
+import type { Fighter, Kind, WeaponId } from '../sim/types';
 import type { SheetName } from './art';
 import type { Build } from './figure';
 
@@ -32,8 +34,8 @@ export interface Rig extends Build {
   girth: number;
   /** Más ancho de lo que trae la lámina: tronco, cadera y brazos. La cabeza no cambia, y eso es lo que da corpulencia. */
   broad?: { torso: number; hips: number; arms: number };
-  /** Gira por la base del cuello. */
-  head: Plate;
+  /** Gira por la base del cuello. Con `sheet`, viene de otra lámina. */
+  head: Plate & { sheet?: SheetName };
   /** Tronco y cadera giran por la articulación de la cadera. */
   torso: Plate;
   hips: Plate & { size?: number };
@@ -238,8 +240,37 @@ export const VETERAN: Rig = {
   cape: { box: [857, 88, 146, 408], at: [956, 118], size: 1.95 },
 };
 
-/** El muñeco de cada uno: el del héroe depende de la etapa. */
-export const rigOf = (kind: Kind, veteran: boolean): Rig | undefined => (kind === 'hero' && veteran ? VETERAN : RIGS[kind]);
+/** Con corona y coraza. Su lámina sale de la del veterano, así que cada pieza cae en el mismo sitio. */
+export const KING: Rig = { ...VETERAN, sheet: 'rey', size: 1.05, girth: 1.18, shoulders: 20, broad: { torso: 1.2, hips: 1.14, arms: 1.3 } };
+/** Recién saltado de la cama: su cabeza sobre el cuerpo de siempre, sin coraza ni capa. */
+export const IN_BED: Rig = { ...VETERAN, size: 1.05, girth: 1.18, shoulders: 20, broad: KING.broad, head: { ...VETERAN.head, sheet: 'rey-lecho' }, cape: undefined };
+
+/** La guardia del rey. */
+export const DRAGON: Rig = {
+  sheet: 'dragon', size: 1.03, girth: 1.08, shoulders: 15, broad: { torso: 1.08, hips: 1.05, arms: 1.12 },
+  head: { box: [58, 56, 211, 264], at: [168, 278] },
+  torso: { box: [296, 89, 251, 345], at: [430, 512] },
+  hips: { box: [569, 139, 234, 302], at: [688, 262] },
+  cape: { box: [821, 92, 174, 424], at: [908, 112], size: 1.35 },
+  shield: { ...RIGS.soldier!.shield!, sheet: 'escudo-negro' },
+};
+/** El ejército de Strabonus. */
+export const KOTHIAN: Rig = {
+  sheet: 'koth', size: 1.01, girth: 1, shoulders: 14,
+  head: { box: [58, 36, 209, 286], at: [168, 278] },
+  torso: { box: [290, 89, 260, 339], at: [430, 512] },
+  hips: { box: [568, 140, 237, 301], at: [688, 262] },
+  cape: { box: [821, 92, 174, 424], at: [908, 112], size: 1.2 },
+};
+
+/** El muñeco de cada uno. El héroe cambia con la etapa; de rey, también su guardia y el ejército de Koth. */
+export function rigOf(f: Pick<Fighter, 'kind' | 'ally' | 'companion'>, id: LevelId): Rig | undefined {
+  const { stage } = nodeOf(id);
+  if (f.kind === 'hero' && stage !== 'ladron') return stage !== 'rey' ? VETERAN : id === 'alcoba' ? IN_BED : KING;
+  if (stage === 'rey' && f.kind === 'soldier' && f.ally && !f.companion) return DRAGON;
+  if (f.kind === 'merc' && !f.ally && (id === 'shamar' || id === 'shamu')) return KOTHIAN;
+  return RIGS[f.kind];
+}
 
 /** Lámina `escudos`. La rodela lleva clavada la flecha que paró. */
 export const BUCKLER: Shield = { sheet: 'escudos', box: [692, 122, 280, 334], at: [828, 288], size: 1.24 };
