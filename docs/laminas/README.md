@@ -9,7 +9,7 @@ Al guardar, el nombre del archivo es el que va entre paréntesis en cada título
 
 ## Los cuatro jefes
 
-Por pintar.
+Ya en el juego.
 
 ### Ascalante (`ascalante`)
 

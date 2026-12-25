@@ -51,7 +51,7 @@ export interface Rig extends Build {
   fists?: boolean;
 }
 
-const PAINTED: Partial<Record<Kind, Rig>> = {
+export const RIGS: Partial<Record<Kind, Rig>> = {
   hero: {
     sheet: 'heroe', size: 1, girth: 1.18, shoulders: 18, broad: { torso: 1.24, hips: 1.16, arms: 1.36 },
     head: { box: [62, 62, 222, 258], at: [168, 268] },
@@ -198,15 +198,35 @@ const PAINTED: Partial<Record<Kind, Rig>> = {
     hips: { box: [616, 129, 228, 295], at: [728, 258] },
     cape: { box: [847, 76, 142, 466], at: [890, 116], size: 1.35, flip: true },
   },
-};
-
-/** Los jefes de la etapa de rey aún no tienen lámina: se visten con la de otro. */
-export const RIGS: Partial<Record<Kind, Rig>> = {
-  ...PAINTED,
-  outlaw: { ...PAINTED.hunter!, size: 1.04 },
-  overlord: { ...PAINTED.general!, shield: PAINTED.knight!.shield! },
-  warlock: PAINTED.sorcerer!,
-  usurper: PAINTED.captain!,
+  outlaw: {
+    sheet: 'ascalante', size: 1.02, girth: 0.92, shoulders: 13,
+    head: { box: [66, 66, 200, 254], at: [184, 278] },
+    torso: { box: [293, 89, 255, 342], at: [430, 512] },
+    hips: { box: [570, 140, 233, 273], at: [688, 262] },
+    cape: { box: [820, 91, 175, 425], at: [908, 112], size: 1.45 },
+  },
+  overlord: {
+    sheet: 'strabonus', size: 1.09, girth: 1.34, shoulders: 20, broad: { torso: 1.32, hips: 1.24, arms: 1.34 },
+    head: { box: [58, 69, 208, 251], at: [188, 278] },
+    torso: { box: [296, 89, 251, 339], at: [430, 512] },
+    hips: { box: [569, 139, 234, 306], at: [688, 262] },
+    cape: { box: [820, 92, 175, 424], at: [908, 112], size: 1.55 },
+    shield: { sheet: 'escudos', box: [358, 44, 309, 488], at: [495, 290], size: 1.16 },
+  },
+  warlock: {
+    sheet: 'tsotha', size: 1.1, girth: 0.9, shoulders: 13, arm: 'gem', witch: true,
+    head: { box: [45, 76, 228, 248], at: [184, 278] },
+    torso: { box: [291, 89, 261, 333], at: [434, 512] },
+    hips: { box: [568, 139, 236, 305], at: [688, 262] },
+    cape: { box: [820, 94, 175, 422], at: [908, 118], size: 1.5 },
+  },
+  usurper: {
+    sheet: 'arpello', size: 1.06, girth: 1.12, shoulders: 16, broad: { torso: 1.1, hips: 1.06, arms: 1.14 },
+    head: { box: [58, 43, 218, 277], at: [188, 278] },
+    torso: { box: [296, 89, 251, 348], at: [430, 512] },
+    hips: { box: [570, 139, 233, 300], at: [688, 262] },
+    cape: { box: [820, 92, 175, 424], at: [908, 112], size: 1.55 },
+  },
 };
 
 /** El héroe diez años después: más ancho, con barba y capa. La cadera viene más pequeña en su lámina. */
