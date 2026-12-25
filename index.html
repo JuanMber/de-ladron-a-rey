@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>De ladrón a rey</title>
-<meta name="claude:search" content="Juego de fans de Conan, gratuito y no oficial. Beat'em up 2D de espada y brujería en el navegador, etapas de ladrón y de mercenario jugables. En la primera, sigilo, robos y la Torre del Elefante. En la segunda, escudo, armas pesadas, compañeros, contratos de dos reinos en guerra y el asalto a una fortaleza. Cada una tiene un mapa con cuatro nodos, jefes que rematas o perdonas, botín a elegir y bandos que recuerdan lo que haces. Se juega con teclado o en pantalla táctil y guarda la partida. Recuerda a Golden Axe.">
+<meta name="claude:search" content="Juego de fans de Conan, gratuito y no oficial. Beat'em up 2D de espada y brujería en el navegador, con sus tres etapas jugables: ladrón, mercenario y rey. En la primera, sigilo, robos y la Torre del Elefante. En la segunda, escudo, armas pesadas, compañeros, contratos de dos reinos en guerra y el asalto a una fortaleza. En la tercera, órdenes a tu tropa, reservas, una conjura en palacio y un usurpador en tu trono. Cada una tiene un mapa con cuatro nodos, jefes que rematas o perdonas, botín a elegir y bandos que recuerdan lo que haces. Se juega con teclado o en pantalla táctil y guarda la partida. Recuerda a Golden Axe.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#120d10">
 </head>
@@ -17,6 +17,7 @@
         <div class="bar life" role="meter" aria-label="Vida" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div>
         <div class="bar breath" role="meter" aria-label="Estamina" aria-valuemin="0" aria-valuemax="100"><b></b></div>
         <p class="kit"><span id="arm"></span><span id="wine"></span></p>
+        <p id="order" class="kit" hidden></p>
       </div>
       <div class="boss" hidden>
         <span id="boss-name"></span>
@@ -27,8 +28,8 @@
 
     <section id="title" class="sheet">
       <h1>De ladrón a rey</h1>
-      <p class="sub">Conan en Zamora y en la frontera de Cimmeria</p>
-      <div class="row"><button id="btn-start" class="go" type="button" disabled>Pintando el cielo</button><button id="btn-new" type="button" hidden>Nueva partida</button><button id="btn-war" type="button">Empezar de mercenario</button></div>
+      <p class="sub">Conan, de los tejados de Zamora al trono de Aquilonia</p>
+      <div class="row"><button id="btn-start" class="go" type="button" disabled>Pintando el cielo</button><button id="btn-new" type="button" hidden>Nueva partida</button><button id="btn-war" type="button">Empezar de mercenario</button><button id="btn-king" type="button">Empezar de rey</button></div>
       <p class="turn">Gira el móvil para verlo más grande.</p>
       <dl class="keys">
         <div><dt>Moverse</dt><dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dd></div>
@@ -39,6 +40,7 @@
         <div><dt>Agarrar, robar, rematar</dt><dd><kbd>I</kbd></dd></div>
         <div><dt>Esquivar</dt><dd><kbd>Espacio</kbd></dd></div>
         <div><dt>Beber vino</dt><dd><kbd>Q</kbd></dd></div>
+        <div><dt>Dar órdenes, de rey</dt><dd><kbd>O</kbd></dd></div>
       </dl>
     </section>
 
@@ -94,6 +96,7 @@
       <button type="button" data-b="light">Ligero</button>
       <button type="button" data-b="dodge">Esquivar</button>
       <button type="button" data-b="drink">Vino</button>
+      <button type="button" data-b="order">Orden</button>
     </div>
   </div>
 </main>

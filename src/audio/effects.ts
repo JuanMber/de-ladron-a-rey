@@ -4,17 +4,18 @@ import type { Mixer, Touch } from './mixer';
 
 const HEAVY: readonly AttackId[] = ['heavy', 'smash', 'execute', 'chop', 'charge'];
 /** Llevan metal encima: el golpe también lo hace sonar. */
-const ARMOURED: readonly Kind[] = ['guard', 'captain', 'soldier', 'knight', 'general', 'merc', 'lieutenant', 'hunter'];
+const ARMOURED: readonly Kind[] = ['guard', 'captain', 'soldier', 'knight', 'general', 'merc', 'lieutenant', 'hunter', 'outlaw', 'overlord', 'usurper'];
 /** Tono de voz y aspereza. Los que no están, no tienen garganta. */
 const VOICES: Partial<Record<Kind, readonly [pitch: number, rough: number]>> = {
   hero: [104, 0.35], guard: [122, 0.3], bandit: [148, 0.4], brute: [78, 0.7], captain: [108, 0.35], archer: [150, 0.3], cultist: [130, 0.5],
   undead: [66, 1], hunter: [112, 0.4], chief: [98, 0.6], priest: [138, 0.4], sorcerer: [120, 0.5], soldier: [126, 0.3], clansman: [94, 0.6],
   merc: [112, 0.4], torcher: [152, 0.4], lieutenant: [212, 0.35], knight: [104, 0.3], warlord: [82, 0.7], ape: [52, 1], general: [86, 0.55],
+  outlaw: [118, 0.4], overlord: [92, 0.45], warlock: [110, 0.55], usurper: [100, 0.4],
 };
 
 /** Distancia entre pisadas, en píxeles de mundo. */
 const STRIDE = 50.7;
-const DIRT = ['caravana', 'aldea', 'foso', 'puente'];
+const DIRT = ['caravana', 'aldea', 'foso', 'puente', 'shamar', 'shamu'];
 
 /** Traduce lo que pasa en la pelea a sonido. */
 export class Effects {
@@ -136,6 +137,9 @@ export class Effects {
         case 'blink': case 'vanish': m.hiss(3400, 260, 0.45, 0.6, 4, 0.05, at({ wet: 1 })); m.tone(880, 110, 0.4, 0.2, 'triangle', at({ wet: 1 })); break;
         case 'summon': m.voice(74, 1.4, 0.5, 0.3, 0.9, at({ wet: 1 }), 1.3); m.play('crujido', at({ vol: 0.6, rate: 0.5, wet: 1 })); break;
         case 'howl': for (const [i, p] of [340, 390, 300].entries()) this.howl(p, i * 0.35, at({ wet: 0.9 })); break;
+        // Tu voz manda, y ellos contestan golpeando el escudo.
+        case 'order': this.cry(w, f, 'roar'); if (w.allies.length) for (const d of [0.32, 0.5]) m.play('madera', at({ vol: 0.6, rate: 1.1, delay: d, wet: 0.4 })); break;
+        case 'reinforced': m.play('mazazo', { vol: 0.45, rate: 0.9, wet: 0.7 }); this.cry(w, f, 'effort'); break;
         case 'signal': this.cry(w, f, 'roar'); break;
         case 'thud': m.play('madera', at({ rate: 0.75, wet: 0.4 })); m.play('tabla', at({ vol: 0.9 })); m.play('astilla', at({ vol: 0.5, rate: 0.7 })); break;
         case 'gateBreak': for (let i = 0; i < 6; i++) { m.play('tabla', at({ rate: 0.6 + i * 0.12, delay: i * 0.07, wet: 0.5 })); m.play('madera', at({ rate: 0.6, delay: i * 0.09, wet: 0.5 })); } m.play('crujido', at({ rate: 0.5, wet: 0.6 })); m.duck(0.1, 2); break;

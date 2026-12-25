@@ -73,33 +73,43 @@ const SPOTS = [
   [4, -214, 1.7], [-112, -218, 1.8], [116, -216, 1.8], [2, -8, 1.9],
 ] as const;
 
-let charred: HTMLCanvasElement | null = null;
-/** El mismo granero, ya carbonizado: se va viendo según arde. */
-function cinder(): HTMLCanvasElement {
-  if (charred) return charred;
+/** Lo que se defiende: su dibujo, su tamaño en pantalla y su nombre. */
+export interface Keep { name: string; image: HTMLCanvasElement; w: number; h: number }
+let barn: Keep | null = null;
+export function barnKeep(): Keep {
+  if (barn) return barn;
   const [x, y, w, h] = BARN;
   const [c, ctx] = makeCanvas(w, h);
   ctx.drawImage(village(), x, y, w, h, 0, 0, w, h);
+  return barn = { name: 'Granero', image: c, w: w * BARN_SIZE, h: h * BARN_SIZE };
+}
+
+const charred = new WeakMap<Keep, HTMLCanvasElement>();
+/** Lo mismo, ya carbonizado: se va viendo según arde. */
+function cinder(keep: Keep): HTMLCanvasElement {
+  const old = charred.get(keep);
+  if (old) return old;
+  const { width: w, height: h } = keep.image;
+  const [c, ctx] = makeCanvas(w, h);
+  ctx.drawImage(keep.image, 0, 0);
   ctx.globalCompositeOperation = 'source-atop';
   ctx.fillStyle = 'rgba(12,8,9,.8)';
   ctx.fillRect(0, 0, w, h);
-  charred = c;
+  charred.set(keep, c);
   return c;
 }
 
-/** El granero, y cuánto fuego lleva encima. */
-export function drawBarn(ctx: Ctx, ward: Ward, camX: number, time: number, watched: boolean): void {
+/** El granero o la puerta, y cuánto fuego lleva encima. */
+export function drawKeep(ctx: Ctx, keep: Keep, ward: Ward, camX: number, time: number, watched: boolean): void {
   const x = ward.x - camX;
   if (x < -330 || x > VIEW_W + 330) return;
   const y = GROUND + ward.z;
-  const [sx, sy, sw, sh] = BARN;
-  const w = sw * BARN_SIZE;
-  const h = sh * BARN_SIZE;
-  ctx.drawImage(village(), sx, sy, sw, sh, x - w / 2, y - h, w, h);
+  const { w, h } = keep;
+  ctx.drawImage(keep.image, x - w / 2, y - h, w, h);
   const burnt = 1 - ward.hp / ward.maxHp;
   if (burnt > 0) {
     ctx.globalAlpha = Math.min(1, burnt * 1.1);
-    ctx.drawImage(cinder(), x - w / 2, y - h, w, h);
+    ctx.drawImage(cinder(keep), x - w / 2, y - h, w, h);
     ctx.globalAlpha = 1;
     const beat = flicker(time);
     glow(ctx, x, y - 130, 620, 520, 0.3 * burnt * beat);
@@ -118,10 +128,11 @@ export function drawBarn(ctx: Ctx, ward: Ward, camX: number, time: number, watch
     }
   }
   if (!watched) return;
-  const top = y - h * 0.86;
+  // Por debajo de los consejos, por alto que sea lo que se defiende.
+  const top = Math.max(158, y - h * 0.86);
   ctx.fillStyle = 'rgba(12,8,10,.85)'; ctx.fillRect(x - 72, top, 144, 10);
   ctx.fillStyle = burnt > 0.6 ? '#e0552f' : '#d9b25a'; ctx.fillRect(x - 70, top + 2, 140 * (1 - burnt), 6);
   ctx.font = '600 18px Grenze, Georgia, serif'; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
-  ctx.strokeStyle = '#0c080a'; ctx.lineWidth = 4; ctx.strokeText('Granero', x, top - 7);
-  ctx.fillStyle = '#f2dfbf'; ctx.fillText('Granero', x, top - 7);
+  ctx.strokeStyle = '#0c080a'; ctx.lineWidth = 4; ctx.strokeText(keep.name, x, top - 7);
+  ctx.fillStyle = '#f2dfbf'; ctx.fillText(keep.name, x, top - 7);
 }

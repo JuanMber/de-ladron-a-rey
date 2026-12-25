@@ -1,13 +1,13 @@
 import type { Action, Input } from './sim/types';
 
-export type Button = Action | 'block';
+export type Button = Action | 'block' | 'order';
 
 const MOVE: Record<string, readonly [number, number]> = {
   ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0],
   ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1],
 };
 const BUTTONS: Record<string, Button> = {
-  KeyJ: 'light', KeyK: 'heavy', KeyL: 'block', Space: 'dodge', KeyI: 'grab', KeyQ: 'drink',
+  KeyJ: 'light', KeyK: 'heavy', KeyL: 'block', Space: 'dodge', KeyI: 'grab', KeyQ: 'drink', KeyO: 'order',
 };
 
 /** Con un solo pulgar no se llega a los dos botones a la vez: Ligero justo después de Bloquear cuenta como junto. */
@@ -16,7 +16,7 @@ const THUMB_GRACE = 22;
 /** Junta teclado y pantalla táctil. Cada pulsación se entrega una sola vez. */
 export class Controls {
   private readonly keys = new Set<string>();
-  private readonly pressed = new Set<Action>();
+  private readonly pressed = new Set<Action | 'order'>();
   private touchBlock = false;
   private sinceBlock = Infinity;
   private stick = { x: 0, z: 0 };
@@ -74,6 +74,7 @@ export class Controls {
       dodge: this.pressed.has('dodge'),
       grab: this.pressed.has('grab'),
       drink: this.pressed.has('drink'),
+      order: this.pressed.has('order'),
     };
     this.pressed.clear();
     return input;

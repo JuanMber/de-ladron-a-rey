@@ -1,6 +1,6 @@
 import { ATTACKS, DEFAULT_SETUP, KINDS, RULES, WEAPONS, type Tuning } from './tuning';
-import type { Action, Fighter, Input, Kind, Setup, World } from './types';
-import { accompany, muster, recruit, regroup } from './allies';
+import type { Action, Fighter, Input, Kind, Order, Setup, World } from './types';
+import { accompany, muster, recruit, regroup, reinforce, troop } from './allies';
 import {
   createFighter, DEPTH, impact, isFighting, isFree, isGone, kill, recoverStamina, release,
   resolveAttack, setState, shielded, specOf, spend, startAttack, tick, timing, vanish,
@@ -18,7 +18,10 @@ const LEAD = 400;
 const PROWL_FROM = 620;
 const PROWL_PAST = 640;
 
-export const NO_INPUT: Readonly<Input> = { x: 0, z: 0, block: false, light: false, heavy: false, dodge: false, grab: false, drink: false };
+export const NO_INPUT: Readonly<Input> = { x: 0, z: 0, block: false, light: false, heavy: false, dodge: false, grab: false, drink: false, order: false };
+
+/** Las órdenes del rey, en el orden en que pasa la tecla. */
+const ORDERS: Readonly<Record<Order, Order>> = { follow: 'charge', charge: 'hold', hold: 'follow' };
 
 export function createWorld(seed: number, tuning: Tuning, level: Level = LEVELS.callejon, setup: Setup = DEFAULT_SETUP): World {
   const { weapon, uses, wine } = setup;
@@ -26,10 +29,11 @@ export function createWorld(seed: number, tuning: Tuning, level: Level = LEVELS.
     tuning, level, setup, rng: seed | 0, frame: 0, hitstop: 0, shake: 0, camX: 0, lockX: 0,
     hero: createHero(260, setup), weapon, uses, wine, drunk: 0, guard: 99,
     foes: [], allies: [], shots: [],
+    order: 'follow', rally: 260, reserve: setup.reserve,
     ward: level.ward === undefined ? null : { x: level.ward, z: 8, hp: RULES.wardHp, maxHp: RULES.wardHp },
     hazards: [], encounter: 0, phase: 'walk', phaseT: 0, ending: null,
-    buffer: null, blockHeld: false, aim: null, events: [], nextId: 1, checkpoint: { weapon, uses, wine, ward: RULES.wardHp },
-    stats: { frames: 0, deaths: 0, finished: 0, killed: 0, fled: 0, hitsTaken: 0, robbed: 0, unseen: 0 },
+    buffer: null, blockHeld: false, aim: null, events: [], nextId: 1, checkpoint: { weapon, uses, wine, ward: RULES.wardHp, reserve: setup.reserve, lost: 0 },
+    stats: { frames: 0, deaths: 0, finished: 0, killed: 0, fled: 0, hitsTaken: 0, robbed: 0, unseen: 0, lost: 0 },
   };
   if (setup.companion) recruit(w, setup.companion, 170, 30, true);
   return w;
@@ -60,8 +64,9 @@ function lineup(w: World, e: Encounter): Spawn[] {
 function startEncounter(w: World): void {
   const e = w.level.encounters[w.encounter]!;
   const cam = e.x - LEAD;
-  w.checkpoint = { weapon: w.weapon, uses: w.uses, wine: w.wine, ward: w.ward?.hp ?? 0 };
+  w.checkpoint = { weapon: w.weapon, uses: w.uses, wine: w.wine, ward: w.ward?.hp ?? 0, reserve: w.reserve + troop(w).length, lost: w.stats.lost };
   w.lockX = cam;
+  w.rally = w.hero.x;
   muster(w);
   for (const s of lineup(w, e)) {
     const far = s.far ?? 0;
@@ -103,6 +108,8 @@ export function retry(w: World): void {
   w.stats.deaths++;
   if (w.ward) w.ward.hp = Math.max(RULES.wardHp * 0.6, w.checkpoint.ward);
   w.allies = w.allies.filter((f) => f.companion);
+  w.reserve = w.checkpoint.reserve;
+  w.stats.lost = w.checkpoint.lost;
   for (const f of w.allies) { f.hp = f.maxHp; f.x = x - 80; f.engaged = 0; setState(f, 'idle'); }
   startEncounter(w);
 }
@@ -364,7 +371,7 @@ function plough(w: World): void {
 }
 
 /** Al hechicero no se le perdona: mientras viva, su magia sigue. */
-export const canSpare = (w: World): boolean => w.level.boss !== 'sorcerer';
+export const canSpare = (w: World): boolean => w.level.boss !== 'sorcerer' && w.level.boss !== 'warlock';
 
 function choose(w: World, input: Input, blockPressed: boolean): void {
   const boss = w.foes.find((f) => f.state === 'kneel');
@@ -421,6 +428,13 @@ function moveCamera(w: World): void {
   w.camX += (target - w.camX) * 0.1;
 }
 
+/** El rey da la orden siguiente; quien aguanta, aguanta aquí. */
+function command(w: World): void {
+  w.order = ORDERS[w.order];
+  w.rally = w.hero.x;
+  w.events.push({ type: 'order', id: w.hero.id, x: w.hero.x, z: w.hero.z });
+}
+
 /** Avanza el mundo un fotograma (1/60 s). */
 export function step(w: World, input: Input): void {
   w.events = [];
@@ -439,6 +453,8 @@ export function step(w: World, input: Input): void {
   if (w.drunk > 0) w.drunk--;
   if (w.phase !== 'end') w.stats.frames++;
   const h = w.hero;
+
+  if (input.order && w.setup.king && h.hp > 0 && w.phase !== 'choice' && w.phase !== 'end') command(w);
 
   if (w.phase === 'choice') {
     choose(w, input, blockPressed);
@@ -486,6 +502,7 @@ export function step(w: World, input: Input): void {
     const open = w.foes.filter(isFighting);
     for (const f of w.allies) resolveAttack(w, f, open);
   }
+  if (w.phase === 'fight' && w.phaseT % RULES.reinforceEvery === 0) reinforce(w);
   const e = w.level.encounters[w.encounter];
   if (e?.volley && w.phase === 'fight' && w.phaseT % RULES.volleyEvery === 120) {
     w.events.push({ type: 'signal', id: -1, x: h.x, z: h.z });

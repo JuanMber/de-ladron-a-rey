@@ -51,7 +51,7 @@ export interface Rig extends Build {
   fists?: boolean;
 }
 
-export const RIGS: Partial<Record<Kind, Rig>> = {
+const PAINTED: Partial<Record<Kind, Rig>> = {
   hero: {
     sheet: 'heroe', size: 1, girth: 1.18, shoulders: 18, broad: { torso: 1.24, hips: 1.16, arms: 1.36 },
     head: { box: [62, 62, 222, 258], at: [168, 268] },
@@ -198,6 +198,15 @@ export const RIGS: Partial<Record<Kind, Rig>> = {
     hips: { box: [616, 129, 228, 295], at: [728, 258] },
     cape: { box: [847, 76, 142, 466], at: [890, 116], size: 1.35, flip: true },
   },
+};
+
+/** Los jefes de la etapa de rey aún no tienen lámina: se visten con la de otro. */
+export const RIGS: Partial<Record<Kind, Rig>> = {
+  ...PAINTED,
+  outlaw: { ...PAINTED.hunter!, size: 1.04 },
+  overlord: { ...PAINTED.general!, shield: PAINTED.knight!.shield! },
+  warlock: PAINTED.sorcerer!,
+  usurper: PAINTED.captain!,
 };
 
 /** El héroe diez años después: más ancho, con barba y capa. La cadera viene más pequeña en su lámina. */

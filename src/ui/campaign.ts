@@ -1,6 +1,6 @@
 import {
-  attitudes, bidsAt, buy, changesAt, COMPANION_IDS, COMPANIONS, FACTIONS, factionsOf, GEAR, isOpen, MAX_WINE, nodeOf, nodesOf, OFFERS, price, refusal, RISK, stageCleared,
-  type Attitude, type Campaign, type FactionId, type Good, type Offer, type Realm, type Report,
+  attitudes, bidsAt, buy, changesAt, COMPANION_IDS, COMPANIONS, FACTIONS, factionsOf, GEAR, isOpen, MAX_WINE, declines, epilogue, menAt, nodeOf, nodesOf, OFFERS, price, refusal, RISK, stageCleared, TAX, TROOP_IDS, TROOPS,
+  type Attitude, type Campaign, type FactionId, type Good, type Offer, type StageId, type Realm, type Report, type TroopId,
 } from '../campaign/campaign';
 import type { LevelId } from '../sim/levels';
 import { WEAPONS } from '../sim/tuning';
@@ -10,8 +10,10 @@ const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', 
 const ATTITUDE: Record<Attitude, string> = {
   temen: 'Te temen', precio: 'Precio a tu cabeza', contratan: 'Te contratan', indiferentes: 'Indiferentes',
 };
+/** A un rey no lo contratan: lo apoyan, lo temen o conspiran. */
+const AT_COURT: Record<Attitude, string> = { temen: 'Miedo', precio: 'En tu contra', contratan: 'De tu lado', indiferentes: 'Esperan a ver' };
 const mood = (c: Campaign, f: FactionId): string =>
-  attitudes(c, f).map((a) => `<b class="is-${a}">${ATTITUDE[a]}</b>`).join(' ');
+  attitudes(c, f).map((a) => `<b class="is-${a}">${(c.stage === 'rey' ? AT_COURT : ATTITUDE)[a]}</b>`).join(' ');
 
 type Tab = 'raid' | 'tavern' | 'memory';
 const TABS: readonly [Tab, string][] = [['raid', 'Incursión'], ['tavern', 'Taberna'], ['memory', 'Memoria']];
@@ -21,6 +23,8 @@ const LOOT: Record<LevelId, string> = {
   mazmorras: 'y a elegir: daga, brazales o fama', torre: 'y el fin de la etapa de ladrón',
   aldea: 'y a elegir: maza, cota de malla o vino', puente: 'y a elegir: mandoble, escudo grande o más oro',
   foso: 'y a elegir: un aliado, piel de lobo o fama', fortaleza: 'y el fin de la etapa de mercenario',
+  alcoba: 'y a elegir: hacha, coraza real o más oro', shamar: 'y a elegir: mandoble, un hombre más o reputación',
+  shamu: 'y a elegir: maza, escudo grande o vino', trono: 'y el final de tu historia',
 };
 
 /** El mapa: nodos sobre la pintura y un panel al lado. Solo pinta y avisa; las reglas están en `campaign`. */
@@ -30,11 +34,12 @@ export class MapScreen {
   private c!: Campaign;
   /** Con quién se firma; `null` es ir por cuenta propia. */
   private realm: Realm | null = null;
+  private troop: TroopId = 'dragones';
 
   constructor(
     private readonly nodes: HTMLElement,
     private readonly panel: HTMLElement,
-    private readonly on: { enter: (id: LevelId, realm: Realm | null) => void; grow: () => void; change: (c: Campaign) => void },
+    private readonly on: { enter: (id: LevelId, realm: Realm | null, troop: TroopId) => void; grow: () => void; change: (c: Campaign) => void },
   ) {
     nodes.addEventListener('click', (e) => {
       const id = (e.target as HTMLElement).closest<HTMLElement>('[data-node]')?.dataset.node as LevelId | undefined;
@@ -48,15 +53,16 @@ export class MapScreen {
     panel.addEventListener('click', (e) => {
       const el = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
       if (!el) return;
-      const { tab, good, enter, realm } = el.dataset;
+      const { tab, good, enter, realm, troop } = el.dataset;
       if (tab) { this.tab = tab as Tab; this.refresh(`[data-tab=${tab}]`); this.panel.scrollTop = 0; }
       else if (el.dataset.grow !== undefined) this.on.grow();
       else if (realm !== undefined && el.getAttribute('aria-disabled') !== 'true') { this.realm = (realm || null) as Realm | null; this.refresh(`[data-realm="${realm}"]`); }
+      else if (troop && el.getAttribute('aria-disabled') !== 'true') { this.troop = troop as TroopId; this.refresh(`[data-troop=${troop}]`); }
       else if (good && el.getAttribute('aria-disabled') !== 'true') {
         this.c = buy(this.c, good as Good);
         this.on.change(this.c);
         this.refresh(`[data-good="${good}"]`);
-      } else if (enter !== undefined) this.on.enter(this.node, this.realm);
+      } else if (enter !== undefined) this.on.enter(this.node, this.realm, this.troop);
     });
   }
 
@@ -72,6 +78,7 @@ export class MapScreen {
 
   /** Propone el contrato que mejor paga. */
   private haggle(): void {
+    if (declines(this.c, this.troop)) this.troop = 'dragones';
     this.realm = bidsAt(this.c, this.node).filter((b) => !b.refused).sort((a, b) => b.pay - a.pay)[0]?.realm ?? null;
   }
 
@@ -80,14 +87,14 @@ export class MapScreen {
     const held = document.activeElement instanceof HTMLElement ? document.activeElement.dataset.node : undefined;
     this.nodes.innerHTML = nodesOf(c).map((n) => {
       const fate = c.done[n.id];
-      const state = !isOpen(c, n.id) ? 'Cerrada' : fate ? (n.id === 'torre' || fate === 'killed' ? 'Hecho: remate' : 'Hecho: perdón') : `Riesgo ${RISK[n.risk]!.toLowerCase()}`;
+      const state = !isOpen(c, n.id) ? 'Cerrada' : fate ? (n.id === 'torre' || n.id === 'shamu' || fate === 'killed' ? 'Hecho: remate' : 'Hecho: perdón') : `Riesgo ${RISK[n.risk]!.toLowerCase()}`;
       return `<button type="button" data-node="${n.id}" class="${fate ? 'done' : ''} ${isOpen(c, n.id) ? '' : 'shut'} ${n.at[0] > 0.45 ? 'edge' : ''}" aria-pressed="${n.id === this.node}"
         style="left:${n.at[0] * 100}%;top:${n.at[1] * 100}%"><i></i><span>${n.name}<small>${state}</small></span></button>`;
     }).join('');
     if (held) this.nodes.querySelector<HTMLElement>(`[data-node=${held}]`)?.focus({ preventScroll: true });
     const body = { raid: () => this.raid(), tavern: () => this.tavern(), memory: () => this.memory() }[this.tab]();
     this.panel.innerHTML = `${this.purse()}
-      <nav>${TABS.map(([id, name]) => `<button type="button" data-tab="${id}" aria-pressed="${id === this.tab}">${name}</button>`).join('')}</nav>
+      <nav>${TABS.map(([id, name]) => `<button type="button" data-tab="${id}" aria-pressed="${id === this.tab}">${id === 'tavern' && c.stage === 'rey' ? 'Consejo' : name}</button>`).join('')}</nav>
       <div class="body">${body}</div>`;
     if (focus) this.panel.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true });
   }
@@ -107,6 +114,7 @@ export class MapScreen {
     const changes = changesAt(c, n.id);
     return `<h2>${n.name}</h2><p>${n.what}</p>
       ${n.bids && open ? this.contracts() : ''}
+      ${n.men && open ? this.troops() : ''}
       <dl>
         <div><dt>Riesgo</dt><dd><span class="pips" aria-hidden="true">${[1, 2, 3, 4].map((i) => `<i class="${i <= n.risk ? 'on' : ''}"></i>`).join('')}</span>${RISK[n.risk]}</dd></div>
         <div><dt>Botín</dt><dd>${done ? `${Math.round(n.gold / 2)} de oro, lo que queda` : `${n.gold} de oro ${LOOT[n.id]}`}</dd></div>
@@ -114,7 +122,7 @@ export class MapScreen {
         ${c.companion ? `<div><dt>Contigo</dt><dd>${COMPANIONS[c.companion].name}</dd></div>` : ''}
       </dl>
       ${changes.length ? `<h3>${c.raids ? 'El mapa recuerda' : 'Antes de entrar'}</h3><ul>${changes.map((x) => `<li class="${x.good ? 'good' : 'bad'}">${x.text}</li>`).join('')}</ul>` : ''}
-      ${c.stage === 'ladron' && stageCleared(c) ? '<button type="button" data-grow>Diez años después: ser mercenario</button>' : ''}
+      ${GROW[c.stage] && stageCleared(c) ? `<button type="button" data-grow>${GROW[c.stage]}</button>` : ''}
       <button type="button" class="go" data-enter ${open ? '' : 'disabled'}>${!open ? 'Cerrada' : done ? 'Volver a entrar' : 'Entrar'}</button>`;
   }
 
@@ -127,13 +135,36 @@ export class MapScreen {
       ${row(null, 'Por mi cuenta', 'Sin paga y sin tropas')}</div>`;
   }
 
+  private troops(): string {
+    const men = menAt(this.c, this.node);
+    return `<h3>¿Quién va contigo?</h3><div class="bids">${TROOP_IDS.map((t) => {
+      const no = declines(this.c, t);
+      return `<button type="button" data-troop="${t}" aria-pressed="${this.troop === t}" aria-disabled="${no !== null}"><b>${TROOPS[t].name}</b><small>${no ?? TROOPS[t].hint}</small></button>`;
+    }).join('')}</div><p>${men} hombres en total. Quien cae no vuelve.</p>`;
+  }
+
+  private council(row: (good: Good, name: string, hint: string, label?: string) => string): string {
+    const { c } = this;
+    const crew = COMPANION_IDS.filter((id) => COMPANIONS[id].when(c));
+    return `<h2>Consejo</h2>
+      <h3>A tu lado</h3><p>Uno por incursión, además de la tropa. Si cae, se levanta al acabar la pelea.</p><ul class="shop">${crew.map((id) => row(`hire:${id}`, COMPANIONS[id].name, COMPANIONS[id].hint)).join('')}</ul>
+      <h3>El reino</h3><ul class="shop">
+        ${row('tax', 'Subir los impuestos', 'El pueblo lo recordará.', `+${TAX} de oro`)}
+        ${row('bribe:nobles', 'Repartir tierras a los nobles', 'Conspiran menos.')}
+        ${row('bribe:pueblo', 'Abrir los graneros al pueblo', 'Olvida parte de lo que hiciste.')}
+        ${row('wine', 'Odre de vino', `Cura en la pelea. Llevas ${c.wine} de ${MAX_WINE}.`)}
+        ${row('repair', 'Afilar el arma', 'La deja como nueva.')}
+      </ul>`;
+  }
+
   private tavern(): string {
     const { c } = this;
-    const row = (good: Good, name: string, hint: string): string => {
+    const row = (good: Good, name: string, hint: string, label?: string): string => {
       const no = refusal(c, good);
       return `<li><div><b>${name}</b><small>${no ?? hint}</small></div>
-        <button type="button" data-good="${good}" aria-disabled="${no !== null}">${price(c, good) ? `${price(c, good)} de oro` : 'Gratis'}</button></li>`;
+        <button type="button" data-good="${good}" aria-disabled="${no !== null}">${label ?? (price(c, good) ? `${price(c, good)} de oro` : 'Gratis')}</button></li>`;
     };
+    if (c.stage === 'rey') return this.council(row);
     const war = c.stage === 'mercenario';
     const [smith, cellar] = factionsOf(c).map((f) => FACTIONS[f].theirs);
     const crew = war ? COMPANION_IDS.filter((id) => COMPANIONS[id].when(c)) : [];
@@ -156,6 +187,8 @@ export class MapScreen {
   }
 }
 
+const GROW: Record<StageId, string> = { ladron: 'Diez años después: ser mercenario', mercenario: 'Años después: ser rey', rey: '' };
+
 const TITLES: Record<LevelId, readonly [killed: string, spared: string]> = {
   callejon: ['El capitán ha muerto', 'El capitán te debe la vida'],
   caravana: ['El Tuerto ha muerto', 'El Tuerto te debe la vida'],
@@ -165,24 +198,34 @@ const TITLES: Record<LevelId, readonly [killed: string, spared: string]> = {
   puente: ['El puente es tuyo', 'El puente es tuyo, y su campeón vive'],
   foso: ['El simio gris ha muerto', 'El simio gris corre libre'],
   fortaleza: ['La fortaleza es tuya', 'La fortaleza y la Compañía son tuyas'],
+  alcoba: ['Ascalante no verá amanecer', 'Ascalante te debe la vida'],
+  shamar: ['Shamar resiste y Koth no tiene rey', 'Shamar resiste y Koth paga'],
+  shamu: ['La llanura de Shamu es tuya', 'La llanura de Shamu es tuya'],
+  trono: ['El trono vuelve a ser tuyo', 'El trono vuelve a ser tuyo'],
 };
 
 /** Lo que te llevas y lo que ha cambiado, antes de volver al mapa. */
 export function showSpoils(root: HTMLElement, c: Campaign, level: LevelId, report: Report | null, tally: readonly [string, string | number][], pick: (o: Offer | null, grow: boolean) => void): void {
   const offers = c.pending === level ? OFFERS[level] : [];
   const last = nodeOf(level).last && stageCleared(c) && (report?.first ?? false);
-  const ending = level === 'torre'
-    ? 'Aquí acaba la etapa de ladrón. Lo que dejas detrás decidirá quién quiera contratar tu espada.'
-    : 'Aquí acaba la etapa de mercenario. Tienes un ejército sin dueño, y en Tarantia hay un rey, Numedides, al que ya no quiere nadie. El resto aún no está escrito.';
+  const { stage } = nodeOf(level);
+  const ending = {
+    ladron: ['Aquí acaba la etapa de ladrón. Lo que dejas detrás decidirá quién quiera contratar tu espada.'],
+    mercenario: ['Aquí acaba la etapa de mercenario. Tienes un ejército sin dueño, y en Tarantia hay un rey, Numedides, al que ya no quiere nadie.'],
+    rey: epilogue(c),
+  }[stage];
+  const next = last ? { ladron: 'Diez años después', mercenario: 'Años después', rey: '' }[stage] : '';
+  const close = last ? ending.map((t) => `<p>${t}</p>`).join('') : '';
+  const news = report ? `<ul class="news">${report.news.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : '';
+  // La historia del rey se cierra después de contar su última incursión.
   root.innerHTML = `<div class="inner">
     <h2>${TITLES[level][c.done[level] === 'killed' ? 0 : 1]}</h2>
-    ${last ? `<p>${ending}</p>` : ''}
-    ${report ? `<ul class="news">${report.news.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+    ${stage === 'rey' ? news + close : close + news}
     ${offers.length ? `<h3>Elige una cosa</h3><div class="offers">${offers.map((o, i) => `<button type="button" data-i="${i}"><small>${o.kind}</small><b>${o.name}</b><span>${o.hint}${
       o.weapon && c.weapon !== 'sword' ? ` Dejas: ${WEAPONS[c.weapon].name.toLowerCase()}.` : ''}</span></button>`).join('')}</div>` : ''}
     ${report ? `<dl class="tally">${report.pay.map((p) => `<div><dt>${p.label}</dt><dd>+${p.gold} de oro</dd></div>`).join('')}
       ${tally.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>` : ''}
-    ${offers.length ? '' : `<div class="row">${level === 'torre' && last ? '<button type="button" class="go" data-i="-2">Diez años después</button>' : ''}<button type="button" class="${level === 'torre' && last ? '' : 'go'}" data-i="-1">Al mapa</button></div>`}
+    ${offers.length ? '' : `<div class="row">${next ? `<button type="button" class="go" data-i="-2">${next}</button>` : ''}<button type="button" class="${next ? '' : 'go'}" data-i="-1">Al mapa</button></div>`}
   </div>`;
   root.hidden = false;
   root.scrollTop = 0;

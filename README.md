@@ -10,10 +10,11 @@ etapas (ladrón, mercenario y rey) que cambian cómo se juega.
 - [Diseño del prototipo de combate](docs/superpowers/specs/2026-12-23-prototipo-combate-design.md)
 - [Diseño del vertical slice](docs/superpowers/specs/2026-12-23-vertical-slice-design.md)
 - [Diseño de la etapa de mercenario](docs/superpowers/specs/2026-12-23-mercenario-design.md)
+- [Diseño de la etapa de rey](docs/superpowers/specs/2026-12-25-rey-design.md)
 
-## Estado: etapas de ladrón y mercenario
+## Estado: las tres etapas se juegan enteras
 
-Dos etapas, cada una con su mapa de cuatro nodos y su manera de pelear.
+Tres etapas, cada una con su mapa de cuatro nodos y su manera de pelear.
 
 **Ladrón, en Zamora.** Vas solo y por la espalda.
 
@@ -33,14 +34,26 @@ Dos etapas, cada una con su mapa de cuatro nodos y su manera de pelear.
 | El foso | Arena | El simio gris | Lobos y fieras; se entra solo |
 | La fortaleza | Asalto | El general Ulmar | Derribas la puerta bajo las flechas; cierra la etapa |
 
+**Rey, en Aquilonia, años después.** Mandas: tu tropa pelea contigo y quien cae no vuelve.
+
+| Nodo | Tipo | Jefe | Lo propio |
+|---|---|---|---|
+| La alcoba real | Emboscada | Ascalante | Sin escudo y solo, hasta que llega tu guardia |
+| Las puertas de Shamar | Defensa | Strabonus, rey de Koth | Si arde la puerta, pierdes |
+| La llanura de Shamu | Batalla | Tsotha-lanti | Levanta a los caídos, también a los tuyos |
+| La sala del trono | Asalto final | Arpello de Pellia | Se abre tras dos incursiones; cierra la historia |
+
 - **Reputación:** cada bando te teme, te contrata o pone precio a tu cabeza. Cambia su moral, los precios, los contratos y si te sigue un cazarrecompensas.
 - **Jefes:** rematarlos o perdonarlos cambia otros nodos. Los que perdonas pueden acabar luchando contigo.
 - **Botín:** una de tres cosas la primera vez que terminas cada nodo. Las armas se gastan.
 - **Sigilo** (ladrón): por la espalda se roba sin matar, y paga más.
 - **Escudo, armas pesadas, compañeros y tropas** (mercenario).
+- **Órdenes y reservas** (rey): eliges tropa, le das tres órdenes y cuentas los hombres que quedan. El pueblo también los cuenta.
+- **Final:** el epílogo se escribe con lo que hiciste en las tres etapas.
 
 La partida se guarda en el navegador. Desde el título se puede empezar directamente de
-mercenario. Faltan por decisión: trepar, antorcha, cuerda y veneno, y la etapa de rey.
+mercenario o de rey. Faltan por decisión: trepar, antorcha, cuerda y veneno. La etapa de rey
+usa de momento láminas de las otras dos: sus jefes, sus lugares y su mapa aún no tienen pintura propia.
 
 ## Jugar
 
@@ -60,6 +73,7 @@ npm run dev
 | Agarrar; otra vez para rematar o lanzar. Por la espalda, robar | I |
 | Esquivar | Espacio |
 | Beber vino | Q |
+| Dar órdenes, de rey: Conmigo, Cargad, Aguantad | O |
 | Ajustes del combate | T |
 | Pausa | Esc o P |
 
@@ -76,7 +90,7 @@ daños, estamina, vida y miedo.
 
 - `src/campaign`: las reglas del mapa: reputación, botín, precios y consecuencias.
 - `src/sim`: las reglas del combate, sin nada de pantalla. Los niveles son datos en [`levels.ts`](src/sim/levels.ts).
-- `src/render`, `src/ui`: lo que se ve y se toca. Las dos etapas, con sus ocho niveles y sus dos mapas, están pintadas al óleo.
+- `src/render`, `src/ui`: lo que se ve y se toca. Las etapas de ladrón y mercenario están pintadas al óleo; la de rey reutiliza sus láminas (`crown.ts`).
 - `src/render/art`: las láminas pintadas. Cada personaje es una lámina con sus piezas sueltas (`rigs.ts` dice dónde está
   cada una) que `puppet.ts` monta sobre el esqueleto de `pose.ts`. Se preparan con `tools/arte.py`, que necesita Pillow y numpy.
 - `docs/laminas`: los prompts de cada lámina, por etapas, con sus imágenes de referencia.

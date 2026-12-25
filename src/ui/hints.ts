@@ -60,6 +60,31 @@ const HINTS: Record<LevelId, readonly (Hint | null)[]> = {
     null,
     ['Ulmar carga y pide flechas a los suyos. No te quedes quieto', 'Ulmar carga y pide flechas a los suyos. No te quedes quieto'],
   ],
+  alcoba: [
+    ['No tienes escudo: aquí se para con la espada y se esquiva', 'No tienes escudo: aquí se para con la espada y se esquiva'],
+    null,
+    ['Aguanta. Tus Dragones suben por la escalera', 'Aguanta. Tus Dragones suben por la escalera'],
+    ['Ya no estás solo. Con O das órdenes: Conmigo, Cargad, Aguantad', 'Ya no estás solo. Con Orden mandas: Conmigo, Cargad, Aguantad'],
+  ],
+  shamar: [
+    ['O manda a los tuyos. Cargad: pegan más, pero se alejan', 'Orden manda a los tuyos. Cargad: pegan más, pero se alejan'],
+    ['Quien cae no vuelve. Mira cuántos hombres te quedan', 'Quien cae no vuelve. Mira cuántos hombres te quedan'],
+    ['Aguantad delante de la puerta: O hasta que se planten', 'Aguantad delante de la puerta: Orden hasta que se planten'],
+    null,
+    ['Strabonus pide más antorchas cuando sangra. Vigila la puerta', 'Strabonus pide más antorchas cuando sangra. Vigila la puerta'],
+  ],
+  shamu: [
+    null,
+    ['Las flechas te buscan a ti: muévete o levanta el escudo', 'Las flechas te buscan a ti: muévete o levanta el escudo'],
+    ['Los muertos se levantan. Acábalos con K o rematándolos', 'Los muertos se levantan. Acábalos con el golpe pesado o rematándolos'],
+    ['Tsotha-lanti levanta a los caídos, también a los tuyos', 'Tsotha-lanti levanta a los caídos, también a los tuyos'],
+  ],
+  trono: [
+    null,
+    ['Dos brutos con escudo: que los tuyos entretengan a uno', 'Dos brutos con escudo: que los tuyos entretengan a uno'],
+    null,
+    ['Arpello carga desde lejos. Brillo rojo: esquívalo', 'Arpello carga desde lejos. Brillo rojo: esquívalo'],
+  ],
 };
 
 export const hintFor = (id: LevelId, encounter: number, touch: boolean): string => HINTS[id][encounter]?.[touch ? 1 : 0] ?? '';
@@ -74,6 +99,10 @@ const KNEELING: Record<LevelId, readonly [title: string, text: string]> = {
   puente: ['El caballero de bronce está de rodillas', ''],
   foso: ['El simio gris ya no se levanta', 'La reja de la arena está abierta.'],
   fortaleza: ['El general está de rodillas', 'La Compañía mira qué haces.'],
+  alcoba: ['Ascalante está de rodillas', 'Sabe quién más quería tu corona.'],
+  shamar: ['Un rey está de rodillas', 'Koth pagaría por él.'],
+  shamu: ['Tsotha-lanti está de rodillas', 'Mientras respire, los muertos no descansan.'],
+  trono: ['Arpello está de rodillas', 'La sala entera mira qué haces.'],
 };
 /** Lo que se lee ante el jefe caído, y los dos botones. */
 export function kneeling(w: World): { title: string; text: string; kill: string; spare: string } {

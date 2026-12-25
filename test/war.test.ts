@@ -97,7 +97,7 @@ describe('los tuyos', () => {
     const mate = w.allies.find((f) => f.companion)!;
     expect(mate.hp).toBeCloseTo(mate.maxHp * RULES.allyReturns, 0);
     at(w, 1);
-    expect(w.allies.filter((f) => !f.companion && f.hp > 0)).toHaveLength(RULES.squad);
+    expect(w.allies.filter((f) => !f.companion && f.hp > 0)).toHaveLength(w.setup.squadSize);
   });
 
   it('la tropa que paga no aparece entre los enemigos', () => {
@@ -249,7 +249,7 @@ describe('diez años después', () => {
     const c = take(settle(buy(veteranCampaign(), 'hire:tuerto'), raid('foso')).campaign, OFFERS.foso[0]!);
     expect(c.sworn).toEqual(['gladiador']);
     expect(sanitizeCampaign(JSON.parse(JSON.stringify(c)))).toEqual(c);
-    expect(sanitizeCampaign({ ...c, companion: 'nadie', stage: 'rey' })).toMatchObject({ companion: null, stage: 'ladron' });
+    expect(sanitizeCampaign({ ...c, companion: 'nadie', stage: 'papa' })).toMatchObject({ companion: null, stage: 'ladron' });
   });
 });
 

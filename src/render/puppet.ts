@@ -1,8 +1,8 @@
-import { nodeOf } from '../campaign/campaign';
+import { nodeOf, TROOP_IDS, TROOPS } from '../campaign/campaign';
 import { LEVELS, type LevelId } from '../sim/levels';
 import { ATTACKS, KINDS } from '../sim/tuning';
 import { CLAN } from '../sim/world';
-import type { Fighter } from '../sim/types';
+import type { Fighter, Kind } from '../sim/types';
 import { art, type SheetName } from './art';
 import { drawTell, joints, knee, HELD, showsWeapon, WEAPON_LENGTH, type FigureState, type Pt } from './figure';
 import { blaze, flicker, glow } from './blaze';
@@ -35,8 +35,10 @@ export function shaded(name: SheetName, shade: Shade = 'plain'): HTMLCanvasEleme
 
 /** Prepara las láminas del reparto con el decorado, para que nada se atasque en mitad de la pelea, y suelta las demás. */
 export function warmPuppets(id: LevelId): void {
-  const cast = new Set<SheetName>([nodeOf(id).stage === 'mercenario' ? 'veterano' : 'heroe', 'armas', 'armas2', 'escudos']);
-  for (const { foes } of LEVELS[id].encounters) for (const { kind } of foes) {
+  const cast = new Set<SheetName>([nodeOf(id).stage === 'ladron' ? 'heroe' : 'veterano', 'armas', 'armas2', 'escudos']);
+  // Con el rey va una de sus tres tropas, y un hechicero puede levantar muertos en cualquier sitio.
+  const called: Kind[] = nodeOf(id).stage === 'rey' ? [...TROOP_IDS.map((t) => TROOPS[t].kind), 'undead'] : [];
+  for (const kind of [...LEVELS[id].encounters.flatMap((e) => e.foes.map((f) => f.kind)), ...called]) {
     // En la guerra puede tocar un bando o el otro.
     for (const k of [kind, CLAN[kind]]) {
       const sheet = k === 'wolf' ? 'lobo' : k && RIGS[k]?.sheet;
@@ -102,7 +104,7 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, s: FigureS
   ctx.translate(0, -pose.lift);
   ctx.rotate(pose.rot);
 
-  const both = f.kind === 'captain' || f.kind === 'general' || s.weapon === 'greatsword' || (f.kind === 'hero' && f.attack === 'heavy');
+  const both = f.kind === 'captain' || f.kind === 'general' || f.kind === 'usurper' || s.weapon === 'greatsword' || (f.kind === 'hero' && f.attack === 'heavy');
   const gripping = both && f.state === 'attack';
   // El arquero tensa la cuerda con la otra mano; al soltar, vuelve de golpe.
   const drawing = f.state === 'attack' && f.attack === 'shoot' && f.t < ATTACKS.shoot.windup;

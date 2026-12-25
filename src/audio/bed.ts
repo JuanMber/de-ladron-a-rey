@@ -14,6 +14,10 @@ const PLACES: Record<LevelId | 'mapa', readonly [Room, Partial<Record<Layer, num
   puente: ['campo', { rio: 1, viento: 0.6 }],
   foso: ['calle', { gentio: 1, fuego: 0.5 }],
   fortaleza: ['calle', { lluvia: 1, viento: 0.7, fuego: 0.4 }],
+  alcoba: ['sala', { viento: 0.6, fuego: 0.5, gotas: 0.2 }],
+  shamar: ['calle', { viento: 0.6, fuego: 0.9, gentio: 0.35 }],
+  shamu: ['campo', { viento: 1, zumbido: 0.4, fuego: 0.4 }],
+  trono: ['sala', { viento: 0.4, fuego: 0.7 }],
 };
 
 /** El ambiente: capas continuas de ruido y detalles sueltos de vez en cuando. */

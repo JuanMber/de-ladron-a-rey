@@ -26,9 +26,9 @@ Opciones:
 
 | De Howard | Inventado para el juego |
 |---|---|
-| Conan, Crom, Zamora, el Maul, la Torre del Elefante, Yara, Set, Aquilonia, Cimmeria, Tarantia, Numedides | El capitán, Los Cuervos y El Tuerto, el sacerdote de Set, La Compañía del Lobo, Brenna la Loba, el general Ulmar, Murtagh Dos Hachas, el caballero de bronce, el simio gris |
+| Conan, Crom, Zamora, el Maul, la Torre del Elefante, Yara, Set, Aquilonia, Cimmeria, Tarantia, Numedides, Ascalante, los Dragones Negros, Próspero, los arqueros bosonios, Shamar, la llanura de Shamu, Strabonus de Koth, Tsotha-lanti, Arpello de Pellia | El capitán, Los Cuervos y El Tuerto, el sacerdote de Set, La Compañía del Lobo, Brenna la Loba, el general Ulmar, Murtagh Dos Hachas, el caballero de bronce, el simio gris |
 
-Licencias: en el relato, Conan no mata a Yara con la espada ni hay un culto de Set en la ciudad; aquí sí. La guerra de la frontera también es inventada.
+Licencias: en el relato, Conan no mata a Yara con la espada ni hay un culto de Set en la ciudad; aquí sí. La guerra de la frontera también es inventada. La etapa de rey mezcla dos relatos, «El fénix en la espada» y «La ciudadela escarlata»: los personajes son suyos, pero lo que ocurre aquí no sigue su orden ni su final.
 
 ## 3. Pilares de diseño
 

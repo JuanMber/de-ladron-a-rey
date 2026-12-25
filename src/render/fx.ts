@@ -1,4 +1,4 @@
-import type { Kind, SimEvent, World } from '../sim/types';
+import type { Kind, Order, SimEvent, World } from '../sim/types';
 import { KINDS } from '../sim/tuning';
 import { VIEW_W } from '../sim/world';
 import { glow, type Hue } from './blaze';
@@ -17,7 +17,8 @@ interface Word { id: number; text: string; life: number; color: string }
 
 const rand = (a: number, b: number): number => a + Math.random() * (b - a);
 
-const CALLS: Partial<Record<Kind, string>> = { chief: '¡A mí los Cuervos!', knight: '¡Lanceros!', warlord: '¡Hermanos!', general: '¡Compañía, a mí!' };
+const CALLS: Partial<Record<Kind, string>> = { chief: '¡A mí los Cuervos!', knight: '¡Lanceros!', warlord: '¡Hermanos!', general: '¡Compañía, a mí!', outlaw: '¡Ahora, todos!', overlord: '¡Quemadla!', usurper: '¡Guardias!' };
+const ORDERS: Record<Order, string> = { follow: '¡Conmigo!', charge: '¡Cargad!', hold: '¡Aguantad!' };
 
 /** Todo lo que salta, salpica o se escribe en el aire. Solo adorno: nunca cambia el combate. */
 export class Effects {
@@ -150,6 +151,8 @@ if (kind === 'undead') { this.spray('smoke', 16, e.x, e.z, chest - 26, 0, 1, 'as
         case 'cast': this.spray('spark', 12, e.x, e.z, chest + 40, 0, 1, '#c4f09a'); break;
         case 'shove': this.spray('dust', 9, e.x, e.z, 8, 0, 1, 'dust'); break;
         case 'howl': this.say(e.id, '¡Lobos!', '#f0dcb8'); break;
+        case 'order': this.say(0, ORDERS[w.order], '#ffd76a'); break;
+        case 'reinforced': this.say(e.id, '¡Por el rey!', '#ffd76a'); break;
         case 'signal': if (e.id > 0) this.say(e.id, '¡Arqueros!', '#ff9a6a'); break;
         case 'fallen': this.say(e.id, 'Ha caído', '#ff9a6a'); break;
         case 'thud': this.spray('chunk', 5, e.x, e.z, chest, -1, 0.8, '#6b4630'); this.spray('dust', 3, e.x, e.z, 60, -1, 0.7, 'dust'); break;

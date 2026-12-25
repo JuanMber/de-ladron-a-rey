@@ -6,7 +6,8 @@ export type Kind =
   | 'archer' | 'cultist' | 'undead' | 'hunter'
   | 'chief' | 'priest' | 'sorcerer'
   | 'soldier' | 'clansman' | 'merc' | 'wolf' | 'torcher'
-  | 'lieutenant' | 'knight' | 'warlord' | 'ape' | 'general' | 'gate';
+  | 'lieutenant' | 'knight' | 'warlord' | 'ape' | 'general' | 'gate'
+  | 'outlaw' | 'overlord' | 'warlock' | 'usurper';
 export type AttackId =
   | 'light' | 'heavy' | 'slash' | 'stab' | 'smash' | 'cut' | 'sweep' | 'execute'
   | 'claw' | 'pierce' | 'shoot' | 'throwKnife' | 'serpents' | 'bolt' | 'eruption'
@@ -17,6 +18,9 @@ export type State =
   | 'idle' | 'walk' | 'sneak' | 'attack' | 'block' | 'dodge' | 'stagger' | 'down' | 'drink'
   | 'reach' | 'grab' | 'held' | 'finish' | 'finished'
   | 'surrender' | 'kneel' | 'dead' | 'out' | 'gone';
+
+/** Lo que el rey manda a los suyos. */
+export type Order = 'follow' | 'charge' | 'hold';
 
 export type Mood = 'firm' | 'doubt' | 'flee' | 'surrender';
 
@@ -101,6 +105,7 @@ export interface Input {
   dodge: boolean;
   grab: boolean;
   drink: boolean;
+  order: boolean;
 }
 
 export type Action = 'light' | 'heavy' | 'dodge' | 'grab' | 'drink';
@@ -138,7 +143,7 @@ export type SimEvent =
   | {
     type: 'finisher' | 'death' | 'surrender' | 'flee' | 'doubt' | 'grab' | 'throw' | 'fall' | 'dodge' | 'exhausted' | 'kneel'
     | 'robbed' | 'alarm' | 'drink' | 'drunk' | 'noWine' | 'weaponBreak' | 'collapse' | 'rise' | 'summon' | 'blink' | 'vanish' | 'cast' | 'shove'
-    | 'fallen' | 'howl' | 'signal' | 'thud' | 'gateBreak' | 'wardHit' | 'wardLost';
+    | 'order' | 'reinforced' | 'fallen' | 'howl' | 'signal' | 'thud' | 'gateBreak' | 'wardHit' | 'wardLost';
     id: number;
   } & At
   | { type: 'erupt'; kind: Hazard['kind'] } & At
@@ -168,10 +173,21 @@ export interface Setup {
   bossHp: number;
   /** Etapa de mercenario: lleva escudo y no se agacha. */
   veteran: boolean;
+  /** Etapa de rey: manda a los suyos con órdenes. */
+  king: boolean;
+  /** Sin escudo ni armadura: te han sacado de la cama. */
+  bare: boolean;
   /** Compañero contratado para esta incursión. */
   companion: Kind | null;
   /** Tropa del reino que paga. */
   squad: Kind | null;
+  /** Cuántos luchan a la vez y cuántos hay en total para cubrir bajas. */
+  squadSize: number;
+  reserve: number;
+  /** Vida de la tropa (1 es lo normal). */
+  squadHp: number;
+  /** Hay un hechicero vivo que levanta muertos para el usurpador. */
+  sorcery: boolean;
   /** Reino contra el que se lucha, donde el nivel deja elegir. */
   against: 'corona' | 'clanes';
   /** Lo que queda de la puerta de la fortaleza (1 es entera). */
@@ -183,6 +199,8 @@ export interface Ward { x: number; z: number; hp: number; maxHp: number }
 
 export interface Stats {
   frames: number; deaths: number; finished: number; killed: number; fled: number; hitsTaken: number; robbed: number; unseen: number;
+  /** Hombres de la tropa que han caído. */
+  lost: number;
 }
 
 export interface World {
@@ -204,6 +222,11 @@ export interface World {
   drunk: number;
   foes: Fighter[];
   allies: Fighter[];
+  /** La última orden del rey, y dónde se planta quien aguanta. */
+  order: Order;
+  rally: number;
+  /** Hombres que quedan por entrar. */
+  reserve: number;
   ward: Ward | null;
   shots: Projectile[];
   hazards: Hazard[];
@@ -221,6 +244,6 @@ export interface World {
   events: SimEvent[];
   nextId: number;
   /** Lo que se llevaba al empezar el encuentro, para reintentarlo igual. */
-  checkpoint: { weapon: WeaponId; uses: number; wine: number; ward: number };
+  checkpoint: { weapon: WeaponId; uses: number; wine: number; ward: number; reserve: number; lost: number };
   stats: Stats;
 }

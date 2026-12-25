@@ -16,15 +16,19 @@ const BEATS: Record<StageId, Record<'pelea' | 'jefe', readonly string[]>> = {
     pelea: ['T...T..tT...T.tt', '......m.......mm', 'x.......x.......', 'r...r...r...r.r.'],
     jefe: ['T.t.T.tTT.t.T.TT', '..m...m...m.mmmm', 'x...x...x...x.x.', 'r.r.r.r.r.r.r.r.'],
   },
+  rey: {
+    pelea: ['T.....T.T.....tt', '..r.r...r.r.r...', '....m.......m.mm', 'x...............'],
+    jefe: ['T.tT..T.T.tT..TT', '....m..m....mmmm', 'x.....x.x.....x.', 'rr.rrr.rrr.rrr.r'],
+  },
 };
 
-/** Semitonos sobre re. Zamora suena a oriente; la frontera, a norte. */
-const SCALES: Record<StageId, readonly number[]> = { ladron: [0, 1, 4, 5, 7, 8, 10, 12, 13], mercenario: [0, 2, 3, 5, 7, 9, 10, 12, 14] };
+/** Semitonos sobre re. Zamora suena a oriente; la frontera, a norte; la corona, a lo que pesa. */
+const SCALES: Record<StageId, readonly number[]> = { ladron: [0, 1, 4, 5, 7, 8, 10, 12, 13], mercenario: [0, 2, 3, 5, 7, 9, 10, 12, 14], rey: [0, 2, 3, 5, 7, 8, 11, 12, 14] };
 /** Frases en corcheas: grados de la escala; -1 calla. */
 const PHRASES: readonly (readonly number[])[] = [
   [4, -1, 5, 4, 3, -1, 2, -1], [0, -1, -1, 2, 3, 2, 1, 0], [7, -1, 6, 5, 4, -1, -1, -1], [2, 3, 4, -1, 3, 2, 1, -1], [0, -1, 4, -1, -1, 3, 1, 0], [4, 5, 7, -1, 5, 4, 5, -1],
 ];
-const RIFFS: Record<StageId, readonly number[]> = { ladron: [0, 0, 1, 0, 0, 0, -2, -1], mercenario: [0, 0, 3, 0, 0, 0, -2, -4] };
+const RIFFS: Record<StageId, readonly number[]> = { ladron: [0, 0, 1, 0, 0, 0, -2, -1], mercenario: [0, 0, 3, 0, 0, 0, -2, -4], rey: [0, 3, 5, 3, 0, -4, -5, -1] };
 const D2 = 73.42;
 const hz = (semi: number): number => D2 * 2 ** (semi / 12);
 
@@ -121,7 +125,7 @@ export class Music {
       return;
     }
 
-    if (s === 0 && bar % 2 === 0) this.pad(bar % 8 === 6 ? [stage === 'ladron' ? 1 : -2, 5] : [0, 7], long * 2.1, 0.14, delay);
+    if (s === 0 && bar % 2 === 0) this.pad(bar % 8 === 6 ? [{ ladron: 1, mercenario: -2, rey: -4 }[stage], 5] : [0, 7], long * 2.1, 0.14, delay);
     if (s === 0 || (s === 10 && mood !== 'mapa')) m.buffer(this.drums.t, { bus: 'music', vol: s === 0 ? 0.42 : 0.24, delay, wet: 0.5, rate: 0.85 });
     if (mood === 'acecho') { if (s === 8 && bar % 2 === 1) this.pluck(0, 0.3, delay); return; }
     if (s === 0) this.phrase = Math.random() < 0.68 ? PHRASES[Math.floor(Math.random() * PHRASES.length)]! : null;

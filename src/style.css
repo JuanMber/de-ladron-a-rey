@@ -191,6 +191,8 @@ h2 { font-weight: 700; font-size: clamp(28px, 8cqh, 64px); line-height: 1; }
 #pads [data-b=block] { left: 0; bottom: 30px; }
 #pads [data-b=grab] { right: 78px; top: 14px; }
 #pads [data-b=dodge] { right: 0; top: -14px; }
+#pads [data-b=order] { display: none; left: 66px; top: -48px; width: 62px; height: 62px; }
+#pads.king [data-b=order] { display: block; }
 #pads [data-b=drink] { left: 0; top: -4px; width: 60px; height: 60px; }
 
 /* Junto al panel no cabe un nombre largo en una línea. */

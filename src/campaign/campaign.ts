@@ -5,13 +5,15 @@ import { sparedCount } from '../sim/world';
 
 /** Reglas del mapa: qué queda de cada incursión y qué cambia en la siguiente. Sin pantalla ni azar. */
 
-export type StageId = 'ladron' | 'mercenario';
-export type FactionId = 'guardia' | 'cuervos' | 'corona' | 'clanes';
+export type StageId = 'ladron' | 'mercenario' | 'rey';
+export type FactionId = 'guardia' | 'cuervos' | 'corona' | 'clanes' | 'nobles' | 'pueblo';
 export type Realm = 'corona' | 'clanes';
-export type CompanionId = 'veterano' | 'capitan' | 'tuerto' | 'loba' | 'gladiador';
+export type CompanionId = 'veterano' | 'capitan' | 'tuerto' | 'loba' | 'gladiador' | 'prospero' | 'ulmar';
+/** La tropa que el rey se lleva. */
+export type TroopId = 'dragones' | 'bosonios' | 'cimmerios';
 export type Fate = 'killed' | 'spared';
 export type Attitude = 'temen' | 'precio' | 'contratan' | 'indiferentes';
-export type GearId = 'jubon' | 'capa' | 'brazales' | 'cota' | 'paves' | 'piel';
+export type GearId = 'jubon' | 'capa' | 'brazales' | 'cota' | 'paves' | 'piel' | 'coraza' | 'estandarte';
 
 export interface Standing { favor: number; fear: number }
 
@@ -33,6 +35,8 @@ export interface Campaign {
   raids: number;
   /** Reino cuyo campeón cayó en el puente. */
   broken: Realm | null;
+  /** Ya se han subido los impuestos desde la última incursión. */
+  taxed: boolean;
   /** Incursión terminada cuyo botín falta por elegir. */
   pending: LevelId | null;
   /** Lo que el mapa recuerda, de lo último a lo primero. */
@@ -44,13 +48,15 @@ export const FACTIONS: Readonly<Record<FactionId, { name: string; theirs: string
   cuervos: { name: 'Los Cuervos', theirs: 'los Cuervos' },
   corona: { name: 'Aquilonia', theirs: 'Aquilonia' },
   clanes: { name: 'Cimmeria', theirs: 'los clanes' },
+  nobles: { name: 'Los nobles', theirs: 'los nobles' },
+  pueblo: { name: 'El pueblo', theirs: 'el pueblo' },
 };
 const FACTION_IDS = Object.keys(FACTIONS) as FactionId[];
-const STAGE_FACTIONS: Readonly<Record<StageId, readonly [FactionId, FactionId]>> = { ladron: ['guardia', 'cuervos'], mercenario: ['corona', 'clanes'] };
+const STAGE_FACTIONS: Readonly<Record<StageId, readonly [FactionId, FactionId]>> = { ladron: ['guardia', 'cuervos'], mercenario: ['corona', 'clanes'], rey: ['nobles', 'pueblo'] };
 /** Los dos bandos que cuentan en la etapa actual. */
 export const factionsOf = (c: Campaign): readonly [FactionId, FactionId] => STAGE_FACTIONS[c.stage];
 export const REALMS: readonly Realm[] = ['corona', 'clanes'];
-const rivalOf = (f: FactionId): FactionId => ({ guardia: 'cuervos', cuervos: 'guardia', corona: 'clanes', clanes: 'corona' } as const)[f];
+const rivalOf = (f: FactionId): FactionId => ({ guardia: 'cuervos', cuervos: 'guardia', corona: 'clanes', clanes: 'corona', nobles: 'pueblo', pueblo: 'nobles' } as const)[f];
 
 export const GEAR: Readonly<Record<GearId, { name: string; hint: string }>> = {
   jubon: { name: 'Jubón de cuero', hint: '25 más de vida.' },
@@ -59,6 +65,8 @@ export const GEAR: Readonly<Record<GearId, { name: string; hint: string }>> = {
   cota: { name: 'Cota de malla', hint: '35 más de vida.' },
   paves: { name: 'Escudo grande', hint: 'Bloquear cansa un tercio menos. Se suma a los brazales.' },
   piel: { name: 'Piel de lobo', hint: 'Todos los enemigos se quiebran antes.' },
+  coraza: { name: 'Coraza real', hint: '40 más de vida.' },
+  estandarte: { name: 'Estandarte del león', hint: 'Un hombre más pelea a tu lado.' },
 };
 
 export interface NodeInfo {
@@ -77,6 +85,8 @@ export interface NodeInfo {
   /** Cierra la etapa: se abre tras terminar otras dos. */
   last?: boolean;
   boss: string;
+  /** Etapa de rey: cuántos hombres puedes llevar. */
+  men?: number;
   /** Sitio en el mapa, de 0 a 1. */
   at: readonly [number, number];
 }
@@ -92,6 +102,10 @@ export const NODES: readonly NodeInfo[] = [
   { id: 'puente', stage: 'mercenario', name: 'El puente', what: 'Aquilonia quiere pasar y Cimmeria no la deja. Los clanes son tu gente. El oro no es de nadie.', risk: 3, gold: 40, owner: null, holder: 'Nadie, todavía', bids: true, boss: 'El campeón del otro bando', at: [0.46, 0.63] },
   { id: 'foso', stage: 'mercenario', name: 'El foso', what: 'Cuatro rondas en la arena. Nadie ha visto acabar la última.', risk: 3, gold: 70, owner: null, holder: 'Quien apuesta', boss: 'El simio gris', at: [0.27, 0.84] },
   { id: 'fortaleza', stage: 'mercenario', name: 'La fortaleza', what: 'El general Ulmar espera detrás de una puerta que nadie ha tirado.', risk: 4, gold: 100, owner: null, holder: 'La Compañía del Lobo', bids: true, last: true, boss: 'El general Ulmar', at: [0.50, 0.34] },
+  { id: 'alcoba', stage: 'rey', name: 'La alcoba real', what: 'Medianoche en Tarantia. Hay hombres armados en tu pasillo y no los has llamado tú.', risk: 2, gold: 60, owner: null, holder: 'Los conjurados', men: 3, boss: 'Ascalante', at: [0.31, 0.45] },
+  { id: 'shamar', stage: 'rey', name: 'Las puertas de Shamar', what: 'El ejército de Koth trae antorchas. Si la puerta arde, la ciudad cae.', risk: 3, gold: 80, owner: null, holder: 'Koth, a las puertas', men: 9, boss: 'Strabonus, rey de Koth', at: [0.46, 0.63] },
+  { id: 'shamu', stage: 'rey', name: 'La llanura de Shamu', what: 'Tsotha-lanti ha elegido el campo de batalla. Le gustan los sitios con muchos muertos.', risk: 3, gold: 90, owner: null, holder: 'Tsotha-lanti, el hechicero', men: 10, boss: 'Tsotha-lanti', at: [0.13, 0.72] },
+  { id: 'trono', stage: 'rey', name: 'La sala del trono', what: 'Te dieron por muerto y Arpello se ha sentado en tu sitio. Quítaselo.', risk: 4, gold: 200, owner: null, holder: 'Arpello, el usurpador', men: 9, last: true, boss: 'Arpello de Pellia', at: [0.50, 0.34] },
 ];
 export const nodesOf = (c: Campaign): readonly NodeInfo[] => NODES.filter((n) => n.stage === c.stage);
 export const nodeOf = (id: LevelId): NodeInfo => NODES.find((n) => n.id === id)!;
@@ -104,8 +118,8 @@ const MAX_LOG = 12;
 
 export const newCampaign = (): Campaign => ({
   version: 1, stage: 'ladron', gold: 20, wine: 2, weapon: 'sword', uses: null, gear: [], companion: null, sworn: [],
-  standing: { guardia: { favor: 0, fear: 0 }, cuervos: { favor: 0, fear: 0 }, corona: { favor: 0, fear: 0 }, clanes: { favor: 0, fear: 0 } },
-  done: {}, raids: 0, broken: null, pending: null, log: [],
+  standing: Object.fromEntries(FACTION_IDS.map((f) => [f, { favor: 0, fear: 0 }])) as Record<FactionId, Standing>,
+  done: {}, raids: 0, broken: null, taxed: false, pending: null, log: [],
 });
 
 export function attitudes(c: Campaign, f: FactionId): Attitude[] {
@@ -126,15 +140,30 @@ export const stageCleared = (c: Campaign): boolean => nodesOf(c).some((n) => n.l
 /** Compañeros: quién es, cuánto cobra por incursión y cuándo acepta. */
 export const COMPANIONS: Readonly<Record<CompanionId, { name: string; hint: string; kind: Kind; pay: number; when: (c: Campaign) => boolean }>> = {
   veterano: { name: 'Un veterano', hint: 'Espada y pocas palabras.', kind: 'merc', pay: 25, when: () => true },
-  capitan: { name: 'El capitán de Zamora', hint: 'Le perdonaste la vida. No lo ha olvidado.', kind: 'captain', pay: 35, when: (c) => c.done.callejon === 'spared' },
-  tuerto: { name: 'El Tuerto', hint: 'Le perdonaste la vida. Lanza cuchillos.', kind: 'chief', pay: 35, when: (c) => c.done.caravana === 'spared' },
+  capitan: { name: 'El capitán de Zamora', hint: 'Le perdonaste la vida. No lo ha olvidado.', kind: 'captain', pay: 35, when: (c) => c.stage !== 'rey' && c.done.callejon === 'spared' },
+  tuerto: { name: 'El Tuerto', hint: 'Le perdonaste la vida. Lanza cuchillos.', kind: 'chief', pay: 35, when: (c) => c.stage !== 'rey' && c.done.caravana === 'spared' },
   loba: { name: 'Brenna la Loba', hint: 'Prefiere tu oro al del general. La más rápida.', kind: 'lieutenant', pay: 45, when: (c) => c.done.aldea === 'spared' },
   gladiador: { name: 'El gladiador', hint: 'Libre por tu mano. Pega como un oso.', kind: 'clansman', pay: 30, when: (c) => c.sworn.includes('gladiador') },
+  prospero: { name: 'Próspero', hint: 'Tu mejor general. Escudo, lanza y ninguna pregunta.', kind: 'knight', pay: 40, when: (c) => c.stage === 'rey' },
+  ulmar: { name: 'El general Ulmar', hint: 'Le perdonaste la vida y le diste un ejército. Viene sin cobrar.', kind: 'general', pay: 0, when: (c) => c.stage === 'rey' && c.done.fortaleza === 'spared' },
 };
 export const COMPANION_IDS = Object.keys(COMPANIONS) as CompanionId[];
 
-/** En la arena se entra solo. */
-const alone = (id: LevelId): boolean => id === 'foso';
+/** En la arena se entra solo, y en tu alcoba duermes solo. */
+const alone = (id: LevelId): boolean => id === 'foso' || id === 'alcoba';
+
+/** Las tropas del rey: cuántos pelean a la vez y quién decide si vienen. */
+export const TROOPS: Readonly<Record<TroopId, { name: string; hint: string; kind: Kind; size: number; hp: number; from: FactionId | null; refused: string }>> = {
+  dragones: { name: 'Dragones Negros', hint: 'Tres lanceros con escudo', kind: 'soldier', size: 3, hp: 1.3, from: null, refused: '' },
+  bosonios: { name: 'Arqueros bosonios', hint: 'Tres arcos de lejos', kind: 'archer', size: 3, hp: 1.3, from: 'pueblo', refused: 'El pueblo no te manda a sus hijos' },
+  cimmerios: { name: 'Guerreros cimmerios', hint: 'Dos hachas de tu tierra', kind: 'clansman', size: 2, hp: 1.6, from: 'clanes', refused: 'Cimmeria no olvida lo del puente' },
+};
+export const TROOP_IDS = Object.keys(TROOPS) as TroopId[];
+/** Por qué una tropa no acude, o `null` si acude. */
+export const declines = (c: Campaign, t: TroopId): string | null => (TROOPS[t].from && is(c, TROOPS[t].from, 'precio') ? TROOPS[t].refused : null);
+/** Hombres de los que dispones en un nodo, contando los primeros. */
+export const menAt = (c: Campaign, id: LevelId): number =>
+  (nodeOf(id).men ?? 0) + (alone(id) ? 0 : (is(c, 'pueblo', 'contratan') ? 2 : 0) - (is(c, 'pueblo', 'precio') ? 2 : 0));
 
 export interface Bid { realm: Realm; pay: number; refused: string | null }
 
@@ -162,6 +191,35 @@ export function comeOfAge(before: Campaign): Campaign {
   return c;
 }
 
+/** Años después: el mercenario con ejército se queda la corona. Aquilonia se parte en dos: los nobles y el pueblo. */
+export function takeCrown(before: Campaign): Campaign {
+  const c = structuredClone(before);
+  c.stage = 'rey';
+  c.pending = null;
+  c.companion = null;
+  c.taxed = false;
+  for (const [from, to] of [['corona', 'nobles'], ['clanes', 'pueblo']] as const) {
+    const s = c.standing[from];
+    c.standing[to] = { favor: Math.trunc(s.favor / 2), fear: Math.trunc(s.fear / 2) };
+  }
+  c.wine = Math.max(3, c.wine);
+  c.log = ['Numedides murió en su trono, con tus manos en el cuello. Han pasado los años. Koth y un hechicero juntan ejércitos en la frontera, y en palacio se habla bajo.'];
+  return c;
+}
+
+/** Lo que toca al cerrar una etapa. */
+export const nextStage = (c: Campaign): Campaign => (c.stage === 'ladron' ? comeOfAge(c) : takeCrown(c));
+
+/** Para probar la tercera etapa sin jugar las otras dos. */
+export const kingCampaign = (): Campaign => {
+  const c = veteranCampaign();
+  return takeCrown({
+    ...c, gold: 160, gear: ['jubon', 'cota'], raids: 7, sworn: ['gladiador'],
+    done: { ...c.done, aldea: 'spared', puente: 'spared', foso: 'killed', fortaleza: 'spared' },
+    standing: { ...c.standing, corona: { favor: 2, fear: 0 }, clanes: { favor: 2, fear: 0 } },
+  });
+};
+
 /** Para probar la segunda etapa sin jugar la primera: un ladrón que perdonó a los dos jefes. */
 export const veteranCampaign = (): Campaign => comeOfAge({
   ...newCampaign(), gold: 90, wine: 3, gear: ['jubon'], raids: 3, done: { callejon: 'spared', caravana: 'spared', torre: 'killed' },
@@ -170,7 +228,8 @@ export const veteranCampaign = (): Campaign => comeOfAge({
 /** En las mazmorras te quitan lo que llevas, salvo que alguien te deba un favor. */
 export const disarmed = (c: Campaign, id: LevelId): boolean => id === 'mazmorras' && c.done.callejon !== 'spared';
 
-export function setupRaid(c: Campaign, id: LevelId, realm: Realm | null = null): Setup {
+export function setupRaid(c: Campaign, id: LevelId, realm: Realm | null = null, troop: TroopId = 'dragones'): Setup {
+  if (c.stage === 'rey') return setupCrown(c, id, declines(c, troop) ? 'dragones' : troop);
   if (c.stage === 'mercenario') return setupWar(c, id, realm);
   const lent = disarmed(c, id);
   const weapon = lent ? 'dagger' : c.weapon;
@@ -213,6 +272,28 @@ function setupWar(c: Campaign, id: LevelId, realm: Realm | null): Setup {
   };
 }
 
+function setupCrown(c: Campaign, id: LevelId, troop: TroopId): Setup {
+  const pelt = c.gear.includes('piel') ? 0.85 : 1;
+  const plot = pelt * (is(c, 'nobles', 'temen') ? 0.7 : 1) * (c.done.alcoba === 'killed' ? 0.75 : 1);
+  // De la cama se sale sin escudo y sin armadura.
+  const bare = id === 'alcoba';
+  const t = TROOPS[troop];
+  return {
+    ...DEFAULT_SETUP, veteran: true, king: true, bare,
+    morale: { guardia: plot, cuervos: plot, culto: pelt, lobo: pelt * (c.done.shamar === 'killed' ? 0.75 : 1) * (c.done.fortaleza === 'killed' ? 0.85 : 1) },
+    weapon: c.weapon, uses: c.uses ?? Infinity, wine: c.wine,
+    maxHp: bare ? 130 : 120 + (c.gear.includes('jubon') ? 25 : 0) + (c.gear.includes('cota') ? 35 : 0) + (c.gear.includes('coraza') ? 40 : 0),
+    blockCost: bare ? 1 : (c.gear.includes('brazales') ? 0.65 : 1) * (c.gear.includes('paves') ? 0.65 : 1),
+    hunter: hunted(c),
+    companion: c.companion && !alone(id) ? COMPANIONS[c.companion].kind : null,
+    squad: t.kind, squadHp: t.hp,
+    squadSize: t.size + (c.gear.includes('estandarte') ? 1 : 0),
+    reserve: menAt(c, id),
+    fewerFoes: (id === 'shamu' && c.done.shamar === 'spared') || (id === 'trono' && c.done.alcoba === 'spared'),
+    sorcery: id === 'trono' && c.done.shamu === undefined,
+  };
+}
+
 export interface Change { text: string; good: boolean }
 
 /** Lo que tus decisiones han cambiado en un nodo, para leerlo antes de entrar. */
@@ -230,13 +311,14 @@ export function changesAt(c: Campaign, id: LevelId): Change[] {
     add(disarmed(c, id), 'Te quitarán las armas. Solo escondes una daga.', false);
   }
   if (nodeOf(id).stage === 'mercenario') changesAtWar(c, id, add);
+  if (nodeOf(id).stage === 'rey') changesAtCrown(c, id, add);
   if (id === 'torre') {
     add(!isOpen(c, id), 'La puerta no cede. Termina dos incursiones para saber cómo entrar.', false);
     add(c.done.mazmorras === 'killed', 'Sin su sacerdote, se levantan menos muertos.', true);
     add(c.done.mazmorras === 'spared', 'El sacerdote te contó cómo cansar a Yara.', true);
   }
   if (owner) add(is(c, owner, 'temen'), `Te temen: ${FACTIONS[owner].theirs} se quiebran antes.`, true);
-  add(hunted(c), 'Un cazarrecompensas te sigue los pasos.', false);
+  add(hunted(c), c.stage === 'rey' ? 'Alguien ha pagado a un asesino. Irá a por ti en plena pelea.' : 'Un cazarrecompensas te sigue los pasos.', false);
   const payer = employer(c, id);
   if (payer) out.push({ text: `Contrato: ${FACTIONS[payer].theirs} pagan ${CONTRACT} de oro más por este golpe.`, good: true });
   return out;
@@ -257,6 +339,28 @@ function changesAtWar(c: Campaign, id: LevelId, add: (when: boolean, text: strin
   }
 }
 
+function changesAtCrown(c: Campaign, id: LevelId, add: (when: boolean, text: string, good: boolean) => void): void {
+  if (id === 'trono') {
+    add(!isOpen(c, id), 'Antes hay que quitarse enemigos de encima. Termina dos incursiones.', false);
+    add(c.done.alcoba === 'spared', 'Ascalante dio nombres: faltan traidores en la guardia de Arpello.', true);
+    add(c.done.shamu !== undefined, 'Tsotha-lanti ha caído: nadie levantará muertos por Arpello.', true);
+    add(isOpen(c, id) && c.done.shamu === undefined, 'Tsotha-lanti sigue vivo y le presta sus muertos a Arpello.', false);
+  }
+  if (id === 'alcoba') {
+    add(true, 'Te pillan sin escudo ni armadura. Tu guardia tardará en llegar.', false);
+    add(c.companion !== null, 'Duermes solo: tu compañero no estará.', false);
+  } else add(c.done.alcoba === 'killed' && id === 'trono', 'Sin Ascalante, los conjurados pelean con menos ganas.', true);
+  if (id === 'shamu') {
+    add(c.done.shamar === 'spared', 'Strabonus pagó su rescate y se llevó a parte de los suyos.', true);
+    add(c.done.shamar === 'killed', 'Koth se ha quedado sin rey: sus hombres se quiebran antes.', true);
+  }
+  add(is(c, 'nobles', 'temen') && id !== 'shamar' && id !== 'shamu', 'Los nobles te temen: los traidores se quiebran antes.', true);
+  if (!alone(id)) {
+    add(is(c, 'pueblo', 'contratan'), 'El pueblo está contigo: dos hombres más.', true);
+    add(is(c, 'pueblo', 'precio'), 'El pueblo te da la espalda: dos hombres menos.', false);
+  }
+}
+
 /** Quien te contrata paga por golpear a otros, nunca a los suyos. */
 export const employer = (c: Campaign, id: LevelId): FactionId | null =>
   c.stage !== 'ladron' ? null : factionsOf(c).find((f) => f !== nodeOf(id).owner && is(c, f, 'contratan')) ?? null;
@@ -274,11 +378,13 @@ export interface Outcome {
   weapon: WeaponId;
   uses: number;
   wine: number;
+  /** Hombres del rey que no vuelven. */
+  lost?: number;
 }
 
 export const outcomeOf = (w: World): Outcome => ({
-  level: w.level.id, realm: w.setup.squad === 'soldier' ? 'corona' : w.setup.squad === 'clansman' ? 'clanes' : null, against: w.setup.against, ending: w.ending ?? 'killed', finished: w.stats.finished, spared: sparedCount(w),
-  robbed: w.stats.robbed, weapon: w.weapon, uses: w.uses, wine: w.wine,
+  level: w.level.id, realm: w.setup.king ? null : w.setup.squad === 'soldier' ? 'corona' : w.setup.squad === 'clansman' ? 'clanes' : null, against: w.setup.against, ending: w.ending ?? 'killed', finished: w.stats.finished, spared: sparedCount(w),
+  robbed: w.stats.robbed, lost: w.stats.lost, weapon: w.weapon, uses: w.uses, wine: w.wine,
 });
 
 const clamp = (v: number, min: number, max: number): number => Math.min(max, Math.max(min, v));
@@ -297,6 +403,7 @@ function wearAndTear(c: Campaign, o: Pick<Outcome, 'level' | 'weapon' | 'uses' |
   c.wine = Math.min(c.wine, o.wine);
   // El contrato era por una incursión, salga como salga.
   if (!alone(o.level)) c.companion = null;
+  c.taxed = false;
 }
 
 export function flee(before: Campaign, w: World): Campaign {
@@ -346,6 +453,22 @@ const FATES: Record<LevelId, Record<Fate, string>> = {
     killed: 'El general Ulmar ha muerto en su propio patio. La Compañía del Lobo ya no existe.',
     spared: 'El general Ulmar te entrega la espada y la Compañía. Te miran esperando órdenes.',
   },
+  alcoba: {
+    killed: 'Ascalante muere en tu alfombra. Los demás conjurados queman sus cartas.',
+    spared: 'Ascalante habla hasta el amanecer. Arpello encabeza la lista.',
+  },
+  shamar: {
+    killed: 'Strabonus muere ante la puerta que quería quemar. Koth no tiene heredero.',
+    spared: 'Strabonus vuelve a Koth a pie, después de pagar por el paseo.',
+  },
+  shamu: {
+    killed: 'Tsotha-lanti ha muerto. En la llanura, los muertos vuelven a estar quietos.',
+    spared: 'Tsotha-lanti ha muerto. En la llanura, los muertos vuelven a estar quietos.',
+  },
+  trono: {
+    killed: 'Arpello muere en los escalones del trono. No llegó a calentarlo.',
+    spared: 'Arpello baja del trono de rodillas y sale de Tarantia encadenado.',
+  },
 };
 
 export function settle(before: Campaign, o: Outcome): Report {
@@ -361,6 +484,7 @@ export function settle(before: Campaign, o: Outcome): Report {
   if (payer) pay.push({ label: `Contrato de ${FACTIONS[payer].theirs}`, gold: CONTRACT });
   const bid = o.realm ? bidsAt(c, o.level).find((b) => b.realm === o.realm) : undefined;
   if (bid) pay.push({ label: `Paga de ${FACTIONS[bid.realm].theirs}`, gold: bid.pay });
+  if (o.level === 'shamar' && first && o.ending === 'spared') pay.push({ label: 'Rescate de Strabonus', gold: 70 });
   for (const p of pay) c.gold += p.gold;
 
   wearAndTear(c, o);
@@ -390,23 +514,49 @@ export function settle(before: Campaign, o: Outcome): Report {
       shift(c, enemy, 1, 0);
       news.push(`${o.spared} de los suyos volvieron vivos a casa, y lo cuentan.`);
     } else if (cruelty > 0) news.push('Alrededor de las hogueras se cuenta, en voz baja, cómo rematas.');
+  } else if (c.stage === 'rey') {
+    // Defender el reino gusta a los dos; cómo lo hagas, no tanto.
+    const lost = o.lost ?? 0;
+    shift(c, 'pueblo', 1 + (o.spared >= 2 ? 1 : 0) + (lost <= 1 ? 1 : lost >= 5 ? -3 : 0), cruelty);
+    shift(c, 'nobles', o.level === 'alcoba' && o.ending === 'killed' ? -2 : 1, cruelty + (o.ending === 'killed' && canPardon(o.level) ? 1 : 0));
+    if (lost >= 5) news.push(`${lost} hombres no vuelven. En las aldeas saben el número.`);
+    else if (lost <= 1 && node.men) news.push('Casi todos los tuyos vuelven a casa, y lo cuentan.');
   } else {
     // Al culto y a la Compañía los odia todo el mundo.
     for (const f of factionsOf(c)) shift(c, f, 1, 0);
   }
 
+  const crown = c.stage === 'rey';
   for (const f of factionsOf(c)) {
     const now = attitudes(c, f);
     const { name } = FACTIONS[f];
-    if (now.includes('precio') && !was[f].includes('precio')) news.push(`${name}: hay precio a tu cabeza.`);
-    if (!now.includes('precio') && was[f].includes('precio')) news.push(`${name}: retiran el precio a tu cabeza.`);
-    if (now.includes('contratan') && !was[f].includes('contratan')) news.push(`${name}: ahora quieren contratarte.`);
-    if (now.includes('temen') && !was[f].includes('temen')) news.push(`${name}: ahora te temen.`);
+    if (now.includes('precio') && !was[f].includes('precio')) news.push(f === 'pueblo' ? `${name}: te da la espalda.` : crown ? `${name}: conspiran contra ti.` : `${name}: hay precio a tu cabeza.`);
+    if (!now.includes('precio') && was[f].includes('precio')) news.push(f === 'pueblo' ? `${name}: vuelve a escucharte.` : crown ? `${name}: ya no conspiran.` : `${name}: retiran el precio a tu cabeza.`);
+    if (now.includes('contratan') && !was[f].includes('contratan')) news.push(crown ? `${name}: de tu lado.` : `${name}: ahora quieren contratarte.`);
+    if (now.includes('temen') && !was[f].includes('temen')) news.push(f === 'pueblo' ? `${name}: ahora te teme.` : `${name}: ahora te temen.`);
   }
   const last = nodesOf(c).find((n) => n.last)!;
-  if (!isOpen(before, last.id) && isOpen(c, last.id)) news.push(last.id === 'torre' ? 'Ya sabes cómo entrar en la torre.' : 'Los dos reinos quieren que mandes el asalto a la fortaleza.');
+  if (!isOpen(before, last.id) && isOpen(c, last.id)) news.push({ ladron: 'Ya sabes cómo entrar en la torre.', mercenario: 'Los dos reinos quieren que mandes el asalto a la fortaleza.', rey: 'Mientras luchabas, Arpello se ha sentado en tu trono.' }[c.stage]);
   c.log = [...news, ...c.log].slice(0, MAX_LOG);
   return { campaign: c, first, pay, news };
+}
+
+/** A los hechiceros no se les perdona, así que rematarlos no es crueldad. */
+const canPardon = (id: LevelId): boolean => id !== 'torre' && id !== 'shamu';
+
+/** Cómo se cuenta tu historia: lo que decidiste en las tres etapas. */
+export function epilogue(c: Campaign): string[] {
+  const out: string[] = [];
+  const tell = (id: LevelId, killed: string, spared: string): void => { const f = c.done[id]; if (f) out.push(f === 'killed' ? killed : spared); };
+  tell('trono', 'Nadie más ha vuelto a sentarse en tu sitio.', 'Arpello vive en una torre sin ventanas al camino. Todavía firma como rey.');
+  tell('callejon', 'En Zamora aún hay una patrulla que jura encontrarte. Ya no recuerdan por qué.', 'En una taberna de Zamora, un capitán viejo cuenta que un rey le perdonó la vida. Nadie le cree.');
+  tell('fortaleza', 'De la Compañía del Lobo queda una bandera en tu salón.', 'Ulmar guarda tu frontera norte con los que fueron sus lobos.');
+  tell('shamar', 'Koth sigue buscando rey.', 'Strabonus no ha vuelto a cruzar el río.');
+  out.push(is(c, 'pueblo', 'precio') ? 'En Tarantia, el pueblo cierra las puertas cuando pasas.'
+    : is(c, 'pueblo', 'contratan') ? 'En Tarantia, el pueblo te saluda por tu nombre, sin títulos.'
+    : is(c, 'pueblo', 'temen') ? 'En Tarantia se callan cuando pasas.' : 'En Tarantia discuten si eres mejor que el anterior. Casi siempre ganas.');
+  out.push('Hay noches en que cambiarías la corona por una espada vieja y un muro que trepar.');
+  return out;
 }
 
 export interface Offer {
@@ -435,6 +585,10 @@ export const OFFERS: Readonly<Record<LevelId, readonly Offer[]>> = {
   puente: [arms('greatsword'), wear('paves'), { id: 'peaje', kind: 'Oro', name: 'El peaje del puente', hint: '80 de oro.', gold: 80 }],
   foso: [{ id: 'gladiador', kind: 'Aliado', name: 'La llave del gladiador', hint: 'Lucha contigo siempre que quieras, sin cobrar.', sworn: 'gladiador' }, wear('piel'), { id: 'fama', kind: 'Reputación', name: 'Tu nombre en la arena', hint: 'Los dos reinos te miran mejor.', favor: 2 }],
   fortaleza: [],
+  alcoba: [arms('axe'), wear('coraza'), { id: 'conjura', kind: 'Oro', name: 'El oro de los conjurados', hint: '100 de oro.', gold: 100 }],
+  shamar: [arms('greatsword'), wear('estandarte'), { id: 'murallas', kind: 'Reputación', name: 'Reparar la ciudad', hint: 'Los nobles y el pueblo te miran mejor.', favor: 2 }],
+  shamu: [arms('mace'), wear('paves'), { id: 'campamento', kind: 'Vino', name: 'Las carretas del enemigo', hint: '3 odres.', wine: 3 }],
+  trono: [],
 };
 
 export function take(before: Campaign, offer: Offer): Campaign {
@@ -449,14 +603,18 @@ export function take(before: Campaign, offer: Offer): Campaign {
   return c;
 }
 
-export type Good = 'wine' | 'repair' | `bribe:${FactionId}` | `hire:${CompanionId}`;
+export type Good = 'wine' | 'repair' | 'tax' | `bribe:${FactionId}` | `hire:${CompanionId}`;
 
 /** El vino lo vende un bando y la forja es del otro. Cada uno cobra según te mire. */
 const seller = (c: Campaign, good: 'wine' | 'repair'): FactionId => factionsOf(c)[good === 'wine' ? 1 : 0];
 const BASE = { wine: 15, repair: 20 } as const;
 const BRIBE = 40;
 
+/** Lo que se saca de golpe subiendo los impuestos. */
+export const TAX = 60;
+
 export function price(c: Campaign, good: Good): number {
+  if (good === 'tax') return 0;
   if (good.startsWith('hire:')) {
     const who = good.slice(5) as CompanionId;
     return c.sworn.includes(who) ? 0 : COMPANIONS[who].pay;
@@ -470,6 +628,8 @@ export function price(c: Campaign, good: Good): number {
 /** Por qué no se puede comprar algo, o `null` si se puede. */
 export function refusal(c: Campaign, good: Good): string | null {
   if (good === 'wine' && c.wine >= MAX_WINE) return 'No te cabe más';
+  if (good === 'tax' && c.stage !== 'rey') return 'No eres rey';
+  if (good === 'tax' && c.taxed) return 'Ya los has subido. Espera a la próxima incursión';
   if (good === 'repair') {
     if (c.weapon === 'sword') return 'Tu espada no se rompe';
     if ((c.uses ?? 0) >= WEAPONS[c.weapon].uses) return 'Está como nueva';
@@ -488,6 +648,7 @@ export function buy(before: Campaign, good: Good): Campaign {
   const c = structuredClone(before);
   c.gold -= price(before, good);
   if (good === 'wine') c.wine++;
+  else if (good === 'tax') { c.gold += TAX; c.taxed = true; shift(c, 'pueblo', -2, 0); }
   else if (good === 'repair') c.uses = WEAPONS[c.weapon].uses;
   else if (good.startsWith('hire:')) {
     // Cambiar de idea no cuesta dos veces.
@@ -526,7 +687,7 @@ export function sanitizeCampaign(raw: unknown): Campaign | null {
   }
   return {
     version: 1,
-    stage: r.stage === 'mercenario' ? 'mercenario' : 'ladron',
+    stage: r.stage === 'rey' || r.stage === 'mercenario' ? r.stage : 'ladron',
     gold: num(r.gold, 0, 9999, base.gold),
     wine: num(r.wine, 0, MAX_WINE, base.wine),
     weapon,
@@ -537,6 +698,7 @@ export function sanitizeCampaign(raw: unknown): Campaign | null {
     standing, done,
     raids: num(r.raids, 0, 9999, 0),
     broken: REALMS.find((f) => f === r.broken) ?? null,
+    taxed: r.taxed === true,
     pending: NODES.find((n) => n.id === r.pending && done[n.id] && OFFERS[n.id].length)?.id ?? null,
     log: Array.isArray(r.log) ? r.log.filter((t): t is string => typeof t === 'string').map((t) => rename(t).slice(0, 200)).slice(0, MAX_LOG) : [],
   };

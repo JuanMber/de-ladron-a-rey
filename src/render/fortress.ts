@@ -46,7 +46,7 @@ const CANDLE = [2571, 431] as const;
 const onWall = ([x, y]: readonly [number, number]): { x: number; y: number } => ({ x: INSIDE + (x / 1500) * WALL_W, y: (y / 600) * WALL_H });
 
 /** Lo lejano, más frío y más oscuro que lo que se pisa. */
-function distant(img: HTMLImageElement, top: string, bottom: string, dye?: string): HTMLCanvasElement {
+export function distant(img: HTMLImageElement, top: string, bottom: string, dye?: string): HTMLCanvasElement {
   const [c, ctx] = makeCanvas(img.width, img.height);
   ctx.drawImage(img, 0, 0);
   if (dye) {

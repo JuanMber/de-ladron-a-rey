@@ -1,6 +1,6 @@
 import { ATTACKS, KINDS, RULES } from './tuning';
-import type { Fighter, Kind, World } from './types';
-import { createFighter, isFighting, isFree, isGone, setState, startAttack } from './fighter';
+import type { AttackId, Fighter, Kind, World } from './types';
+import { createFighter, DEPTH, isFighting, isFree, isGone, setState, startAttack } from './fighter';
 import { carryOn, walk } from './ai';
 
 /** Los que luchan a tu lado: un compañero contratado y la tropa del reino que paga. */
@@ -11,19 +11,34 @@ export function recruit(w: World, kind: Kind, x: number, z: number, companion: b
   f.facing = 1;
   f.baseMorale = f.morale = Infinity;
   // Quien fue jefe pelea ahora a sueldo: aguanta como un buen soldado, no como un jefe.
-  f.hp = f.maxHp = companion ? 120 : KINDS[kind].hp;
+  f.hp = f.maxHp = companion ? 120 : KINDS[kind].hp * w.setup.squadHp;
   f.cooldown = 30;
   w.allies.push(f);
   return f;
 }
 
+/** La tropa que sigue en pie, sin contar al compañero. */
+export const troop = (w: World): Fighter[] => w.allies.filter((f) => !f.companion && !isGone(f));
+
+/** Entra en escena un hombre de la reserva, si queda. */
+function send(w: World, i: number): boolean {
+  if (!w.setup.squad || w.reserve <= 0) return false;
+  w.reserve--;
+  recruit(w, w.setup.squad, Math.max(-60, w.lockX - 60 - i * 50), i % 2 ? 90 : 22, false);
+  return true;
+}
+
+/** En plena pelea, el rey recibe a otro de los suyos si ha caído alguno. */
+export function reinforce(w: World): void {
+  if (!w.setup.king || w.encounter < (w.level.relief ?? 0) || troop(w).length >= w.setup.squadSize || !send(w, 0)) return;
+  w.events.push({ type: 'reinforced', id: w.allies.at(-1)!.id, x: w.lockX, z: 22 });
+}
+
 /** Al empezar cada encuentro se cubren las bajas de la tropa. */
 export function muster(w: World): void {
-  const { squad } = w.setup;
   w.allies = w.allies.filter((f) => f.companion || !isGone(f));
-  if (!squad) return;
-  const alive = w.allies.filter((f) => !f.companion).length;
-  for (let i = alive; i < RULES.squad; i++) recruit(w, squad, Math.max(-60, w.lockX - 60 - i * 50), i % 2 ? 90 : 22, false);
+  if (w.encounter < (w.level.relief ?? 0)) return;
+  for (let i = troop(w).length; i < w.setup.squadSize; i++) if (!send(w, i)) return;
 }
 
 /** Acabada la pelea, el compañero caído se levanta y todos toman aire. */
@@ -39,6 +54,9 @@ function pick(w: World, f: Fighter): Fighter | null {
   let least = Infinity;
   for (const o of w.foes) {
     if (!isFighting(o) || o.state === 'held' || o.x < w.lockX || o.x > w.lockX + 960) continue;
+    // El rey los quiere cerca, o plantados en su sitio.
+    if (w.setup.king && w.order === 'follow' && Math.abs(o.x - w.hero.x) > RULES.followReach) continue;
+    if (w.setup.king && w.order === 'hold' && Math.abs(o.x - w.rally) > RULES.holdReach) continue;
     const score = Math.abs(o.x - f.x) + Math.abs(o.z - f.z) + (KINDS[o.kind].still ? 2000 : 0) - (KINDS[o.kind].arson ? 260 : 0) - (o.id === f.prey ? 80 : 0);
     if (score < least) { least = score; best = o; }
   }
@@ -48,7 +66,10 @@ function pick(w: World, f: Fighter): Fighter | null {
 
 export function accompany(w: World, f: Fighter, i: number): void {
   const spec = KINDS[f.kind];
-  const foe = w.phase === 'fight' ? pick(w, f) : null;
+  const fighting = w.phase === 'fight';
+  const foe = fighting ? pick(w, f) : null;
+  const holds = fighting && w.setup.king && w.order === 'hold';
+  const rush = w.setup.king && w.order === 'charge' ? 1.25 : 1;
   if (carryOn(w, f, foe ?? w.hero)) return;
   if (f.state === 'block') { setState(f, 'idle'); return; }
   if (!isFree(f)) return;
@@ -60,16 +81,19 @@ export function accompany(w: World, f: Fighter, i: number): void {
     const side = dx >= 0 ? 1 : -1;
     f.facing = side;
     if (f.kind === 'chief' && f.cooldown <= 0 && dist > 230 && dist < 480 && Math.abs(dz) < 50) { startAttack(w, f, 'throwKnife'); return; }
-    const attack = spec.attacks[0]!;
+    const attack: AttackId = spec.attacks[0]!;
+    if (ATTACKS[attack].ranged) { loose(w, f, foe, attack, i); return; }
     const { reach } = ATTACKS[attack];
     if (f.cooldown <= 0 && dist <= reach * 0.9 && Math.abs(dz) <= 14) { startAttack(w, f, attack); return; }
     const want = f.cooldown > 0 ? reach + 50 : reach * 0.78;
-    walk(f, dx - side * want, dz, spec.speed * (f.cooldown > 0 ? 0.8 : 1));
+    // Quien aguanta da un paso para golpear, pero no sale de la línea.
+    const to = holds ? Math.min(w.rally + 110, Math.max(w.rally - 110, foe.x - side * want)) : foe.x - side * want;
+    walk(f, to - f.x, dz, spec.speed * rush * (f.cooldown > 0 ? 0.8 : 1));
     return;
   }
   if (w.phase === 'choice' || w.phase === 'end') { if (f.state === 'walk') setState(f, 'idle'); return; }
   const h = w.hero;
-  const tx = h.x - 90 - i * 52;
+  const tx = holds ? w.rally + (i % 2 ? -1 : 1) * (70 + (i >> 1) * 24) : h.x - 90 - i * 52;
   const tz = 20 + ((i * 47 + 15) % 80);
   const far = Math.abs(tx - f.x);
   if (far > 26 || Math.abs(tz - f.z) > 12) {
@@ -77,6 +101,21 @@ export function accompany(w: World, f: Fighter, i: number): void {
     walk(f, tx - f.x, tz - f.z, far > 160 ? 4 : 2.6);
   } else {
     if (f.state === 'walk') setState(f, 'idle');
-    f.facing = h.facing;
+    f.facing = holds ? (tx >= w.rally ? 1 : -1) : h.facing;
   }
+}
+
+/** El arquero busca línea y distancia, y no se queda donde lo alcancen. */
+function loose(w: World, f: Fighter, foe: Fighter, attack: AttackId, i: number): void {
+  const dx = foe.x - f.x;
+  const dz = foe.z - f.z;
+  const dist = Math.abs(dx);
+  const side = dx >= 0 ? 1 : -1;
+  if (f.cooldown <= 0 && Math.abs(dz) < 12 && dist > 90 && dist < 620) { startAttack(w, f, attack); return; }
+  const keep = 260 + i * 34;
+  const back = Math.min(w.lockX + 900, Math.max(w.lockX + 60, foe.x - side * keep));
+  const gap = dist < 170 || dist > keep + 120 ? back - f.x : 0;
+  const lane = Math.min(DEPTH, Math.max(0, foe.z)) - f.z;
+  if (Math.abs(gap) > 6 || Math.abs(lane) > 8) walk(f, gap, lane, KINDS[f.kind].speed);
+  else if (f.state === 'walk') setState(f, 'idle');
 }

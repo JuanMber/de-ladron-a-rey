@@ -3,7 +3,7 @@ import '@fontsource/grenze/latin-700.css';
 import '@fontsource/grenze/latin-400.css';
 import './style.css';
 import { Sound } from './audio';
-import { comeOfAge, flee, newCampaign, nodeOf, outcomeOf, settle, setupRaid, take, veteranCampaign, type Campaign, type Realm, type Report } from './campaign/campaign';
+import { flee, kingCampaign, newCampaign, nextStage, nodeOf, outcomeOf, settle, setupRaid, take, veteranCampaign, type Campaign, type Realm, type Report, type TroopId } from './campaign/campaign';
 import { loadCampaign, saveCampaign } from './campaign/save';
 import { Controls } from './input';
 import { loadArt } from './render/art';
@@ -11,7 +11,8 @@ import { FixedStep } from './loop';
 import { View } from './render/view';
 import { LEVELS, type LevelId } from './sim/levels';
 import { KINDS, WEAPONS } from './sim/tuning';
-import type { World } from './sim/types';
+import type { Order, World } from './sim/types';
+import { troop } from './sim/allies';
 import { canSpare, createWorld, isDrunk, NO_INPUT, retry, sparedCount, step } from './sim/world';
 import { MapScreen, showSpoils } from './ui/campaign';
 import { hintFor, kneeling, wineHint } from './ui/hints';
@@ -85,19 +86,20 @@ function toMap(): void {
   else map.show(c);
 }
 
-/** El ladrón cierra su etapa y empieza la de mercenario. */
+/** Se cierra una etapa y empieza la siguiente. */
 function grow(): void {
-  store(comeOfAge(campaign!));
+  store(nextStage(campaign!));
   toMap();
 }
 
-function enter(id: LevelId, realm: Realm | null = null): void {
+function enter(id: LevelId, realm: Realm | null = null, troop: TroopId = 'dragones'): void {
   const c = campaign!;
   $('loading-text').textContent = nodeOf(id).name;
   setMode('loading');
   // Un respiro para que el aviso se vea antes de pintar el decorado.
   requestAnimationFrame(() => setTimeout(() => {
-    world = createWorld((Math.random() * 1e9) | 0, tuning, LEVELS[id], setupRaid(c, id, realm));
+    world = createWorld((Math.random() * 1e9) | 0, tuning, LEVELS[id], setupRaid(c, id, realm, troop));
+    $('pads').classList.toggle('king', world.setup.king);
     view.load(id);
     hintLeft = 0;
     wineTold = false;
@@ -169,6 +171,8 @@ const setBar = (bar: Element, k: number): void => {
 
 const setText = (id: string, text: string): void => { const el = $(id); if (el.textContent !== text) el.textContent = text; };
 
+const ORDERS: Record<Order, string> = { follow: 'Conmigo', charge: 'Cargad', hold: 'Aguantad' };
+
 const heroLife = document.querySelector('.hero .life')!;
 const heroBreath = document.querySelector('.hero .breath')!;
 const boss = document.querySelector<HTMLElement>('.boss')!;
@@ -181,6 +185,13 @@ function refreshHud(): void {
   heroBreath.classList.toggle('out', h.exhausted);
   setText('arm', WEAPONS[world.weapon].name + (Number.isFinite(world.uses) ? ` (${world.uses})` : ''));
   setText('wine', `Vino ${world.wine}${isDrunk(world) ? ', borracho' : ''}`);
+  const { king } = world.setup;
+  $('order').hidden = !king;
+  if (king) {
+    const here = world.encounter >= (world.level.relief ?? 0);
+    const men = world.reserve + troop(world).length;
+    setText('order', !here ? 'Tu guardia aún no ha llegado' : men ? `${ORDERS[world.order]}. Hombres: ${men}` : 'No te quedan hombres');
+  }
   const chief = world.foes.find((f) => KINDS[f.kind].boss && !f.illusion);
   boss.hidden = !chief || world.phase !== 'fight';
   if (chief) {
@@ -195,8 +206,9 @@ function refreshHud(): void {
     $('fallen').hidden = !fallen;
     if (fallen) {
       const burnt = world.ward?.hp === 0;
-      setText('fallen-title', burnt ? 'El granero ha ardido' : 'Has caído');
-      setText('fallen-text', burnt ? 'Sin grano no hay invierno que aguante. Ni paga.' : 'Crom no ayuda a nadie.');
+      const gates = world.level.id === 'shamar';
+      setText('fallen-title', burnt ? (gates ? 'La puerta ha ardido' : 'El granero ha ardido') : 'Has caído');
+      setText('fallen-text', burnt ? (gates ? 'Koth entra en Shamar antes que tú.' : 'Sin grano no hay invierno que aguante. Ni paga.') : 'Crom no ayuda a nadie.');
       setText('btn-retry', burnt ? 'Intentarlo otra vez' : 'Levantarse');
       $('btn-retry').focus({ preventScroll: true });
     }
@@ -263,9 +275,11 @@ function bind(): void {
 
   $('btn-start').addEventListener('click', () => { sound.unlock(); toMap(); });
   confirmFirst('btn-new', 'Se borrará la partida. ¿Seguro?', () => { sound.unlock(); campaign = null; toMap(); });
-  const war = (): void => { sound.unlock(); store(veteranCampaign()); toMap(); };
-  if (campaign) confirmFirst('btn-war', 'Se borrará la partida. ¿Seguro?', war);
-  else $('btn-war').addEventListener('click', war);
+  for (const [id, start] of [['btn-war', veteranCampaign], ['btn-king', kingCampaign]] as const) {
+    const skip = (): void => { sound.unlock(); store(start()); toMap(); };
+    if (campaign) confirmFirst(id, 'Se borrará la partida. ¿Seguro?', skip);
+    else $(id).addEventListener('click', skip);
+  }
   $('btn-resume').addEventListener('click', () => { sound.unlock(); setMode('play'); });
   confirmFirst('btn-flee', 'Pierdes el botín. ¿Huir?', leaveRaid);
   $('btn-giveup').addEventListener('click', leaveRaid);
@@ -308,6 +322,7 @@ function boot(): void {
   start.textContent = campaign ? 'Seguir' : 'Empezar';
   $('btn-new').hidden = !campaign;
   $('btn-war').hidden = campaign?.stage === 'mercenario';
+  $('btn-king').hidden = campaign?.stage === 'rey';
   requestAnimationFrame(frame);
 }
 

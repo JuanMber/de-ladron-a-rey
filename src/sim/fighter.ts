@@ -60,7 +60,7 @@ export function specOf(w: World, f: Fighter, id: AttackId): AttackSpec {
 }
 
 /** El héroe lleva escudo y le queda una mano para él. */
-export const shielded = (w: World): boolean => w.setup.veteran && !WEAPONS[w.weapon].twoHands;
+export const shielded = (w: World): boolean => w.setup.veteran && !w.setup.bare && !WEAPONS[w.weapon].twoHands;
 
 /** Fotogramas reales de un golpe con los ajustes actuales. */
 export function timing(w: World, f: Fighter, id: AttackId): { windup: number; active: number; total: number } {
@@ -123,6 +123,7 @@ export function kill(w: World, f: Fighter, by: 'blade' | 'finisher', heavy = fal
   if (f.ally) {
     f.hp = 0;
     f.engaged = 0;
+    if (!f.companion) w.stats.lost++;
     setState(f, f.companion ? 'out' : 'dead');
     w.events.push({ type: f.companion ? 'fallen' : 'death', id: f.id, x: f.x, z: f.z });
     return;
@@ -202,8 +203,11 @@ export function hurt(w: World, victim: Fighter, blow: Blow): void {
     id === 'light' ? w.tuning.lightDamage * WEAPONS[w.weapon].damage :
     id === 'heavy' ? w.tuning.heavyDamage * WEAPONS[w.weapon].damage :
     id === 'bash' ? w.tuning.lightDamage * 0.5 :
-    (blow.damage ?? a.damage) * (blow.ally || attacker?.ally ? RULES.allyDamage : w.tuning.foeDamage);
+    (blow.damage ?? a.damage) * (blow.ally || attacker?.ally ? (w.setup.king && w.order === 'charge' ? RULES.chargeDamage : RULES.allyDamage) : w.tuning.foeDamage);
   if (!victim.aware) damage *= RULES.ambush;
+  // Quien aguanta la línea para casi todo lo que le llega de frente.
+  const steady = victim.ally && w.setup.king && w.order === 'hold' && isFront(fromX, victim) && !blow.magic;
+  if (steady) damage *= RULES.holdGuard;
 
   const braced = victim.kind === 'hero' && shielded(w);
   if (victim.state === 'block' && !blow.magic && (isFront(fromX, victim) || (blow.overhead && braced))) {
@@ -264,7 +268,7 @@ export function hurt(w: World, victim: Fighter, blow: Blow): void {
   victim.hitsTaken = victim.sinceHit < RULES.comboWindow ? victim.hitsTaken + 1 : 1;
   victim.sinceHit = 0;
 
-  const holdsFirm = !a.topples && id !== 'bash' && (victim.armor > 0 || (KINDS[victim.kind].sturdy && victim.state === 'attack'));
+  const holdsFirm = steady || !a.topples && id !== 'bash' && (victim.armor > 0 || (KINDS[victim.kind].sturdy && victim.state === 'attack'));
   if (holdsFirm) return;
 
   release(w, victim);

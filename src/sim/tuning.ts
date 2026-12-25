@@ -147,9 +147,10 @@ export const DEFAULT_SETUP: Readonly<Setup> = {
   weapon: 'sword', uses: Infinity, maxHp: 100, blockCost: 1, sight: 1, wine: 1,
   morale: {}, hunter: false, fewerFoes: false, bossHp: 1,
   veteran: false, companion: null, squad: null, against: 'clanes', gate: 1,
+  king: false, bare: false, squadSize: 2, reserve: Infinity, squadHp: 1, sorcery: false,
 };
 
-export type Side = 'guardia' | 'cuervos' | 'culto' | 'corona' | 'clanes' | 'lobo' | 'fieras';
+export type Side = 'guardia' | 'cuervos' | 'culto' | 'corona' | 'clanes' | 'lobo' | 'fieras' | 'traidores' | 'koth';
 
 export interface KindSpec {
   name: string;
@@ -207,6 +208,10 @@ export const KINDS: Readonly<Record<Kind, KindSpec>> = {
   warlord: { name: 'Murtagh Dos Hachas', side: 'clanes', boss: true, hp: 245, speed: 2.8, shield: 0, morale: Infinity, sturdy: true, attacks: ['cut', 'execute'], cooldown: [36, 78], hover: 190, scale: 1.24 },
   ape:     { name: 'El simio gris', side: 'fieras', boss: true, charges: true, hp: 310, speed: 2.8, shield: 0, morale: Infinity, sturdy: true, attacks: ['chop', 'smash', 'pound', 'charge'], cooldown: [38, 80], hover: 220, scale: 1.36 },
   general: { name: 'El general Ulmar', side: 'lobo', boss: true, charges: true, guards: 0.22, hp: 270, speed: 2.5, shield: 0, morale: Infinity, sturdy: true, attacks: ['cut', 'execute', 'charge', 'signal'], cooldown: [32, 70], hover: 190, scale: 1.24 },
+  outlaw:  { name: 'Ascalante', side: 'traidores', boss: true, guards: 0.3, hp: 235, speed: 3, shield: 0, morale: Infinity, sturdy: true, attacks: ['cut', 'execute'], cooldown: [30, 68], hover: 220, scale: 1.1 },
+  overlord:{ name: 'Strabonus, rey de Koth', side: 'koth', boss: true, charges: true, hp: 230, speed: 2.1, shield: 100, morale: Infinity, sturdy: true, attacks: ['cut', 'execute', 'charge', 'signal'], cooldown: [36, 76], hover: 200, scale: 1.24 },
+  warlock: { name: 'Tsotha-lanti', side: 'culto', boss: true, keeps: 360, hp: 250, speed: 1.9, shield: 0, morale: Infinity, sturdy: true, attacks: ['bolt', 'serpents', 'eruption'], cooldown: [42, 82], hover: 360, scale: 1.18 },
+  usurper: { name: 'Arpello de Pellia', side: 'traidores', boss: true, charges: true, guards: 0.28, hp: 320, speed: 2.6, shield: 0, morale: Infinity, sturdy: true, attacks: ['cut', 'execute', 'charge'], cooldown: [30, 66], hover: 190, scale: 1.24 },
   gate:    { name: 'La puerta', side: null, still: true, hp: 190, speed: 0, shield: 0, morale: Infinity, sturdy: true, attacks: [], cooldown: [0, 0], hover: 0, scale: 1 },
 };
 
@@ -271,7 +276,14 @@ export const RULES = {
   /** Los aliados estorban y rematan poco: la pelea sigue siendo tuya. */
   allyDamage: 0.4,
   allyReturns: 0.5,
-  squad: 2,
+  /** Órdenes del rey: cargar pega más, aguantar deja pasar solo esta parte del golpe. */
+  chargeDamage: 0.62,
+  holdGuard: 0.3,
+  /** Cada cuánto entra un hombre de refresco si falta alguno. */
+  reinforceEvery: 420,
+  /** Hasta dónde se alejan de ti los que van contigo, y de su sitio los que aguantan. */
+  followReach: 300,
+  holdReach: 190,
   wardHp: 100,
   wardBurn: 7,
   /** El acero ligero apenas araña una puerta. */

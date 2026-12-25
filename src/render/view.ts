@@ -11,7 +11,8 @@ import { rigOf } from './rigs';
 import { sweep } from './brush';
 import { drawHazards, drawShots } from './hazards';
 import { drawGate, drawGatePost } from './siege';
-import { drawBarn } from './village';
+import { gateKeep } from './crown';
+import { barnKeep, drawKeep } from './village';
 import { blend, poseFor, type Pose } from './pose';
 import { GROUND, VIEW_H, type Scene } from './scene';
 import { paintFrontier, paintMap } from './map';
@@ -140,7 +141,7 @@ export class View {
     const camX = w.camX;
     this.scene.draw(ctx, camX, this.time, this.flash);
     this.fx.drawGround(ctx, camX);
-    if (w.ward) drawBarn(ctx, w.ward, camX, this.opts.calm ? 0 : this.time, w.phase === 'fight');
+    if (w.ward) drawKeep(ctx, w.level.id === 'shamar' ? gateKeep() : barnKeep(), w.ward, camX, this.opts.calm ? 0 : this.time, w.phase === 'fight');
     drawHazards(ctx, w, this.time);
     const gate = w.foes.find((f) => f.kind === 'gate');
     const gated = w.level.id === 'fortaleza';

@@ -23,14 +23,15 @@ function chooseAttack(w: World, f: Fighter, dist: number): AttackId {
   const roll = random(w);
   switch (f.kind) {
     // Los jefes arriesgan más con el golpe grande cuando van perdiendo.
-    case 'captain': return roll < (f.hp < f.maxHp * 0.5 ? 0.45 : 0.3) ? 'execute' : 'cut';
+    case 'captain': case 'outlaw': case 'usurper': return roll < (f.hp < f.maxHp * 0.5 ? 0.45 : 0.3) ? 'execute' : 'cut';
     case 'chief': return dist > 190 ? 'throwKnife' : roll < 0.28 ? 'execute' : 'cut';
     case 'priest': return dist < 115 ? 'stab' : 'serpents';
     case 'lieutenant': case 'warlord': return roll < (f.hp < f.maxHp * 0.5 ? 0.4 : 0.25) ? 'execute' : 'cut';
     case 'knight': return roll < 0.35 ? 'execute' : 'pierce';
     case 'ape': return dist < 150 && roll < 0.55 ? 'chop' : roll < 0.78 ? 'pound' : 'smash';
-    case 'general': return f.stage >= 1 && roll > 0.86 ? 'signal' : roll < (f.hp < f.maxHp * 0.5 ? 0.42 : 0.3) ? 'execute' : 'cut';
+    case 'general': case 'overlord': return f.stage >= 1 && roll > 0.86 ? 'signal' : roll < (f.hp < f.maxHp * 0.5 ? 0.42 : 0.3) ? 'execute' : 'cut';
     case 'sorcerer': return f.illusion || roll < 0.5 ? 'bolt' : 'eruption';
+    case 'warlock': return roll < 0.4 ? 'bolt' : roll < 0.72 ? 'serpents' : 'eruption';
     default: return KINDS[f.kind].attacks[0]!;
   }
 }
@@ -68,6 +69,20 @@ function raise(w: World, n: number): void {
     setState(u, 'down', 70 + i * 20);
     w.events.push({ type: 'summon', id: u.id, x: u.x, z: u.z });
   }
+}
+
+/** Los que han caído vuelven a ponerse en pie, fueran de quien fueran. */
+function raiseFallen(w: World, n: number): void {
+  const fallen = [...w.allies, ...w.foes].filter((f) => f.state === 'dead' && !KINDS[f.kind].still && f.kind !== 'undead' && f.x > w.lockX + 40 && f.x < w.lockX + 920).slice(0, n);
+  for (const [i, c] of fallen.entries()) {
+    const u = join(w, 'undead', c.x, c.z);
+    u.risen = true;
+    setState(u, 'down', 60 + i * 20);
+    // El cuerpo es el mismo: ya no queda tendido.
+    setState(c, 'gone');
+    w.events.push({ type: 'summon', id: u.id, x: u.x, z: u.z });
+  }
+  raise(w, n - fallen.length);
 }
 
 function blink(w: World, f: Fighter): void {
@@ -116,19 +131,45 @@ function bossTurn(w: World, f: Fighter): void {
       w.events.push({ type: 'summon', id: f.id, x: f.x, z: f.z });
       join(w, f.kind === 'knight' ? 'soldier' : 'clansman', w.lockX + 1020, 85);
     }
-  } else if (f.kind === 'general') {
+  } else if (f.kind === 'general' || f.kind === 'overlord') {
     if (f.stage === 0 && left < 0.75) { f.stage = 1; f.post = w.frame - 300; }
     else if (f.stage === 1 && left < 0.5) {
       f.stage = 2;
       w.events.push({ type: 'summon', id: f.id, x: f.x, z: f.z });
-      join(w, 'merc', w.lockX - 60, 25);
-      if (!w.setup.fewerFoes) join(w, 'merc', w.lockX + 1020, 85);
+      const kind = f.kind === 'overlord' ? 'torcher' : 'merc';
+      join(w, kind, w.lockX - 60, 25);
+      if (!w.setup.fewerFoes) join(w, kind, w.lockX + 1020, 85);
     } else if (f.stage === 2 && left < 0.25) f.stage = 3;
     // En el general, `post` guarda cuándo cayó la última lluvia de flechas.
     else if (f.stage >= 1 && w.frame - f.post > (f.stage >= 3 ? 330 : 460)) {
       f.post = w.frame;
       w.events.push({ type: 'signal', id: f.id, x: f.x, z: f.z });
       volley(w, f.stage + 2);
+    }
+  } else if (f.kind === 'outlaw') {
+    if (f.stage === 0 && left < 0.55) {
+      f.stage = 1;
+      w.events.push({ type: 'summon', id: f.id, x: f.x, z: f.z });
+      join(w, 'bandit', w.lockX - 60, 85);
+      if (!w.setup.fewerFoes) join(w, 'bandit', w.lockX + 1020, 25);
+    }
+  } else if (f.kind === 'warlock') {
+    if ((f.stage === 0 && left < 0.8) || (f.stage === 1 && left < 0.55) || (f.stage === 2 && left < 0.3)) {
+      f.stage++;
+      raiseFallen(w, w.setup.fewerFoes ? 1 : 2);
+      blink(w, f);
+    } else if (w.frame - f.post > 230 && Math.abs(w.hero.x - f.x) < 150) blink(w, f);
+  } else if (f.kind === 'usurper') {
+    if (f.stage === 0 && left < 0.7) {
+      f.stage = 1;
+      w.events.push({ type: 'summon', id: f.id, x: f.x, z: f.z });
+      join(w, 'guard', w.lockX - 60, 25);
+      if (!w.setup.fewerFoes) join(w, 'guard', w.lockX + 1020, 85);
+    } else if (f.stage === 1 && left < 0.4) {
+      f.stage = 2;
+      // Con el hechicero vivo, los muertos también pelean por él.
+      if (w.setup.sorcery) raiseFallen(w, 2);
+      else { w.events.push({ type: 'summon', id: f.id, x: f.x, z: f.z }); join(w, 'bandit', w.lockX - 60, 60); }
     }
   } else if (f.kind === 'priest') {
     if (f.stage === 0 && left < 0.65) { f.stage = 1; raise(w, 2); }
