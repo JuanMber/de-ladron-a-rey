@@ -119,8 +119,11 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, rig: Rig, 
   // El arquero tensa la cuerda con la otra mano; al soltar, vuelve de golpe.
   const drawing = f.state === 'attack' && f.attack === 'shoot' && f.t < ATTACKS.shoot.windup;
   const pull = drawing ? Math.min(30, f.t * 0.85) : 0;
-  const hand2 = drawing ? { x: j.hand.x - j.tipDir.x * (pull + 5), y: j.hand.y - j.tipDir.y * (pull + 5) } : gripping ? { x: j.hand.x - j.tipDir.x * 9, y: j.hand.y - j.tipDir.y * 9 } : j.hand2;
-  const elbow2 = drawing ? { x: hand2.x - 21, y: hand2.y + 5 } : gripping ? { x: (j.shoulder2.x + hand2.x) / 2 - 3, y: (j.shoulder2.y + hand2.y) / 2 + 11 } : j.elbow2;
+  const shielded = rig.shield && f.shield > 0 && showsWeapon(f);
+  // Con el escudo delante, la mano va detrás, agarrada a él.
+  const strapped = shielded && f.state !== 'attack' ? { x: j.chest.x + 30, y: j.chest.y + 26 } : null;
+  const hand2 = strapped ?? (drawing ? { x: j.hand.x - j.tipDir.x * (pull + 5), y: j.hand.y - j.tipDir.y * (pull + 5) } : gripping ? { x: j.hand.x - j.tipDir.x * 9, y: j.hand.y - j.tipDir.y * 9 } : j.hand2);
+  const elbow2 = drawing ? { x: hand2.x - 21, y: hand2.y + 5 } : gripping || strapped ? { x: (j.shoulder2.x + hand2.x) / 2 - 3, y: (j.shoulder2.y + hand2.y) / 2 + 11 } : j.elbow2;
   const neck = { x: j.hip.x + Math.sin(pose.lean) * 58 * rig.size + 2, y: j.hip.y - Math.cos(pose.lean) * 58 * rig.size };
 
   if (rig.cape) cape(rig.cape, neck);
@@ -132,11 +135,10 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, rig: Rig, 
   // La rodela del héroe: al costado, y por delante al cubrirse o embestir.
   const guarding = f.state === 'block' || f.attack === 'bash';
   const buckler = s.shield && f.state !== 'drink' && showsWeapon(f);
-  const cover = (at: Pt): void => plate(BUCKLER, at, 0.08, unit * BUCKLER.size, 'plain', guarding ? 0.86 : 1, BUCKLER.sheet);
+  const cover = (at: Pt): void => plate(BUCKLER, at, 0.08, unit * BUCKLER.size, 'plain', (guarding ? 0.86 : 1) * (BUCKLER.flip ? -1 : 1), BUCKLER.sheet);
   if (buckler && !guarding) cover(hand2);
 
   // Al atacar, el escudo se abre con el otro brazo: por detrás, para no tapar el arma ni su aviso.
-  const shielded = rig.shield && f.shield > 0 && showsWeapon(f);
   if (shielded && f.state === 'attack') shield(rig.shield!);
 
   const leg = (fx: number, fy: number, front: boolean): void => {
@@ -167,7 +169,7 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, rig: Rig, 
     ctx.fillStyle = '#5a2c1c';
     ctx.beginPath(); ctx.ellipse(j.hand.x + 4, j.hand.y - 4, 8, 13, 0.9, 0, 7); ctx.fill();
   }
-  if (buckler && guarding) cover({ x: j.chest.x + 32 + (f.attack === 'bash' ? 12 : 0), y: j.chest.y + 16 });
+  if (buckler && guarding) cover({ x: hand2.x - 5, y: hand2.y + 12 });
   if (shielded && f.state !== 'attack') shield(rig.shield!);
   ctx.restore();
 
@@ -285,7 +287,7 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, rig: Rig, 
   function shield(p: Shield): void {
     // Ni al agacharse se clava en el suelo.
     const at = f.state === 'attack' ? { x: hand2.x, y: Math.min(hand2.y, -52) } : { x: j.chest.x + 30, y: j.chest.y + 26 };
-    plate(p, at, 0.06, unit * p.size, 'plain', 1, p.sheet);
+    plate(p, at, 0.06, unit * p.size, 'plain', p.flip ? -1 : 1, p.sheet);
     if (f.shield >= KINDS[f.kind].shield * 0.7) return;
     // Se astilla según aguanta.
     ctx.strokeStyle = '#0c0808';

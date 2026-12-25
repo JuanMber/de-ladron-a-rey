@@ -15,7 +15,8 @@ export interface Bone { box: Box; a: Dot; b: Dot }
 /** Pieza que gira alrededor de un punto. */
 export interface Plate { box: Box; at: Dot }
 /** `size`, respecto al cuerpo. Sin `sheet`, viene en la lámina del personaje. */
-export interface Shield extends Plate { size: number; sheet?: SheetName }
+/** `flip`: en la lámina mira a la izquierda, hacia quien lo lleva. */
+export interface Shield extends Plate { size: number; sheet?: SheetName; flip?: boolean }
 
 /** Los brazos y las piernas caen en el mismo sitio en todas las láminas. */
 export const LIMBS = {
@@ -178,7 +179,7 @@ export const RIGS: Partial<Record<Kind, Rig>> = {
     torso: { box: [297, 90, 249, 337], at: [430, 512] },
     hips: { box: [569, 143, 233, 297], at: [688, 262] },
     cape: { box: [822, 93, 172, 422], at: [908, 112], size: 1.5 },
-    shield: { sheet: 'escudos', box: [358, 44, 309, 488], at: [495, 290], size: 1.36 },
+    shield: { sheet: 'escudos', box: [358, 44, 309, 488], at: [495, 290], size: 1.36, flip: true },
   },
   ape: {
     sheet: 'simio', size: 1.04, girth: 1.5, shoulders: 25, reach: 9, broad: { torso: 1.56, hips: 1.24, arms: 1.8 }, claws: true, fists: true,
@@ -213,7 +214,7 @@ export const RIGS: Partial<Record<Kind, Rig>> = {
     torso: { box: [296, 89, 251, 339], at: [430, 512] },
     hips: { box: [569, 139, 234, 306], at: [688, 262] },
     cape: { box: [820, 92, 175, 424], at: [908, 112], size: 1.55 },
-    shield: { sheet: 'escudos', box: [358, 44, 309, 488], at: [495, 290], size: 1.16 },
+    shield: { sheet: 'escudos', box: [358, 44, 309, 488], at: [495, 290], size: 1.16, flip: true },
   },
   warlock: {
     sheet: 'tsotha', size: 1.1, legs: 1.06, reach: 4, girth: 0.9, shoulders: 13, arm: 'gem', witch: true,
@@ -273,7 +274,7 @@ export function rigOf(f: Pick<Fighter, 'kind' | 'ally' | 'companion'>, id: Level
 }
 
 /** Lámina `escudos`. La rodela lleva clavada la flecha que paró. */
-export const BUCKLER: Shield = { sheet: 'escudos', box: [692, 122, 280, 334], at: [828, 288], size: 1.24 };
+export const BUCKLER: Shield = { sheet: 'escudos', box: [692, 122, 280, 334], at: [828, 288], size: 1.24, flip: true };
 
 /** Lámina `armas2`. El arco está tumbado, con el vientre hacia arriba: `at`, la mano; `nock`, dónde se ata la cuerda. */
 export const BOW = { box: [50, 58, 926, 132], at: [512, 94], nock: [88, 173] } as const satisfies Plate & { nock: readonly [number, number] };
