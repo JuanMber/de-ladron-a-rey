@@ -2,8 +2,10 @@ import { LEVELS } from '../sim/levels';
 import type { Ward } from '../sim/types';
 import { VIEW_W } from '../sim/world';
 import { art } from './art';
-import { blaze, flicker, glow } from './blaze';
+import { blaze, flicker, glow, lamp } from './blaze';
 import { puff, PUFFS, stampAt } from './brush';
+import { clutter, mist, swaying, type Clutter, type Sway } from './air';
+import { detail } from './look';
 import { dusk, hearth, paintTrail, prop, shadow, type Box } from './outdoor';
 import { makeCanvas } from './paint';
 import { warmPuppets } from './puppet';
@@ -38,6 +40,10 @@ const HEARTHS = [1625, 2470];
 let pieces: HTMLCanvasElement | null = null;
 const village = (): HTMLCanvasElement => pieces ??= dusk(art('aldea'), [[76, 486], [612, 934]], 0.78);
 
+/** Las espigas, que el viento peina. Donde hay valla delante, solo lo que asoma por encima. */
+const EARS: readonly Sway[] = PLACES.filter(([name]) => name === 'wheat').map(([, x]) => ({ x, y: GROUND - 108, w: 226, h: x === 320 ? 92 : 34, held: 'bottom', reach: 6, pace: 1.6 }));
+const GRASS: readonly (readonly [Clutter, number, number])[] = [40, 150, 900, 1010, 1130, 2200, 2310, 3300, 3420, 4300, 4420, 5100].map((x, i) => ['grass', x, 0.8 + (i % 3) * 0.16]);
+
 export function paintVillage(density: number): Scene {
   warmPuppets('aldea');
   const sky = art('cielo-frontera');
@@ -52,18 +58,27 @@ export function paintVillage(density: number): Scene {
     const w = BARN[2] * BARN_SIZE;
     shadow(ctx, LEVELS.aldea.ward! - w / 2 - 8, w + 16);
   });
+  const ears = swaying(near, EARS);
   return {
     stormy: false,
     draw(ctx, camX, time) {
       const p = Math.min(1, camX / (LEVEL_W - VIEW_W));
       // El resplandor del ocaso queda justo encima de las colinas.
       ctx.drawImage(sky, 20 + p * 230, 190, 1230, 370, 0, 0, VIEW_W, 232);
+      // El sol, ya detrás de las colinas: enciende el horizonte y tarda en irse.
+      glow(ctx, 640 - p * 260, 206, 1150, 250, 0.2 + 0.02 * Math.sin(time * 0.4));
       const off = (camX * 0.3) % fieldsW;
       for (let x = -off; x < VIEW_W; x += fieldsW) ctx.drawImage(fields, x, GROUND + 26 - fieldsH, fieldsW + 0.5, fieldsH);
+      if (detail.fine) mist(ctx, camX, time, [246, 158, 92], GROUND - 74, 120, 0.2, 0.45, 5);
       near(ctx, camX);
+      if (detail.fine) { ears(ctx, camX, time); mist(ctx, camX, time, [196, 118, 74], GROUND + 6, 62, 0.13, 1, 11); }
       for (const x of HEARTHS) hearth(ctx, x - camX, time + x);
     },
-    front(ctx, camX, time) { motes(ctx, camX, time, '#f0b878', 34, 14); vignette(ctx); },
+    front(ctx, camX, time) {
+      if (detail.fine) clutter(ctx, camX, time, GRASS, 1.3);
+      motes(ctx, camX, time, '#f0b878', 34, 14);
+      vignette(ctx);
+    },
   };
 }
 
@@ -115,6 +130,7 @@ export function drawKeep(ctx: Ctx, keep: Keep, ward: Ward, camX: number, time: n
     ctx.drawImage(keep.ruin ?? cinder(keep), x - w / 2, y - h, w, h);
     ctx.globalAlpha = 1;
     const beat = flicker(time);
+    lamp(x, y - 90, 460, 'fire', 1.25 * lit * beat);
     glow(ctx, x, y - 130, 620, 520, 0.3 * lit * beat);
     glow(ctx, x, y + 24, 620, 90, 0.3 * lit * beat);
     // El humo, detrás de las llamas.

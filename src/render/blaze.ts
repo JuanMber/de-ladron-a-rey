@@ -8,6 +8,22 @@ const HUES = {
   witch: ['rgba(214,255,176,1)', 'rgba(104,222,104,.75)', 'rgba(30,128,72,.3)', 'rgba(8,60,40,0)'],
 } as const;
 export type Hue = keyof typeof HUES;
+/** Color que echa cada fuego sobre lo que tiene cerca. */
+export const HUE_RGB = { fire: [255, 148, 66], steel: [255, 226, 186], ruby: [240, 58, 58], witch: [124, 226, 116] } as const satisfies Record<Hue, readonly [number, number, number]>;
+
+type Ctx = CanvasRenderingContext2D;
+/** Lo que brilla en una figura que se está montando aparte: se guarda y se pinta luego sobre la escena, que es donde suma luz. */
+interface Spark { at: DOMMatrix; paint: (ctx: Ctx) => void }
+let holding: { ctx: Ctx; sparks: Spark[] } | null = null;
+export function hold(ctx: Ctx, paint: (ctx: Ctx) => void): Spark[] {
+  const mine = holding = { ctx, sparks: [] };
+  try { paint(ctx); } finally { holding = null; }
+  return mine.sparks;
+}
+export function emit(ctx: Ctx, paint: (ctx: Ctx) => void): void {
+  if (holding?.ctx === ctx) holding.sparks.push({ at: ctx.getTransform(), paint });
+  else paint(ctx);
+}
 
 const blobs = new Map<Hue, HTMLCanvasElement>();
 export function ember(hue: Hue): HTMLCanvasElement {
@@ -23,11 +39,18 @@ export function ember(hue: Hue): HTMLCanvasElement {
   return c;
 }
 
+/** Un fuego que se está viendo ahora mismo. En pantalla: `r`, hasta dónde alumbra. */
+export interface Lamp { x: number; y: number; r: number; hue: Hue; power: number }
+/** Los de este fotograma. Quien pinta un fuego lo apunta aquí, y las figuras se iluminan con lo que haya. */
+export const lamps: Lamp[] = [];
+export const lamp = (x: number, y: number, r: number, hue: Hue, power: number): void => { lamps.push({ x, y, r, hue, power }); };
+
 /** Luz que tiembla, entre 0.72 y 1. */
 export const flicker = (time: number): number => 0.86 + 0.14 * Math.sin(time * 11) * Math.sin(time * 7.3);
 
 /** Resplandor de `w` por `h` centrado en un punto. */
 export function glow(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, alpha: number, hue: Hue = 'fire'): void {
+  if (holding?.ctx === ctx) { emit(ctx, (c) => glow(c, x, y, w, h, alpha, hue)); return; }
   ctx.globalCompositeOperation = 'lighter';
   ctx.globalAlpha = alpha;
   ctx.drawImage(ember(hue), x - w / 2, y - h / 2, w, h);
@@ -37,6 +60,7 @@ export function glow(ctx: CanvasRenderingContext2D, x: number, y: number, w: num
 
 /** Llama con la base en `y`. `size` 1: una hoguera de campamento. */
 export function blaze(ctx: CanvasRenderingContext2D, x: number, y: number, time: number, size = 1, hue: Hue = 'fire', tongues = 22): void {
+  if (holding?.ctx === ctx) { emit(ctx, (c) => blaze(c, x, y, time, size, hue, tongues)); return; }
   const img = ember(hue);
   ctx.globalCompositeOperation = 'lighter';
   for (let i = 0; i < tongues; i++) {

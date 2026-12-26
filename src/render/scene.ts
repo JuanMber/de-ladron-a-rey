@@ -1,4 +1,5 @@
 import { VIEW_W } from '../sim/world';
+import { lamp } from './blaze';
 import { makeCanvas } from './paint';
 
 export const VIEW_H = 540;
@@ -17,8 +18,11 @@ export interface Scene {
   front(ctx: CanvasRenderingContext2D, camX: number, time: number): void;
 }
 
+/** El decorado pintado por tramos. `cut` saca una copia de un trozo, en coordenadas del nivel. */
+export interface Painted { (ctx: CanvasRenderingContext2D, camX: number): void; cut(x: number, y: number, w: number, h: number): HTMLCanvasElement }
+
 /** Pinta el suelo y lo que toca el suelo en tramos, para no tener un lienzo gigante. */
-export function inChunks(width: number, density: number, paint: (ctx: CanvasRenderingContext2D, x0: number) => void): (ctx: CanvasRenderingContext2D, camX: number) => void {
+export function inChunks(width: number, density: number, paint: (ctx: CanvasRenderingContext2D, x0: number) => void): Painted {
   const res = Math.min(2, Math.max(1, density));
   const chunks: HTMLCanvasElement[] = [];
   for (let i = 0; i * CHUNK < width; i++) {
@@ -28,11 +32,20 @@ export function inChunks(width: number, density: number, paint: (ctx: CanvasRend
     paint(ctx, i * CHUNK);
     chunks.push(c);
   }
-  return (ctx, camX) => {
+  const show = (ctx: CanvasRenderingContext2D, camX: number): void => {
     for (let i = Math.max(0, Math.floor(camX / CHUNK)); i < chunks.length && i * CHUNK < camX + VIEW_W; i++) {
       ctx.drawImage(chunks[i]!, i * CHUNK - camX, 0, CHUNK, VIEW_H);
     }
   };
+  return Object.assign(show, {
+    cut(x: number, y: number, w: number, h: number): HTMLCanvasElement {
+      const [c, ctx] = makeCanvas(w * res, h * res);
+      ctx.scale(res, res);
+      ctx.translate(0, -y);
+      show(ctx, x);
+      return c;
+    },
+  });
 }
 
 let halo: HTMLCanvasElement | null = null;
@@ -55,6 +68,7 @@ export function drawFires(ctx: CanvasRenderingContext2D, fires: readonly Torch[]
     const x = t.x - camX;
     if (x < -160 || x > VIEW_W + 160) continue;
     const f = 0.85 + 0.15 * Math.sin(time * 11 + t.x) * Math.sin(time * 7.3 + t.x * 2);
+    lamp(x, t.y, 300, 'fire', 1.05 * f);
     ctx.globalCompositeOperation = 'lighter';
     ctx.globalAlpha = f;
     ctx.drawImage(glow, x - 130 * size, t.y - 130 * size, 260 * size, 260 * size);
@@ -82,7 +96,7 @@ export function vignette(ctx: CanvasRenderingContext2D): void {
     const [c, v] = makeCanvas(VIEW_W / 2, VIEW_H / 2);
     const g = v.createRadialGradient(VIEW_W / 4, VIEW_H / 4, 110, VIEW_W / 4, VIEW_H / 4, 300);
     g.addColorStop(0, 'rgba(8,6,10,0)');
-    g.addColorStop(1, 'rgba(8,6,10,.72)');
+    g.addColorStop(1, 'rgba(8,6,10,.58)');
     v.fillStyle = g;
     v.fillRect(0, 0, VIEW_W, VIEW_H);
     vig = c;
@@ -90,16 +104,29 @@ export function vignette(ctx: CanvasRenderingContext2D): void {
   ctx.drawImage(vig, 0, 0, VIEW_W, VIEW_H);
 }
 
-export function rain(ctx: CanvasRenderingContext2D, camX: number, time: number): void {
-  ctx.strokeStyle = 'rgba(206,196,190,.16)';
+/** Lluvia. Lejos es una cortina fina detrás de todos; cerca, pocas gotas y largas, para no tapar la pelea. */
+export function rain(ctx: CanvasRenderingContext2D, camX: number, time: number, near = true): void {
+  if (!near) {
+    ctx.strokeStyle = 'rgba(172,192,214,.13)';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    for (let i = 0; i < 130; i++) {
+      const y = ((i * 61.7 + time * (620 + (i % 5) * 60)) % (GROUND + 60)) - 30;
+      const x = ((((i * 131.9 - time * 120 - camX * 0.6) % (VIEW_W + 60)) + VIEW_W + 60) % (VIEW_W + 60)) - 30;
+      ctx.moveTo(x, y); ctx.lineTo(x - 3, y + 13);
+    }
+    ctx.stroke();
+    return;
+  }
+  ctx.strokeStyle = 'rgba(206,214,226,.17)';
   ctx.lineWidth = 1.2;
   ctx.beginPath();
-  for (let i = 0; i < 90; i++) {
+  for (let i = 0; i < 70; i++) {
     const speed = 900 + (i % 7) * 90;
     const y = ((i * 97.3 + time * speed) % (VIEW_H + 60)) - 40;
     const x = ((((i * 173.7 - time * 210 - camX * 0.9) % (VIEW_W + 60)) + VIEW_W + 60) % (VIEW_W + 60)) - 30;
     ctx.moveTo(x, y);
-    ctx.lineTo(x - 6, y + 24);
+    ctx.lineTo(x - 7, y + 30);
   }
   ctx.stroke();
 }

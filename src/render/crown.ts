@@ -1,8 +1,10 @@
 import { LEVELS } from '../sim/levels';
 import { VIEW_W } from '../sim/world';
 import { art } from './art';
-import { flicker, blaze, glow } from './blaze';
+import { flicker, blaze, glow, lamp } from './blaze';
+import { mist, shaft, type Sway } from './air';
 import { distant } from './fortress';
+import { detail, rgba, type Rgb } from './look';
 import { paintHall, type Fire, type Swap } from './hall';
 import { dusk, hearth, paintTrail, prop, shadow, type Box } from './outdoor';
 import { makeCanvas } from './paint';
@@ -20,6 +22,21 @@ const FIRES = {
   trono: [{ x: 304, y: 227, hue: 'fire', size: 0.72 }, { x: 695, y: 227, hue: 'fire', size: 0.72 }],
   alcoba: [{ x: 772, y: 357, hue: 'fire', size: 0.5 }],
 } as const satisfies Record<string, readonly Fire[]>;
+
+/** Los estandartes del león y la cortina de la cama. */
+const CLOTH = {
+  palacio: [{ x: 438, y: 52, w: 124, h: 258, held: 'top', reach: 4, pace: 0.9 }],
+  trono: [{ x: 144, y: 52, w: 122, h: 258, held: 'top', reach: 4, pace: 0.9 }, { x: 732, y: 52, w: 122, h: 258, held: 'top', reach: 4, pace: 0.8 }],
+  alcoba: [{ x: 284, y: 0, w: 164, h: 236, held: 'both', reach: 5, pace: 0.8 }],
+} as const satisfies Partial<Record<string, readonly Sway[]>>;
+/** Claridad que entra por ventanas altas: dónde da en el suelo. */
+const beams = (color: Rgb, alpha: number, at: readonly number[]) => (ctx: Ctx, camX: number, time: number): void => {
+  if (!detail.fine) return;
+  for (const x of at) {
+    shaft(ctx, x - camX, time, color, alpha);
+    if (x - camX > -200 && x - camX < VIEW_W + 200) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = rgba(color, alpha * 0.55); ctx.beginPath(); ctx.ellipse(x - camX - 8, GROUND + 62, 104, 20, 0, 0, 7); ctx.fill(); ctx.globalCompositeOperation = 'source-over'; }
+  }
+};
 
 /** Un velo de color sobre un tramo entero. */
 const veil = (color: string, mode: GlobalCompositeOperation) => (ctx: Ctx, x0: number): void => {
@@ -127,6 +144,8 @@ export const paintChamber = (density: number): Scene => paintHall(density, {
   gloom: 0.5,
   swaps: [barred('puerta1', 0), barred('puerta2', 1), undressed],
   tint: veil('rgba(58,74,128,.3)', 'soft-light'),
+  cloth: CLOTH,
+  alive: beams([112, 146, 226], 0.13, [240, 1060, 1720, 2480, 3300, 3860]),
   front(ctx, camX, time) { motes(ctx, camX, time, '#a8b8e0', 18, 10); },
 });
 
@@ -140,6 +159,8 @@ export const paintThrone = (density: number): Scene => paintHall(density, {
   gloom: 0.25,
   swaps: [barred('leal1', 1, true), opened('leal1', 1), barred('leal2', 2, true), opened('leal2', 2), bared],
   tint: veil('rgba(236,160,90,.2)', 'soft-light'),
+  cloth: CLOTH,
+  alive: beams([255, 206, 130], 0.12, [420, 1480, 2560, 3520, 4300]),
   front(ctx, camX, time) { motes(ctx, camX, time, '#f0b870', 30, 20); },
 });
 
@@ -162,6 +183,7 @@ function embers(ctx: Ctx, x: number, time: number): void {
   if (x < -240 || x > VIEW_W + 240) return;
   const y = GROUND + 9 - (KOTH.brazier[3] - 62) * PAN;
   const beat = flicker(time);
+  lamp(x, y, 300, 'fire', beat);
   glow(ctx, x, y - 10, 300, 260, 0.2 * beat);
   glow(ctx, x, GROUND + 26, 320, 66, 0.2 * beat);
   blaze(ctx, x, y, time, 0.72, 'fire', 26);
@@ -295,13 +317,18 @@ export function paintPlain(density: number): Scene {
           ctx.closePath(); ctx.clip();
           ctx.drawImage(dead, ...SLAB, 0, 0, SLAB[2], SLAB[3]);
           ctx.restore();
-        } else { glow(ctx, pit, PIT.y - 6, 250, 120, 0.5 * flicker(time * 0.6), 'witch'); glow(ctx, pit, PIT.y - 50, 130, 190, 0.25 * flicker(time * 0.9), 'witch'); }
+        } else { lamp(pit, PIT.y - 10, 260, 'witch', 0.9 * flicker(time * 0.6)); glow(ctx, pit, PIT.y - 6, 250, 120, 0.5 * flicker(time * 0.6), 'witch'); glow(ctx, pit, PIT.y - 50, 130, 190, 0.25 * flicker(time * 0.9), 'witch'); }
       }
       if (!is('altar') && Math.abs(BOWL.x - camX - VIEW_W / 2) < VIEW_W) {
+        lamp(BOWL.x - camX, BOWL.y, 280, 'witch', flicker(time * 0.7));
         glow(ctx, BOWL.x - camX, BOWL.y, 260, 220, 0.3 * flicker(time * 0.7), 'witch');
         blaze(ctx, BOWL.x - camX, BOWL.y + 8, time, 0.6, 'witch', 22);
       }
     },
-    front(ctx, camX, time) { motes(ctx, camX, time, '#e8a070', 36, 40); vignette(ctx); },
+    front(ctx, camX, time) {
+      if (detail.fine) mist(ctx, camX, time, [104, 86, 110], GROUND + 128, 60, 0.2, 1.2, 12);
+      motes(ctx, camX, time, '#e8a070', 36, 40);
+      vignette(ctx);
+    },
   };
 }

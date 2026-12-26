@@ -1,7 +1,7 @@
 import { LEVELS } from '../sim/levels';
 import { VIEW_W } from '../sim/world';
 import { art } from './art';
-import { blaze, flicker, glow } from './blaze';
+import { blaze, flicker, glow, lamp } from './blaze';
 import { dusk, paintTrail } from './outdoor';
 import { makeCanvas } from './paint';
 import { warmPuppets } from './puppet';
@@ -96,6 +96,7 @@ export function paintPit(density: number): Scene {
         const x = FENCE_X + bx * k - camX;
         const t = time + i * 3.7;
         const beat = flicker(t);
+        lamp(x, fenceY + 40, 380, 'fire', beat);
         blaze(ctx, x, fenceY + (BASKET.top + 62) * k, t, 1.15, 'fire', 20);
         // Los hierros de la cesta, a contraluz por delante.
         ctx.globalAlpha = 0.55;

@@ -24,6 +24,7 @@ import { isAsleep } from './sim/goals';
 import { Turns } from './turns';
 import { KILL, SPARE, TurnPanel } from './ui/turnPanel';
 import { buildPanel, loadTuning } from './ui/panel';
+import { loadScreen } from './ui/screen';
 import { bindTouch } from './ui/touch';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
@@ -41,7 +42,7 @@ const tuning = loadTuning(tinkering);
 const byTurns = new URLSearchParams(location.search).has('turnos');
 let turnPanel: TurnPanel | null = null;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const viewOpts = { calm, grabLabel: '[I]' };
+const viewOpts = { calm, grabLabel: '[I]', screen: loadScreen(calm) };
 
 let campaign: Campaign | null = loadCampaign();
 /** Con `?pelea=4`, quien prueba el juego en otro navegador sigue por donde iba. */
@@ -429,7 +430,7 @@ function frame(now: number): void {
     if (mode !== 'paused' && !(byTurns && mode === 'play')) for (let n = clock.advance(ms); n > 0; n--) advance();
     // Quien vuelve con botín pendiente no viene de ninguna incursión: se queda el mapa detrás.
     if (mode === 'spoils' && world.phase !== 'end') view.drawMap(campaign!.stage);
-    else view.draw(world);
+    else { if (mode === 'play') view.pace.tick(ms); view.draw(world); }
     refreshHud();
     if (mode === 'play') turnPanel?.refresh();
   }

@@ -1,5 +1,6 @@
 import type { Fighter, Kind, WeaponId, ItemId } from '../sim/types';
 import type { Pose } from './pose';
+import { emit } from './blaze';
 
 type Arm = WeaponId | 'club' | 'greatsword' | 'bow' | 'staff' | 'claw' | 'torch';
 
@@ -84,6 +85,9 @@ export const showsWeapon = (f: Fighter): boolean => !['surrender', 'finished', '
 
 /** Destello en la punta que avisa del golpe. `len`: lo que mide el arma desde la mano. */
 export function drawTell(ctx: CanvasRenderingContext2D, len: number, tell: number, color: string, time: number): void {
+  emit(ctx, (c) => star(c, len, tell, color, time));
+}
+function star(ctx: CanvasRenderingContext2D, len: number, tell: number, color: string, time: number): void {
   const r = 10 + 20 * tell;
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';

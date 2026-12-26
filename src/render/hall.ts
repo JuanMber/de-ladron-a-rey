@@ -1,7 +1,9 @@
 import { LEVELS, type LevelId } from '../sim/levels';
 import { VIEW_W } from '../sim/world';
 import { art, type ArtName } from './art';
-import { blaze, flicker, glow, type Hue } from './blaze';
+import { blaze, flicker, glow, lamp, type Hue } from './blaze';
+import { swaying, type Sway } from './air';
+import { detail } from './look';
 import { makeCanvas } from './paint';
 import { warmPuppets } from './puppet';
 import { CHUNK, GROUND, inChunks, type Scene, VIEW_H, vignette } from './scene';
@@ -19,6 +21,8 @@ interface Hall {
   wallH: number;
   /** Dónde está pintado cada fuego dentro de su lámina. */
   fires: Partial<Record<ArtName, readonly Fire[]>>;
+  /** Estandartes y cortinas de cada lámina, que se mecen. Coordenadas del muro. */
+  cloth?: Partial<Record<ArtName, readonly Sway[]>>;
   floor: ArtName;
   /** Cuánto se apaga la pintura: 1 en las mazmorras, menos si ya viene oscura. */
   gloom: number;
@@ -58,6 +62,8 @@ export function paintHall(density: number, hall: Hall): Scene {
     hall.tint?.(ctx, x0);
   };
   const near = inChunks(LEVELS[hall.level].width, density, paint);
+  const drapes = swaying(near, walls.flatMap(({ art: name, flip }, i) =>
+    (hall.cloth?.[name] ?? []).map((s) => ({ ...s, x: i * CHUNK + (flip ? CHUNK - s.x - s.w : s.x), y: top + s.y }))));
   // Cada trozo cambiado se pinta una vez, la primera que hace falta.
   const res = Math.min(2, Math.max(1, density));
   const done = new Map<Swap, HTMLCanvasElement>();
@@ -76,6 +82,7 @@ export function paintHall(density: number, hall: Hall): Scene {
     stormy: false,
     draw(ctx, camX, time, _flash, _cheer, is = () => false) {
       near(ctx, camX);
+      if (detail.fine) drapes(ctx, camX, time);
       for (const s of hall.swaps ?? []) {
         const x = placeOf(s) - camX;
         if (x < VIEW_W && x + s.box[2] > 0 && is(s.spot) !== (s.until ?? false)) ctx.drawImage(swapped(s), x, top + s.box[1], s.box[2], s.box[3]);
@@ -107,6 +114,7 @@ export function burn(ctx: Ctx, fires: readonly Fire[], camX: number, time: numbe
     if (x < -300 || x > VIEW_W + 300) continue;
     const t = time + f.x;
     const beat = flicker(t);
+    lamp(x, f.y, 250 + 130 * f.size, f.hue, (0.62 + 0.5 * f.size) * beat);
     glow(ctx, x, f.y - 14, 420, 400, 0.24 * beat, f.hue);
     glow(ctx, x, GROUND + 34, 460, 96, 0.17 * beat, f.hue);
     blaze(ctx, x, f.y, t, f.size, f.hue, f.size > 0.6 ? 34 : 18);

@@ -14,9 +14,12 @@ import { drawNaga } from './naga';
 import { drawSpider, drawWeb } from './spider';
 import type { Look } from './limbs';
 import { rigOf } from './rigs';
-import { glow } from './blaze';
+import { glow, lamp, lamps } from './blaze';
+import { Bench, castShade, type Cutout, litBy, smear, streak } from './light';
+import { Lens } from './lens';
+import { detail, LIGHT, MOODS, Pace, type Screen, SHADE } from './look';
 import { sweep } from './brush';
-import { drawBehind, drawRings, drawSting, drawWound, covered, drawYou, maskedThreat } from './crowd';
+import { drawBehind, drawRings, drawSting, drawWound, covered, drawYou, maskedThreat, windingUp } from './crowd';
 import { drawAims, drawHazards, drawShots } from './hazards';
 import { drawTurn, drawWatch } from './watch';
 import { choreAt, inShade, lockedAt } from '../sim/chores';
@@ -64,7 +67,7 @@ interface Anim {
   landed: boolean;
 }
 
-export interface ViewOptions { calm: boolean; grabLabel: string }
+export interface ViewOptions { calm: boolean; grabLabel: string; screen: Screen }
 
 export class View {
   private readonly ctx: CanvasRenderingContext2D;
@@ -73,6 +76,12 @@ export class View {
   private readonly maps: Partial<Record<StageId, ReturnType<typeof paintMap>>> = {};
   private readonly anims = new Map<Fighter, Anim>();
   readonly fx = new Effects();
+  private readonly lens = new Lens();
+  private readonly bench = new Bench();
+  /** Las figuras de este fotograma, ya con su luz. */
+  private readonly cuts = new Map<Fighter, Cutout>();
+  /** Baja la calidad automática si el equipo no llega. */
+  readonly pace = new Pace();
   private time = 0;
   /** Cuánto se nota la borrachera, de 0 a 1. */
   private tipsy = 0;
@@ -106,20 +115,22 @@ export class View {
     this.canvas.height = h;
   }
 
-  reset(): void { this.anims.clear(); this.fx.clear(); }
+  reset(): void { this.anims.clear(); this.fx.clear(); this.lens.reset(); }
 
   /** Un paso de animación por cada paso de simulación. */
   step(w: World, events: readonly SimEvent[]): void {
     this.time += 1 / 60;
     this.tipsy += ((isDrunk(w) ? 1 : 0) - this.tipsy) * 0.03;
     if (!isDrunk(w) && this.tipsy < 0.02) this.tipsy = 0;
-    if (!this.opts.calm && this.scene.stormy) {
+    if (this.scene.stormy) {
       this.nextFlash -= 1 / 60;
-      if (this.nextFlash <= 0) { this.flash = 1; this.nextFlash = 7 + Math.random() * 9; this.onLightning(); }
+      if (this.nextFlash <= 0) { this.flash = this.opts.screen.intense ? 1 : 0; this.nextFlash = 7 + Math.random() * 9; this.onLightning(); }
       this.flash = this.flash > 0.03 ? this.flash * (Math.random() < 0.12 ? 1.25 : 0.9) : 0;
       this.flash = Math.min(1, this.flash);
     }
     this.fx.handle(w, events);
+    this.lens.step(w);
+    if (this.opts.screen.intense && events.some((e) => e.type === 'finisher')) this.lens.strike(w.hero.x);
     const all = everyone(w);
     const struck = this.strike(all, events);
     // El fotograma del contacto se dibuja entero, con el arma encima y el herido cediendo; el resto de la pausa casi no se mueve.
@@ -224,15 +235,27 @@ export class View {
   }
 
   draw(w: World): void {
+    // Lo que se ve se aparta un poco de lo que manda el juego. Se presta solo mientras se pinta.
+    const { camX } = w;
+    w.camX = this.lens.x(w);
+    try { this.paint(w); } finally { w.camX = camX; }
+  }
+
+  private paint(w: World): void {
     const { ctx } = this;
+    detail.fine = this.pace.fine(this.opts.screen);
+    lamps.length = 0;
+    this.cuts.clear();
+    this.bench.begin();
     const k = this.canvas.width / VIEW_W;
     ctx.setTransform(k, 0, 0, k, 0, 0);
-    const shake = this.opts.calm ? 0 : w.shake;
+    const { intense, shake: jolted } = this.opts.screen;
+    const shake = w.shake * jolted;
     const sx = Math.sin(w.shake * 7.3 + w.hitstop * 2.1) * shake * 0.7;
     const sy = Math.cos(w.shake * 5.1 + w.hitstop * 2.9) * shake * 0.45;
     // Margen para que la sacudida no enseñe los bordes.
     // Borracho, el mundo se mece.
-    const tipsy = this.opts.calm ? 0 : this.tipsy;
+    const tipsy = intense ? this.tipsy : 0;
     const zoom = 1 + shake * 0.0022 + tipsy * 0.045;
     ctx.translate(VIEW_W / 2 + sx, VIEW_H / 2 + sy);
     ctx.scale(zoom, zoom);
@@ -240,6 +263,9 @@ export class View {
     ctx.translate(-VIEW_W / 2, -VIEW_H / 2);
 
     const camX = w.camX;
+    // Los acercamientos crecen desde el suelo, para que nadie pierda pie.
+    const near = this.lens.zoom(camX);
+    if (intense && near.k > 0.001) { ctx.translate(near.x, GROUND + 40); ctx.scale(1 + near.k, 1 + near.k); ctx.translate(-near.x, -GROUND - 40); }
     this.heart = w.heart;
     this.scene.draw(ctx, camX, this.time, this.flash, w.crowd / 100, (spot) => marked(w, spot));
     this.fx.drawGround(ctx, camX);
@@ -257,6 +283,7 @@ export class View {
     const all = everyone(w)
       .filter((f) => f.kind !== 'gate' && f.state !== 'gone' && !f.overboard && f.x > camX - 160 && f.x < camX + VIEW_W + 160)
       .sort((a, b) => layer(a) + over(w, a) - layer(b) - over(w, b));
+    if (detail.fine) this.light(w, all, camX);
     for (const f of all) this.shadow(f, camX);
     drawRings(ctx, w);
     drawSorcery(ctx, w, this.time);
@@ -286,6 +313,31 @@ export class View {
     if (w.ward) drawPointer(ctx, w, w.level.id === 'shamar' ? 'Puerta' : 'Granero', this.opts.calm ? 0 : this.time);
     if (w.phase === 'fight' || w.phase === 'dead') drawSting(ctx, this.fx.sting.side, this.fx.sting.k, VIEW_H);
     if (w.phase === 'walk' && !w.level.encounters[w.encounter]?.wait && w.encounter > 0 && w.phaseT > 60) this.goArrow();
+  }
+
+  /** Monta las figuras con la luz que les toca y, si el suelo está mojado, las refleja. */
+  private light(w: World, all: readonly Fighter[], camX: number): void {
+    const { ctx } = this;
+    const mood = MOODS[w.level.id];
+    for (const f of all) if (f.kind === 'torcher' && isFighting(f)) lamp(f.x - camX + 40 * f.facing, GROUND + f.z - 120, 190, 'fire', 0.5);
+    for (const h of w.hazards) if (h.kind === 'fire' && h.t > RULES.hazardWarn) lamp(h.x - camX, GROUND + h.z - 30, 200, 'witch', 0.8);
+    const k = this.canvas.width / VIEW_W;
+    for (const f of all) {
+      const s = scaleOf(f);
+      const feet = GROUND + f.z;
+      const lying = isLying(f) || f.state === 'down';
+      const half = (CREATURES[f.kind] ? 230 : Math.max(165, 105 + weaponLength(f.kind, f.kind === 'hero' ? w.weapon : undefined))) * s;
+      const high = (lying ? 190 : (CREATURES[f.kind]?.tall ?? 186) + 74) * s + f.lift;
+      const x = f.x - camX;
+      const c = this.bench.cut([x - half, feet - high, half * 2, high + 26], k, (at) => this.body(at, w, f));
+      const lit = litBy(lamps, x, feet - 90 * s);
+      const strong = isLying(f) ? 0.45 : f.kind === 'hero' ? LIGHT.hero : windingUp(w, f) ? LIGHT.threat : 1;
+      this.bench.shine(c, mood, lit, k, feet - f.lift, strong * (1 + this.flash * 0.9));
+      this.cuts.set(f, c);
+    }
+    if (mood.wet <= 0) return;
+    for (const l of lamps) if (l.y < GROUND) streak(ctx, l.x, l.hue, mood.wet, l.power, this.time);
+    for (const f of all) if (!f.hidden) this.bench.mirror(ctx, this.cuts.get(f)!, GROUND + f.z + (f.lift > 1 ? f.lift * 0.5 : 0), mood.wet * (isLying(f) ? 0.4 : 1), this.time, k);
   }
 
   /** Se ve doble: la propia imagen, encima y corrida. */
@@ -319,15 +371,23 @@ export class View {
       // Más pequeña y más tenue cuanto más alto está.
       const k = Math.max(0.3, 1 - f.lift / 420);
       const wide = (lying ? beast.flat : beast.shade) * s * k;
+      const [x, y, thick] = [f.x - camX - (f.kind === 'naga' ? 42 * f.facing * s : 0), GROUND + f.z + 2, Math.max(6, Math.min(11, wide * 0.14)) * s];
+      if (detail.fine) { castShade(ctx, x, y, wide, thick, litBy(lamps, x, y - 60), k); return; }
       ctx.fillStyle = `rgba(6,4,7,${0.55 * k})`;
-      ctx.beginPath(); ctx.ellipse(f.x - camX - (f.kind === 'naga' ? 42 * f.facing * s : 0), GROUND + f.z + 2, wide, Math.max(6, Math.min(11, wide * 0.14)) * s, 0, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(x, y, wide, thick, 0, 0, 7); ctx.fill();
       return;
     }
-    ctx.fillStyle = 'rgba(6,4,7,.55)';
-    ctx.beginPath();
     const high = f.kind === 'hero' ? 1 - f.lift / 240 : 1;
-    ctx.ellipse(f.x - camX - (lying ? 60 * f.facing * s : 0), GROUND + f.z + 2, (lying ? 82 : 42) * s * high, 8 * s * high, 0, 0, 7);
-    ctx.fill();
+    const [x, y, rx, ry] = [f.x - camX - (lying ? 60 * f.facing * s : 0), GROUND + f.z + 2, (lying ? 82 : 42) * s * high, 8 * s * high];
+    if (detail.fine) {
+      castShade(ctx, x, y, rx, ry, litBy(lamps, x, y - 60), high);
+      const pose = this.anims.get(f)?.pose;
+      // Cada pie que pisa, con su mancha: es lo que clava la figura al suelo.
+      if (pose && !lying && f.lift < 1) for (const [fx, fy] of [[pose.f1x, pose.f1y], [pose.f2x, pose.f2y]] as const) smear(ctx, f.x - camX + (fx + 5) * s * f.facing, y, 21 * s, 5.5 * s, SHADE.foot * Math.max(0, 1 - fy / 12));
+    }
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, 0, 0, 7);
+    if (!detail.fine) { ctx.fillStyle = 'rgba(6,4,7,.55)'; ctx.fill(); }
     // Un aro cálido a los pies distingue a los tuyos en el barullo.
     if (f.ally && !lying) { ctx.strokeStyle = 'rgba(255,196,110,.75)'; ctx.lineWidth = 2.5; ctx.stroke(); if (this.heart > 0) glow(ctx, f.x - camX, GROUND + f.z - 6, 150 * s, 70 * s, 0.55 * Math.min(1, this.heart / 60)); }
   }
@@ -335,9 +395,28 @@ export class View {
   /** Con `ghost`, solo una transparencia por encima de lo ya pintado. */
   private figure(w: World, f: Fighter, ghost = 0): void {
     const { ctx } = this;
+    if (!ghost) sweep(ctx, this.anim(w, f).trail, w.camX, f.kind === 'hero' ? '255,222,176' : '206,220,236', f.kind === 'hero' ? 1 : 0.8);
+    const alpha = ghost || this.alphaOf(w, f);
+    const cut = this.cuts.get(f);
+    if (cut) { this.bench.place(ctx, cut, alpha, this.canvas.width / VIEW_W); return; }
+    ctx.globalAlpha = alpha;
+    this.body(ctx, w, f);
+    ctx.globalAlpha = 1;
+  }
+
+  private alphaOf(w: World, f: Fighter): number {
+    if (f.illusion) return 0.62 + 0.12 * Math.sin(this.time * 9 + f.id);
+    // A la sombra apenas asoma: así se sabe que no lo ven.
+    if (f.kind === 'hero' && w.phase === 'prowl' && inShade(w)) return 0.5;
+    if (isOld(f)) return 0.85;
+    // Invulnerable tras un golpe: parpadeo suave.
+    if (f.kind === 'hero' && f.safe > 0 && f.state !== 'dodge' && f.state !== 'finish' && Math.floor(this.time * 14) % 2) return 0.6;
+    return 1;
+  }
+
+  private body(ctx: Ctx, w: World, f: Fighter): void {
     const a = this.anim(w, f);
     const s = scaleOf(f);
-    if (!ghost) sweep(ctx, a.trail, w.camX, f.kind === 'hero' ? '255,222,176' : '206,220,236', f.kind === 'hero' ? 1 : 0.8);
     let tell = 0;
     let danger = false;
     if (f.kind !== 'hero' && !f.ally && f.state === 'attack' && f.attack) {
@@ -361,13 +440,6 @@ export class View {
     const facing = beast ? f.facing : (a.turn < 0 ? -1 : 1) * Math.max(FEEL.thin, Math.abs(a.turn));
     ctx.scale(s * facing * spin(w, f), s);
     if (beast) { const n = nudge(a.jolt, f, reaction); ctx.translate(n.x, 0); ctx.rotate(n.turn); }
-    // Invulnerable tras un golpe: parpadeo suave.
-    if (f.kind === 'hero' && f.safe > 0 && f.state !== 'dodge' && f.state !== 'finish' && Math.floor(this.time * 14) % 2) ctx.globalAlpha = 0.6;
-    if (isOld(f)) ctx.globalAlpha = 0.85;
-    // A la sombra apenas asoma: así se sabe que no lo ven.
-    if (f.kind === 'hero' && w.phase === 'prowl' && inShade(w)) ctx.globalAlpha = 0.5;
-    if (ghost) ctx.globalAlpha = ghost;
-    if (f.illusion) ctx.globalAlpha = 0.62 + 0.12 * Math.sin(this.time * 9 + f.id);
     if (beast) beast.draw(ctx, f, { flash, tell, danger, time: this.time + f.id * 0.7 }, s);
     else drawPuppet(ctx, f, rigOf(f, w.level.id, marked(w, 'arnes'))!, { pose: shaken(a.pose, a.jolt, reaction), tell, danger, flash, time: this.time + f.id * 0.7, sway: a.sway, weapon: f.kind === 'hero' ? w.weapon : undefined, shield: f.kind === 'hero' && shielded(w), item: f.kind === 'hero' && f.t < RULES.useAt + (w.using === 'veneno' ? 14 : 0) ? w.using : null, venom: f.kind === 'hero' && w.venom > 0, ...stunt(w, f) });
     if (f.kind === 'hero' && w.webbed > 0) drawWeb(ctx, w.webbed / RULES.webFor, this.time);

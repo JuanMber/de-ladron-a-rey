@@ -1,6 +1,8 @@
 import { VIEW_W } from '../sim/world';
 import { art } from './art';
-import { blaze, flicker, glow } from './blaze';
+import { smoke } from './air';
+import { blaze, flicker, glow, lamp } from './blaze';
+import { detail } from './look';
 import { makeCanvas } from './paint';
 import { GROUND, VIEW_H } from './scene';
 
@@ -88,6 +90,8 @@ export function hearth(ctx: Ctx, x: number, time: number): void {
   const top = GROUND + 14 - h;
   const base = top + 292 * HEARTH_SIZE;
   const beat = flicker(time);
+  lamp(x, GROUND - 30, 340, 'fire', 1.15 * beat);
+  if (detail.fine) smoke(ctx, x + 6, base - 60, time);
   ctx.drawImage(img, sx, sy, sw, sh, left, top, w, h);
   glow(ctx, x, base - 25, 380, 330, 0.2 * beat);
   glow(ctx, x, GROUND + 27, 420, 78, 0.24 * beat);
