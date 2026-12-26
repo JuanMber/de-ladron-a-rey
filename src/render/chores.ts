@@ -1,12 +1,13 @@
 import { RULES } from '../sim/tuning';
-import { choreAt } from '../sim/chores';
+import { choreAt, isLocked, shadesOf } from '../sim/chores';
 import { isFighting } from '../sim/fighter';
 import { tips } from '../sim/river';
-import { holdsLine, isPlanted, isStashed, LINE, marked } from '../sim/goals';
-import type { World } from '../sim/types';
+import { holdsLine, isHeartless, isPlanted, isStashed, LINE, marked } from '../sim/goals';
+import { flameOf } from '../sim/heist';
+import type { Spot, SpotKind, World } from '../sim/types';
 import { VIEW_W } from '../sim/world';
 import { art } from './art';
-import { blaze, glow } from './blaze';
+import { blaze, glow, type Hue } from './blaze';
 import { GROUND } from './scene';
 
 type Ctx = CanvasRenderingContext2D;
@@ -16,7 +17,7 @@ type Ctx = CanvasRenderingContext2D;
 /** Un destello en cada carro que aún guarda algo, y la mancha de sombra donde no te ven. Van en el suelo, debajo de los cuerpos. */
 export function drawSpots(ctx: Ctx, w: World, time: number): void {
   if (w.phase === 'prowl') {
-    for (const [a, b] of w.level.shade ?? []) {
+    for (const [a, b] of shadesOf(w)) {
       if (b < w.camX || a > w.camX + VIEW_W) continue;
       const deep = GROUND + RULES.shadeDepth;
       const g = ctx.createLinearGradient(0, GROUND - 8, 0, deep + 10);
@@ -28,14 +29,18 @@ export function drawSpots(ctx: Ctx, w: World, time: number): void {
   for (const s of w.spots) {
     const x = s.x - w.camX;
     if (x < -60 || x > VIEW_W + 60 || marked(w, s.id) || (s.id === 'paga' && isStashed(w))) continue;
-    const big = s.id === 'paga' ? 1.5 : 1;
+    const { hue, tint, y } = LOOKS[s.kind ?? 'loot'];
+    // Sin llave no hay nada que hacer: apenas un reflejo en el hierro.
+    const shut = isLocked(w, s);
+    const hot = w.phase === 'fight' && s.of === w.encounter && (s.kind === 'fire' || s.kind === 'heart');
+    const big = s.id === 'paga' || hot ? 1.5 : 1;
     const beat = 0.6 + 0.4 * Math.sin(time * 3 + s.x);
-    glow(ctx, x, GROUND - 52, 120 * big, 100 * big, 0.3 + 0.25 * beat);
+    if (!shut) glow(ctx, x, GROUND - y + 4, 120 * big, 100 * big, 0.3 + 0.25 * beat, hue);
     // Una estrella de cuatro puntas, como el brillo de una moneda.
     ctx.save();
-    ctx.translate(x, GROUND - 56);
+    ctx.translate(x, GROUND - y);
     ctx.scale(big, big);
-    ctx.fillStyle = `rgba(255,226,150,${0.55 + 0.45 * beat})`;
+    ctx.fillStyle = shut ? `rgba(170,178,190,${0.25 + 0.25 * beat})` : `rgba(${tint},${0.55 + 0.45 * beat})`;
     const r = 9 + 5 * beat;
     ctx.beginPath();
     for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4; const d = i % 2 ? r * 0.24 : r; ctx.lineTo(Math.cos(a) * d, Math.sin(a) * d); }
@@ -44,11 +49,46 @@ export function drawSpots(ctx: Ctx, w: World, time: number): void {
   }
 }
 
+/** De qué color brilla cada cosa, y a qué altura. */
+const LOOKS: Record<SpotKind | 'loot', { hue: Hue; tint: string; y: number }> = {
+  loot: { hue: 'fire', tint: '255,226,150', y: 56 }, cell: { hue: 'steel', tint: '236,232,220', y: 120 }, gear: { hue: 'fire', tint: '255,226,150', y: 100 },
+  fire: { hue: 'witch', tint: '206,255,170', y: 78 }, heart: { hue: 'ruby', tint: '255,190,176', y: 128 },
+};
+
 /** Qué se puede hacer aquí con las manos. */
 export function choreWord(w: World): string {
   const c = w.hero.state === 'idle' || w.hero.state === 'walk' || w.hero.state === 'sneak' ? choreAt(w) : null;
   if (!c) return '';
-  return c.id === 'fuego' ? 'Apagar el fuego' : c.id === 'paga' ? 'Abrir el cofre' : 'Registrar';
+  switch ((c as Spot).kind) {
+    case 'cell': return 'Abrir la celda';
+    case 'gear': return 'Recuperar tus cosas';
+    case 'fire': return 'Apagar el fuego verde';
+    case 'heart': return w.phase === 'fight' ? 'Arrancar el Corazón' : 'Coger el Corazón';
+    default: return c.id === 'fuego' ? 'Apagar el fuego' : c.id === 'paga' ? 'Abrir el cofre' : 'Registrar';
+  }
+}
+
+/** Lo que hace la magia de la torre: del fuego encendido baja luz verde al muerto que va a levantarse, y el Corazón late en tu cinto. */
+export function drawSorcery(ctx: Ctx, w: World, time: number): void {
+  const flame = flameOf(w);
+  if (flame && w.phase === 'fight') {
+    for (const f of w.foes) {
+      if (f.kind !== 'undead' || f.state !== 'down' || !isFighting(f)) continue;
+      const [x, y] = [f.x - w.camX, GROUND + f.z - 8];
+      const [fx, fy] = [flame.x - w.camX, GROUND - 150];
+      glow(ctx, x, y, 210, 90, 0.5 + 0.2 * Math.sin(time * 6), 'witch');
+      // Un reguero de pavesas, del pebetero al cuerpo.
+      for (let i = 0; i < 9; i++) {
+        const k = (i / 9 + time * 0.55) % 1;
+        glow(ctx, fx + (x - fx) * k, fy + (y - fy) * k - Math.sin(k * Math.PI) * 46, 26, 26, 0.75 * Math.sin(k * Math.PI), 'witch');
+      }
+    }
+  }
+  if (isHeartless(w) && w.phase !== 'end') {
+    const k = time % 1.5;
+    const beat = Math.exp(-k * 6) + 0.7 * (k > 0.28 ? Math.exp(-(k - 0.28) * 6) : 0);
+    glow(ctx, w.hero.x - w.camX, GROUND + w.hero.z - w.hero.lift - 92, 110, 110, 0.25 + 0.4 * beat, 'ruby');
+  }
 }
 
 /** El aro que se cierra mientras se trabaja. */
@@ -154,14 +194,15 @@ export function drawGaps(ctx: Ctx, w: World, time: number): void {
 }
 
 /** Sobre quien no viene a pelear: lleva el aviso, calle arriba, o el cuerno que pide flechas. */
-export function drawErrand(ctx: Ctx, x: number, y: number, what: 'aviso' | 'cuerno', time: number): void {
+export function drawErrand(ctx: Ctx, x: number, y: number, what: 'aviso' | 'cuerno' | 'llaves', time: number): void {
   const beat = 0.5 + 0.5 * Math.sin(time * 7);
   ctx.save();
   ctx.translate(x, y - 14 - beat * 3);
   ctx.lineJoin = ctx.lineCap = 'round';
   const path = (): void => {
     ctx.beginPath();
-    if (what === 'aviso') { for (const d of [-9, 3]) { ctx.moveTo(d - 4, -9); ctx.lineTo(d + 6, 0); ctx.lineTo(d - 4, 9); } } else { ctx.moveTo(-13, -5); ctx.quadraticCurveTo(-4, 14, 13, -9); ctx.moveTo(-13, -5); ctx.quadraticCurveTo(-3, 5, 6, -13); ctx.lineTo(13, -9); }
+    // Un aro y dos llaves colgando.
+    if (what === 'llaves') { ctx.arc(0, -7, 6, 0, 7); for (const d of [-5, 5]) { ctx.moveTo(d * 0.6, -1); ctx.lineTo(d, 11); ctx.lineTo(d + 4, 11); } } else if (what === 'aviso') { for (const d of [-9, 3]) { ctx.moveTo(d - 4, -9); ctx.lineTo(d + 6, 0); ctx.lineTo(d - 4, 9); } } else { ctx.moveTo(-13, -5); ctx.quadraticCurveTo(-4, 14, 13, -9); ctx.moveTo(-13, -5); ctx.quadraticCurveTo(-3, 5, 6, -13); ctx.lineTo(13, -9); }
   };
   path(); ctx.strokeStyle = 'rgba(12,8,10,.9)'; ctx.lineWidth = 9; ctx.stroke();
   path(); ctx.strokeStyle = `rgb(255,${Math.round(150 + beat * 60)},90)`; ctx.lineWidth = 4; ctx.stroke();

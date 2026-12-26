@@ -7,6 +7,7 @@ import { stoke } from './moves';
 import { envenom } from './items';
 import { losses, mark } from './goals';
 import { plunge, tips } from './river';
+import { risesWith } from './heist';
 
 export const DEPTH = 110;
 
@@ -148,10 +149,11 @@ export function kill(w: World, f: Fighter, by: 'blade' | 'finisher', heavy = fal
     return;
   }
   if (w.phase !== 'choice' && by === 'blade' && (outlives(w, f) || yields(w, f))) return;
-  if (KINDS[f.kind].rises && !f.risen && by === 'blade' && !heavy && w.phase !== 'choice') {
+  const again = by === 'blade' && w.phase !== 'choice' ? risesWith(w, f, heavy) : 0;
+  if (again > 0) {
     // Vuelve a levantarse: a los muertos hay que tumbarlos o rematarlos.
     f.risen = true;
-    f.hp = f.maxHp * 0.6;
+    f.hp = again;
     setState(f, 'down', RULES.undeadRest);
     w.events.push({ type: 'collapse', id: f.id, x: f.x, z: f.z });
     return;

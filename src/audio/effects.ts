@@ -167,7 +167,15 @@ export class Effects {
         case 'exhausted': some('jadeo', 0.4); break;
         case 'surrender': some('espada-cae', 0.45, { wet: 0.4 }); break;
         case 'coins': some('monedas', 0.3); break;
-        case 'took': some('bolsa', 0.4); some('monedas', e.gold ? 0.35 : 0.6, { delay: 0.1 }); break;
+        case 'took':
+          if (e.kind === 'fire') { some('esfumo', 0.6, { rate: 0.8, wet: 0.5 }); some('llamarada', 0.25, { rate: 0.7 }); break; }
+          if (e.kind === 'cell') { some('caida-hierro', 0.5, { rate: 0.8, wet: 0.6 }); some('espada-cae', 0.3, { rate: 0.7, delay: 0.12, wet: 0.5 }); break; }
+          if (e.kind === 'heart') { some('latido', 0.9, { wet: 0.5 }); some('invoca', 0.5, { rate: 0.8, wet: 0.9, delay: 0.15 }); m.duck(0.2, 1.6); break; }
+          if (e.kind === 'gear') { some('desenvaina', 0.6, { delay: 0.1, wet: 0.4 }); some('bolsa', 0.5); break; }
+          some('bolsa', 0.4); some('monedas', e.gold ? 0.35 : 0.6, { delay: 0.1 }); break;
+        case 'keys': some('monedas', 0.5, { rate: 0.75, wet: 0.3 }); break;
+        case 'raised': some('conjuro', 0.45, { rate: 0.8, wet: 0.7 }); this.cry(w, f, 'roar'); break;
+        case 'riot': some('tropa', 0.7, { wet: 0.5 }); break;
         case 'doused': some('esfumo', 0.35, { rate: 1.2 }); break;
         case 'slipped': if (w.ward) some('llamarada', 0.4, { wet: 0.6 }); else some('campana', 0.4, { rate: 0.8, wet: 0.9 }); break;
         case 'warns': this.cry(w, f, 'roar'); break;

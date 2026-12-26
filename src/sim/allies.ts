@@ -3,6 +3,7 @@ import type { AttackId, Fighter, Kind, World } from './types';
 import { createFighter, DEPTH, isFighting, isFree, isGone, setState, startAttack } from './fighter';
 import { carryOn, walk } from './ai';
 import { isPlanted, marked } from './goals';
+import { depart } from './jail';
 
 /** Los que luchan a tu lado: un compañero contratado y la tropa del reino que paga. */
 export function recruit(w: World, kind: Kind, x: number, z: number, companion: boolean): Fighter {
@@ -94,6 +95,7 @@ function pick(w: World, f: Fighter): Fighter | null {
 }
 
 export function accompany(w: World, f: Fighter, i: number): void {
+  if (f.leaves !== undefined) { depart(w, f); return; }
   if (f.bearer) { carry(w, f); return; }
   const spec = KINDS[f.kind];
   const fighting = w.phase === 'fight';

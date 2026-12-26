@@ -21,11 +21,23 @@ export const paintTowerHall = (density: number): Scene => paintHall(density, {
   },
   floor: 'suelo-torre',
   gloom: 0.5,
-  alive(ctx, camX, time) {
+  swaps: [{
+    // La mesa sin la gema: pared del lado, y el cojín hundido donde estaba.
+    spot: 'corazon', chunk: 3, box: [730, 250, 76, 62],
+    paint(ctx, img) {
+      const k = img.width / CHUNK;
+      ctx.drawImage(img, 655 * k, 250 * k, 70 * k, 41 * k, 733, 250, 70, 41);
+      ctx.fillStyle = '#2a0a14';
+      ctx.beginPath(); ctx.ellipse(765, 294, 34, 8, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = '#4a1420';
+      ctx.beginPath(); ctx.ellipse(765, 297, 30, 5, 0, 0, 7); ctx.fill();
+    },
+  }],
+  alive(ctx, camX, time, done) {
     // Dos golpes y una pausa, como un corazón.
     const k = time % 1.5;
     const beat = Math.exp(-k * 6) + 0.7 * Math.exp(-Math.max(0, k - 0.28) * 6) * (k > 0.28 ? 1 : 0);
-    glow(ctx, HEART.x - camX, HEART.y, 150, 130, 0.2 + 0.35 * beat, 'ruby');
+    if (!done('corazon')) glow(ctx, HEART.x - camX, HEART.y, 150, 130, 0.2 + 0.35 * beat, 'ruby');
     for (const [x, y, size] of LARDER) if (x > camX - 60 && x < camX + 1020) drawCocoon(ctx, x - camX, y, size, time);
   },
   front(ctx, camX, time) { motes(ctx, camX, time, '#b8f090', 30, 20); },

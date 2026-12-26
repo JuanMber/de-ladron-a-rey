@@ -1,4 +1,4 @@
-import type { Fighter, GoalId, GoalState, World } from './types';
+import type { Fighter, GoalId, GoalState, Spot, World } from './types';
 import { isGone } from './fighter';
 import { KINDS, RULES } from './tuning';
 
@@ -31,8 +31,10 @@ export const marksBefore = (marks: readonly string[], at: number): string[] => m
 /** Con el campamento sin avisar, los siguientes ni se han levantado. */
 export const isAsleep = (w: World, i = w.encounter): boolean => {
   const e = w.level.encounters[i];
-  return e?.asleep !== undefined && (e.unless ? !marked(w, e.unless) : marked(w, 'calma', i - 1));
+  return e?.asleep !== undefined && (e.dark ? isDark(w) : e.unless ? !marked(w, e.unless) : marked(w, 'calma', i - 1));
 };
+/** Ningún fuego de brujo encendido: nadie mira por ellos. */
+export const isDark = (w: World): boolean => w.spots.every((s) => s.kind !== 'fire' || marked(w, s.id));
 /** Se empieza sin que te hayan visto. */
 export const isSly = (w: World, i = w.encounter): boolean => w.level.encounters[i]?.stealth === true || isAsleep(w, i);
 
@@ -57,6 +59,20 @@ export const losses = (w: World): number => tally(w, 'baja');
 /** Cuántos hay que tirar, y cuántas bajas se te perdonan. */
 export const TOSS = 3;
 export const SPARE_MEN = 2;
+
+/** Las que abren las celdas, y con cuántas se ha hecho. */
+export const hasKeys = (w: World): boolean => marked(w, 'llaves');
+export const freed = (w: World): number => tally(w, 'celda');
+/** Sin el Corazón, Yara no tiene de dónde sacar sus copias. */
+export const isHeartless = (w: World): boolean => marked(w, 'corazon');
+
+/** Hasta dónde se puede volver sobre los pasos. */
+const behindYou = (w: World): number => {
+  const e = w.level.encounters[w.phase === 'walk' ? w.encounter - 1 : w.encounter];
+  return e ? Math.max(0, e.x - 960) : 0;
+};
+/** Queda alguno por hacer, y ya no hay vuelta atrás. */
+const missed = (w: World, kind: Spot['kind']): boolean => w.spots.some((s) => s.kind === kind && !marked(w, s.id) && s.x < behindYou(w));
 
 const last = (w: World): number => w.level.encounters.length - 1;
 const over = (w: World): boolean => w.phase === 'choice' || w.phase === 'end';
@@ -113,9 +129,34 @@ function look(w: World, id: GoalId): Omit<GoalNow, 'id' | 'main'> | null {
       const of = level.encounters.findIndex((e) => e.foes.some((s) => s.captive));
       return w.encounter < of || (w.encounter === of && !marked(w, 'sangre') && !w.foes.some((f) => f.captive && f.state === 'surrender')) ? null : { state: marked(w, 'sangre') ? 'lost' : w.encounter >= last(w) && w.phase !== 'walk' ? 'done' : 'open' };
     }
+    case 'salida': return { state: over(w) ? 'done' : 'open', late: w.encounter >= last(w) };
+    case 'llaves': return { state: hasKeys(w) ? 'done' : w.encounter > lastKeys(w) ? 'lost' : 'open' };
+    // Lo que abren las llaves no se cuenta hasta tenerlas, o hasta que ya no las tendrás.
+    case 'cosas': {
+      if (marked(w, 'cosas')) return { state: 'done' };
+      const spot = w.spots.find((s) => s.kind === 'gear');
+      if (!spot || (!hasKeys(w) && w.encounter <= lastKeys(w))) return null;
+      return { state: !hasKeys(w) || missed(w, 'gear') ? 'lost' : 'open', at: spot };
+    }
+    case 'presos': {
+      if (!hasKeys(w) && w.encounter <= lastKeys(w)) return null;
+      const all = w.spots.filter((s) => s.kind === 'cell').length;
+      const { riot } = level;
+      return { state: freed(w) === all ? 'done' : !hasKeys(w) || w.encounter > riot!.at || w.encounter === riot!.at && w.phase !== 'walk' ? 'lost' : 'open', count: [freed(w), all] };
+    }
+    // Se le quita mientras sueña, se le arranca en plena pelea o se recoge al final.
+    case 'corazon': return { state: isHeartless(w) || over(w) ? 'done' : 'open', late: w.encounter >= last(w) && w.phase === 'fight' };
+    case 'fuegos': {
+      const all = w.spots.filter((s) => s.kind === 'fire');
+      const now = all.filter((s) => marked(w, s.id)).length;
+      return { state: now === all.length ? 'done' : missed(w, 'fire') || w.encounter >= last(w) && w.phase !== 'walk' ? 'lost' : 'open', count: [now, all.length] };
+    }
     case 'jefe': return w.encounter < last(w) ? null : { state: over(w) ? 'done' : 'open' };
   }
 }
+
+/** La última pelea en la que alguien lleva las llaves. */
+const lastKeys = (w: World): number => w.level.encounters.reduce((n, e, i) => (e.foes.some((s) => s.keys) ? i : n), -1);
 
 /** Cómo va cada objetivo ahora mismo. Los que aún no tocan no salen. */
 export function goalsOf(w: World): GoalNow[] {
@@ -134,12 +175,12 @@ export function pursue(w: World): void {
 
 /** Lo que da para presumir, y para cobrar algo más. */
 export type Feat = typeof FEAT_IDS[number];
-const FEAT_IDS = ['paga', 'sigilo', 'granero', 'antorchas', 'puerta', 'estandarte', 'bolsa', 'aviso', 'cuerno', 'rio', 'hombres', 'publico', 'cautivo'] as const;
+const FEAT_IDS = ['paga', 'sigilo', 'granero', 'antorchas', 'puerta', 'estandarte', 'bolsa', 'aviso', 'cuerno', 'rio', 'hombres', 'publico', 'cautivo', 'presos', 'corazon', 'fuegos'] as const;
 export function featsOf(w: World): Feat[] {
   const done = goalsOf(w).filter((g) => g.state === 'done');
   const has = (id: GoalId): boolean => done.some((g) => g.id === id);
-  // La paga y la bolsa cuentan si se robaron sin pelear; lo que se defiende, si queda casi entero.
-  return FEAT_IDS.filter((id) => has(id) && ((id !== 'paga' && id !== 'bolsa') || marked(w, id)) && ((id !== 'granero' && id !== 'puerta') || w.ward!.hp >= w.ward!.maxHp * WHOLE));
+  // La paga, la bolsa y el Corazón cuentan si se robaron, no si se recogieron al final; lo que se defiende, si queda casi entero.
+  return FEAT_IDS.filter((id) => has(id) && ((id !== 'paga' && id !== 'bolsa' && id !== 'corazon') || marked(w, id)) && ((id !== 'granero' && id !== 'puerta') || w.ward!.hp >= w.ward!.maxHp * WHOLE));
 }
 /** Desde qué parte de su vida se da por entero lo que se defiende. */
 export const WHOLE = 0.7;

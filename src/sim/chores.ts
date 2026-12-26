@@ -1,20 +1,30 @@
 import { RULES } from './tuning';
 import type { Chore, Spot, World } from './types';
 import { DEPTH, isGone, random } from './fighter';
-import { holdsLine, isStashed, mark, marked } from './goals';
+import { hasKeys, holdsLine, isStashed, mark, marked } from './goals';
+import { regear, release } from './jail';
+import { snuff, tearOut } from './heist';
 
 /** Lo que se hace con las manos y lleva un rato: registrar un carro, abrir un cofre, apagar un fuego. Y lo que arde mientras nadie lo apaga. */
 
 /** Lo que hay por registrar en esta incursión. Los sacos ya cobrados no vuelven a llenarse. */
-export const spotsOf = ({ level, setup }: Pick<World, 'level' | 'setup'>): Spot[] => (level.spots ?? []).filter((s) => !s.gold || s.of >= setup.searched);
+export const spotsOf = ({ level, setup }: Pick<World, 'level' | 'setup'>): Spot[] => (level.spots ?? []).filter((s) => (!s.gold || s.of >= setup.searched) && (s.kind !== 'gear' || setup.stash !== null));
+
+/** Lo que hay que abrir y aún no se puede. */
+export const isLocked = (w: World, s: Spot): boolean => (s.kind === 'cell' || s.kind === 'gear') && !hasKeys(w);
+const isBeside = (w: World, s: Spot): boolean => !marked(w, s.id) && Math.abs(s.x - w.hero.x) < 62 && Math.abs(s.z - w.hero.z) < 44;
+/** Una celda a mano, y tú sin llaves. */
+export const lockedAt = (w: World): boolean => (w.phase === 'walk' || w.phase === 'prowl') && w.spots.some((s) => isLocked(w, s) && isBeside(w, s));
 
 /** Lo que tiene a mano el héroe, si es que hay algo. */
 export function choreAt(w: World): Chore | null {
   const h = w.hero;
   const { ward } = w;
   if (ward && ward.fire > 0 && ward.hp > 0 && (w.phase === 'fight' || w.phase === 'walk') && Math.abs(h.x - ward.x) < RULES.douseReach && h.z < RULES.douseDepth) return { id: 'fuego', x: ward.x, z: ward.z, need: RULES.douseFor };
-  if (w.phase !== 'walk' && w.phase !== 'prowl') return null;
-  const spot = w.spots.find((s) => !marked(w, s.id) && Math.abs(s.x - h.x) < 62 && Math.abs(s.z - h.z) < 44 && (s.id !== 'paga' || !isStashed(w)));
+  // En plena pelea no se está para registrar nada, pero un fuego se apaga y el Corazón se arranca.
+  const calm = w.phase === 'walk' || w.phase === 'prowl';
+  if (!calm && w.phase !== 'fight') return null;
+  const spot = w.spots.find((s) => isBeside(w, s) && !isLocked(w, s) && (calm || ((s.kind === 'fire' || s.kind === 'heart') && s.of === w.encounter)) && (s.id !== 'paga' || !isStashed(w)));
   return spot ?? null;
 }
 
@@ -34,7 +44,13 @@ export function toil(w: World): boolean {
   }
   const spot = c as Spot;
   mark(w, spot.id, spot.of);
-  w.events.push({ type: 'took', spot: spot.id, gold: spot.gold ?? 0, ...at });
+  w.events.push({ type: 'took', spot: spot.id, gold: spot.gold ?? 0, ...(spot.kind && { kind: spot.kind }), ...at });
+  switch (spot.kind) {
+    case 'gear': regear(w); break;
+    case 'cell': release(w, spot.x); break;
+    case 'fire': snuff(w); break;
+    case 'heart': tearOut(w); break;
+  }
   // Ya fuera de peligro, el oro es tuyo; con los centinelas aún cerca, cuando los dejes atrás.
   if (spot.of < w.encounter) w.stats.purse += spot.gold ?? 0;
   return false;
@@ -45,8 +61,10 @@ export function pocket(w: World): void {
   for (const s of w.spots) if (s.gold && s.of === w.encounter && marked(w, s.id)) w.stats.purse += s.gold;
 }
 
+/** Los tramos en sombra: los del sitio y lo que alumbraba cada fuego apagado. */
+export const shadesOf = (w: World): (readonly [number, number])[] => [...w.level.shade ?? [], ...w.spots.filter((s) => s.kind === 'fire' && marked(w, s.id)).map((s) => [s.x - RULES.flameShade, s.x + RULES.flameShade] as const)].sort((a, b) => a[0] - b[0]);
 /** Agachado a la sombra de un carro, no se te ve. */
-export const inShade = (w: World): boolean => w.hero.state === 'sneak' && w.hero.z <= RULES.shadeDepth && (w.level.shade ?? []).some(([a, b]) => w.hero.x > a && w.hero.x < b);
+export const inShade = (w: World): boolean => w.hero.state === 'sneak' && w.hero.z <= RULES.shadeDepth && shadesOf(w).some(([a, b]) => w.hero.x > a && w.hero.x < b);
 
 /** El fuego sigue comiendo hasta que se acaba o alguien lo apaga. Los que aguantan junto a la puerta van echando tierra. */
 export function smoulder(w: World): void {

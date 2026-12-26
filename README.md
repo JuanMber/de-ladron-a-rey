@@ -23,8 +23,8 @@ Tres etapas, cada una con su mapa de cuatro nodos y su manera de pelear.
 |---|---|---|---|
 | El callejón de la torre | La Guardia | Capitán de la guardia | Róbale la bolsa antes de que le avisen |
 | La caravana | Los Cuervos | El Tuerto | Robar la paga sin que nadie dé la voz |
-| Las mazmorras | El culto de Set | Sacerdote de Set | Entras sin armas; muertos que se levantan |
-| La Torre del Elefante | Yara | Yara | Se abre tras dos incursiones; cierra la etapa |
+| Las mazmorras | El culto de Set | Sacerdote de Set | Entras sin armas: roba las llaves, recupera lo tuyo y monta un motín |
+| La Torre del Elefante | Yara | Yara | Apaga los fuegos verdes y róbale el Corazón mientras sueña; cierra la etapa |
 
 **Mercenario, entre Aquilonia y Cimmeria, diez años después.** Vas de frente, con escudo y con gente.
 
@@ -136,9 +136,15 @@ Lo que un nivel puede pedir, y ya funciona:
 - `gaps`: boquetes por los que se cae al río ([`river.ts`](src/sim/river.ts)). Quien cae se lleva sus monedas; los jefes, tú y los tuyos no caéis.
 - `calls`: el que pide flechas con el cuerno. Al tercer toque, además, llega ayuda.
 - el objetivo `publico`: la grada, que premia la variedad y tira regalos ([`arena.ts`](src/sim/arena.ts)). `captive`: quien pelea a la fuerza y, si vive, vuelve a tu lado.
+- `keys` en un enemigo y `kind` en un `spot`: celdas (`cell`) y la puerta de tus cosas (`gear`), que piden llaves; un fuego de brujo (`fire`) o el
+  Corazón (`heart`), que también se tocan en plena pelea. Con `riot`, en qué pelea aparecen los presos soltados ([`jail.ts`](src/sim/jail.ts)).
+- Un fuego de brujo encendido levanta a los muertos de su pelea una y otra vez; apagado, deja sombra. Con `dark` en una pelea, `asleep` pide
+  que no quede ninguno ([`heist.ts`](src/sim/heist.ts)).
+
+Cómo queda la pared cuando algo ya está hecho (una reja abierta, una mesa vacía) son los `swaps` de cada sala ([`hall.ts`](src/render/hall.ts)).
 
 Los números están en `RULES`: `wardBurn` a `menDouse` para el fuego, `shadeDepth` para la sombra, `wallEvery` a `bearerHp` para la muralla y el estandarte,
-`gapDepth` a `hornCalls` para el puente, y `crowdHits` a `captiveHp` para la arena.
+`gapDepth` a `hornCalls` para el puente, `crowdHits` a `captiveHp` para la arena, y `flameRises` a `heartStuns` para la torre.
 
 ## Código
 

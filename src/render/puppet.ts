@@ -55,6 +55,7 @@ export function warmPuppets(id: LevelId): void {
     if (CLAN[kind]) add(CLAN[kind]);
     if (TURNS[kind]) add(TURNS[kind]);
   }
+  if (LEVELS[id].riot) add('bandit', true);
   // Con el rey va una de sus tres tropas, y un hechicero puede levantar muertos en cualquier sitio.
   if (nodeOf(id).stage === 'rey') { add('undead'); for (const t of TROOP_IDS) add(TROOPS[t].kind, true); }
   for (const name of sheets.keys()) if (!cast.has(name)) sheets.delete(name);

@@ -3,13 +3,13 @@ import type { Controls } from './input';
 import { headOf } from './sim/severed';
 import { isFighting, isGone, timing } from './sim/fighter';
 import { ATTACKS, ITEMS, KINDS, RULES, WEAPONS } from './sim/tuning';
-import type { Fighter, Hazard, World } from './sim/types';
+import type { Fighter, Hazard, SpotKind, World } from './sim/types';
 import { canFinish, grabTarget, heldFoe } from './sim/world';
-import { inShade } from './sim/chores';
+import { inShade, isLocked } from './sim/chores';
 import { tips } from './sim/river';
 import { choreWord } from './render/chores';
 import { linesOf, wallWord } from './ui/goals';
-import { marked, isStashed } from './sim/goals';
+import { hasKeys, marked, isStashed } from './sim/goals';
 
 /**
  * Modo por turnos: el juego espera a que le digan qué hacer. Sirve para que juegue quien no llega a tiempo, como una IA.
@@ -45,6 +45,8 @@ export interface TurnOptions {
   /** `false`: no se corta aunque haya avisos. */
   alert?: boolean;
 }
+
+const GLINTS: Record<SpotKind | 'loot', string> = { loot: 'brilla algo que registrar', cell: 'celda con alguien dentro', gear: 'puerta tras la que guardan tus cosas', fire: 'fuego verde encendido', heart: 'el Corazón del Elefante, en su mesa' };
 
 /** Traduce «derecha golpe» o «ir:3» a teclas pulsadas. */
 export function keysFor(w: World, words: readonly string[]): string[] {
@@ -85,14 +87,14 @@ export function describe(w: World): string {
   for (const g of linesOf(w)) lines.push(`  objetivo${g.main ? '' : ' secundario'}: ${g.text}${g.state === 'open' ? '' : g.state === 'done' ? ' (cumplido)' : ' (perdido)'}`);
   if (wallWord(w)) lines.push(`  ${wallWord(w)}`);
   for (const [a, b] of w.level.gaps ?? []) if (b > w.camX && a < w.camX + 960) lines.push(`  boquete en el pretil: de dx ${Math.round(a - h.x)} a ${Math.round(b - h.x)}, al fondo (profundidad hasta ${RULES.gapDepth})`);
-  for (const s of w.spots) if (!marked(w, s.id) && !(s.id === 'paga' && isStashed(w)) && s.x > w.camX && s.x < w.camX + 960) lines.push(`  brilla algo que registrar: dx ${Math.round(s.x - h.x)}, dz ${Math.round(s.z - h.z)}`);
+  for (const s of w.spots) if (!marked(w, s.id) && !(s.id === 'paga' && isStashed(w)) && s.x > w.camX && s.x < w.camX + 960) lines.push(`  ${GLINTS[s.kind ?? 'loot']}${isLocked(w, s) ? ' (cerrada, sin llaves no se abre)' : ''}: dx ${Math.round(s.x - h.x)}, dz ${Math.round(s.z - h.z)}`);
   for (const f of [...w.foes, ...w.allies]) {
     const off = f.x - w.camX;
     if (isGone(f) || f.hidden || off < -60 || off > 1020) continue;
     // La vida del jefe va en su barra; la de los demás, sobre su cabeza un rato después de cada golpe.
     const seen = !KINDS[f.kind].boss && f.sinceHit < 150;
     const notes = [
-      f.ally ? 'de los tuyos' : '', f.bearer ? 'lleva el estandarte' : '', f.runs ? (w.ward ? 'corre con la antorcha' : f.aware ? 'corre a dar el aviso' : '') : '', f.calls ? 'lleva el cuerno' : '', f.captive ? 'pelea a la fuerza' : '', tips(w, f) ? 'al borde del río' : '', f.dozes && !f.aware ? 'dormido' : '', f.aware ? '' : `no te ha visto (ojo ${Math.round(f.suspicion * 100)} %), mira a la ${f.facing > 0 ? 'derecha' : 'izquierda'}`,
+      f.ally ? 'de los tuyos' : '', f.bearer ? 'lleva el estandarte' : '', f.runs ? (w.ward ? 'corre con la antorcha' : f.aware ? 'corre a dar el aviso' : '') : '', f.calls ? 'lleva el cuerno' : '', f.captive ? 'pelea a la fuerza' : '', f.keys && !hasKeys(w) ? 'lleva las llaves' : '', tips(w, f) ? 'al borde del río' : '', f.dozes && !f.aware ? 'dormido' : '', f.aware ? '' : `no te ha visto (ojo ${Math.round(f.suspicion * 100)} %), mira a la ${f.facing > 0 ? 'derecha' : 'izquierda'}`,
       f.illusion ? 'se transparenta' : '', seen ? `vida ${Math.round(100 * f.hp / f.maxHp)} %` : '', f.shield > 0 ? 'con escudo' : '', STATES[f.state] ?? '',
       comingAt(f) && f.state !== 'attack' ? 'va a por ti' : '', f.mood === 'flee' ? 'huye' : f.mood === 'doubt' ? 'duda' : '', f.lift > RULES.overhead ? 'en lo alto' : '', !f.ally && f.sinceHit < 150 && isFighting(f) && canFinish(w, f) ? 'rematable' : '',
     ].filter(Boolean);
@@ -146,7 +148,7 @@ export class Turns {
         if (alert) warnings.push(...this.watch(w, reflexes));
         if (w.hero.hp < hp - 0.5) why.push(`te quitan ${Math.round(hp - w.hero.hp)} de vida`);
         if (w.phase !== phase || w.encounter !== wave) why.push(`ahora: ${w.phase}`);
-        for (const e of w.events) if (e.type === 'found' || e.type === 'full' || e.type === 'weaponBreak' || e.type === 'alarm' || e.type === 'robbed') why.push(e.type);
+        for (const e of w.events) if (e.type === 'found' || e.type === 'full' || e.type === 'weaponBreak' || e.type === 'alarm' || e.type === 'robbed' || e.type === 'took') why.push(e.type);
         for (const q of warnings) why.push(`${q.kind} ${q.id}${q.red ? ' en rojo' : ''}`);
       }
       if (why.length) break;

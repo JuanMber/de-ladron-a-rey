@@ -68,10 +68,31 @@ const WORDS: Record<GoalId, Words> = {
     plan: 'Decidir qué haces con el cautivo que pelea a la fuerza', now: 'El cautivo se ha rendido: déjalo ir o remátalo',
     lost: same('Has matado al cautivo, y la grada ruge. Para lo que venga, estás solo'), won: 'El cautivo vive', failed: 'El cautivo murió para divertir a la grada',
   },
+  salida: { plan: 'Salir de las mazmorras. El sacerdote de Set guarda la puerta', now: 'Sal de las mazmorras', late: 'Vence al sacerdote: guarda la salida', won: 'Estás fuera', failed: 'Sigues dentro' },
+  llaves: {
+    plan: 'Quitarle las llaves al carcelero, por la espalda o por las malas. Si lo dejas atrás, te vas sin ellas', now: 'Quítale las llaves al carcelero',
+    done: 'Tienes las llaves. Abren las rejas y la puerta de madera donde guardan tus cosas', lost: same('Las llaves se quedan atrás. Saldrás con una daga y sin ayuda'), won: 'Las llaves, en tu cinto', failed: 'Te fuiste sin las llaves',
+  },
+  cosas: {
+    plan: 'Con las llaves: recuperar tus armas, tu vino y tu bolsa, tras la puerta de madera', now: 'Recupera tus cosas: la puerta de madera', done: 'Vuelves a llevar lo tuyo. Ahora, a salir',
+    lost: same('Tus cosas se quedan atrás. No las verás hasta que salgas'), won: 'Recuperaste tus cosas', failed: 'Saliste con lo puesto',
+  },
+  presos: {
+    plan: 'Con las llaves: abrir las celdas. Cada preso peleará contigo cuando estalle el motín', now: 'Abre las celdas', done: 'No queda nadie encerrado. Cuando se oiga jaleo, vendrán',
+    won: 'Las celdas, vacías', failed: 'Quedaron presos dentro',
+  },
+  corazon: {
+    plan: 'Robar el Corazón del Elefante de la mesa de Yara: sin él, no puede hacer copias', now: 'Roba el Corazón del Elefante', late: 'El Corazón está en su mesa: arráncaselo',
+    done: 'El Corazón es tuyo. Yara ya no tiene de dónde sacar sus copias', slips: 'Yara está despierto. El Corazón late en la mesa: aguanta ahí con I y se quedará sin copias', won: 'El Corazón es tuyo', failed: 'El Corazón sigue en la torre',
+  },
+  fuegos: {
+    plan: 'Apagar los tres fuegos verdes: levantan a los muertos, y por ellos ve Yara', now: 'Apaga los fuegos verdes', done: 'La torre está a oscuras. Yara no ha visto nada: aún sueña',
+    lost: same('Un fuego verde queda encendido. Yara te ha visto venir'), won: 'Los fuegos verdes, apagados', failed: 'Quedaron fuegos encendidos',
+  },
   jefe: { plan: '', now: 'Vence al jefe', won: '', failed: '' },
 };
 
-const BOSS: Partial<Record<Level['id'], string>> = { caravana: 'Vence a El Tuerto', aldea: 'Vence a La Loba', shamar: 'Vence a Strabonus', callejon: 'Vence al capitán', puente: 'Vence a su campeón', foso: 'Vence al simio gris' };
+const BOSS: Partial<Record<Level['id'], string>> = { caravana: 'Vence a El Tuerto', aldea: 'Vence a La Loba', shamar: 'Vence a Strabonus', callejon: 'Vence al capitán', puente: 'Vence a su campeón', foso: 'Vence al simio gris', torre: 'Acaba con Yara' };
 
 /** Lo que se dice nada más entrar. */
 const START: Partial<Record<Level['id'], Way>> = {
@@ -79,6 +100,8 @@ const START: Partial<Record<Level['id'], Way>> = {
   callejon: ['El capitán de la Guardia lleva encima una bolsa que no es suya. Lo que brilla se registra con I', 'El capitán de la Guardia lleva encima una bolsa que no es suya. Lo que brilla se registra con Agarrar'],
   puente: same('Al otro lado espera su campeón. Fíjate en el pretil: por donde está roto se cae al río'),
   foso: same('Cuatro rondas. La grada paga por ver cosas distintas: no repitas siempre el mismo golpe'),
+  mazmorras: ['Tu celda se ha quedado abierta. El carcelero, ahí delante, lleva las llaves al cinto: llega agachado con L y quítaselas con I', 'Tu celda se ha quedado abierta. El carcelero, ahí delante, lleva las llaves al cinto: llega agachado con Bloquear y quítaselas con Agarrar'],
+  torre: ['El Corazón del Elefante está arriba. Yara mira por los fuegos verdes: apágalos con I, y a oscuras no te verán', 'El Corazón del Elefante está arriba. Yara mira por los fuegos verdes: apágalos con Agarrar, y a oscuras no te verán'],
   aldea: same('Te pagan por el granero, al otro lado de la aldea. La flecha dice dónde queda'),
   shamar: same('Ese hombre lleva tu estandarte. Que llegue vivo a la puerta: la muralla lo está esperando'),
 };
@@ -119,6 +142,7 @@ export function wallWord(w: World): string {
 export function goalNews(w: World, id: GoalId, state: GoalState | 'late', touch: boolean): string {
   if (w.phase === 'choice' || w.phase === 'end') return '';
   const t = WORDS[id];
+  if (id === 'corazon' && state === 'late') return marked(w, 'corazon') ? '' : touch ? t.slips!.replace('con I', 'con Agarrar') : t.slips!;
   return (state === 'done' ? t.done : state === 'late' ? ((id === 'paga' ? w.encounter > 0 && isStashed(w) : marked(w, 'paso')) ? t.slips : '') : t.lost?.[touch ? 1 : 0]) ?? '';
 }
 
@@ -128,5 +152,5 @@ export const planOf = (level: Level): { main: boolean; text: string }[] => (leve
 /** Cómo quedó cada cosa, para la pantalla del botín. */
 export const resultsOf = (w: World): { state: GoalState; text: string }[] => goalsOf(w).filter((g) => g.id !== 'jefe').map((g) => ({
   state: g.state === 'done' ? 'done' : 'lost',
-  text: (g.state === 'done' ? WORDS[g.id].won : WORDS[g.id].failed) + (g.count && g.id !== 'rondas' && g.id !== 'cuerno' ? ` (${g.count[0]} de ${g.count[1]})` : g.bar !== undefined && (g.id === 'granero' || g.id === 'puerta') ? `, al ${Math.ceil(g.bar * 100)} %` : g.id === 'paga' && !marked(w, 'paga') ? '. Se la quitaste a El Tuerto' : ''),
+  text: (g.state === 'done' ? WORDS[g.id].won : WORDS[g.id].failed) + (g.count && g.id !== 'rondas' && g.id !== 'cuerno' ? ` (${g.count[0]} de ${g.count[1]})` : g.bar !== undefined && (g.id === 'granero' || g.id === 'puerta') ? `, al ${Math.ceil(g.bar * 100)} %` : g.id === 'paga' && !marked(w, 'paga') ? '. Se la quitaste a El Tuerto' : g.id === 'corazon' && !marked(w, 'corazon') ? '. Lo cogiste al final' : ''),
 }));

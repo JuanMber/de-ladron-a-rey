@@ -20,6 +20,8 @@ export interface Spawn {
   calls?: boolean;
   /** Pelea a la fuerza. */
   captive?: boolean;
+  /** Lleva las llaves de las celdas. */
+  keys?: boolean;
   /** Va derecho a por quien lleva el estandarte. */
   hunts?: boolean;
   /** Se cae de la lista si el mapa ha debilitado al enemigo. */
@@ -36,6 +38,8 @@ export interface Encounter {
   asleep?: readonly Spawn[];
   /** Lo de `asleep` no depende de la pelea anterior, sino de que esto no haya pasado. */
   unless?: string;
+  /** Lo de `asleep` pide que no quede encendido ningún fuego de brujo. */
+  dark?: boolean;
   /** Oleada: empieza sola en el mismo sitio, pasados estos fotogramas. */
   wait?: number;
   /** Caen flechas mientras dura. */
@@ -61,6 +65,8 @@ export interface Level {
   road?: number;
   /** Dónde se clava el estandarte, y en qué pelea ya está clavado. */
   escort?: { x: number; until: number };
+  /** En qué pelea aparecen los presos que hayas soltado, y por dónde se van al acabar. */
+  riot?: { at: number; out: number };
   /** Boquetes del pretil: por ahí se cae al río. */
   gaps?: readonly (readonly [number, number])[];
   encounters: readonly Encounter[];
@@ -170,20 +176,36 @@ export const LEVELS: Readonly<Record<LevelId, Level>> = {
     ],
   },
   mazmorras: {
-    id: 'mazmorras', name: 'Las mazmorras', width: 5000, boss: 'priest',
+    id: 'mazmorras', name: 'Las mazmorras', width: 5000, boss: 'priest', riot: { at: 3, out: 3500 },
+    goals: [{ id: 'salida', main: true }, { id: 'llaves' }, { id: 'cosas' }, { id: 'presos' }],
+    spots: [
+      { id: 'celda1', kind: 'cell', x: 226, z: 8, need: 60, of: 0 },
+      { id: 'cosas', kind: 'gear', x: 1816, z: 8, need: 75, of: 1 },
+      { id: 'celda2', kind: 'cell', x: 2774, z: 8, need: 60, of: 2 },
+      { id: 'celda3', kind: 'cell', x: 3184, z: 8, need: 60, of: 2 },
+    ],
+    // Los pilares, la celda abierta y el arco del desagüe.
+    shade: [[660, 860], [925, 1075], [1385, 1615], [1925, 2075], [2130, 2330], [2925, 3075]],
     encounters: [
+      // El carcelero, solo y de espaldas.
       { x: 900, stealth: true, foes: [
-        { kind: 'cultist', from: 'right', z: 50, at: 80, looks: 1 },
+        { kind: 'cultist', from: 'right', z: 50, at: 80, looks: 1, keys: true },
       ] },
+      // Entre uno que pasea y otro que vigila, la puerta tras la que guardan tus cosas. El del fondo tiene otro juego de llaves.
       { x: 1700, stealth: true, foes: [
         { kind: 'cultist', from: 'right', z: 25, at: 20, looks: 1, patrols: true },
-        { kind: 'cultist', from: 'right', z: 85, at: 330, looks: 1 },
+        { kind: 'cultist', from: 'right', z: 85, at: 330, looks: 1, keys: true },
       ] },
       { x: 2600, foes: [
         { kind: 'undead', from: 'right', z: 40 },
         { kind: 'undead', from: 'left', z: 80 },
         { kind: 'cultist', from: 'right', z: 70, far: 180, carries: 'set' },
+      ], asleep: [
+        // En silencio, aún no han levantado a los muertos.
+        { kind: 'cultist', from: 'right', z: 75, at: -140, looks: 1, patrols: true },
+        { kind: 'cultist', from: 'right', z: 40, at: 350, looks: 1, carries: 'set' },
       ] },
+      // El motín: por la izquierda, con los suyos, llegan los presos que hayas soltado.
       { x: 3450, foes: [
         { kind: 'brute', from: 'right', z: 50 },
         { kind: 'cultist', from: 'left', z: 25, far: 80 },
@@ -198,6 +220,18 @@ export const LEVELS: Readonly<Record<LevelId, Level>> = {
   },
   torre: {
     id: 'torre', name: 'La Torre del Elefante', width: 4300, boss: 'sorcerer',
+    goals: [{ id: 'corazon', main: true }, { id: 'jefe', main: true }, { id: 'fuegos' }, { id: 'sacos' }],
+    spots: [
+      { id: 'fuego1', kind: 'fire', x: 500, z: 8, need: 50, of: 0 },
+      { id: 'joya1', x: 790, z: 8, need: 60, of: 0, gold: 8 },
+      { id: 'joya2', x: 1500, z: 8, need: 60, of: 1, gold: 6 },
+      { id: 'fuego2', kind: 'fire', x: 1679, z: 8, need: 70, of: 1 },
+      { id: 'joya3', x: 2210, z: 8, need: 60, of: 1, gold: 8 },
+      { id: 'fuego3', kind: 'fire', x: 2500, z: 8, need: 70, of: 2 },
+      { id: 'corazon', kind: 'heart', x: 3763, z: 8, need: 90, of: 4 },
+    ],
+    // Los pilares, las hornacinas y la librería. Con su fuego apagado, también lo que alumbraba.
+    shade: [[700, 880], [925, 1075], [1925, 2075], [2940, 3330]],
     encounters: [
       { x: 900, stealth: true, foes: [
         { kind: 'cultist', from: 'right', z: 30, at: 30, looks: 1, patrols: true, carries: 'loto' },
@@ -218,8 +252,11 @@ export const LEVELS: Readonly<Record<LevelId, Level>> = {
       { x: 2700, wait: 200, foes: [
         { kind: 'spider', from: 'right', z: 55 },
       ] },
-      { x: 3650, foes: [
+      // Con los tres fuegos apagados, Yara no ha visto nada: sueña con el loto en su trono, y el Corazón está al otro lado.
+      { x: 3650, dark: true, foes: [
         { kind: 'sorcerer', from: 'right', z: 55 },
+      ], asleep: [
+        { kind: 'sorcerer', from: 'right', z: 30, at: -140, looks: -1, dozes: true },
       ] },
     ],
   },

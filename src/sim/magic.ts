@@ -3,6 +3,7 @@ import type { AttackId, Fighter, Hazard, Projectile, World } from './types';
 import { DEPTH, hurt, isFighting, isGone, random, shielded } from './fighter';
 import { mine } from './items';
 import { blow } from './river';
+import { isHeartless } from './goals';
 
 function shoot(w: World, f: Fighter, h: Fighter, kind: Projectile['kind'], speed: number, damage: number, spread = 0): void {
   const flight = Math.max(20, Math.abs(h.x - f.x) / speed);
@@ -35,7 +36,7 @@ export function unleash(w: World, f: Fighter, h: Fighter = w.hero): void {
     case 'throwKnife': shoot(w, f, h, 'knife', 11, damage); break;
     case 'bolt':
       shoot(w, f, h, 'bolt', 5.6, damage);
-      if (f.stage >= 2 && !f.illusion) { shoot(w, f, h, 'bolt', 5.2, damage, 0.55); shoot(w, f, h, 'bolt', 5.2, damage, -0.55); }
+      if (f.stage >= 2 && !f.illusion && !isHeartless(w)) { shoot(w, f, h, 'bolt', 5.2, damage, 0.55); shoot(w, f, h, 'bolt', 5.2, damage, -0.55); }
       break;
     case 'silk': shoot(w, f, h, 'silk', 7.2, damage); break;
     case 'serpents': {

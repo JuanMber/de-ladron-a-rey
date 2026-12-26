@@ -3,7 +3,7 @@ import { isFighting, isGone, timing } from '../src/sim/fighter';
 import type { Fighter, Input, World } from '../src/sim/types';
 import { canFinish, canSpare, grabTarget, heldFoe, retry, step } from '../src/sim/world';
 import { hasPurse, isStashed, marked } from '../src/sim/goals';
-import { choreAt } from '../src/sim/chores';
+import { choreAt, isLocked, shadesOf } from '../src/sim/chores';
 import { turnsIn } from '../src/sim/stealth';
 import { tips } from '../src/sim/river';
 import { input } from './helpers';
@@ -108,7 +108,7 @@ export const thief: Bot = (w) => {
 export const ghost: Bot = (w) => {
   if (w.phase !== 'prowl') return dutiful(reader)(w);
   const h = w.hero;
-  const shades = w.level.shade ?? [];
+  const shades = shadesOf(w);
   const inside = shades.some(([a, b]) => h.x > a + 6 && h.x < b - 6);
   const posts = w.foes.filter((f) => !isGone(f) && !f.aware);
   const wary = posts.filter((f) => !f.dozes && Math.abs(f.x - h.x) < 470 && ((h.x - f.x) * f.facing > 0 || turnsIn(f) < 95));
@@ -122,7 +122,7 @@ export const ghost: Bot = (w) => {
     return input({ block: true, x: Math.sign(to - h.x), z: h.z > 6 ? -1 : 0 });
   }
   if (h.state === 'toil') return input();
-  const spot = w.spots.find((s) => !marked(w, s.id) && s.of === w.encounter && Math.abs(s.x - h.x) < 60);
+  const spot = w.spots.find((s) => !marked(w, s.id) && !isLocked(w, s) && s.of === w.encounter && Math.abs(s.x - h.x) < 60);
   if (spot && choreAt(w)) return input({ grab: w.frame % 8 === 0 });
   const f = posts.filter((o) => o.x > h.x - 20 && o.kind !== 'brute' && (!KINDS[o.kind].boss || hasPurse(w, o))).sort((a, b) => a.x - b.x)[0];
   if (!f) return input({ block: true, x: 1 });
@@ -137,7 +137,7 @@ export const dutiful = (by: Bot): Bot => (w) => {
   const h = w.hero;
   if (h.state === 'toil') return input();
   if (w.phase === 'walk') {
-    const spot = w.spots.find((s) => !marked(w, s.id) && (s.id !== 'paga' || !isStashed(w)) && Math.abs(s.x - h.x) < 900);
+    const spot = w.spots.find((s) => !marked(w, s.id) && (s.id !== 'paga' || !isStashed(w)) && !isLocked(w, s) && s.of < w.encounter + (w.level.encounters[w.encounter]?.stealth ? 0 : 1) && Math.abs(s.x - h.x) < 1000);
     if (spot) {
       const [dx, dz] = [spot.x - h.x, spot.z - h.z];
       if (Math.abs(dx) < 30 && Math.abs(dz) < 20) return input({ grab: w.frame % 8 === 0 });
@@ -146,6 +146,13 @@ export const dutiful = (by: Bot): Bot => (w) => {
   }
   const { ward } = w;
   const close = w.foes.some((f) => isFighting(f) && Math.abs(f.x - h.x) < 170);
+  // Un fuego de brujo se apaga, y el Corazón se arranca, en cuanto no hay nadie encima.
+  const task = w.phase === 'fight' && w.spots.find((s) => (s.kind === 'fire' || s.kind === 'heart') && s.of === w.encounter && !marked(w, s.id));
+  if (task && !w.foes.some((f) => isFighting(f) && f.state !== 'down' && Math.abs(f.x - h.x) < 130) && !w.hazards.some((z) => Math.abs(z.x - h.x) < 70) && !w.shots.some((s) => Math.abs(s.x - h.x) < 150)) {
+    const [dx, dz] = [task.x - h.x, task.z - h.z];
+    if (Math.abs(dx) < 30 && Math.abs(dz) < 20) return input({ grab: w.frame % 8 === 0 });
+    return input({ x: Math.abs(dx) >= 30 ? Math.sign(dx) : 0, z: Math.abs(dz) >= 20 ? Math.sign(dz) : 0 });
+  }
   if (ward && ward.fire > 4 && ward.hp > 0 && !close && (w.phase === 'fight' || w.phase === 'walk') && (w.phase === 'walk' || !w.foes.some((f) => isFighting(f) && KINDS[f.kind].arson && Math.abs(f.x - ward.x) < 420))) {
     const dx = ward.x - h.x;
     if (Math.abs(dx) < RULES.douseReach - 30 && h.z < RULES.douseDepth - 8) return input({ grab: w.frame % 8 === 0 });

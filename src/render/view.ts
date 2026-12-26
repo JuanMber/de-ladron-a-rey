@@ -19,9 +19,10 @@ import { sweep } from './brush';
 import { drawBehind, drawRings, drawSting, drawWound, covered, drawYou, maskedThreat } from './crowd';
 import { drawAims, drawHazards, drawShots } from './hazards';
 import { drawTurn, drawWatch } from './watch';
-import { choreAt, inShade } from '../sim/chores';
+import { choreAt, inShade, lockedAt } from '../sim/chores';
+import { hasKeys, marked } from '../sim/goals';
 import { tips } from '../sim/river';
-import { choreWord, drawBanner, drawErrand, drawGaps, drawPointer, drawSpots, drawToil, drawTorchMark } from './chores';
+import { choreWord, drawBanner, drawErrand, drawGaps, drawPointer, drawSorcery, drawSpots, drawToil, drawTorchMark } from './chores';
 import { drawDrop } from './items';
 import { drawGate, drawGatePost } from './siege';
 import { gateKeep } from './crown';
@@ -240,7 +241,7 @@ export class View {
 
     const camX = w.camX;
     this.heart = w.heart;
-    this.scene.draw(ctx, camX, this.time, this.flash, w.crowd / 100);
+    this.scene.draw(ctx, camX, this.time, this.flash, w.crowd / 100, (spot) => marked(w, spot));
     this.fx.drawGround(ctx, camX);
     if (w.ward) drawKeep(ctx, w.level.id === 'shamar' ? gateKeep() : barnKeep(), w.ward, camX, this.opts.calm ? 0 : this.time, w.phase === 'fight' && !choreAt(w));
     for (const d of w.drops) if (d.x > camX - 60 && d.x < camX + VIEW_W + 60) drawDrop(ctx, d.item, d.x - camX, GROUND + d.z, d.t, this.time);
@@ -258,6 +259,7 @@ export class View {
       .sort((a, b) => layer(a) + over(w, a) - layer(b) - over(w, b));
     for (const f of all) this.shadow(f, camX);
     drawRings(ctx, w);
+    drawSorcery(ctx, w, this.time);
     for (const f of all) this.figure(w, f);
     // Quien va a pegar no se esconde detrás de otro.
     if (w.phase === 'fight') for (const f of all) { const k = f.kind === 'hero' ? 0 : maskedThreat(w, f); if (k > 0) this.figure(w, f, TELL.ghost * k); }
@@ -276,6 +278,7 @@ export class View {
     for (const f of all) this.marker(w, f);
     const word = w.phase === 'dead' ? '' : choreWord(w);
     if (word) this.label(`${this.opts.grabLabel}  ${word}`, w.hero.x - camX, this.top(w.hero) - 14, '#ffd79a', 22);
+    else if (word === '' && w.phase !== 'dead' && lockedAt(w)) this.label('Cerrado: hacen falta las llaves', w.hero.x - camX, this.top(w.hero) - 14, '#b9c0cc', 20);
     if (w.hero.state === 'toil') drawToil(ctx, w, this.top(w.hero) + 40);
     if (gated) drawGatePost(ctx, camX);
     this.scene.front(ctx, camX, this.time);
@@ -399,6 +402,7 @@ export class View {
     if (w.ward && KINDS[f.kind].arson && w.phase === 'fight' && isFighting(f) && !isGone(f)) drawTorchMark(ctx, x, top - 4, this.time + f.id);
     const word = this.fx.words.find((q) => q.id === f.id);
     if (!word && w.phase === 'fight' && isFighting(f) && !isGone(f) && (f.calls || (f.runs && !w.ward))) drawErrand(ctx, x, top - 6, f.calls ? 'cuerno' : 'aviso', this.time);
+    if (!word && f.keys && !isGone(f) && !hasKeys(w)) drawErrand(ctx, x, top - (f.aware ? 6 : 26), 'llaves', this.time);
     if (word) {
       ctx.globalAlpha = Math.min(1, word.life / 25);
       this.label(word.text, x, top - 12 - (95 - word.life) * 0.12, word.color, word.size ?? 21);

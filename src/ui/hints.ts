@@ -24,16 +24,16 @@ const HINTS: Record<LevelId, readonly (Hint | null)[]> = {
     ['Primero su arquero. Si no, te tendrán a tiro los dos', 'Primero su arquero. Si no, te tendrán a tiro los dos'],
   ],
   mazmorras: [
-    SNEAK,
-    ['La daga es corta y rápida. Remata antes que la espada', 'La daga es corta y rápida. Remata antes que la espada'],
+    ['Ese es el carcelero. Llega a su espalda agachado, con L, y quítale las llaves con I', 'Ese es el carcelero. Llega a su espalda agachado, con Bloquear, y quítale las llaves con Agarrar'],
+    ['Tus cosas están tras la puerta de madera. Ábrela cuando el que pasea se aleje: lo empezado no se pierde. Si no te oyen, no despertarán a los muertos', 'Tus cosas están tras la puerta de madera. Ábrela cuando el que pasea se aleje: lo empezado no se pierde. Si no te oyen, no despertarán a los muertos'],
     ['Los muertos se levantan. Acábalos con K o rematándolos', 'Los muertos se levantan. Acábalos con el golpe pesado o rematándolos'],
-    null,
+    ['Un bruto y dos por los lados. Aquí es donde vendrían bien unos amigos', 'Un bruto y dos por los lados. Aquí es donde vendrían bien unos amigos'],
     ['Las serpientes van en línea. Sal hacia arriba o hacia abajo', 'Las serpientes van en línea. Sal hacia arriba o hacia abajo'],
   ],
   torre: [
     SNEAK,
-    null,
-    null,
+    ['Mientras arda el fuego verde, los muertos se levantan una y otra vez. Hazte sitio y apágalo con I', 'Mientras arda el fuego verde, los muertos se levantan una y otra vez. Hazte sitio y apágalo con Agarrar'],
+    ['Otro fuego verde. Si no lo apagas, pondrá en pie a los que caigan', 'Otro fuego verde. Si no lo apagas, pondrá en pie a los que caigan'],
     ['Cuando su sombra te busque, apártate. Abajo se la puede herir', 'Cuando su sombra te busque, apártate. Abajo se la puede herir'],
     ['Su magia no se bloquea: esquívala. Las copias se deshacen al tocarlas', 'Su magia no se bloquea: esquívala. Las copias se deshacen al tocarlas'],
   ],
@@ -99,6 +99,18 @@ const ASLEEP: Partial<Record<LevelId, readonly (Hint | null)[]>> = {
     ['Dos duermen y uno ronda. Si se da la vuelta, métete en un portal, agachado, y espera', 'Dos duermen y uno ronda. Si se da la vuelta, métete en un portal, agachado, y espera'],
     ['El capitán está de espaldas. Llega agachado y quítale la bolsa con I, o empieza tú la pelea', 'El capitán está de espaldas. Llega agachado y quítale la bolsa con Agarrar, o empieza tú la pelea'],
   ],
+  mazmorras: [
+    null,
+    null,
+    ['Rezan, y los muertos siguen quietos. Hay una celda entre los dos', 'Rezan, y los muertos siguen quietos. Hay una celda entre los dos'],
+  ],
+  torre: [
+    null,
+    null,
+    null,
+    null,
+    ['Yara sueña con el loto. No corras: pasa agachado y coge el Corazón, o empieza tú la pelea', 'Yara sueña con el loto. No corras: pasa agachado y coge el Corazón, o empieza tú la pelea'],
+  ],
   caravana: [
     null,
     null,
@@ -107,6 +119,8 @@ const ASLEEP: Partial<Record<LevelId, readonly (Hint | null)[]>> = {
     ['El Tuerto está de espaldas. El primer golpe puede ser tuyo', 'El Tuerto está de espaldas. El primer golpe puede ser tuyo'],
   ],
 };
+/** Si de los que duermen aquí ya se dice algo propio. */
+export const hasDream = (id: LevelId, encounter: number): boolean => !!ASLEEP[id]?.[encounter];
 export const hintFor = (id: LevelId, encounter: number, touch: boolean, asleep = false): string => ((asleep && ASLEEP[id]) || HINTS[id])[encounter]?.[touch ? 1 : 0] ?? '';
 
 /** La primera pelea, lección a lección: qué hacer, qué cambiar si no sale y qué se dice cuando sale. */
@@ -197,6 +211,9 @@ export function moveList(w: World, touch: boolean): string {
   return rows.map(([name, keys, pads]) => `<div><dt>${name}</dt><dd>${touch ? pads : keys}</dd></div>`).join('');
 }
 /** Cuando Tsotha-lanti pierde la cabeza. */
+/** Los presos de las mazmorras, al llegar y al irse. */
+export const RIOT = 'El motín: los que has soltado pelean contigo. Que te quiten gente de encima y ve a por el bruto';
+export const PARTING = 'Se van por el desagüe. Tú no cabes entre los hierros: tu salida es por encima del sacerdote';
 export const CAPTIVE = 'El cautivo se rinde. Si lo dejas en paz, peleará a tu lado en la última ronda. Si lo rematas, la grada rugirá';
 export const HEADLESS = 'La cabeza manda: pégale cuando baje. Si tumbas el cuerpo, bajará a levantarlo';
 /** Cuando cae Ascalante y llega lo que Toth-Amón mandó. */

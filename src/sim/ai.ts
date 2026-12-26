@@ -6,7 +6,7 @@ import { drift, grope, isHeadless } from './severed';
 import { unmask, WAYS } from './beasts';
 import { drill } from './lessons';
 import { watch } from './stealth';
-import { mark } from './goals';
+import { mark, isHeartless } from './goals';
 import { laneOpen, moveOn, post, waits, wayOf } from './tactics';
 
 export function walk(f: Fighter, dx: number, dz: number, speed: number): void {
@@ -44,7 +44,8 @@ function chooseAttack(w: World, f: Fighter, dist: number): AttackId {
 
 function newCooldown(w: World, f: Fighter): number {
   const [min, max] = f.calls ? RULES.hornEvery : KINDS[f.kind].cooldown;
-  const pace = f.illusion ? 1.8 : f.mood === 'doubt' ? 1.7 : KINDS[f.kind].boss && f.hp < f.maxHp * 0.5 ? 0.65 : 1;
+  // Sin el Corazón, Yara se queda sin trucos y ataca con lo que tiene, más deprisa.
+  const pace = f.illusion ? 1.8 : f.kind === 'sorcerer' && isHeartless(w) ? 0.55 : f.mood === 'doubt' ? 1.7 : KINDS[f.kind].boss && f.hp < f.maxHp * 0.5 ? 0.65 : 1;
   // El sacerdote deja respirar mientras los suyos te tienen ocupado.
   const helped = f.kind === 'priest' && w.foes.some((o) => o !== f && isFighting(o));
   // Sin escudo, las flechas pesan más: el arquero tira menos mientras otros te tienen ocupado.
@@ -109,6 +110,8 @@ function blink(w: World, f: Fighter): void {
 }
 
 function mirror(w: World, f: Fighter): void {
+  // Sin el Corazón no hay de dónde sacarlas.
+  if (isHeartless(w)) { blink(w, f); return; }
   for (const at of [0.2, 0.8]) {
     const c = join(w, 'sorcerer', w.lockX + 960 * at, 20 + random(w) * 70);
     c.illusion = true;

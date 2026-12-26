@@ -30,13 +30,18 @@ export type Order = 'follow' | 'charge' | 'hold';
 
 /** Lo que se viene a hacer en una incursión. */
 export type GoalId = 'paga' | 'sacos' | 'sigilo' | 'granero' | 'antorchas' | 'puerta' | 'estandarte' | 'jefe'
-  | 'bolsa' | 'aviso' | 'orilla' | 'cuerno' | 'rio' | 'hombres' | 'rondas' | 'publico' | 'cautivo';
+  | 'bolsa' | 'aviso' | 'orilla' | 'cuerno' | 'rio' | 'hombres' | 'rondas' | 'publico' | 'cautivo'
+  | 'salida' | 'llaves' | 'cosas' | 'presos' | 'corazon' | 'fuegos';
 export type GoalState = 'open' | 'done' | 'lost';
 
 /** Algo que se hace con las manos y cuántos fotogramas pide. */
 export interface Chore { id: string; x: number; z: number; need: number }
-/** Un carro o una tienda que registrar, y a qué pelea pertenece. */
-export interface Spot extends Chore { of: number; gold?: number }
+/**
+ * Un carro o una tienda que registrar, y a qué pelea pertenece. Lo demás que pide las manos lleva `kind`: una celda cerrada, la puerta
+ * tras la que guardan tus cosas, un fuego de brujo que apagar o el Corazón del Elefante. Los dos últimos, también en plena pelea.
+ */
+export interface Spot extends Chore { of: number; gold?: number; kind?: SpotKind }
+export type SpotKind = 'cell' | 'gear' | 'fire' | 'heart';
 
 export type Mood = 'firm' | 'doubt' | 'flee' | 'surrender';
 
@@ -140,6 +145,10 @@ export interface Fighter {
   hunts?: boolean;
   /** Se ha dormido en la guardia: no ve, pero oye. */
   dozes?: boolean;
+  /** Lleva las llaves de las celdas al cinto. */
+  keys?: boolean;
+  /** Se marcha, hasta aquí: los presos no se quedan. */
+  leaves?: number;
   /** Lleva el estandarte: no pelea, y hay que llevarlo entero. */
   bearer?: boolean;
 }
@@ -231,7 +240,7 @@ export type SimEvent =
   | { type: 'block' | 'clang' | 'guardBreak' | 'shieldBreak'; id: number; dir: 1 | -1; from?: number; heavy?: boolean } & At
   | {
     type: 'finisher' | 'death' | 'surrender' | 'flee' | 'doubt' | 'grab' | 'throw' | 'fall' | 'dodge' | 'exhausted' | 'kneel' | 'mercy'
-    | 'robbed' | 'alarm' | 'drink' | 'drunk' | 'noWine' | 'sated' | 'spilt' | 'weaponBreak' | 'collapse' | 'rise' | 'summon' | 'blink' | 'vanish' | 'cast' | 'shove'
+    | 'robbed' | 'keys' | 'raised' | 'alarm' | 'drink' | 'drunk' | 'noWine' | 'sated' | 'spilt' | 'weaponBreak' | 'collapse' | 'rise' | 'summon' | 'blink' | 'vanish' | 'cast' | 'shove'
     | 'order' | 'reinforced' | 'fallen' | 'howl' | 'signal' | 'thud' | 'gateBreak' | 'wardHit' | 'wardLost' | 'behead'
     | 'fiend' | 'lurk' | 'emerge' | 'crack' | 'molten' | 'mend' | 'unmask' | 'climb' | 'webbed' | 'respite'
     | 'cry' | 'furious' | 'notYet' | 'cantDrink' | 'noItem' | 'noTarget' | 'asleep' | 'dazed' | 'fester';
@@ -243,7 +252,9 @@ export type SimEvent =
   | { type: 'erupt'; kind: Hazard['kind'] } & At
   /** Un objetivo se cumple, se pierde o, `late`, se complica. */
   | { type: 'goal'; goal: GoalId; state: GoalState | 'late' }
-  | { type: 'took'; id: number; spot: string; gold: number } & At
+  | { type: 'took'; id: number; spot: string; gold: number; kind?: SpotKind } & At
+  /** Los presos que has soltado llegan a la pelea. */
+  | { type: 'riot'; id: number; men: number } & At
   /** `doused`: menos fuego. `slipped`: uno de las antorchas ha pasado. `wall`: tiran desde la muralla. */
   | { type: 'doused' | 'slipped' | 'wall'; id: number } & At
   /** `warns`: uno echa a correr con el aviso. `splash`: al río. `freed`: el gladiador se pone a tu lado. `bored`: el público pide otro lobo. */
@@ -302,6 +313,8 @@ export interface Setup {
   gate: number;
   /** Lo que llevas en la bolsa. */
   bag: readonly ItemId[];
+  /** Lo que te quitaron al encerrarte, y que está en algún sitio. */
+  stash: Pick<Setup, 'weapon' | 'uses' | 'wine' | 'bag'> | null;
   /** Queda algo por encontrar: solo la primera vez. */
   finds: boolean;
   /** Peleas de esta incursión cuyas monedas ya se cobraron. */

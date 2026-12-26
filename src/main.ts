@@ -18,7 +18,7 @@ import { isFighting } from './sim/fighter';
 import { canFinish, canSpare, createWorld, grabTarget, isDrunk, NO_INPUT, retry, sparedCount, step } from './sim/world';
 import { itemIcon, MapScreen, showSpoils } from './ui/campaign';
 import { headOf } from './sim/severed';
-import { CAPTIVE, DOZING, fireHint, FIEND, HURTS, REDTIP, SKIPPED, lessonText, praise, tipList, tipText, type TipId, furyHint, HEADLESS, UNMASKED, hintFor, itemHint, kneeling, lessonFor, moveList, shieldHint, wineHint, spiltHint, DRUNK, RINGS, stance } from './ui/hints';
+import { CAPTIVE, PARTING, RIOT, DOZING, fireHint, FIEND, HURTS, REDTIP, SKIPPED, lessonText, praise, tipList, tipText, type TipId, furyHint, HEADLESS, UNMASKED, hasDream, hintFor, itemHint, kneeling, lessonFor, moveList, shieldHint, wineHint, spiltHint, DRUNK, RINGS, stance } from './ui/hints';
 import { goalNews, linesOf, resultsOf, startNotice, wallWord } from './ui/goals';
 import { isAsleep } from './sim/goals';
 import { Turns } from './turns';
@@ -254,9 +254,10 @@ function advance(): void {
   for (const e of world.events) {
     // Sin nadie a la vista, el consejo de sigilo no dice nada: espera a que asome el primero.
     if (e.type === 'encounter' && world.phase === 'prowl') sneakTold = false;
-    else if (e.type === 'encounter' && !world.lesson) say(hintFor(world.level.id, e.index, touching));
+    else if (e.type === 'encounter' && !world.lesson) say(world.events.some((o) => o.type === 'riot') ? RIOT : hintFor(world.level.id, e.index, touching));
     if (e.type === 'clear' || (e.type === 'shieldBreak' && e.id !== 0)) keep();
     if (e.type === 'clear' && !(schooled && e.index === 0)) say(lessonFor(world.level.id, e.index, touching), 420);
+    if (e.type === 'clear' && world.allies.some((f) => f.leaves === world.level.riot?.out)) say(PARTING, 420);
     if (e.type === 'learnt') { say(praise(e.step), 48, true); if (e.step === 'roll') graduated(); }
     if (e.type === 'schooled') graduated();
     if (e.type === 'exhausted' && e.id === 0) tip('aliento');
@@ -286,7 +287,7 @@ function advance(): void {
     sneakTold = true;
     say(hintFor(world.level.id, world.encounter, touching, isAsleep(world)), 540);
   }
-  if (!dozeTold && world.phase === 'prowl' && world.foes.some((f) => f.dozes && f.state === 'idle' && f.x < world.camX + 900)) { dozeTold = true; say(DOZING[touching ? 1 : 0], 420); }
+  if (!dozeTold && world.phase === 'prowl' && world.foes.some((f) => f.dozes && f.state === 'idle' && f.x < world.camX + 900)) { dozeTold = true; if (!hasDream(world.level.id, world.encounter)) say(DOZING[touching ? 1 : 0], 420); }
   const weak = world.phase === 'fight' && world.hero.t % 12 === 0 ? grabTarget(world) : null;
   if (weak && !weak.captive && canFinish(world, weak)) tip('rematar');
   if (!wineTold && !world.lesson && world.wine > 0 && world.phase === 'fight' && world.hero.hp < world.hero.maxHp * 0.45) {

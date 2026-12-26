@@ -2,6 +2,7 @@ import { LEVELS, type LevelId } from '../sim/levels';
 import { VIEW_W } from '../sim/world';
 import { art, type ArtName } from './art';
 import { blaze, flicker, glow, type Hue } from './blaze';
+import { makeCanvas } from './paint';
 import { warmPuppets } from './puppet';
 import { CHUNK, GROUND, inChunks, type Scene, VIEW_H, vignette } from './scene';
 
@@ -24,9 +25,14 @@ interface Hall {
   /** Luz que se pinta sobre un tramo ya terminado. */
   tint?: (ctx: Ctx, x0: number) => void;
   /** Lo que se mueve en la pared, además del fuego. */
-  alive?: (ctx: Ctx, camX: number, time: number) => void;
+  alive?: (ctx: Ctx, camX: number, time: number, done: (spot: string) => boolean) => void;
   front: (ctx: Ctx, camX: number, time: number) => void;
+  /** Cómo queda la pared donde ya se ha hecho algo: una reja abierta, una mesa vacía. */
+  swaps?: readonly Swap[];
 }
+
+/** Un trozo de pared que cambia. Coordenadas de su lámina, a tamaño de pantalla; `paint` pinta encima de ella antes de apagarla. */
+export interface Swap { spot: string; chunk: number; box: readonly [x: number, y: number, w: number, h: number]; paint: (ctx: Ctx, art: HTMLImageElement | HTMLCanvasElement | ImageBitmap) => void }
 
 /** Interior pintado: muros encadenados, losas y fuegos encendidos. */
 export function paintHall(density: number, hall: Hall): Scene {
@@ -35,23 +41,47 @@ export function paintHall(density: number, hall: Hall): Scene {
   const top = GROUND + 4 - wallH;
   const fires = walls.flatMap(({ art: name, flip }, i) =>
     (hall.fires[name] ?? []).map((f) => ({ ...f, x: i * CHUNK + (flip ? CHUNK - f.x : f.x), y: top + f.y })));
-  const near = inChunks(LEVELS[hall.level].width, density, (ctx, x0) => {
+  const spots = LEVELS[hall.level].spots?.filter((s) => s.kind === 'fire') ?? [];
+  const nameOf = fires.map((f) => spots.find((s) => Math.abs(s.x - f.x) < 30)?.id);
+  // Los que no se tocan se apagan solos con el último de los demás.
+  const out = (is: (spot: string) => boolean, name?: string): boolean => spots.length > 0 && (name ? is(name) : spots.every((s) => is(s.id)));
+  const paint = (ctx: Ctx, x0: number, swap?: Swap): void => {
     const wall = walls[x0 / CHUNK]!;
     ctx.save();
     ctx.translate(wall.flip ? x0 + CHUNK : x0, top);
     if (wall.flip) ctx.scale(-1, 1);
     ctx.drawImage(art(wall.art), 0, 0, CHUNK, wallH);
+    swap?.paint(ctx, art(wall.art));
     ctx.restore();
     dimWall(ctx, x0, hall.gloom);
     paintFlags(ctx, x0, hall.floor, hall.gloom);
     hall.tint?.(ctx, x0);
-  });
+  };
+  const near = inChunks(LEVELS[hall.level].width, density, paint);
+  // Cada trozo cambiado se pinta una vez, la primera que hace falta.
+  const res = Math.min(2, Math.max(1, density));
+  const done = new Map<Swap, HTMLCanvasElement>();
+  const swapped = (s: Swap): HTMLCanvasElement => {
+    let c = done.get(s);
+    if (c) return c;
+    const [canvas, ctx] = makeCanvas(s.box[2] * res, s.box[3] * res);
+    ctx.scale(res, res);
+    ctx.translate(-placeOf(s), -top - s.box[1]);
+    paint(ctx, s.chunk * CHUNK, s);
+    done.set(s, c = canvas);
+    return c;
+  };
+  const placeOf = (s: Swap): number => s.chunk * CHUNK + (walls[s.chunk]!.flip ? CHUNK - s.box[0] - s.box[2] : s.box[0]);
   return {
     stormy: false,
-    draw(ctx, camX, time) {
+    draw(ctx, camX, time, _flash, _cheer, is = () => false) {
       near(ctx, camX);
-      burn(ctx, fires, camX, time);
-      hall.alive?.(ctx, camX, time);
+      for (const s of hall.swaps ?? []) {
+        const x = placeOf(s) - camX;
+        if (x < VIEW_W && x + s.box[2] > 0 && is(s.spot)) ctx.drawImage(swapped(s), x, top + s.box[1], s.box[2], s.box[3]);
+      }
+      burn(ctx, fires.filter((_, i) => !out(is, nameOf[i])), camX, time);
+      hall.alive?.(ctx, camX, time, is);
     },
     front(ctx, camX, time) { hall.front(ctx, camX, time); vignette(ctx); },
   };

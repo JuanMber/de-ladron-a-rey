@@ -1,6 +1,6 @@
 import { BAG, DEFAULT_SETUP, ITEMS, KINDS, WEAPONS, type Side } from '../sim/tuning';
 import { LEVELS, type LevelId } from '../sim/levels';
-import { featsOf, marksBefore, type Feat } from '../sim/goals';
+import { featsOf, marked, marksBefore, type Feat } from '../sim/goals';
 import type { ItemId, Kind, Setup, WeaponId, World } from '../sim/types';
 import { begun, resumeAt, sparedCount } from '../sim/world';
 
@@ -107,8 +107,8 @@ export const RISK = ['', 'Bajo', 'Medio', 'Alto', 'Mortal'] as const;
 export const NODES: readonly NodeInfo[] = [
   { id: 'callejon', stage: 'ladron', name: 'El callejón de la torre', what: 'Cinco patrullas entre tú y la bolsa del capitán.', risk: 2, gold: 40, owner: 'guardia', boss: 'Capitán de la guardia', at: [0.34, 0.60] },
   { id: 'caravana', stage: 'ladron', name: 'La caravana', what: 'Los Cuervos duermen junto a lo que robaron ayer.', risk: 2, gold: 60, owner: 'cuervos', boss: 'El Tuerto', at: [0.14, 0.40] },
-  { id: 'mazmorras', stage: 'ladron', name: 'Las mazmorras', what: 'Te encierran bajo el templo de Set. Hay que salir.', risk: 3, gold: 50, owner: null, holder: 'El culto de Set', boss: 'Sacerdote de Set', at: [0.24, 0.84] },
-  { id: 'torre', stage: 'ladron', name: 'La Torre del Elefante', what: 'Arriba vive Yara. Su magia muere con él.', risk: 4, gold: 100, owner: null, holder: 'Yara, el sacerdote', last: true, boss: 'Yara', at: [0.5, 0.30] },
+  { id: 'mazmorras', stage: 'ladron', name: 'Las mazmorras', what: 'Te encierran bajo el templo de Set, y no estás solo. Hay que salir.', risk: 3, gold: 50, owner: null, holder: 'El culto de Set', boss: 'Sacerdote de Set', at: [0.24, 0.84] },
+  { id: 'torre', stage: 'ladron', name: 'La Torre del Elefante', what: 'Yara guarda aquí el Corazón del Elefante. De él saca su magia.', risk: 4, gold: 100, owner: null, holder: 'Yara, el sacerdote', last: true, boss: 'Yara', at: [0.5, 0.30] },
   { id: 'aldea', stage: 'mercenario', name: 'La aldea', what: 'La Compañía del Lobo viene a quemar el granero. No lo dejes arder.', risk: 2, gold: 50, owner: null, holder: 'La Compañía del Lobo', boss: 'Brenna la Loba', at: [0.10, 0.60] },
   { id: 'puente', stage: 'mercenario', name: 'El puente', what: 'Aquilonia quiere pasar y Cimmeria no la deja. Los clanes son tu gente. El oro no es de nadie.', risk: 3, gold: 40, owner: null, holder: 'Nadie, todavía', bids: true, boss: 'El campeón del otro bando', at: [0.46, 0.63] },
   { id: 'foso', stage: 'mercenario', name: 'El foso', what: 'Cuatro rondas en la arena. Nadie ha visto acabar la última.', risk: 3, gold: 70, owner: null, holder: 'Quien apuesta', boss: 'El simio gris', at: [0.27, 0.84] },
@@ -240,12 +240,14 @@ export const veteranCampaign = (): Campaign => comeOfAge({
   ...newCampaign(), taught: true, gold: 90, wine: 3, gear: ['jubon'], raids: 3, done: { callejon: 'spared', caravana: 'spared', torre: 'killed' },
 });
 
-/** En las mazmorras te quitan lo que llevas, salvo que alguien te deba un favor. */
-export const disarmed = (c: Campaign, id: LevelId): boolean => id === 'mazmorras' && c.done.callejon !== 'spared';
+/** En las mazmorras te quitan lo que llevas, salvo que alguien te deba un favor o que ya lo hayas recuperado y vuelvas a por el resto. */
+export const disarmed = (c: Campaign, id: LevelId): boolean =>
+  id === 'mazmorras' && c.done.callejon !== 'spared' && !(c.halfway?.id === id && c.halfway.marks?.some((m) => m.startsWith('cosas@')));
 
 export function setupRaid(c: Campaign, id: LevelId, realm: Realm | null = null, troop: TroopId = 'dragones'): Setup {
   // Lo que hay escondido en cada sitio se encuentra una vez.
-  return { ...raidAt(c, id, realm, troop), bag: disarmed(c, id) ? [] : [...c.bag], finds: c.done[id] === undefined, tutorial: id === 'callejon' && !c.taught, novice: c.stage === 'ladron' && c.raids === 0, searched: c.stage === 'rey' || c.done[id] !== undefined ? Infinity : c.searched[id] ?? 0,
+  const lent = disarmed(c, id);
+  return { ...raidAt(c, id, realm, troop), bag: lent ? [] : [...c.bag], stash: lent ? { weapon: c.weapon, uses: c.uses ?? Infinity, wine: c.wine, bag: [...c.bag] } : null, finds: c.done[id] === undefined, tutorial: id === 'callejon' && !c.taught, novice: c.stage === 'ladron' && c.raids === 0, searched: c.stage === 'rey' || c.done[id] !== undefined ? Infinity : c.searched[id] ?? 0,
     kept: c.halfway?.id === id ? { at: c.halfway.at, broken: c.halfway.broken ?? [], falls: c.halfway.falls ?? 0 } : null,
     marks: c.halfway?.id === id ? c.halfway.marks ?? [] : [] };
 }
@@ -330,7 +332,7 @@ export function changesAt(c: Campaign, id: LevelId): Change[] {
   if (id === 'caravana') add(c.done.caravana === 'killed', 'Los Cuervos se han quedado sin jefe y sin ganas.', true);
   if (id === 'mazmorras') {
     add(c.done.callejon === 'spared', 'El capitán te debe una: un guardia te devuelve tus cosas.', true);
-    add(disarmed(c, id), 'Te quitarán las armas, el vino y la bolsa hasta que salgas. Solo escondes una daga y dos tragos.', false);
+    add(disarmed(c, id), 'Te quitarán las armas, el vino y la bolsa hasta que salgas, si no los recuperas antes. Solo escondes una daga y dos tragos.', false);
   }
   if (nodeOf(id).stage === 'mercenario') changesAtWar(c, id, add);
   if (nodeOf(id).stage === 'rey') changesAtCrown(c, id, add);
@@ -409,11 +411,13 @@ export interface Outcome {
   purse?: number;
   /** Objetivos cumplidos que dan para cobrar algo más. */
   feats?: readonly Feat[];
+  /** En las mazmorras: recuperaste lo tuyo, y lo que hayas gastado desde entonces, gastado está. */
+  regained?: boolean;
 }
 
 export const outcomeOf = (w: World): Outcome => ({
   level: w.level.id, realm: w.setup.king ? null : w.setup.squad === 'soldier' ? 'corona' : w.setup.squad === 'clansman' ? 'clanes' : null, against: w.setup.against, ending: w.ending ?? 'killed', finished: w.stats.finished, spared: sparedCount(w),
-  robbed: w.stats.robbed, lost: w.stats.lost, weapon: w.weapon, uses: w.uses, wine: w.wine, bag: [...w.bag], spells: w.stats.spells, purse: w.stats.purse, feats: featsOf(w),
+  robbed: w.stats.robbed, lost: w.stats.lost, weapon: w.weapon, uses: w.uses, wine: w.wine, bag: [...w.bag], spells: w.stats.spells, purse: w.stats.purse, feats: featsOf(w), regained: marked(w, 'cosas'),
 });
 
 /** Lo que se cobra por hacerlo bien, además de por hacerlo. */
@@ -423,7 +427,8 @@ const FEATS: Readonly<Record<Feat, { label: string; gold: number }>> = {
   puerta: { label: 'La puerta, casi entera', gold: 20 }, estandarte: { label: 'El estandarte en la puerta', gold: 15 },
   bolsa: { label: 'La bolsa, sin que se enterara', gold: 20 }, aviso: { label: 'Nadie avisó al capitán', gold: 10 },
   cuerno: { label: 'El cuerno, callado a tiempo', gold: 15 }, rio: { label: 'Al río con ellos', gold: 15 }, hombres: { label: 'Tu gente, de vuelta', gold: 15 },
-  publico: { label: 'La bolsa de las apuestas', gold: 30 }, cautivo: { label: '', gold: 0 },
+  publico: { label: 'La bolsa de las apuestas', gold: 30 }, cautivo: { label: '', gold: 0 }, presos: { label: '', gold: 0 },
+  corazon: { label: 'El Corazón, robado a su dueño', gold: 25 }, fuegos: { label: 'La torre, a oscuras', gold: 10 },
 };
 
 const clamp = (v: number, min: number, max: number): number => Math.min(max, Math.max(min, v));
@@ -435,8 +440,8 @@ function shift(c: Campaign, f: FactionId, favor: number, fear: number): void {
 }
 
 /** Lo gastado se gasta también si huyes: el arma se mella y el vino se bebe. */
-function wearAndTear(c: Campaign, o: Pick<Outcome, 'level' | 'weapon' | 'uses' | 'wine' | 'bag'>): void {
-  if (disarmed(c, o.level)) { c.bag = [...c.bag, ...o.bag ?? []].slice(0, BAG); return; }
+function wearAndTear(c: Campaign, o: Pick<Outcome, 'level' | 'weapon' | 'uses' | 'wine' | 'bag' | 'regained'>): void {
+  if (disarmed(c, o.level) && !o.regained) { c.bag = [...c.bag, ...o.bag ?? []].slice(0, BAG); return; }
   if (o.bag) c.bag = [...o.bag];
   c.weapon = o.weapon;
   c.uses = o.weapon === 'sword' ? null : o.uses;
@@ -451,7 +456,9 @@ export function flee(before: Campaign, w: World): Campaign {
   const o = outcomeOf(w);
   // Lo encontrado se queda atrás con el resto del botín.
   const had = [...before.bag];
-  o.bag = disarmed(c, o.level) ? [] : o.bag!.filter((i) => { const at = had.indexOf(i); if (at >= 0) had.splice(at, 1); return at >= 0; });
+  // Lo que se recuperó en la pelea que se deja a medias vuelve a estar tras la puerta.
+  o.regained = marksBefore(w.marks, w.encounter).some((m) => m.startsWith('cosas@'));
+  o.bag = disarmed(c, o.level) && !o.regained ? [] : o.bag!.filter((i) => { const at = had.indexOf(i); if (at >= 0) had.splice(at, 1); return at >= 0; });
   wearAndTear(c, o);
   // Las monedas de las peleas ganadas ya son tuyas.
   c.gold += w.stats.purse;
@@ -591,6 +598,10 @@ export function settle(before: Campaign, o: Outcome): Report {
     shift(c, 'clanes', 1, 0);
     news.push('El cimmerio al que no mataste ha vuelto a su aldea. Allí se dice tu nombre.');
   }
+  if (first && o.feats?.includes('presos')) {
+    shift(c, 'cuervos', 1, 0);
+    news.push('Los que sacaste de las celdas eran gente del Maul. Los Cuervos lo saben.');
+  }
   const crown = c.stage === 'rey';
   if (crown && o.spells) {
     shift(c, 'pueblo', -Math.min(3, o.spells * 2), 0);
@@ -670,7 +681,7 @@ const wear = (id: GearId): Offer => ({ id, kind: 'Armadura', name: GEAR[id].name
 export const OFFERS: Readonly<Record<LevelId, readonly Offer[]>> = {
   callejon: [arms('axe'), wear('jubon'), { id: 'cofre', kind: 'Oro', name: 'La paga de la guardia', hint: '50 de oro.', gold: 50 }],
   caravana: [arms('spear'), wear('capa'), { id: 'barril', kind: 'Vino', name: 'Un barril de vino', hint: '3 odres.', wine: 3 }],
-  mazmorras: [arms('dagger'), wear('brazales'), { id: 'presos', kind: 'Reputación', name: 'Abrir las celdas', hint: 'Los presos hablarán bien de ti a los dos bandos.', favor: 1 }],
+  mazmorras: [arms('dagger'), wear('brazales'), { id: 'presos', kind: 'Reputación', name: 'Dejar las rejas abiertas', hint: 'Aquí no vuelven a encerrar a nadie, y se hablará bien de ti en los dos bandos.', favor: 1 }],
   torre: [],
   aldea: [arms('mace'), wear('cota'), { id: 'cosecha', kind: 'Vino', name: 'La bodega de la aldea', hint: '3 odres.', wine: 3 }],
   puente: [arms('greatsword'), wear('paves'), { id: 'peaje', kind: 'Oro', name: 'El peaje del puente', hint: '80 de oro.', gold: 80 }],

@@ -18,6 +18,8 @@ import { choreAt, pocket, rampart, smoulder, spotsOf, toil } from './chores';
 import { hasPurse, isAsleep, isSly, mark, marked, marksBefore, pursue } from './goals';
 import { openGate, please, weigh } from './arena';
 import { hush, plunge, tips } from './river';
+import { disband, riot, takeKeys } from './jail';
+import { kindle } from './heist';
 
 export const VIEW_W = 960;
 /** Dónde queda el héroe en pantalla. */
@@ -76,6 +78,8 @@ export function createWorld(seed: number, tuning: Tuning, level: Level = LEVELS.
   raise(w, w.hero.x - 95);
   // La antorcha que se coló sigue haciendo de las suyas.
   if (w.ward && marked(w, 'paso', from - 1)) w.ward.fire = RULES.roadFire;
+  // Lo que ya estaba hecho al volver no se anuncia otra vez: se ve en la lista.
+  if (from > 0) pursue(w);
   return w;
 }
 
@@ -127,6 +131,7 @@ function startEncounter(w: World): void {
     if (s.runs && (w.ward || !marked(w, 'paso'))) f.runs = true;
     if (s.calls) f.calls = true;
     if (s.captive) f.captive = true;
+    if (s.keys) f.keys = true;
     if (s.hunts) f.hunts = true;
     if (sly) {
       f.aware = false;
@@ -138,6 +143,7 @@ function startEncounter(w: World): void {
     w.foes.push(f);
   }
   openGate(w);
+  riot(w);
   const { kept } = w.setup;
   if (kept?.at === w.encounter) {
     unshield(w, kept.broken);
@@ -377,6 +383,7 @@ function heroAct(w: World, input: Input): void {
           foe.robbed = true;
           w.stats.robbed++;
           w.events.push({ type: 'robbed', id: foe.id, x: foe.x, z: foe.z });
+          takeKeys(w, [foe]);
         } else if (foe) {
           h.partner = foe.id;
           foe.partner = h.id;
@@ -626,9 +633,10 @@ function collect(w: World): void {
 }
 
 function clearEncounter(w: World, unseen: boolean): void {
-  if (unseen) { w.stats.unseen++; mark(w, 'calma'); } else collect(w);
+  if (unseen) { w.stats.unseen++; mark(w, 'calma'); } else { collect(w); takeKeys(w, w.foes.filter((f) => f.encounter === w.encounter)); }
   pocket(w);
   weigh(w);
+  disband(w);
   w.events.push({ type: 'clear', index: w.encounter, unseen });
   w.hero.hp = Math.min(w.hero.maxHp, w.hero.hp + RULES.breather);
   regroup(w);
@@ -783,6 +791,7 @@ export function step(w: World, input: Input): void {
   for (const f of w.foes) resolveAttack(w, f, w.allies.length ? [h, ...w.allies] : [h]);
 
   smoulder(w);
+  kindle(w);
   rampart(w);
   fester(w);
   gather(w);

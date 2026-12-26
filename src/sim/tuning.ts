@@ -267,7 +267,7 @@ export const DEFAULT_SETUP: Readonly<Setup> = {
   morale: {}, hunter: false, fewerFoes: false, bossHp: 1,
   veteran: false, companion: null, squad: null, against: 'clanes', gate: 1,
   king: false, bare: false, squadSize: 2, reserve: Infinity, squadHp: 1, sorcery: false,
-  bag: [], finds: false, searched: Infinity, kept: null, marks: [], tutorial: false, novice: false,
+  bag: [], stash: null, finds: false, searched: Infinity, kept: null, marks: [], tutorial: false, novice: false,
 };
 
 export type Side = 'guardia' | 'cuervos' | 'culto' | 'corona' | 'clanes' | 'lobo' | 'fieras' | 'traidores' | 'koth';
@@ -488,6 +488,13 @@ export const RULES = {
   turnWarn: 60,
   ambush: 2,
   undeadRest: 230,
+  /** Los fuegos de brujo: cuántas veces levantan al mismo muerto, cuánto tardan en poner en pie a otro caído y cuánto se aturden sin él. */
+  flameRises: 3,
+  flameRaises: 110,
+  flameStuns: 45,
+  /** Media anchura de la sombra que deja un fuego apagado, y lo que acusa Yara que le quiten el Corazón. */
+  flameShade: 130,
+  heartStuns: 80,
   /** Lo que tarda en levantarse un cuerpo sin cabeza, y la vida que le queda de la que tenía. */
   headlessRest: 260,
   headlessHp: 0.3,

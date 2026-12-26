@@ -230,9 +230,15 @@ if (kind === 'undead') { this.spray('smoke', 16, e.x, e.z, chest - 26, 0, 1, 'as
         case 'refused': this.say(e.id, REFUSALS[e.why], '#c5a988'); break;
         case 'swap': this.say(0, `A mano: ${ITEMS[e.item].short}`, '#ffd9a0'); break;
         case 'took':
+          if (e.kind === 'fire') { this.spray('smoke', 18, e.x, 0, 150, 0, 1.2, 'ash'); this.spray('spark', 14, e.x, 0, 150, 0, 1, '#b8f090'); break; }
+          if (e.kind === 'heart') { this.spray('spark', 40, e.x, 0, 120, 0, 1.6, '#ff7a6a'); this.say(0, '¡El Corazón del Elefante!', '#ff9a8a'); break; }
+          if (e.kind === 'cell') { this.spray('dust', 14, e.x, 0, 20, 0, 1.2, 'dust'); this.say(0, '¡Fuera de ahí!', '#ffd76a'); break; }
           this.spray('spark', e.gold ? 14 : 34, e.x, e.z, 60, 0, e.gold ? 1 : 1.5, '#ffd76a');
-          this.say(0, e.gold ? `+${e.gold} de oro` : '¡La paga es tuya!', '#ffd76a');
+          this.say(0, e.gold ? `+${e.gold} de oro` : e.kind === 'gear' ? 'Lo tuyo, de vuelta' : '¡La paga es tuya!', '#ffd76a');
           break;
+        case 'keys': this.spray('spark', 16, e.x, e.z, 90, 0, 1, '#ffd76a'); this.say(0, '¡Las llaves!', '#ffd76a'); break;
+        case 'riot': this.say(e.id, '¡Con el cimmerio!', '#ffd76a'); break;
+        case 'raised': this.spray('spark', 22, e.x, e.z, 20, 0, 1.3, '#b8f090'); this.say(e.id, 'Lo levanta el fuego', '#b8f090'); break;
         case 'doused': this.spray('smoke', 9, w.hero.x + w.hero.facing * 50, e.z, 60, 0, 1, 'ash'); if ((w.ward?.fire ?? 0) <= 0) this.say(0, 'Fuego apagado', '#cfe0ee'); break;
         case 'slipped': case 'wall': break;
         case 'warns': this.say(e.id, w.level.id === 'callejon' ? '¡Al capitán!' : '¡A mí!', '#ff9a6a'); break;
