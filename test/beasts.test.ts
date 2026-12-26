@@ -5,7 +5,7 @@ import { hurt, isFighting, kill, startAttack, timing } from '../src/sim/fighter'
 import { LEVELS } from '../src/sim/levels';
 import { DEFAULT_TUNING, KINDS, RULES } from '../src/sim/tuning';
 import type { Fighter, Kind, World } from '../src/sim/types';
-import { createWorld } from '../src/sim/world';
+import { createWorld, sparedCount } from '../src/sim/world';
 import { arena, press, run } from './helpers';
 
 /** Una criatura sola frente a un héroe que no se cansa de recibir. */
@@ -32,14 +32,28 @@ describe('el demonio del anillo', () => {
     return { w, lord, f: w.foes.find((o) => o.kind === 'fiend')! };
   }
 
+  it('sus hombres huyen del demonio, también los rendidos, y nadie se queda de rodillas mientras peleas', () => {
+    const w = arena([{ kind: 'outlaw', dx: 200 }, { kind: 'guard', dx: 260 }, { kind: 'guard', dx: -160 }, { kind: 'bandit', dx: 300 }]);
+    w.hero.hp = w.hero.maxHp = 1e6;
+    Object.assign(w.foes[1]!, { state: 'surrender', mood: 'surrender', hp: 9 });
+    w.foes[2]!.hp = 9;
+    kill(w, w.foes[0]!, 'blade');
+    for (let i = 0; i < 420; i++) {
+      run(w, 1);
+      expect(w.foes.some((o) => o.state === 'kneel' || o.state === 'surrender')).toBe(false);
+    }
+    expect(w.foes.slice(0, 4).map((o) => o.state)).toEqual(['out', 'gone', 'gone', 'gone']);
+    expect([w.phase, sparedCount(w)]).toEqual(['fight', 1]);
+  });
+
   it('llega cuando cae Ascalante, y hasta vencerlo no se decide nada', () => {
     const { w, lord, f } = summoned();
-    expect([lord.state, f.hidden, w.events.some((e) => e.type === 'fiend')]).toEqual(['kneel', true, true]);
+    expect([lord.state, f.hidden, w.events.some((e) => e.type === 'fiend')]).toEqual(['out', true, true]);
     run(w, 100);
     expect(w.phase).toBe('fight');
     kill(w, f, 'blade');
     run(w, 60);
-    expect([f.state, w.phase, w.foes.filter((o) => o.kind === 'fiend').length]).toEqual(['dead', 'choice', 1]);
+    expect([f.state, lord.state, w.phase, w.foes.filter((o) => o.kind === 'fiend').length]).toEqual(['dead', 'kneel', 'choice', 1]);
     press(w, { grab: true });
     run(w, 250);
     expect([w.ending, lord.state]).toEqual(['killed', 'finished']);
@@ -124,6 +138,16 @@ describe('Arpello, la Serpiente que Habla', () => {
     expect(until(w, () => f.kind === 'naga', 200)).toBe(true);
     const other = shed().f;
     expect([other.kind, isFighting(other)]).toEqual(['naga', true]);
+  });
+
+  it('al verlo huyen los suyos; los muertos, no', () => {
+    const w = arena([{ kind: 'usurper', dx: 200 }, { kind: 'guard', dx: 260 }, { kind: 'undead', dx: 300 }]);
+    w.hero.hp = w.hero.maxHp = 1e6;
+    w.foes[1]!.hp = 9;
+    kill(w, w.foes[0]!, 'blade');
+    expect(w.foes.map((o) => o.mood)).toEqual(['firm', 'flee', 'firm']);
+    run(w, 300);
+    expect(w.foes[1]!.state).toBe('gone');
   });
 
   it('las escamas paran casi todo, menos con la cabeza en el suelo', () => {

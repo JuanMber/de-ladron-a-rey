@@ -739,5 +739,5 @@ export function step(w: World, input: Input): void {
 
 /** Enemigos que se rindieron y siguen vivos, más el jefe si se le perdonó. */
 export function sparedCount(w: World): number {
-  return w.foes.filter((f) => f.state === 'surrender').length + (w.ending === 'spared' ? 1 : 0);
+  return w.foes.filter((f) => f.state === 'surrender' || f.yielded).length + (w.ending === 'spared' ? 1 : 0);
 }

@@ -2,7 +2,7 @@ import { ATTACKS, KINDS, RULES, WEAPONS, type AttackSpec } from './tuning';
 import type { AttackId, Fighter, Kind, State, World } from './types';
 import { scare, scareNearby } from './morale';
 import { outlives } from './severed';
-import { hide, isPlated, rebound, yields } from './beasts';
+import { hide, isPlated, rebound, yields, rouse } from './beasts';
 import { stoke } from './moves';
 import { envenom } from './items';
 
@@ -154,6 +154,7 @@ export function kill(w: World, f: Fighter, by: 'blade' | 'finisher', heavy = fal
     w.hero.hp = Math.min(w.hero.maxHp, w.hero.hp + RULES.respite);
     w.wine++;
     w.webbed = 0;
+    rouse(w, f);
     w.events.push({ type: 'respite', id: w.hero.id, x: w.hero.x, z: w.hero.z });
   }
   w.events.push({ type: 'death', id: f.id, x: f.x, z: f.z });

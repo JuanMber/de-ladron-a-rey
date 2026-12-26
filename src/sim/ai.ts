@@ -265,6 +265,8 @@ export function think(w: World, f: Fighter): void {
 
   if (!f.aware) { watch(w, f); return; }
 
+  // Rendido, no te quita ojo.
+  if (f.state === 'surrender') f.facing = side;
   if (carryOn(w, f, h)) return;
   if (f.state === 'block') {
     // Tras parar, abre la guardia y responde.

@@ -18,6 +18,17 @@ export function scare(w: World, f: Fighter, amount: number): void {
   }
 }
 
+/** Sale corriendo, valiente o no: hay cosas a las que no se les hace frente. Quien se había rendido, también. */
+export function bolt(w: World, f: Fighter): void {
+  if (isGone(f) || f.hp <= 0 || f.mood === 'flee' || f.baseMorale === Infinity) return;
+  f.yielded = f.mood === 'surrender';
+  release(w, f);
+  f.engaged = 0;
+  f.mood = 'flee';
+  setState(f, 'idle');
+  w.events.push({ type: 'flee', id: f.id, x: f.x, z: f.z });
+}
+
 function breakDown(w: World, f: Fighter): void {
   const alone = !w.foes.some((o) => o !== f && isFighting(o));
   const runs = KINDS[f.kind].beast || f.kind === 'torcher' || f.kind === 'bandit' || f.kind === 'archer' || (f.kind === 'guard' && !alone && f.hp > f.maxHp * 0.6);

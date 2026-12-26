@@ -2,7 +2,7 @@ import { ATTACKS, KINDS, RULES, type AttackSpec } from './tuning';
 import type { Fighter, Kind, World } from './types';
 import { createFighter, DEPTH, impact, isFighting, isFree, random, release, setState, startAttack, timing } from './fighter';
 import { carryOn, raiseFallen, scorch, walk } from './ai';
-import { scare } from './morale';
+import { bolt } from './morale';
 
 /**
  * Las criaturas. Cada una sale una vez y se vence a su manera:
@@ -47,14 +47,25 @@ function call(w: World, f: Fighter): void {
   release(w, f);
   f.hp = 0;
   f.vx = 0;
-  setState(f, 'kneel');
-  for (const o of w.foes) if (o !== f) scare(w, o, 999);
+  // Queda en el suelo, fuera de la pelea: de rodillas en medio de la alcoba parecía una estatua.
+  setState(f, 'out');
+  w.events.push({ type: 'fall', id: f.id, x: f.x, z: f.z });
+  for (const o of w.foes) if (o !== f) bolt(w, o);
   const d = createFighter(w.nextId++, 'fiend', inside(w, f.x + (w.hero.x < f.x ? 160 : -160)), f.z, f.encounter);
   d.hp = d.maxHp *= w.setup.bossHp;
   d.hidden = true;
   d.cooldown = 130;
   w.foes.push(d);
   say(w, 'fiend', d);
+}
+
+/** Muerto el demonio, Ascalante se incorpora: queda por decidir qué haces con él. */
+export function rouse(w: World, f: Fighter): void {
+  const lord = f.kind === 'fiend' && w.foes.find((o) => o.kind === 'outlaw' && o.encounter === f.encounter && o.state === 'out');
+  if (!lord) return;
+  lord.facing = w.hero.x >= lord.x ? 1 : -1;
+  setState(lord, 'kneel');
+  w.events.push({ type: 'kneel', id: lord.id, x: lord.x, z: lord.z });
 }
 
 function sink(w: World, f: Fighter): void {
@@ -199,7 +210,7 @@ export function unmask(w: World, f: Fighter): void {
   setState(f, 'stagger', 96);
   f.safe = 96;
   f.vx = 0;
-  for (const o of w.foes) if (o !== f) scare(w, o, 999);
+  for (const o of w.foes) if (o !== f) bolt(w, o);
   say(w, 'unmask', f);
   impact(w, 16, 16);
 }

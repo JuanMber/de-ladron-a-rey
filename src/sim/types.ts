@@ -88,6 +88,8 @@ export interface Fighter {
   round: number;
   /** Muerto que ya se ha levantado una vez. */
   risen: boolean;
+  /** Se había rendido antes de salir corriendo: cuenta como perdonado. */
+  yielded?: boolean;
   /** Copia del hechicero: se deshace al tocarla. */
   illusion: boolean;
   /** Pasos ya dados por un jefe (llamar refuerzos, copias...). */

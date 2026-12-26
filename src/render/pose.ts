@@ -222,8 +222,13 @@ export function poseFor(w: World, f: Fighter, time: number): { pose: Pose; rate:
     case 'kneel':
       // Busca su cabeza por el suelo.
       if (isHeadless(f)) return { pose: { ...kneel, lean: 0.85, w: 1.45, s1: 0.75 + Math.sin(time * 2.6) * 0.35, e1: 0.9, s2: 0.95 - Math.sin(time * 2.1) * 0.4, e2: 1 }, rate: 0.12 };
-      return { pose: { ...kneel, lean: kneel.lean + breathe * 0.012 }, rate: 0.12 };
-    case 'surrender': return { pose: { ...surrender, lean: surrender.lean + Math.sin(time * 9 + f.id) * 0.015 }, rate: 0.16 };
+      return { pose: { ...kneel, lean: kneel.lean + breathe * 0.045, hip: kneel.hip + breathe, head: kneel.head + breathe * 0.04 }, rate: 0.12 };
+    case 'surrender': {
+      // Jadea y le tiemblan los brazos: quieto del todo parecía de piedra.
+      const shake = Math.sin(time * 17 + f.id) * 0.035;
+      const pant = Math.sin(time * 4.2 + f.id);
+      return { pose: { ...surrender, hip: surrender.hip + pant * 1.3, lean: surrender.lean + pant * 0.05, head: surrender.head - pant * 0.06, s1: surrender.s1 + shake + pant * 0.06, s2: surrender.s2 - shake + pant * 0.05 }, rate: 0.3 };
+    }
     default:
       if (f.exhausted) return { pose: p({ hip: 70 + breathe * 2, lean: 0.55 + breathe * 0.02, head: 0.35, s1: 0.1, e1: 0.25, w: 0.35, s2: 0.3, e2: 0.5 }), rate: 0.2 };
       if (isHeadless(f)) {
