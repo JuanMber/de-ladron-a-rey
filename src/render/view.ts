@@ -17,7 +17,7 @@ import { rigOf } from './rigs';
 import { glow, lamp, lamps } from './blaze';
 import { Bench, castShade, type Cutout, litBy, smear, streak } from './light';
 import { Lens } from './lens';
-import { detail, LIGHT, MOODS, Pace, type Screen, SHADE } from './look';
+import { detail, FONT, INK, LIGHT, MOODS, Pace, type Screen, SHADE } from './look';
 import { sweep } from './brush';
 import { drawBehind, drawRings, drawSting, drawWound, covered, drawYou, maskedThreat, windingUp } from './crowd';
 import { drawAims, drawHazards, drawShots } from './hazards';
@@ -305,7 +305,7 @@ export class View {
     this.bars(w, all);
     for (const f of all) this.marker(w, f);
     const word = w.phase === 'dead' ? '' : choreWord(w);
-    if (word) this.label(`${this.opts.grabLabel}  ${word}`, w.hero.x - camX, this.top(w.hero) - 14, '#ffd79a', 22);
+    if (word) this.label(`${this.opts.grabLabel}  ${word}`, w.hero.x - camX, this.top(w.hero) - 14, INK.gold, 22);
     else if (word === '' && w.phase !== 'dead' && lockedAt(w)) this.label('Cerrado: hacen falta las llaves', w.hero.x - camX, this.top(w.hero) - 14, '#b9c0cc', 20);
     if (w.hero.state === 'toil') drawToil(ctx, w, this.top(w.hero) + 40);
     if (gated) drawGatePost(ctx, camX);
@@ -460,7 +460,7 @@ export class View {
       put.push({ x, y });
       ctx.fillStyle = 'rgba(10,7,10,.8)';
       ctx.fillRect(x - 27, y - 2, 54, 7);
-      ctx.fillStyle = f.ally ? '#d9b25a' : canFinish(w, f) && !KINDS[f.kind].beast ? '#e8a24e' : '#a3231b';
+      ctx.fillStyle = f.ally ? INK.brass : canFinish(w, f) && !KINDS[f.kind].beast ? '#e8a24e' : '#a3231b';
       ctx.fillRect(x - 25, y, 50 * Math.max(0, f.hp / f.maxHp), 3);
       this.taken.push({ x, y: y + 4, half: 27 });
     }
@@ -482,19 +482,19 @@ export class View {
       ctx.globalAlpha = 1;
     }
     const held = heldFoe(w);
-    if (held === f && w.hero.state === 'grab') this.label(`${this.opts.grabLabel}  ${tips(w, f) ? 'Al río' : canFinish(w, f) ? 'Rematar' : 'Lanzar'}`, x, top - 34, '#ffd79a', 22);
+    if (held === f && w.hero.state === 'grab') this.label(`${this.opts.grabLabel}  ${tips(w, f) ? 'Al río' : canFinish(w, f) ? 'Rematar' : 'Lanzar'}`, x, top - 34, INK.gold, 22);
     // El jefe es más alto y el consejo le queda encima: su rótulo va sobre quien roba.
     else if (!held && !f.aware && grabTarget(w) === f) {
-      if (KINDS[f.kind].boss) this.label(`${this.opts.grabLabel}  Quitarle la bolsa`, w.hero.x - w.camX - 70, this.top(w.hero) - 12, '#ffd79a', 22);
-      else this.label(`${this.opts.grabLabel}  Robar`, x, top - 34, '#ffd79a', 22);
+      if (KINDS[f.kind].boss) this.label(`${this.opts.grabLabel}  Quitarle la bolsa`, w.hero.x - w.camX - 70, this.top(w.hero) - 12, INK.gold, 22);
+      else this.label(`${this.opts.grabLabel}  Robar`, x, top - 34, INK.gold, 22);
     }
     // Al jefe que se tambalea también se le echa mano: dura un instante, así que se avisa.
-    else if (!held && w.phase === 'fight' && grabTarget(w) === f && (canFinish(w, f) || KINDS[f.kind].boss)) this.label(`${this.opts.grabLabel}  Agarrar`, x, top - 34, '#ffd79a', 22);
+    else if (!held && w.phase === 'fight' && grabTarget(w) === f && (canFinish(w, f) || KINDS[f.kind].boss)) this.label(`${this.opts.grabLabel}  Agarrar`, x, top - 34, INK.gold, 22);
   }
 
   private label(text: string, x: number, y: number, color: string, size: number): void {
     const { ctx } = this;
-    ctx.font = `600 ${size}px Grenze, Georgia, serif`;
+    ctx.font = `600 ${size}px ${FONT}`;
     // Entero dentro de la pantalla y sin pisar otro rótulo: si no cabe, sube un renglón.
     const half = ctx.measureText(text).width / 2 + 6;
     x = Math.min(VIEW_W - half - 6, Math.max(half + 6, x));
@@ -514,7 +514,7 @@ export class View {
     for (let i = 0; i < 3; i++) {
       const k = (this.time * 0.35 + i / 3 + id * 0.13) % 1;
       ctx.globalAlpha = Math.sin(k * Math.PI);
-      ctx.font = `600 ${13 + k * 11}px Grenze, Georgia, serif`;
+      ctx.font = `600 ${13 + k * 11}px ${FONT}`;
       ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(12,8,10,.8)'; ctx.fillStyle = '#c9d4ea';
       ctx.strokeText('z', x + k * 26, y - k * 44); ctx.fillText('z', x + k * 26, y - k * 44);
     }

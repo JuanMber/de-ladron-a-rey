@@ -5,7 +5,7 @@ import { art } from './art';
 import { blaze, flicker, glow, lamp } from './blaze';
 import { puff, PUFFS, stampAt } from './brush';
 import { foreground, mist, swaying, type Sway } from './air';
-import { detail } from './look';
+import { detail, FONT, INK } from './look';
 import { dusk, hearth, paintTrail, prop, shadow, type Box } from './outdoor';
 import { makeCanvas } from './paint';
 import { warmPuppets } from './puppet';
@@ -151,8 +151,8 @@ export function drawKeep(ctx: Ctx, keep: Keep, ward: Ward, camX: number, time: n
   // Por debajo de los consejos, por alto que sea lo que se defiende.
   const top = Math.max(222, y - h * 0.86);
   ctx.fillStyle = 'rgba(12,8,10,.85)'; ctx.fillRect(x - 72, top, 144, 10);
-  ctx.fillStyle = burnt > 0.6 ? '#e0552f' : '#d9b25a'; ctx.fillRect(x - 70, top + 2, 140 * (1 - burnt), 6);
-  ctx.font = '600 18px Grenze, Georgia, serif'; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
-  ctx.strokeStyle = '#0c080a'; ctx.lineWidth = 4; ctx.strokeText(keep.name, x, top - 7);
-  ctx.fillStyle = '#f2dfbf'; ctx.fillText(keep.name, x, top - 7);
+  ctx.fillStyle = burnt > 0.6 ? '#e0552f' : INK.brass; ctx.fillRect(x - 70, top + 2, 140 * (1 - burnt), 6);
+  ctx.font = `600 18px ${FONT}`; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+  ctx.strokeStyle = INK.night; ctx.lineWidth = 4; ctx.strokeText(keep.name, x, top - 7);
+  ctx.fillStyle = INK.bone; ctx.fillText(keep.name, x, top - 7);
 }

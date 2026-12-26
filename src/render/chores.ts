@@ -1,3 +1,4 @@
+import { FONT, INK } from './look';
 import { RULES } from '../sim/tuning';
 import { choreAt, isLocked, isReady, shadesOf } from '../sim/chores';
 import { isFighting } from '../sim/fighter';
@@ -193,11 +194,11 @@ export function drawPointer(ctx: Ctx, w: World, name: string, time: number): voi
   const push = lit ? Math.sin(time * 6) * 4 : 0;
   ctx.save();
   ctx.lineJoin = 'round';
-  ctx.fillStyle = lit ? '#ff8a3c' : '#d9b25a';
+  ctx.fillStyle = lit ? '#ff8a3c' : INK.brass;
   ctx.strokeStyle = 'rgba(12,8,10,.9)';
   ctx.lineWidth = 5;
   ctx.beginPath(); ctx.moveTo(x + side * (10 + push), y); ctx.lineTo(x - side * (10 - push), y - 14); ctx.lineTo(x - side * (10 - push), y + 14); ctx.closePath(); ctx.stroke(); ctx.fill();
-  ctx.font = '600 18px Grenze, Georgia, serif';
+  ctx.font = `600 18px ${FONT}`;
   ctx.textAlign = side > 0 ? 'right' : 'left';
   const text = lit ? `${name}: arde` : name;
   ctx.strokeText(text, x - side * 20, y + 6);

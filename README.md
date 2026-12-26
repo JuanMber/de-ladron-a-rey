@@ -119,6 +119,23 @@ Cómo se reparten, cómo avisan y cómo enseñan los enemigos está en el mismo 
 
 Los textos de las lecciones, los consejos y las causas de cada golpe están en [`src/ui/hints.ts`](src/ui/hints.ts).
 
+## Ajustar el aspecto
+
+Quien juega tiene «Pantalla» en el título y en la pausa: sacudidas de cámara, destellos y acercamientos, y calidad gráfica.
+En automática, el juego pasa a la sencilla si va a tirones. Se guarda aparte de la partida.
+
+Los números del dibujo están en [`src/render/look.ts`](src/render/look.ts):
+
+- `MOODS`: el aire de cada nivel: tinte, contraluz, de qué lado viene y cuánto refleja el suelo.
+- `LIGHT`: cuánto alumbran los fuegos a las figuras y el grosor del filo de luz.
+- `SHADE`: las sombras de los pies.
+- `LENS`: cuánto se adelanta la cámara, lo suave que va y los acercamientos.
+- `PACE`: cuándo se rinde la calidad automática.
+- `INK` y `FONT`: colores y letra de lo que se escribe sobre la escena. Los de la interfaz son las variables del principio de `src/style.css`.
+
+La luz sobre las figuras está en `light.ts`; la niebla, el humo, las telas que se mueven y la hierba del primer plano, en `air.ts`; la cámara, en `lens.ts`,
+que solo cambia lo que se ve y no toca las reglas. Las miniaturas de la interfaz salen de las láminas de siempre (`thumbs.ts`).
+
 ## Objetivos de una incursión
 
 Cada nivel de [`levels.ts`](src/sim/levels.ts) puede llevar `goals`: los `main` hay que cumplirlos, los demás son por gusto y se cobran aparte.
