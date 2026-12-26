@@ -67,10 +67,10 @@ Symphonic film score, early-1980s orchestral tradition, live in a stone hall. Re
 Dark, mysterious nocturne for small live orchestra with an ancient eastern colour: a haunting, simple, memorable minor melody of eight bars, played low and breathy by a solo alto flute, answered by cor anglais, and repeated by solo cello with the flute above. Under it a quiet steady pulse of frame drum and darbuka played with the fingertips, plucked oud and low harp notes, and soft tremolo violas. Serious, dangerous, seductive, held breath. D harmonic minor with flattened second, 4/4, 84 BPM. The melody is always present and in front. Same quiet level from the first bar to the last, no intro, no climax, no fade-out. Warm 1980s film score recording with real acoustic players in a stone room. Not comic, not playful, not cartoonish. No clarinet, no bassoon, no marimba, no synthesizers, no pads, no drum kit, no voices. Original melody.
 ```
 
-### pelea-ladron (75 s)
+### pelea-ladron (76 s)
 
 ```text
-Symphonic film score, grand early-1980s orchestral tradition, live in a stone hall. Quick, cunning battle music: short driving spiccato low strings, goblet drums, frame drums and tambourine in constant motion, low trombone stabs, a trumpet and oboe tune with oriental ornaments. Breathless, agile, dangerous. D Phrygian dominant, 4/4, 116 BPM. Starts at full intensity with no intro, relentless steady rhythm until the end, no breaks, no fade-out. Purely acoustic orchestra: no synthesizers, no electric guitar, no drum kit, no trailer booms, no singer. Original melody.
+Street-fight music for a young barbarian thief in a 1980s sword-and-sorcery epic, live symphony orchestra. One bold, simple, singable eight-bar melody with a proud rising hook, played by unison French horns, then by massed violins in octaves, then by horns and trumpets together; the same tune returns again and again. Under it agile driving cellos and basses in short bowed notes, darbuka, frame drums and timpani, with a dry trombone answer at the end of each phrase. Daring, dangerous, adventurous, muscular. D natural minor with an eastern flattened second, 4/4, 116 BPM. The melody is always loud and in front. Full energy from the first beat to the last, no intro, no breakdown, no fade-out. Warm analog recording of real players in a big hall. Not comic, not jaunty, not a parade. No synthesizers, no drum kit, no trailer booms, no singer. Original melody.
 ```
 
 ### pelea-mercenario (75 s)
