@@ -255,6 +255,10 @@ export interface World {
   camX: number;
   /** Donde se clava la cámara durante la pelea. */
   lockX: number;
+  /** El cazarrecompensas ronda este encuentro y aún no ha entrado. */
+  stalked: boolean;
+  /** Dónde se plantó la cámara al empezar la pelea: `lockX` se corre desde aquí. */
+  arena: number;
   hero: Fighter;
   weapon: WeaponId;
   uses: number;

@@ -41,7 +41,9 @@ function chooseAttack(w: World, f: Fighter, dist: number): AttackId {
 function newCooldown(w: World, f: Fighter): number {
   const [min, max] = KINDS[f.kind].cooldown;
   const pace = f.illusion ? 1.8 : f.mood === 'doubt' ? 1.7 : KINDS[f.kind].boss && f.hp < f.maxHp * 0.5 ? 0.65 : 1;
-  return Math.round((min + random(w) * (max - min)) * pace);
+  // El sacerdote deja respirar mientras los suyos te tienen ocupado.
+  const helped = f.kind === 'priest' && w.foes.some((o) => o !== f && isFighting(o));
+  return Math.round((min + random(w) * (max - min)) * pace * (helped ? 1.7 : 1));
 }
 
 /** Los buenos esgrimistas leen al héroe y levantan la espada ante golpes ligeros. */

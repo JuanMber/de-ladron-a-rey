@@ -6,7 +6,7 @@ import {
   resolveAttack, setState, shielded, specOf, spend, startAttack, tick, timing, vanish,
 } from './fighter';
 import { recoverMorale, scare } from './morale';
-import { separate, think } from './ai';
+import { join, separate, think } from './ai';
 import { LEVELS, type Encounter, type Level, type Spawn } from './levels';
 import { stepMagic, volley } from './magic';
 import { apply, fester, gather, reach, swap } from './items';
@@ -16,6 +16,9 @@ import { alarm, behind } from './stealth';
 export const VIEW_W = 960;
 /** Dónde queda el héroe en pantalla. */
 const LEAD = 400;
+/** Cuánto puede correrse la cámara en plena pelea, y a qué distancia del borde empieza. */
+const SLIDE = 100;
+const SLIDE_FROM = 340;
 /** A qué distancia aparece en escena un encuentro de sigilo, y cuándo queda atrás. */
 const PROWL_FROM = 620;
 const PROWL_PAST = 640;
@@ -29,7 +32,7 @@ export function createWorld(seed: number, tuning: Tuning, level: Level = LEVELS.
   const { weapon, uses, wine } = setup;
   const bag = [...setup.bag];
   const w: World = {
-    tuning, level, setup, rng: seed | 0, frame: 0, hitstop: 0, shake: 0, camX: 0, lockX: 0,
+    tuning, level, setup, rng: seed | 0, frame: 0, hitstop: 0, shake: 0, camX: 0, lockX: 0, arena: 0, stalked: false,
     hero: createHero(260, setup), weapon, uses, wine, drunk: 0, webbed: 0, guard: 99, rolled: 99,
     bag, using: null, drops: [], venom: 0, scar: 0, fury: 0, heart: 0,
     foes: [], allies: [], shots: [],
@@ -60,16 +63,17 @@ export const CLAN: Partial<Record<Kind, Kind>> = { soldier: 'clansman', knight: 
 /** Lo que de verdad te espera, con los cambios que trae el mapa. */
 function lineup(w: World, e: Encounter): Spawn[] {
   const foes = w.setup.fewerFoes ? e.foes.filter((s) => !s.spare) : [...e.foes];
-  const open = w.level.encounters.filter((o) => !o.stealth);
-  if (w.setup.hunter && e === open[1]) foes.push({ kind: 'hunter', from: 'left', z: 60, far: 220 });
   return w.setup.against === 'clanes' ? foes.map((s) => ({ ...s, kind: CLAN[s.kind] ?? s.kind })) : foes;
 }
 
 function startEncounter(w: World): void {
   const e = w.level.encounters[w.encounter]!;
-  const cam = e.x - LEAD;
+  const base = e.x - LEAD;
+  // Una oleada que llega sin moverse del sitio empieza donde haya acabado la cámara.
+  const cam = e.wait && Math.abs(w.lockX - base) <= SLIDE ? w.lockX : base;
   w.checkpoint = { weapon: w.weapon, uses: w.uses, wine: w.wine, ward: w.ward?.hp ?? 0, reserve: w.reserve + troop(w).length, lost: w.stats.lost, bag: [...w.bag], venom: w.venom, scar: w.scar, fury: w.fury, spells: w.stats.spells, drops: w.drops.map((d) => ({ ...d })) };
   w.lockX = cam;
+  w.arena = base;
   w.rally = w.hero.x;
   muster(w);
   for (const s of lineup(w, e)) {
@@ -89,6 +93,7 @@ function startEncounter(w: World): void {
     }
     w.foes.push(f);
   }
+  w.stalked = w.setup.hunter && e === w.level.encounters.filter((o) => !o.stealth)[1];
   setPhase(w, e.stealth ? 'prowl' : 'fight');
   w.events.push({ type: 'encounter', index: w.encounter });
 }
@@ -113,6 +118,7 @@ export function retry(w: World): void {
   w.heart = 0;
   w.rolled = 99;
   w.camX = Math.max(0, x - LEAD);
+  w.lockX = w.camX;
   w.weapon = w.checkpoint.weapon;
   w.uses = w.checkpoint.uses;
   w.wine = Math.max(1, w.checkpoint.wine);
@@ -455,6 +461,13 @@ function bossFalls(w: World): void {
   release(w, w.hero);
 }
 
+/** El cazarrecompensas espera a que los demás te cansen: entra por tu espalda cuando queda uno en pie. */
+function ambush(w: World): void {
+  if (!w.stalked || w.foes.filter((f) => f.encounter === w.encounter && isFighting(f)).length > 1) return;
+  w.stalked = false;
+  join(w, 'hunter', w.hero.facing > 0 ? w.lockX - 60 : w.lockX + VIEW_W + 60, 60);
+}
+
 function clearEncounter(w: World, unseen: boolean): void {
   if (unseen) w.stats.unseen++;
   w.events.push({ type: 'clear', index: w.encounter, unseen });
@@ -470,8 +483,20 @@ const holding = (w: World): Encounter | null => {
   return w.phase === 'walk' && next?.wait ? next : null;
 };
 
+/** La pelea no se pega al borde: si el héroe se arrima a un lado, el escenario cede un trecho hacia allí. */
+function slide(w: World): void {
+  // Quieta si hay algo que defender o derribar, y ante los magos: más sitio para retroceder es más sitio para que disparen.
+  if (w.ward || w.foes.some((f) => (KINDS[f.kind].still || f.kind === 'sorcerer' || f.kind === 'warlock') && !isGone(f))) return;
+  const at = w.hero.x - w.lockX;
+  const over = at < SLIDE_FROM ? at - SLIDE_FROM : at > VIEW_W - SLIDE_FROM ? at - VIEW_W + SLIDE_FROM : 0;
+  const low = Math.max(0, w.arena - SLIDE);
+  const high = Math.min(w.level.width - VIEW_W, w.arena + SLIDE);
+  if (over && low < high) w.lockX = Math.min(high, Math.max(low, w.lockX + Math.max(-4, Math.min(4, over * 0.06))));
+}
+
 function moveCamera(w: World): void {
-  const target = holding(w) ? holding(w)!.x - LEAD : w.phase === 'fight' || w.phase === 'dead'
+  if (w.phase === 'fight') slide(w);
+  const target = holding(w) ? w.lockX : w.phase === 'fight' || w.phase === 'dead'
     ? w.lockX
     : Math.max(w.camX, Math.min(w.level.width - VIEW_W, w.hero.x - LEAD));
   w.camX += (target - w.camX) * 0.1;
@@ -577,6 +602,7 @@ export function step(w: World, input: Input): void {
   gather(w);
 
   if (w.phase === 'fight') {
+    ambush(w);
     const cam = w.lockX;
     h.x = Math.min(cam + VIEW_W - 45, Math.max(cam + 45, h.x));
     for (const f of w.foes) {
@@ -593,7 +619,7 @@ export function step(w: World, input: Input): void {
   } else if (w.phase === 'walk' || w.phase === 'prowl') {
     h.x = Math.min(w.level.width - 60, Math.max(w.camX + 45, h.x));
     const wave = holding(w);
-    if (wave) h.x = Math.min(wave.x - LEAD + VIEW_W - 45, Math.max(wave.x - LEAD + 45, h.x));
+    if (wave) h.x = Math.min(w.lockX + VIEW_W - 45, Math.max(w.lockX + 45, h.x));
     const next = w.level.encounters[w.encounter];
     if (w.phase === 'walk') {
       if (wave || (next && h.x >= next.x - (next.stealth ? PROWL_FROM : 0))) { if (w.phaseT > (next?.wait ?? 0)) startEncounter(w); }

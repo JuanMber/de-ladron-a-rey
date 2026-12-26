@@ -90,7 +90,7 @@ export function mine(w: World, z: Hazard): void {
     if (Math.abs(f.x - z.x) > (z.kind === 'fire' ? 52 : 40) || (z.kind !== 'fire' && (Math.abs(f.z - z.z) > 26 || f.lift > RULES.overhead))) continue;
     // Todas las llamas son un mismo fuego: a cada uno le da una vez.
     for (const o of w.hazards) if (o === z || (z.kind === 'fire' && o.mine && o.kind === 'fire')) o.struck!.push(f.id);
-    hurt(w, f, { id: z.kind === 'fire' ? 'eruption' : 'serpents', fromX: z.kind === 'fire' ? w.hero.x : z.x - f.facing, damage: z.damage, magic: true, mine: true });
+    hurt(w, f, { id: z.kind === 'fire' ? 'eruption' : 'serpents', fromX: z.kind === 'fire' ? w.hero.x : z.x - f.facing, damage: z.damage * (z.kind === 'serpent' && KINDS[f.kind].boss ? RULES.serpentBoss : 1), magic: true, mine: true });
   }
 }
 

@@ -54,6 +54,8 @@ export class View {
   /** Lo que les queda a los tuyos del grito. */
   private heart = 0;
   private flash = 0;
+  /** Rótulos ya puestos en este fotograma. */
+  private readonly taken: { x: number; y: number; half: number }[] = [];
   private nextFlash = 4;
   /** Avisa de los truenos para que suenen. */
   onLightning: () => void = () => {};
@@ -181,6 +183,7 @@ export class View {
     for (const f of all) this.figure(w, f);
     drawShots(ctx, w, this.time);
     this.fx.drawAir(ctx, camX);
+    this.taken.length = 0;
     for (const f of all) this.marker(w, f);
     if (gated) drawGatePost(ctx, camX);
     this.scene.front(ctx, camX, this.time);
@@ -278,6 +281,11 @@ export class View {
   private label(text: string, x: number, y: number, color: string, size: number): void {
     const { ctx } = this;
     ctx.font = `600 ${size}px Grenze, Georgia, serif`;
+    // Entero dentro de la pantalla y sin pisar otro rótulo: si no cabe, sube un renglón.
+    const half = ctx.measureText(text).width / 2 + 6;
+    x = Math.min(VIEW_W - half - 6, Math.max(half + 6, x));
+    for (let i = 0; i < 6 && this.taken.some((q) => Math.abs(q.x - x) < q.half + half && Math.abs(q.y - y) < size); i++) y -= size + 1;
+    this.taken.push({ x, y, half });
     ctx.lineWidth = 5;
     ctx.lineJoin = 'round';
     ctx.strokeStyle = 'rgba(12,8,10,.85)';

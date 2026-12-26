@@ -179,7 +179,7 @@ export interface ItemSpec {
 export const ITEMS: Readonly<Record<ItemId, ItemSpec>> = {
   veneno: { name: 'Veneno para la hoja', short: 'Veneno', hint: 'Doce golpes que siguen doliendo después. A los muertos no les hace nada.', price: 25 },
   loto:   { name: 'Polvo de loto negro', short: 'Loto', hint: 'Una nube que duerme a hombres y lobos. A los jefes solo los marea. No la respires.', price: 45, aimed: true },
-  set:    { name: 'Pergamino de Set', short: 'Set', hint: 'Serpientes a los pies de tus enemigos. Se cobra parte de tu vida.', price: 70, scroll: true, aimed: true },
+  set:    { name: 'Pergamino de Set', short: 'Set', hint: 'Serpientes a los pies de tus enemigos; a un jefe le hacen la mitad. Se cobra parte de tu vida.', price: 70, scroll: true, aimed: true },
   fuego:  { name: 'Pergamino del fuego verde', short: 'Fuego', hint: 'Un fuego que barre la pantalla y tumba a todos. Se cobra parte de tu vida.', price: 90, scroll: true, aimed: true },
   xuthal: { name: 'Vino dorado de Xuthal', short: 'Xuthal', hint: 'Te cura del todo y te devuelve lo que se cobraron los pergaminos. No se vende.' },
 };
@@ -393,6 +393,8 @@ export const RULES = {
   lotusFor: 110,
   serpentBite: 18,
   serpents: 6,
+  /** Lo que se nota en un jefe: el pergamino ayuda, pero no gana la pelea. */
+  serpentBoss: 0.5,
   greenFire: 42,
   /** Vida máxima que se queda cada pergamino hasta el final de la incursión. */
   toll: 20,

@@ -27,7 +27,7 @@ const HINTS: Record<LevelId, readonly (Hint | null)[]> = {
     ['La daga es corta y rápida. Remata antes que la espada', 'La daga es corta y rápida. Remata antes que la espada'],
     ['Los muertos se levantan. Acábalos con K o rematándolos', 'Los muertos se levantan. Acábalos con el golpe pesado o rematándolos'],
     null,
-    ['El suelo avisa antes de morder: apártate', 'El suelo avisa antes de morder: apártate'],
+    ['Las serpientes van en línea. Sal hacia arriba o hacia abajo', 'Las serpientes van en línea. Sal hacia arriba o hacia abajo'],
   ],
   torre: [
     SNEAK,

@@ -13,7 +13,7 @@ export function arena(foes: { kind: Kind; dx: number; z?: number }[], tuning: Pa
   const w = createWorld(7, { ...DEFAULT_TUNING, ...tuning });
   const x = ENCOUNTERS[0]!.x;
   w.phase = 'fight';
-  w.camX = w.lockX = x - 400;
+  w.camX = w.lockX = w.arena = x - 400;
   w.hero.x = x;
   w.hero.z = 50;
   for (const s of foes) {

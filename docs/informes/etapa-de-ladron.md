@@ -42,7 +42,8 @@ Al acabar comprobé en el código las causas de lo que cito con números.
   ![Las barras](img/barras.jpg)
 - **Rótulos cortados y encimados.** Junto al borde se leen a medias («Polvo de loto ne…») y varios a la vez se tapan.
   ![Rótulos](img/rotulos.jpg)
-- **El rótulo del objeto sale al empezar a usarlo.** Si te golpean, no se gasta, pero parece que sí.
+- **No se distingue preparar un objeto de usarlo.** Los dos sacaban el mismo rótulo. (Primero escribí que salía antes de gastarse; al mirar el
+  código vi que no: lo que había visto era el rótulo de prepararlo.)
 
 ## Lo que cuesta entender
 
@@ -70,3 +71,41 @@ Al acabar comprobé en el código las causas de lo que cito con números.
 - El mapa recuerda: contratos, precios, el sacerdote que te cuenta cómo cansar a Yara. Da ganas de jugar otra vez decidiendo lo contrario.
 - Levantarse es rápido y no castiga: vuelves al tramo con el vino y la bolsa que traías.
 - El decorado y los cuerpos que quedan en el suelo dan mucho ambiente.
+
+## Segunda partida, con los arreglos
+
+Mismo día, desde cero y con las mismas decisiones. Lo que ha cambiado:
+
+- **Sacerdote de Set:** más descanso entre líneas de serpientes mientras le queden esbirros, dos tragos en vez de uno y un consejo que dice
+  hacia dónde salir.
+- **Pergamino de Set:** a los jefes les hace la mitad.
+- **Mazmorras:** el mapa avisa de que te quitan las armas, el vino y la bolsa, y de que te lo devuelven.
+- **Caravana, cuarto tramo:** el arquero llega más tarde y el cazarrecompensas espera a que quede un solo enemigo.
+- **Cámara:** si te arrimas a un lado, el escenario cede un trecho. No lo hace con algo que defender ni ante Yara o Tsotha-lanti: ahí más sitio solo
+  les servía a ellos.
+- **Barras y rótulos:** dentro del marco, enteros y sin taparse. Al preparar un objeto dice «A mano: Loto»; al recogerlo, «Encuentras: …».
+
+| Nodo | Caídas antes | Caídas ahora |
+| --- | --- | --- |
+| El callejón | 1 | 0 |
+| La caravana | 0 | 15, todas con El Tuerto |
+| Las mazmorras | 5 | 0 |
+| La Torre del Elefante | 2 | 1 |
+
+Lo de El Tuerto fue mi táctica: 13 caídas yendo a por él con su arquero suelto. Yendo antes a por el arquero cayó al tercer intento.
+En esta partida, además, mis tácticas ya conocían al Sacerdote, así que las caídas no bastan para comparar. Por eso medí las dos versiones
+con las mismas tácticas:
+
+| Medida | Antes | Ahora |
+| --- | --- | --- |
+| Combates ganados al Sacerdote | 3 de 8 | 7 de 8 |
+| Caídas en el cuarto tramo de la caravana, sin loto (una partida de cada) | 7 | 1 |
+| Tiempo pegado al borde en el callejón (50 partidas automáticas) | 24 % | 11 % |
+| Combates ganados a Yara sin pergamino | 2 de 8 | 3 de 16 |
+| Combates ganados a Yara con pergamino | 3 de 8 | 2 de 8 |
+
+Son pocos combates: valen para ver un cambio grande, como el del Sacerdote, no uno pequeño. De hecho rebajan lo que dije del pergamino: ya antes
+ayudaba menos de lo que me pareció en una sola pelea.
+
+Queda por ver: El Tuerto con su arquero es ahora lo más duro de la etapa para quien no lea el consejo del segundo tramo («Ve a por el arquero»).
+Lo de «Lo que cuesta entender» sigue igual, salvo el borde.

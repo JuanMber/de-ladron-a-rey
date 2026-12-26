@@ -183,8 +183,8 @@ if (kind === 'undead') { this.spray('smoke', 16, e.x, e.z, chest - 26, 0, 1, 'as
         case 'notYet': this.say(0, 'Aún no', '#c5a988'); break;
         case 'noItem': this.say(0, 'No llevas nada', '#c5a988'); break;
         case 'noTarget': this.say(0, 'No hay nadie a tiro', '#c5a988'); break;
-        case 'swap': this.say(0, ITEMS[e.item].name, '#ffd9a0'); break;
-        case 'found': this.spray('spark', 12, e.x, e.z, 14, 0, 0.9, '#ffd76a'); this.say(0, ITEMS[e.item].name, '#ffd76a'); break;
+        case 'swap': this.say(0, `A mano: ${ITEMS[e.item].short}`, '#ffd9a0'); break;
+        case 'found': this.spray('spark', 12, e.x, e.z, 14, 0, 0.9, '#ffd76a'); this.say(0, `Encuentras: ${ITEMS[e.item].name}`, '#ffd76a'); break;
         case 'spill': this.spray('spark', 6, e.x, e.z, 30, 0, 0.7, '#ffd76a'); break;
         case 'full': this.say(0, 'No te cabe más', '#c5a988'); break;
         case 'use':

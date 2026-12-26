@@ -11,6 +11,7 @@ export function alarm(w: World, by: Fighter): void {
     f.suspicion = 1;
   }
   w.lockX = Math.max(0, Math.min(w.level.width - 960, w.camX));
+  w.arena = w.lockX;
   w.phase = 'fight';
   w.phaseT = 0;
   w.events.push({ type: 'alarm', id: by.id, x: by.x, z: by.z });

@@ -90,7 +90,7 @@ export const LEVELS: Readonly<Record<LevelId, Level>> = {
       ] },
       { x: 3750, foes: [
         { kind: 'brute', from: 'right', z: 55 },
-        { kind: 'archer', from: 'right', z: 95, far: 100 },
+        { kind: 'archer', from: 'right', z: 95, far: 420 },
         { kind: 'bandit', from: 'left', z: 20, far: 60 },
       ] },
       { x: 4600, foes: [

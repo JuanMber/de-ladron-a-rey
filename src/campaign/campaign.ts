@@ -244,7 +244,7 @@ function raidAt(c: Campaign, id: LevelId, realm: Realm | null, troop: TroopId): 
     ...DEFAULT_SETUP,
     weapon,
     uses: lent ? WEAPONS.dagger.uses : c.uses ?? Infinity,
-    wine: lent ? 1 : c.wine,
+    wine: lent ? 2 : c.wine,
     maxHp: c.gear.includes('jubon') ? 125 : 100,
     sight: c.gear.includes('capa') ? 0.65 : 1,
     blockCost: c.gear.includes('brazales') ? 0.65 : 1,
@@ -315,7 +315,7 @@ export function changesAt(c: Campaign, id: LevelId): Change[] {
   if (id === 'caravana') add(c.done.caravana === 'killed', 'Los Cuervos se han quedado sin jefe y sin ganas.', true);
   if (id === 'mazmorras') {
     add(c.done.callejon === 'spared', 'El capitán te debe una: un guardia te devuelve tus cosas.', true);
-    add(disarmed(c, id), 'Te quitarán las armas. Solo escondes una daga.', false);
+    add(disarmed(c, id), 'Te quitarán las armas, el vino y la bolsa hasta que salgas. Solo escondes una daga y dos tragos.', false);
   }
   if (nodeOf(id).stage === 'mercenario') changesAtWar(c, id, add);
   if (nodeOf(id).stage === 'rey') changesAtCrown(c, id, add);

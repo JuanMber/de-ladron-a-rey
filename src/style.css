@@ -64,7 +64,7 @@ h2 { font-weight: 700; font-size: clamp(28px, 8cqh, 64px); line-height: 1; }
 #hud { position: absolute; inset: 0; pointer-events: none; }
 .hero { position: absolute; left: 2.4cqw; top: 3.4cqh; width: 32cqw; display: grid; gap: 1cqh; }
 .bar { position: relative; height: max(2.9cqh, 10px); background: rgba(12, 8, 10, .8); border: 1px solid #6d4d33; }
-.bar i, .bar b { position: absolute; left: 2px; top: 2px; bottom: 2px; width: calc(100% + 3px); transform-origin: 0 50%; }
+.bar i, .bar b { position: absolute; left: 2px; top: 2px; bottom: 2px; width: calc(100% - 4px); transform-origin: 0 50%; }
 .bar i { background: #e9c78f; transition: transform .5s .25s ease-in; }
 .bar.life b { background: linear-gradient(#c5362a, #7c1512); }
 .bar.breath { height: max(1.9cqh, 8px); width: 78%; }
