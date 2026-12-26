@@ -52,10 +52,6 @@ STUBS = {
         [(589, 365), (595, 359), (613, 342), (630, 334), (650, 327), (670, 357), (673, 375), (660, 387), (589, 387)],
         [(762, 367), (770, 345), (779, 329), (783, 305), (790, 312), (799, 329), (801, 369), (762, 377)],
     ],
-    'bruto': [
-        [(563, 371), (573, 355), (593, 339), (619, 331), (636, 347), (653, 372), (657, 400), (563, 400)],
-        [(749, 380), (759, 352), (769, 327), (779, 325), (789, 332), (799, 342), (801, 382), (749, 389)],
-    ],
     'lobo': [
         [(303, 584), (306, 569), (328, 557), (348, 550), (372, 549), (402, 556), (404, 584)],
     ],
@@ -115,6 +111,24 @@ def unpink(img: Image.Image, reach: int) -> Image.Image:
     return Image.fromarray(px.clip(0, 255).round().astype('uint8'), 'RGBA')
 
 
+# Bajos de tela y lana donde el fondo dejó motas claras y rosadas.
+HEMS = {'bruto': (250, 380, 812, 475), 'clan': (318, 300, 990, 560)}
+
+
+def singe(img: Image.Image, box: tuple[int, int, int, int]) -> Image.Image:
+    """Oscurece las motas: en lana, cuero y tela parda el azul nunca se acerca al verde."""
+    k = img.width / 1024
+    x0, y0, x1, y1 = (round(v * k) for v in box)
+    px = np.asarray(img).astype(float)
+    part = px[y0:y1, x0:x1]
+    light = part[..., :3].mean(axis=2)
+    spot = (light > 112) & (part[..., 2] > 0.84 * part[..., 1])
+    soft = np.asarray(Image.fromarray((spot * 255).astype('uint8')).filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(1.2 * k)))[..., None] / 255
+    part[..., :3] += (np.array([74, 62, 46]) - part[..., :3]) * soft
+    px[y0:y1, x0:x1] = part
+    return Image.fromarray(px.clip(0, 255).round().astype('uint8'), 'RGBA')
+
+
 def in_bed(img: Image.Image, box: tuple[int, int, int, int] = (28, 66, 240, 318), since: int = 236) -> Image.Image:
     """La cabeza del rey sola y sin el cuello de lana roja: en la alcoba pelea medio desnudo."""
     k = img.width / 1024
@@ -164,10 +178,12 @@ for name in ['heroe', 'veterano', 'guardia', 'capitan', 'bandido', 'bruto', 'caz
         print('falta', name)
         continue
     img = cut(Image.open(SRC / f'{name}.png')).convert('RGBA')
-    if name in ('veterano', 'ascalante', 'strabonus', 'tsotha', 'arpello', 'rey', 'dragon', 'koth'):
+    if name in ('veterano', 'ascalante', 'strabonus', 'tsotha', 'arpello', 'rey', 'dragon', 'koth', 'bruto', 'clan'):
         img = unpink(img, 6)
     if name in ('demonio', 'hierro', 'serpiente', 'arana'):
         img = unpink(img, 12)
+    if name in HEMS:
+        img = singe(img, HEMS[name])
     if name in STUBS:
         img = drop_stubs(img, STUBS[name])
     if name in BARE:

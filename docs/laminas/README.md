@@ -7,6 +7,8 @@ Al guardar, el nombre del archivo es el que va entre paréntesis en cada título
 
 # El bruto y los clanes, vestidos
 
+Ya en el juego.
+
 ### El bruto vestido (`bruto`)
 
 Sustituye al bruto en las tres etapas, porque se confundía con el héroe. La imagen 1 es él mismo, tal como está ahora: sirve para que cada pieza caiga en su sitio.

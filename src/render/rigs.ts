@@ -87,10 +87,10 @@ export const RIGS: Partial<Record<Kind, Rig>> = {
   },
   brute: {
     sheet: 'bruto', size: 1.12, legs: 0.88, reach: 4, girth: 1.3, shoulders: 19,
-    head: { box: [38, 70, 204, 250], at: [142, 272], size: 0.92 },
-    torso: { box: [260, 64, 284, 396], at: [420, 535] },
-    hips: { box: [542, 124, 266, 332], at: [676, 258] },
-    shield: { box: [810, 98, 180, 352], at: [900, 274], size: 1.45 },
+    head: { box: [22, 72, 231, 253], at: [142, 276], size: 0.92 },
+    torso: { box: [253, 85, 291, 380], at: [420, 535] },
+    hips: { box: [540, 157, 269, 297], at: [676, 268] },
+    shield: { box: [811, 100, 178, 349], at: [900, 274], size: 1.45 },
   },
   captain: {
     sheet: 'capitan', size: 1.06, legs: 1.04, girth: 1.1, shoulders: 15,
@@ -178,10 +178,10 @@ export const RIGS: Partial<Record<Kind, Rig>> = {
   },
   clansman: {
     sheet: 'clan', size: 1, girth: 1.16, shoulders: 17, broad: { torso: 1.12, hips: 1.08, arms: 1.24 },
-    head: { box: [59, 73, 213, 242], at: [160, 270], size: 0.95 },
-    torso: { box: [326, 69, 282, 384], at: [480, 535] },
-    hips: { box: [618, 129, 217, 294], at: [728, 258] },
-    cape: { box: [847, 76, 137, 466], at: [890, 116], size: 1.4, flip: true },
+    head: { box: [46, 68, 226, 268], at: [160, 276], size: 0.95 },
+    torso: { box: [318, 65, 294, 393], at: [480, 535] },
+    hips: { box: [613, 126, 225, 301], at: [728, 258] },
+    cape: { box: [843, 72, 144, 474], at: [890, 116], size: 1.4, flip: true },
   },
   knight: {
     sheet: 'caballero', size: 1.02, legs: 1.02, girth: 1.12, shoulders: 16, broad: { torso: 1.1, hips: 1.06, arms: 1.14 },

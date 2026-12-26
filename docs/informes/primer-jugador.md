@@ -17,6 +17,7 @@ Jugó 19 minutos al callejón, en ordenador, enviando pulsaciones en tandas y co
 | Espacio + K llegó tarde | El consejo salía antes de la pelea y lo tapaba el siguiente | Está en el consejo del bruto, y sale otra vez si insistes con el golpe ligero |
 | No sé cuánto queda | No se decía | «Pelea 3 de 5» bajo la vida |
 | Afilar deshabilitado sin motivo; la pausa no lista los mandos; Ajustes a la vista | Era así | El motivo destaca, la pausa lista todos los mandos y Ajustes solo sale con `?ajustes` en la dirección |
+| El héroe y el bruto se confunden | Los dos, musculosos y sin camiseta. Los hombres de los clanes, igual con el mercenario | Láminas nuevas: el bruto, con zalea clara y barba pelirroja; los clanes, de verde y con la cara pintada |
 
 ## Medido con jugadores automáticos
 
@@ -32,6 +33,5 @@ Machacar el golpe ligero con diez reintentos gana 1 de 60 partidas (antes, 0 de 
 
 ## Lo que queda
 
-- El héroe y el bruto se parecen: dos musculosos sin camiseta. Los aros ayudan, pero lo suyo es vestir al bruto.
 - El capitán es ahora el muro: decidiendo cada 0,75 s se le gana el 16 % de los intentos. Nadie de fuera ha llegado aún a él.
 - La música no se le quedó.

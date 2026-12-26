@@ -44,7 +44,7 @@ const STANCES: Partial<Record<Kind, Stance>> = {
   warlock: { rest: { hip: 76, lean: 0.46, head: -0.36, s1: 0.95, e1: 1.55, w: 3, s2: 0.2, e2: 2, f1x: 16, f2x: -20 }, len: 16, pace: 0.09, bob: 0.4 },
   // Pesados: ocupan sitio.
   brute: { rest: { hip: 76, lean: 0.28, head: -0.2, s1: -0.35, e1: 0.35, w: 0.75, s2: 0.6, e2: 1.3, f1x: 38, f2x: -40 }, len: 26, pace: 0.05, roll: 1 },
-  clansman: { rest: { hip: 78, lean: -0.04, head: -0.04, s1: 0.95, e1: 2.75, w: 3.95, s2: 0.1, e2: 0.9, f1x: 32, f2x: -34 }, len: 32, roll: 0.5 },
+  clansman: { rest: { hip: 78, lean: -0.04, head: -0.04, s1: 0.3, e1: 2.45, w: 3.95, s2: 0.1, e2: 0.9, f1x: 32, f2x: -34 }, len: 32, roll: 0.5 },
   warlord: { rest: { hip: 72, lean: 0.2, head: -0.2, s1: 0.95, e1: 1.9, w: 2.5, s2: -0.6, e2: 0.2, f1x: 40, f2x: -42 }, len: 34, roll: 0.7 },
   ape: { rest: { hip: 66, lean: 0.6, head: -0.5, s1: 0.45, e1: 0.2, w: 0.2, s2: 0.2, e2: 0.1, f1x: 28, f2x: -30 }, walk: { lean: 0.62, s1: 0.5, e1: 0.4, w: 0.4 }, pace: 0.06 },
   overlord: { rest: { hip: 80, lean: -0.16, head: 0.14, s1: 0.1, e1: 1, w: 1.45, f1x: 34, f2x: -30 }, walk: { lean: -0.06, s1: 0.1, e1: 1, w: 1.5 }, len: 24, pace: 0.055, roll: 0.9 },
