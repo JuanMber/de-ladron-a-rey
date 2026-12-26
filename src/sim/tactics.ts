@@ -141,9 +141,11 @@ export function waits(w: World, f: Fighter): boolean {
   return incoming(w, f).some((o) => (bare ? mine < o.left + RULES.beat : Math.abs(mine - o.left) < (o.side === side ? CROWD.gap : CROWD.gapSides)));
 }
 
-/** Cada cuerpo ocupa su sitio: ni se amontonan entre ellos ni se meten en el tuyo. Quien está pegando no se mueve; se aparta el otro. */
+/**
+ * Quien se ha rendido no estorba: hacía de tapón fuera de la pantalla y dejaba la pelea sin acabar.
+ * Cada cuerpo ocupa su sitio: ni se amontonan entre ellos ni se meten en el tuyo. Quien está pegando no se mueve; se aparta el otro. */
 export function separate(bodies: Fighter[], hero: Fighter | null = null): void {
-  const solid = bodies.filter((f) => !isGone(f) && f.state !== 'down' && f.state !== 'held' && f.mood !== 'flee' && f.aware && f.lift < 1 && !f.hidden && !KINDS[f.kind].still);
+  const solid = bodies.filter((f) => !isGone(f) && f.state !== 'down' && f.state !== 'held' && f.state !== 'surrender' && f.mood !== 'flee' && f.aware && f.lift < 1 && !f.hidden && !KINDS[f.kind].still);
   const room = (f: Fighter): number => CROWD.room * KINDS[f.kind].scale * (KINDS[f.kind].beast ? 1.25 : 1);
   for (const [i, a] of solid.entries()) {
     for (const b of solid.slice(i + 1)) {

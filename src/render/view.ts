@@ -19,6 +19,8 @@ import { sweep } from './brush';
 import { drawBehind, drawRings, drawSting, drawWound, covered, drawYou, maskedThreat } from './crowd';
 import { drawAims, drawHazards, drawShots } from './hazards';
 import { drawTurn, drawWatch } from './watch';
+import { choreAt, inShade } from '../sim/chores';
+import { choreWord, drawBanner, drawPointer, drawSpots, drawToil, drawTorchMark } from './chores';
 import { drawDrop } from './items';
 import { drawGate, drawGatePost } from './siege';
 import { gateKeep } from './crown';
@@ -239,9 +241,11 @@ export class View {
     this.heart = w.heart;
     this.scene.draw(ctx, camX, this.time, this.flash);
     this.fx.drawGround(ctx, camX);
-    if (w.ward) drawKeep(ctx, w.level.id === 'shamar' ? gateKeep() : barnKeep(), w.ward, camX, this.opts.calm ? 0 : this.time, w.phase === 'fight');
+    if (w.ward) drawKeep(ctx, w.level.id === 'shamar' ? gateKeep() : barnKeep(), w.ward, camX, this.opts.calm ? 0 : this.time, w.phase === 'fight' && !choreAt(w));
     for (const d of w.drops) if (d.x > camX - 60 && d.x < camX + VIEW_W + 60) drawDrop(ctx, d.item, d.x - camX, GROUND + d.z, d.t, this.time);
+    drawSpots(ctx, w, this.time);
     if (w.phase === 'prowl') drawWatch(ctx, w, this.time);
+    drawBanner(ctx, w, this.opts.calm ? 0 : this.time);
     drawHazards(ctx, w, this.time);
     const gate = w.foes.find((f) => f.kind === 'gate');
     const gated = w.level.id === 'fortaleza';
@@ -268,8 +272,12 @@ export class View {
     this.taken.length = 0;
     this.bars(w, all);
     for (const f of all) this.marker(w, f);
+    const word = w.phase === 'dead' ? '' : choreWord(w);
+    if (word) this.label(`${this.opts.grabLabel}  ${word}`, w.hero.x - camX, this.top(w.hero) - 14, '#ffd79a', 22);
+    if (w.hero.state === 'toil') drawToil(ctx, w, this.top(w.hero) + 40);
     if (gated) drawGatePost(ctx, camX);
     this.scene.front(ctx, camX, this.time);
+    if (w.ward) drawPointer(ctx, w, w.level.id === 'shamar' ? 'Puerta' : 'Granero', this.opts.calm ? 0 : this.time);
     if (w.phase === 'fight' || w.phase === 'dead') drawSting(ctx, this.fx.sting.side, this.fx.sting.k, VIEW_H);
     if (w.phase === 'walk' && !w.level.encounters[w.encounter]?.wait && w.encounter > 0 && w.phaseT > 60) this.goArrow();
   }
@@ -350,6 +358,8 @@ export class View {
     // Invulnerable tras un golpe: parpadeo suave.
     if (f.kind === 'hero' && f.safe > 0 && f.state !== 'dodge' && f.state !== 'finish' && Math.floor(this.time * 14) % 2) ctx.globalAlpha = 0.6;
     if (isOld(f)) ctx.globalAlpha = 0.85;
+    // A la sombra apenas asoma: así se sabe que no lo ven.
+    if (f.kind === 'hero' && w.phase === 'prowl' && inShade(w)) ctx.globalAlpha = 0.5;
     if (ghost) ctx.globalAlpha = ghost;
     if (f.illusion) ctx.globalAlpha = 0.62 + 0.12 * Math.sin(this.time * 9 + f.id);
     if (beast) beast.draw(ctx, f, { flash, tell, danger, time: this.time + f.id * 0.7 }, s);
@@ -383,7 +393,8 @@ export class View {
     const x = f.x - w.camX;
     const top = this.top(f);
     ctx.textAlign = 'center';
-    if (!f.aware && !isGone(f)) { this.eye(x, top - 6, f.suspicion); drawTurn(ctx, f, x, top - 30); }
+    if (!f.aware && !isGone(f)) { if (f.dozes) this.snore(x + f.facing * 16, top + 34, f.id); this.eye(x, top - 6, f.suspicion); drawTurn(ctx, f, x, top - 30); }
+    if (w.ward && KINDS[f.kind].arson && w.phase === 'fight' && isFighting(f) && !isGone(f)) drawTorchMark(ctx, x, top - 4, this.time + f.id);
     const word = this.fx.words.find((q) => q.id === f.id);
     if (word) {
       ctx.globalAlpha = Math.min(1, word.life / 25);
@@ -411,6 +422,19 @@ export class View {
     ctx.strokeText(text, x, y);
     ctx.fillStyle = color;
     ctx.fillText(text, x, y);
+  }
+
+  /** Duerme: tres zetas que suben. */
+  private snore(x: number, y: number, id: number): void {
+    const { ctx } = this;
+    for (let i = 0; i < 3; i++) {
+      const k = (this.time * 0.35 + i / 3 + id * 0.13) % 1;
+      ctx.globalAlpha = Math.sin(k * Math.PI);
+      ctx.font = `600 ${13 + k * 11}px Grenze, Georgia, serif`;
+      ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(12,8,10,.8)'; ctx.fillStyle = '#c9d4ea';
+      ctx.strokeText('z', x + k * 26, y - k * 44); ctx.fillText('z', x + k * 26, y - k * 44);
+    }
+    ctx.globalAlpha = 1;
   }
 
   /** Ojo que se va abriendo: cuánto le falta a un centinela para verte. */

@@ -84,6 +84,24 @@ h2 { font-weight: 700; font-size: clamp(28px, 8cqh, 64px); line-height: 1; }
 #way { color: var(--dim); }
 /* A la derecha de la vida, fuera de las filas: al salir y entrar no mueve nada. */
 #stance { position: absolute; left: calc(100% + 12px); top: 0; white-space: nowrap; font-weight: 600; font-size: clamp(14px, 3.4cqh, 24px); line-height: 1; color: #dfe9f2; text-shadow: 0 1px 4px #000, 0 0 6px #000; }
+/* Objetivos: un rombo lleno los que mandan, hueco los que son por gusto. */
+#goals, .aims { list-style: none; margin: 0; padding: 0; display: grid; }
+#goals { width: 28cqw; gap: .5cqh; font-weight: 600; font-size: clamp(12px, 2.7cqh, 18px); line-height: 1.12; color: #e4cda6; text-shadow: 0 1px 4px #000, 0 0 3px #000; }
+.aims { gap: 4px; font-size: clamp(14px, 3cqh, 19px); line-height: 1.2; }
+#goals li, .aims li { position: relative; padding-left: 1.15em; }
+#goals li::before, .aims li::before { content: ''; position: absolute; left: .18em; top: .34em; width: .42em; height: .42em; transform: rotate(45deg); border: 1.5px solid #d9b25a; }
+#goals .main::before, .aims .main::before { background: #d9b25a; }
+#goals .done, .aims .done { color: #ffd79a; }
+#goals .lost, .aims .lost { color: #b89a8a; }
+#goals .done::before, .aims .done::before, #goals .lost::before, .aims .lost::before { border: 0; background: none; width: auto; height: auto; transform: none; left: 0; top: 0; }
+#goals .done::before, .aims .done::before { content: '✓'; }
+#goals .lost::before, .aims .lost::before { content: '✗'; color: #e0552f; }
+#goals .hot { color: #ff9a5c; }
+.gauge { display: block; width: 70%; height: max(1.1cqh, 5px); margin-top: 2px; background: rgba(12, 8, 10, .8); border: 1px solid #6d4d33; }
+.gauge b { display: block; height: 100%; background: #d9b25a; }
+.hot .gauge b { background: #e0552f; }
+.aims small { font-size: .86em; color: var(--dim); }
+.aims:empty { display: none; }
 #gold { color: #f0cf86; }
 /* Borracho: el propio rótulo se tambalea. */
 #wine.drunk { color: #ff9a6a; animation: tipsy 2.4s ease-in-out infinite; }
@@ -102,6 +120,8 @@ h2 { font-weight: 700; font-size: clamp(28px, 8cqh, 64px); line-height: 1; }
   font-weight: 600; font-size: clamp(15px, 4cqh, 28px); line-height: 1.2; text-shadow: 0 0 8px #0c080a, 0 1px 3px #0c080a, 0 0 2px #0c080a;
   opacity: 0; transition: opacity .35s;
 }
+/* Con objetivos a la izquierda, el consejo se aparta: nunca encima. */
+@media (min-aspect-ratio: 1/1) { #hud:has(#goals li) #hint { left: 32cqw; right: 2cqw; width: auto; max-width: none; transform: none; } }
 #hint.on { opacity: 1; }
 #hint.good { color: #ffd79a; }
 #btn-skip { position: absolute; right: 18px; top: 62px; font-size: 15px; padding: 0 12px; opacity: .85; pointer-events: auto; }
@@ -261,6 +281,12 @@ h2 { font-weight: 700; font-size: clamp(28px, 8cqh, 64px); line-height: 1; }
   .tips { max-width: none; padding-left: 36px; }
   #paused button { min-width: 0; padding: 0 12px; font-size: 16px; }
   #btn-skip { top: 10px; }
+  /* La escena es pequeña: los objetivos van debajo, con los botones. */
+  [data-mode=play] #stage { overflow: visible; }
+  #way, #order { position: absolute; top: calc(56.25vw + 66px); font-size: 15px; }
+  #way { left: 18px; }
+  #order { left: 108px; }
+  #goals { position: absolute; left: 18px; top: calc(56.25vw + 88px); width: calc(100vw - 36px); font-size: 15px; gap: 3px; }
   .touching .turn { display: block; }
   #tools { top: calc(56.25vw + 12px); right: 16px; left: 16px; }
   #tools button { flex: 1; }

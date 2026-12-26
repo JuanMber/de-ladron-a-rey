@@ -88,6 +88,12 @@ export class Effects {
         continue;
       }
       if (e.type === 'schooled' || e.type === 'learnt') continue;
+      if (e.type === 'goal') {
+        // Cumplido, tambor claro; perdido, campana ronca. El último se queda para la victoria.
+        if (w.phase === 'choice' || w.phase === 'end' || w.ward?.hp === 0) continue;
+        if (e.state === 'done') m.play('tambor', { vol: 0.5, rate: 1.25, wet: 0.5 }); else m.play('campana', { vol: 0.35, rate: 0.7, wet: 0.6 });
+        continue;
+      }
       if (e.type === 'clear') { m.play('tambor', { vol: 0.5, rate: 0.85, wet: 0.8 }); continue; }
       if (e.type === 'erupt') {
         if (e.kind === 'lotus') m.play('esfumo', this.at(w, e.x, { vol: 0.45, rate: 0.7, wet: 0.6 }));
@@ -161,6 +167,10 @@ export class Effects {
         case 'exhausted': some('jadeo', 0.4); break;
         case 'surrender': some('espada-cae', 0.45, { wet: 0.4 }); break;
         case 'coins': some('monedas', 0.3); break;
+        case 'took': some('bolsa', 0.4); some('monedas', e.gold ? 0.35 : 0.6, { delay: 0.1 }); break;
+        case 'doused': some('esfumo', 0.35, { rate: 1.2 }); break;
+        case 'slipped': some('llamarada', 0.4, { wet: 0.6 }); break;
+        case 'wall': for (const d of [0, 0.07, 0.16]) some('arco', 0.35, { delay: d, wet: 0.5 }); break;
         case 'robbed': some('bolsa', 0.4); some('monedas', 0.35, { delay: 0.12 }); break;
         case 'alarm':
           if (w.level.id === 'caravana') some('tropa', 0.7, { wet: 0.5 });

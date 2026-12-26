@@ -1,0 +1,131 @@
+import { RULES } from '../sim/tuning';
+import { choreAt } from '../sim/chores';
+import { holdsLine, isPlanted, isStashed, LINE, marked } from '../sim/goals';
+import type { World } from '../sim/types';
+import { VIEW_W } from '../sim/world';
+import { art } from './art';
+import { blaze, glow } from './blaze';
+import { GROUND } from './scene';
+
+type Ctx = CanvasRenderingContext2D;
+
+/** Lo que se ve de los objetivos en la escena: qué carro registrar, dónde hay sombra, cuánto falta para acabar, el estandarte y hacia dónde queda lo que se defiende. */
+
+/** Un destello en cada carro que aún guarda algo, y la mancha de sombra donde no te ven. Van en el suelo, debajo de los cuerpos. */
+export function drawSpots(ctx: Ctx, w: World, time: number): void {
+  if (w.phase === 'prowl') {
+    for (const [a, b] of w.level.shade ?? []) {
+      if (b < w.camX || a > w.camX + VIEW_W) continue;
+      const deep = GROUND + RULES.shadeDepth;
+      const g = ctx.createLinearGradient(0, GROUND - 8, 0, deep + 10);
+      g.addColorStop(0, 'rgba(9,11,24,.82)'); g.addColorStop(0.7, 'rgba(9,11,24,.6)'); g.addColorStop(1, 'rgba(9,11,24,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.ellipse((a + b) / 2 - w.camX, GROUND + 9, (b - a) / 2, RULES.shadeDepth, 0, 0, 7); ctx.fill();
+    }
+  }
+  for (const s of w.spots) {
+    const x = s.x - w.camX;
+    if (x < -60 || x > VIEW_W + 60 || marked(w, s.id) || (s.id === 'paga' && isStashed(w))) continue;
+    const big = s.id === 'paga' ? 1.5 : 1;
+    const beat = 0.6 + 0.4 * Math.sin(time * 3 + s.x);
+    glow(ctx, x, GROUND - 52, 120 * big, 100 * big, 0.3 + 0.25 * beat);
+    // Una estrella de cuatro puntas, como el brillo de una moneda.
+    ctx.save();
+    ctx.translate(x, GROUND - 56);
+    ctx.scale(big, big);
+    ctx.fillStyle = `rgba(255,226,150,${0.55 + 0.45 * beat})`;
+    const r = 9 + 5 * beat;
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4; const d = i % 2 ? r * 0.24 : r; ctx.lineTo(Math.cos(a) * d, Math.sin(a) * d); }
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+}
+
+/** Qué se puede hacer aquí con las manos. */
+export function choreWord(w: World): string {
+  const c = w.hero.state === 'idle' || w.hero.state === 'walk' || w.hero.state === 'sneak' ? choreAt(w) : null;
+  if (!c) return '';
+  return c.id === 'fuego' ? 'Apagar el fuego' : c.id === 'paga' ? 'Abrir el cofre' : 'Registrar';
+}
+
+/** El aro que se cierra mientras se trabaja. */
+export function drawToil(ctx: Ctx, w: World, y: number): void {
+  const c = choreAt(w);
+  const done = c ? (w.effort[c.id] ?? 0) / c.need : 0;
+  if (!c || done <= 0) return;
+  const x = w.hero.x - w.camX - w.hero.facing * 58;
+  for (const [tint, wide, k] of [['rgba(12,8,10,.85)', 9, 1], ['#ffd76a', 5, done]] as const) {
+    ctx.strokeStyle = tint;
+    ctx.lineWidth = wide;
+    ctx.beginPath(); ctx.arc(x, y, 15, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); ctx.stroke();
+  }
+}
+
+/** La bandera de la Corona, de la lámina `ejercitos`. */
+const FLAG = [1399, 53, 164, 427] as const;
+function flag(ctx: Ctx, x: number, y: number, high: number, sway: number): void {
+  const [sx, sy, sw, sh] = FLAG;
+  const wide = (sw * high) / sh;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(sway);
+  ctx.drawImage(art('ejercitos'), sx, sy, sw, sh, -wide / 2, -high, wide, high);
+  ctx.restore();
+}
+
+/** Detrás de los cuerpos: el estandarte, a la espalda de quien lo lleva o clavado, y la línea que hay que aguantar. */
+export function drawBanner(ctx: Ctx, w: World, time: number): void {
+  const { escort } = w.level;
+  if (!escort || !w.setup.king) return;
+  const bearer = w.allies.find((f) => f.bearer && f.state !== 'gone');
+  if (isPlanted(w)) {
+    const x = escort.x - w.camX;
+    if (x < -LINE || x > VIEW_W + LINE) return;
+    if (w.phase === 'fight') {
+      const firm = holdsLine(w);
+      ctx.save();
+      ctx.strokeStyle = firm ? 'rgba(255,206,110,.85)' : 'rgba(150,180,220,.5)';
+      ctx.lineWidth = firm ? 4 : 2.5;
+      ctx.setLineDash(firm ? [] : [14, 12]);
+      for (const side of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x + side * LINE, GROUND + 2); ctx.lineTo(x + side * LINE, GROUND + 108); ctx.stroke(); }
+      ctx.restore();
+      if (firm) glow(ctx, x, GROUND - 150, 240, 260, 0.3 + 0.08 * Math.sin(time * 3));
+    }
+    flag(ctx, x - 26, GROUND + 6, 268, Math.sin(time * 1.4) * 0.012);
+    return;
+  }
+  if (!bearer) return;
+  const x = bearer.x - w.camX;
+  if (bearer.state === 'dead') flag(ctx, x - bearer.facing * 30, GROUND + bearer.z + 4, 230, 1.45 * -bearer.facing);
+  else flag(ctx, x - bearer.facing * 16, GROUND + bearer.z + 2, 256, -0.06 * bearer.facing + Math.sin(time * 2 + bearer.walked * 0.05) * 0.02);
+}
+
+/** Una llama sobre quien viene a quemar. */
+export const drawTorchMark = (ctx: Ctx, x: number, y: number, time: number): void => { glow(ctx, x, y - 8, 70, 60, 0.6); blaze(ctx, x, y, time, 0.62, 'fire', 12); };
+
+/** En el borde de la pantalla, hacia dónde queda lo que se defiende. Con fuego dentro, arde también la flecha. */
+export function drawPointer(ctx: Ctx, w: World, name: string, time: number): void {
+  const { ward } = w;
+  if (!ward || ward.hp <= 0 || (w.phase !== 'walk' && w.phase !== 'fight')) return;
+  const off = ward.x - w.camX;
+  const side = off > VIEW_W + 40 ? 1 : off < -40 ? -1 : 0;
+  if (!side) return;
+  const lit = ward.fire > 0.5;
+  const x = side > 0 ? VIEW_W - 26 : 26;
+  const y = 122;
+  const push = lit ? Math.sin(time * 6) * 4 : 0;
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.fillStyle = lit ? '#ff8a3c' : '#d9b25a';
+  ctx.strokeStyle = 'rgba(12,8,10,.9)';
+  ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.moveTo(x + side * (10 + push), y); ctx.lineTo(x - side * (10 - push), y - 14); ctx.lineTo(x - side * (10 - push), y + 14); ctx.closePath(); ctx.stroke(); ctx.fill();
+  ctx.font = '600 18px Grenze, Georgia, serif';
+  ctx.textAlign = side > 0 ? 'right' : 'left';
+  const text = lit ? `${name}: arde` : name;
+  ctx.strokeText(text, x - side * 20, y + 6);
+  ctx.fillText(text, x - side * 20, y + 6);
+  if (lit) blaze(ctx, x - side * (34 + ctx.measureText(text).width), y + 8, time, 0.6, 'fire', 10);
+  ctx.restore();
+}

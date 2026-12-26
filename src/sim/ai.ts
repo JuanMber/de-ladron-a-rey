@@ -6,6 +6,7 @@ import { drift, grope, isHeadless } from './severed';
 import { unmask, WAYS } from './beasts';
 import { drill } from './lessons';
 import { watch } from './stealth';
+import { mark } from './goals';
 import { laneOpen, moveOn, post, waits, wayOf } from './tactics';
 
 export function walk(f: Fighter, dx: number, dz: number, speed: number): void {
@@ -189,12 +190,16 @@ function bossTurn(w: World, f: Fighter): void {
 function preyOf(w: World, f: Fighter): Fighter {
   const now = f.prey ? w.allies.find((a) => a.id === f.prey) : w.hero;
   if (now && !isGone(now) && (f.engaged > 0 || f.state === 'attack')) return now;
+  // Hay quien solo viene a tirar el estandarte.
+  const flag = f.hunts ? w.allies.find((a) => a.bearer && !isGone(a) && a.safe <= 0) : undefined;
+  if (flag) { f.prey = flag.id; return flag; }
   let best = w.hero;
   let least = Infinity;
   for (const c of [w.hero, ...w.allies]) {
-    if (isGone(c)) continue;
+    // El estandarte ya clavado no es de nadie: los de Koth van a por quien pelea.
+    if (isGone(c) || (c.bearer && c.safe > 0)) continue;
     const crowd = w.foes.filter((o) => o !== f && o.prey === (c === w.hero ? 0 : c.id) && isFighting(o)).length;
-    const score = Math.abs(c.x - f.x) + Math.abs(c.z - f.z) + crowd * 110 - (c === w.hero ? 60 : 0) - ((c === w.hero ? 0 : c.id) === f.prey ? 70 : 0);
+    const score = Math.abs(c.x - f.x) + Math.abs(c.z - f.z) + crowd * 110 - (c === w.hero || c.bearer ? 60 : 0) - ((c === w.hero ? 0 : c.id) === f.prey ? 70 : 0);
     if (score < least) { least = score; best = c; }
   }
   f.prey = best === w.hero ? 0 : best.id;
@@ -227,7 +232,21 @@ export function scorch(w: World, f: Fighter, by: number = RULES.wardBurn): void 
   const { ward } = w;
   if (!ward || ward.hp <= 0 || Math.abs(ward.x - f.x) > BURN_FROM + 30) return;
   ward.hp = Math.max(0, ward.hp - by);
+  if (f.attack === 'burn') ward.fire += RULES.wardFire;
   w.events.push({ type: ward.hp > 0 ? 'wardHit' : 'wardLost', id: f.id, x: ward.x, z: ward.z });
+}
+
+/** Carretera adelante con la antorcha. Solo se para si le pegas, y si sale por el otro lado llega antes que tú. Devuelve si corre. */
+function dash(w: World, f: Fighter): boolean {
+  if (!f.runs || w.phase !== 'fight' || f.sinceHit < 70) return false;
+  f.facing = 1;
+  walk(f, 200, 0, KINDS[f.kind].speed * 1.1);
+  if (f.x < w.lockX + 985) return true;
+  setState(f, 'gone');
+  mark(w, 'paso');
+  if (w.ward) w.ward.fire += RULES.roadFire;
+  w.events.push({ type: 'slipped', id: f.id, x: f.x, z: f.z });
+  return true;
 }
 
 /** El incendiario va a lo suyo mientras no le estorben. Devuelve si le toca. */
@@ -302,6 +321,7 @@ export function think(w: World, f: Fighter): void {
     return;
   }
 
+  if (dash(w, f)) return;
   f.facing = side;
   if (f.cooldown > 0) f.cooldown--;
   // La daga huele la sangre: si bebes o te falta el aliento, se decide antes.

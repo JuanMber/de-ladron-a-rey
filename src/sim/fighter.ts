@@ -5,6 +5,7 @@ import { outlives } from './severed';
 import { hide, isPlated, rebound, yields, rouse } from './beasts';
 import { stoke } from './moves';
 import { envenom } from './items';
+import { mark } from './goals';
 
 export const DEPTH = 110;
 
@@ -75,7 +76,7 @@ function howHurt(h: Fighter, { fromX, magic }: Blow): Hurt {
   if (!isFront(fromX, h)) return 'back';
   if (h.exhausted) return 'spent';
   if (magic) return 'magic';
-  return ['attack', 'drink', 'use', 'reach', 'grab'].includes(h.state) ? 'open' : 'front';
+  return ['attack', 'drink', 'use', 'reach', 'grab', 'toil'].includes(h.state) ? 'open' : 'front';
 }
 
 /** Fotogramas reales de un golpe con los ajustes actuales. */
@@ -140,6 +141,7 @@ export function kill(w: World, f: Fighter, by: 'blade' | 'finisher', heavy = fal
     f.hp = 0;
     f.engaged = 0;
     if (!f.companion) w.stats.lost++;
+    if (f.bearer) mark(w, 'caido');
     setState(f, f.companion ? 'out' : 'dead');
     w.events.push({ type: f.companion ? 'fallen' : 'death', id: f.id, x: f.x, z: f.z });
     return;

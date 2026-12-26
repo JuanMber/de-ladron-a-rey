@@ -1,6 +1,6 @@
 import { ATTACKS, DEFAULT_SETUP, KINDS, RULES, WEAPONS, type Tuning, IMPACT } from './tuning';
 import type { Begun, Action, Fighter, Input, Kind, Order, Refusal, Setup, World } from './types';
-import { accompany, muster, recruit, regroup, reinforce, troop } from './allies';
+import { accompany, muster, raise, recruit, regroup, reinforce, troop } from './allies';
 import {
   createFighter, DEPTH, impact, isFighting, isFree, isGone, kill, recoverStamina, release,
   resolveAttack, setState, shielded, specOf, spend, startAttack, tick, timing, vanish,
@@ -14,6 +14,8 @@ import { apply, fester, gather, reach, swap } from './items';
 import { cry, fly, stoke } from './moves';
 import { enrol, firstLesson, teach } from './lessons';
 import { alarm, behind } from './stealth';
+import { choreAt, pocket, rampart, smoulder, spotsOf, toil } from './chores';
+import { isAsleep, isSly, mark, marked, marksBefore, pursue } from './goals';
 
 export const VIEW_W = 960;
 /** Dónde queda el héroe en pantalla. */
@@ -51,22 +53,27 @@ export function createWorld(seed: number, tuning: Tuning, level: Level = LEVELS.
     bag, using: null, drops: [], venom: 0, scar: 0, falls: 0, fury: 0, heart: 0,
     foes: [], allies: [], shots: [],
     order: 'follow', rally: 260, reserve: setup.reserve,
-    ward: level.ward === undefined ? null : { x: level.ward, z: 8, hp: RULES.wardHp, maxHp: RULES.wardHp },
+    ward: level.ward === undefined ? null : { x: level.ward, z: 8, hp: RULES.wardHp, maxHp: RULES.wardHp, fire: 0 },
     hazards: [], encounter: 0, phase: 'walk', phaseT: 0, ending: null,
     buffer: null, blockHeld: false, aim: null, events: [], nextId: 1, checkpoint: { weapon, uses, wine, ward: RULES.wardHp, reserve: setup.reserve, lost: 0, bag: [...bag], venom: 0, scar: 0, fury: 0, spells: 0, drops: [] },
     stats: { frames: 0, deaths: 0, finished: 0, killed: 0, fled: 0, hitsTaken: 0, robbed: 0, unseen: 0, lost: 0, spells: 0, purse: 0 },
     lesson: null,
+    spots: spotsOf({ level, setup }), marks: [], goals: {}, effort: {},
   };
   const from = resumeAt(level, at);
+  w.marks = marksBefore(setup.marks, from);
   if (setup.tutorial && from === 0) w.lesson = firstLesson();
   if (from > 0) {
     const e = level.encounters[from]!;
     w.encounter = from;
-    w.hero.x = e.x - (e.stealth ? PROWL_FROM + 60 : 260);
+    w.hero.x = e.x - (isSly(w) ? PROWL_FROM + 60 : 260);
     w.camX = w.lockX = w.arena = Math.max(0, w.hero.x - LEAD);
     w.rally = w.hero.x;
   }
   if (setup.companion) recruit(w, setup.companion, w.hero.x - 90, 30, true);
+  raise(w, w.hero.x - 95);
+  // La antorcha que se coló sigue haciendo de las suyas.
+  if (w.ward && marked(w, 'paso', from - 1)) w.ward.fire = RULES.roadFire;
   return w;
 }
 
@@ -86,12 +93,14 @@ export const CLAN: Partial<Record<Kind, Kind>> = { soldier: 'clansman', knight: 
 
 /** Lo que de verdad te espera, con los cambios que trae el mapa. */
 function lineup(w: World, e: Encounter): Spawn[] {
-  const foes = w.setup.fewerFoes ? e.foes.filter((s) => !s.spare) : [...e.foes];
+  const all = isAsleep(w) ? e.asleep! : e.foes;
+  const foes = w.setup.fewerFoes ? all.filter((s) => !s.spare) : [...all];
   return w.setup.against === 'clanes' ? foes.map((s) => ({ ...s, kind: CLAN[s.kind] ?? s.kind })) : foes;
 }
 
 function startEncounter(w: World): void {
   const e = w.level.encounters[w.encounter]!;
+  const sly = isSly(w);
   const base = e.x - LEAD;
   // Una oleada que llega sin moverse del sitio empieza donde haya acabado la cámara.
   const cam = e.wait && Math.abs(w.lockX - base) <= SLIDE ? w.lockX : base;
@@ -104,7 +113,7 @@ function startEncounter(w: World): void {
   const schooling = w.lesson !== null && w.lesson.step !== 'two';
   for (const s of lineup(w, e).slice(0, schooling ? 1 : undefined)) {
     const far = s.far ?? 0;
-    const x = e.stealth ? e.x + (s.at ?? 0) : s.from === 'right' ? cam + VIEW_W + 60 + far : cam - 60 - far;
+    const x = sly ? e.x + (s.at ?? 0) : s.from === 'right' ? cam + VIEW_W + 60 + far : cam - 60 - far;
     const f = createFighter(w.nextId++, s.kind, x, s.z, w.encounter);
     const { side, boss, still } = KINDS[s.kind];
     f.baseMorale = f.morale *= side ? w.setup.morale[side] ?? 1 : 1;
@@ -112,8 +121,11 @@ function startEncounter(w: World): void {
     f.cooldown = 40 + far / 3;
     if (w.setup.finds && s.carries) f.carries = s.carries;
     if (still) { f.x = e.x + (s.at ?? 0); f.hp = f.maxHp = f.maxHp * w.setup.gate; }
-    if (e.stealth) {
+    if (s.runs) f.runs = true;
+    if (s.hunts) f.hunts = true;
+    if (sly) {
       f.aware = false;
+      f.dozes = s.dozes === true;
       f.facing = s.looks ?? 1;
       f.patrols = s.patrols ?? false;
     }
@@ -126,7 +138,7 @@ function startEncounter(w: World): void {
     w.falls = Math.max(w.falls, kept.falls);
   }
   w.stalked = w.setup.hunter && e === w.level.encounters.filter((o) => !o.stealth)[1];
-  setPhase(w, e.stealth ? 'prowl' : 'fight');
+  setPhase(w, sly ? 'prowl' : 'fight');
   w.events.push({ type: 'encounter', index: w.encounter });
 }
 
@@ -155,7 +167,10 @@ export function retry(w: World): void {
   w.shots = [];
   w.hazards = [];
   const e = w.level.encounters[w.encounter]!;
-  const x = e.stealth ? e.x - PROWL_FROM + 60 : e.x;
+  // Lo que pasó en la pelea que se repite no ha pasado.
+  w.marks = marksBefore(w.marks, w.encounter);
+  w.effort = {};
+  const x = isSly(w) ? e.x - PROWL_FROM + 60 : e.x;
   w.hero = createHero(x, w.setup);
   w.scar = w.checkpoint.scar;
   w.hero.hp = w.hero.maxHp = Math.max(40, w.setup.maxHp - w.scar);
@@ -178,11 +193,12 @@ export function retry(w: World): void {
   w.hitstop = 0;
   w.shake = 0;
   w.stats.deaths++;
-  if (w.ward) w.ward.hp = Math.max(RULES.wardHp * 0.6, w.checkpoint.ward);
+  if (w.ward) { w.ward.hp = Math.max(RULES.wardHp * 0.6, w.checkpoint.ward); w.ward.fire = 0; }
   w.allies = w.allies.filter((f) => f.companion);
   w.reserve = w.checkpoint.reserve;
   w.stats.lost = w.checkpoint.lost;
   for (const f of w.allies) { f.hp = f.maxHp; f.x = x - 80; f.engaged = 0; setState(f, 'idle'); }
+  raise(w, x - 95);
   w.falls++;
   startEncounter(w);
   unshield(w, broken);
@@ -400,6 +416,14 @@ function heroAct(w: World, input: Input): void {
       if (h.t < RULES.drinkFrames) return;
       setState(h, 'idle');
       break;
+    case 'toil': {
+      // Se deja en cuanto se manda otra cosa: moverse, cubrirse, pegar.
+      const busy = !w.buffer && !input.block && Math.hypot(input.x, input.z) <= 0.3;
+      if (busy && toil(w)) { h.facing = choreAt(w)!.x >= h.x ? 1 : -1; return; }
+      setState(h, 'idle');
+      if (busy) return;
+      break;
+    }
     case 'use':
       if (h.t === RULES.useAt) apply(w);
       if (h.t < RULES.useFrames) return;
@@ -429,6 +453,8 @@ function heroAct(w: World, input: Input): void {
     if (a) {
       if (fresh && !input.block && (a === 'light' || a === 'heavy')) { spring(w, a); return; }
       w.rolled = 99;
+      // Con alguien a mano, la mano va a él; si no, a lo que haya que registrar o apagar.
+      if (a === 'grab' && !grabTarget(w) && choreAt(w)) { setState(h, 'toil'); return; }
       if (a !== 'dodge' && input.x !== 0) h.facing = input.x > 0 ? 1 : -1;
       if (a !== 'dodge') takeAim(w, a, input);
       if (a === 'light' && shielded(w) && guarded) startAttack(w, h, 'bash');
@@ -584,8 +610,8 @@ function collect(w: World): void {
 }
 
 function clearEncounter(w: World, unseen: boolean): void {
-  if (unseen) w.stats.unseen++;
-  else collect(w);
+  if (unseen) { w.stats.unseen++; mark(w, 'calma'); } else collect(w);
+  pocket(w);
   w.events.push({ type: 'clear', index: w.encounter, unseen });
   w.hero.hp = Math.min(w.hero.maxHp, w.hero.hp + RULES.breather);
   regroup(w);
@@ -624,11 +650,14 @@ function lean(w: World): number {
   return left < 0 ? Math.max(-w.lockX, left) : right > 0 ? Math.min(w.level.width - VIEW_W - w.lockX, right) : 0;
 }
 
+/** Hasta dónde se puede desandar: con carros por registrar, lo que ocupaba la pelea de antes. */
+const back = (w: World): number => (w.phase === 'walk' && w.spots.some((s) => !marked(w, s.id)) ? Math.max(0, (w.level.encounters[w.encounter - 1]?.x ?? 0) - VIEW_W) : Infinity);
+
 function moveCamera(w: World): void {
   if (w.phase === 'fight') slide(w);
   const target = holding(w) ? w.lockX : w.phase === 'fight' || w.phase === 'dead'
     ? w.lockX
-    : Math.max(w.camX, Math.min(w.level.width - VIEW_W, w.hero.x - LEAD));
+    : Math.max(Math.min(w.camX, back(w)), Math.min(w.level.width - VIEW_W, w.hero.x - LEAD));
   w.camX += (target + lean(w) - w.camX) * 0.1;
 }
 
@@ -736,6 +765,8 @@ export function step(w: World, input: Input): void {
   if (struck) alarm(w, struck);
   for (const f of w.foes) resolveAttack(w, f, w.allies.length ? [h, ...w.allies] : [h]);
 
+  smoulder(w);
+  rampart(w);
   fester(w);
   gather(w);
 
@@ -761,7 +792,7 @@ export function step(w: World, input: Input): void {
     if (wave) h.x = Math.min(w.lockX + VIEW_W - 45, Math.max(w.lockX + 45, h.x));
     const next = w.level.encounters[w.encounter];
     if (w.phase === 'walk') {
-      if (wave || (next && h.x >= next.x - (next.stealth ? PROWL_FROM : 0))) { if (w.phaseT > (next?.wait ?? 0)) startEncounter(w); }
+      if (wave || (next && h.x >= next.x - (isSly(w) ? PROWL_FROM : 0))) { if (w.phaseT > (next?.wait ?? 0)) startEncounter(w); }
     } else if (next && (h.x > next.x + PROWL_PAST || !w.foes.some((f) => f.encounter === w.encounter && !isGone(f)))) {
       // Nadie te vio: o los dejaste durmiendo, o pasaste de largo.
       for (const f of w.foes) if (f.encounter === w.encounter && !isGone(f)) setState(f, 'gone');
@@ -773,6 +804,7 @@ export function step(w: World, input: Input): void {
   if (w.phase === 'dead') h.x = Math.min(w.camX + VIEW_W - EDGE, Math.max(w.camX + EDGE, h.x));
   moveCamera(w);
   teach(w);
+  pursue(w);
 }
 
 /** Enemigos que se rindieron y siguen vivos, más el jefe si se le perdonó. */

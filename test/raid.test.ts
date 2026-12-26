@@ -71,8 +71,8 @@ describe('sigilo', () => {
     const w = camp();
     w.foes.forEach((f) => { f.facing = 1; f.patrols = false; f.x -= 5000; });
     w.hero.x = LEVELS.caravana.encounters[0]!.x + 639;
-    run(w, 3, { x: 1 });
-    expect(w.phase).toBe('walk');
+    const seen = run(w, 3, { x: 1 });
+    expect(seen).toContainEqual({ type: 'clear', index: 0, unseen: true });
     expect(w.encounter).toBe(1);
   });
 

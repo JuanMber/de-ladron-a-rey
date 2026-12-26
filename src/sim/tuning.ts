@@ -267,7 +267,7 @@ export const DEFAULT_SETUP: Readonly<Setup> = {
   morale: {}, hunter: false, fewerFoes: false, bossHp: 1,
   veteran: false, companion: null, squad: null, against: 'clanes', gate: 1,
   king: false, bare: false, squadSize: 2, reserve: Infinity, squadHp: 1, sorcery: false,
-  bag: [], finds: false, searched: Infinity, kept: null, tutorial: false, novice: false,
+  bag: [], finds: false, searched: Infinity, kept: null, marks: [], tutorial: false, novice: false,
 };
 
 export type Side = 'guardia' | 'cuervos' | 'culto' | 'corona' | 'clanes' | 'lobo' | 'fieras' | 'traidores' | 'koth';
@@ -512,7 +512,24 @@ export const RULES = {
   followReach: 300,
   holdReach: 190,
   wardHp: 100,
-  wardBurn: 7,
+  /** Cada antorcha: lo que se lleva en el acto y lo que deja ardiendo. */
+  wardBurn: 3,
+  wardFire: 6,
+  /** La antorcha que se cuela por el camino llega antes que tú. */
+  roadFire: 18,
+  /** Apagar el fuego: desde dónde, cuánto se tarda y cuánto se apaga cada vez; y lo que apaga por fotograma cada hombre que aguanta. */
+  douseReach: 130,
+  douseDepth: 62,
+  douseFor: 42,
+  douse: 12,
+  menDouse: 0.012,
+  /** Hasta qué profundidad cubre la sombra de un carro. */
+  shadeDepth: 26,
+  /** Con la línea en su sitio, cada cuánto tiran desde la muralla, a cuántos y lo que hace cada andanada. */
+  wallEvery: 260,
+  wallArrows: 2,
+  wallDamage: 15,
+  bearerHp: 80,
   wardRam: 11,
   /** Vida que recobras al vencer a una criatura de paso; además, deja un trago de vino. */
   respite: 40,

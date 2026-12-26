@@ -172,7 +172,7 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, rig: Rig, 
   else if (f.state !== 'finished' && f.state !== 'dead') { blaze(ctx, neck.x, neck.y + 2, s.time, 0.6, 'witch', 18); ctx.globalAlpha = base; }
 
   // Para echarse algo a la boca o al aire, el arma se guarda; para untarla, no.
-  const armed = showsWeapon(f) && !(f.state === 'use' && (s.item ? s.item !== 'veneno' : !s.venom));
+  const armed = showsWeapon(f) && f.state !== 'toil' && !(f.state === 'use' && (s.item ? s.item !== 'veneno' : !s.venom));
   if (armed) weapon();
   bone(LIMBS.upper, j.shoulder, j.elbow, 'plain', arms);
   bone(rig.claws && !rig.fists ? LIMBS.open : LIMBS.fist, j.elbow, j.hand, 'plain', arms);

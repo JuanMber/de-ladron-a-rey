@@ -2,6 +2,9 @@ import { ATTACKS, KINDS, RULES, WEAPONS } from '../src/sim/tuning';
 import { isFighting, isGone, timing } from '../src/sim/fighter';
 import type { Fighter, Input, World } from '../src/sim/types';
 import { canFinish, canSpare, grabTarget, heldFoe, retry, step } from '../src/sim/world';
+import { isStashed, marked } from '../src/sim/goals';
+import { choreAt } from '../src/sim/chores';
+import { turnsIn } from '../src/sim/stealth';
 import { input } from './helpers';
 
 export type Bot = (w: World) => Input;
@@ -94,10 +97,59 @@ export const thief: Bot = (w) => {
   const h = w.hero;
   const f = w.foes.filter((o) => !isGone(o) && !o.aware).sort((a, b) => a.x - b.x)[0];
   if (!f) return input({ x: 1 });
-  if (f.facing === -1 && f.x - h.x < 420) return input({ block: true, x: f.x - h.x < 345 ? -1 : 0 });
+  if (f.facing === -1 && !f.dozes && f.x - h.x < 420) return input({ block: true, x: f.x - h.x < 345 ? -1 : 0 });
   if (grabTarget(w) === f) return input({ block: true, grab: w.frame % 8 === 0 });
   const dz = f.z - h.z;
   return input({ block: f.x - h.x < 420, x: f.x - h.x > 55 ? 1 : 0, z: Math.abs(dz) > 6 ? Math.sign(dz) : 0 });
+};
+
+/** Ladrón con paciencia: se mueve agachado cuando nadie mira, espera a la sombra cuando alguien se vuelve, y registra lo que tiene a mano. */
+export const ghost: Bot = (w) => {
+  if (w.phase !== 'prowl') return dutiful(reader)(w);
+  const h = w.hero;
+  const shades = w.level.shade ?? [];
+  const inside = shades.some(([a, b]) => h.x > a + 6 && h.x < b - 6);
+  const posts = w.foes.filter((f) => !isGone(f) && !f.aware);
+  const wary = posts.filter((f) => !f.dozes && Math.abs(f.x - h.x) < 470 && ((h.x - f.x) * f.facing > 0 || turnsIn(f) < 95));
+  const back = shades.filter(([a]) => a < h.x).at(-1);
+  if (wary.length) {
+    if (inside || !back) return input({ block: true, z: h.z > 6 ? -1 : 0 });
+    // A media carrera entre dos sombras: a la que quede más cerca.
+    const next = shades.find(([a]) => a > h.x);
+    const to = next && next[0] - h.x < h.x - back[1] ? next[0] + 20 : back[1] - 20;
+    return input({ block: true, x: Math.sign(to - h.x), z: h.z > 6 ? -1 : 0 });
+  }
+  if (h.state === 'toil') return input();
+  const spot = w.spots.find((s) => !marked(w, s.id) && s.of === w.encounter && Math.abs(s.x - h.x) < 60);
+  if (spot && choreAt(w)) return input({ grab: w.frame % 8 === 0 });
+  const f = posts.filter((o) => o.x > h.x - 20 && o.kind !== 'brute' && !KINDS[o.kind].boss).sort((a, b) => a.x - b.x)[0];
+  if (!f) return input({ block: true, x: 1 });
+  if (grabTarget(w) === f) return input({ block: true, grab: w.frame % 8 === 0 });
+  const near = f.x - h.x < 130;
+  const dz = (near ? f.z : 10) - h.z;
+  return input({ block: true, x: f.x - h.x > 55 ? 1 : 0, z: Math.abs(dz) > 6 ? Math.sign(dz) : 0 });
+};
+
+/** Va a por los objetivos: registra lo que brilla en cuanto puede y apaga lo que arde; lo demás, como `by`. */
+export const dutiful = (by: Bot): Bot => (w) => {
+  const h = w.hero;
+  if (h.state === 'toil') return input();
+  if (w.phase === 'walk') {
+    const spot = w.spots.find((s) => !marked(w, s.id) && (s.id !== 'paga' || !isStashed(w)) && Math.abs(s.x - h.x) < 900);
+    if (spot) {
+      const [dx, dz] = [spot.x - h.x, spot.z - h.z];
+      if (Math.abs(dx) < 30 && Math.abs(dz) < 20) return input({ grab: w.frame % 8 === 0 });
+      return input({ x: Math.abs(dx) >= 30 ? Math.sign(dx) : 0, z: Math.abs(dz) >= 20 ? Math.sign(dz) : 0 });
+    }
+  }
+  const { ward } = w;
+  const close = w.foes.some((f) => isFighting(f) && Math.abs(f.x - h.x) < 170);
+  if (ward && ward.fire > 4 && ward.hp > 0 && !close && (w.phase === 'fight' || w.phase === 'walk') && (w.phase === 'walk' || !w.foes.some((f) => isFighting(f) && KINDS[f.kind].arson && Math.abs(f.x - ward.x) < 420))) {
+    const dx = ward.x - h.x;
+    if (Math.abs(dx) < RULES.douseReach - 30 && h.z < RULES.douseDepth - 8) return input({ grab: w.frame % 8 === 0 });
+    return input({ x: Math.abs(dx) >= RULES.douseReach - 30 ? Math.sign(dx) : 0, z: h.z >= RULES.douseDepth - 8 ? -1 : 0 });
+  }
+  return by(w);
 };
 
 /**

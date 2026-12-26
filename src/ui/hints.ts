@@ -1,5 +1,6 @@
 import type { LevelId } from '../sim/levels';
 import { ITEMS } from '../sim/tuning';
+import { inShade } from '../sim/chores';
 import type { Hurt, ItemId, Lesson, LessonId, World } from '../sim/types';
 
 /** Un consejo por encuentro: [con teclado, con pantalla táctil]. */
@@ -19,7 +20,7 @@ const HINTS: Record<LevelId, readonly (Hint | null)[]> = {
     SNEAK,
     ['Las flechas se paran de frente. Ve a por el arquero', 'Las flechas se paran de frente. Ve a por el arquero'],
     ['El ojo dice cuánto les falta para verte; la flecha, que van a darse la vuelta', 'El ojo dice cuánto les falta para verte; la flecha, que van a darse la vuelta'],
-    null,
+    ['Detrás de estos está el cofre. Primero el bruto; el arquero tarda en acercarse', 'Detrás de estos está el cofre. Primero el bruto; el arquero tarda en acercarse'],
     ['Primero su arquero. Si no, te tendrán a tiro los dos', 'Primero su arquero. Si no, te tendrán a tiro los dos'],
   ],
   mazmorras: [
@@ -38,9 +39,9 @@ const HINTS: Record<LevelId, readonly (Hint | null)[]> = {
   ],
   aldea: [
     ['Ahora llevas escudo. Con L levantado, J da un empellón que abre guardias', 'Ahora llevas escudo. Bloquear y luego Ligero da un empellón que abre guardias'],
-    ['Los tuyos llevan un aro a los pies. No puedes herirlos', 'Los tuyos llevan un aro a los pies. No puedes herirlos'],
-    ['Van a por el granero. Un golpe basta para que te miren a ti', 'Van a por el granero. Un golpe basta para que te miren a ti'],
-    null,
+    ['Los de la llama no se paran a pelear: van al granero. Córtales el paso antes que a los demás', 'Los de la llama no se paran a pelear: van al granero. Córtales el paso antes que a los demás'],
+    ['Un golpe aparta al de la antorcha. Y el fuego se apaga: de pie ante el granero, I', 'Un golpe aparta al de la antorcha. Y el fuego se apaga: de pie ante el granero, Agarrar'],
+    ['Vienen por los dos lados. Si el granero arde, apágalo en cuanto tengas un respiro', 'Vienen por los dos lados. Si el granero arde, apágalo en cuanto tengas un respiro'],
     ['Brenna llama a sus lobos cuando sangra', 'Brenna llama a sus lobos cuando sangra'],
   ],
   puente: [
@@ -69,9 +70,9 @@ const HINTS: Record<LevelId, readonly (Hint | null)[]> = {
     ['Ya no estás solo. Con O das órdenes: Conmigo, Cargad, Aguantad', 'Ya no estás solo. Con Orden mandas: Conmigo, Cargad, Aguantad'],
   ],
   shamar: [
-    ['O manda a los tuyos. Cargad: pegan más, pero se alejan', 'Orden manda a los tuyos. Cargad: pegan más, pero se alejan'],
-    ['Quien cae no vuelve. Mira cuántos hombres te quedan', 'Quien cae no vuelve. Mira cuántos hombres te quedan'],
-    ['Aguantad delante de la puerta: O hasta que se planten', 'Aguantad delante de la puerta: Orden hasta que se planten'],
+    ['O manda a los tuyos. Aguantad: el estandarte, en medio de la línea. Cargad: pegan más, pero lo dejan solo', 'Orden manda a los tuyos. Aguantad: el estandarte, en medio de la línea. Cargad: pegan más, pero lo dejan solo'],
+    ['Quien cae no vuelve, y vienen por los dos lados. No dejes solo al del estandarte', 'Quien cae no vuelve, y vienen por los dos lados. No dejes solo al del estandarte'],
+    ['Aguantad entre las dos rayas: O hasta que se planten. Los que están junto a la puerta van apagando el fuego', 'Aguantad entre las dos rayas: Orden hasta que se planten. Los que están junto a la puerta van apagando el fuego'],
     ['El acero rebota en el hierro. Agriétalo con K, o hazle fallar junto a la muralla', 'El acero rebota en el hierro. Agriétalo con el golpe pesado, o hazle fallar junto a la muralla'],
     ['Strabonus pide más antorchas cuando sangra. Vigila la puerta', 'Strabonus pide más antorchas cuando sangra. Vigila la puerta'],
   ],
@@ -89,7 +90,17 @@ const HINTS: Record<LevelId, readonly (Hint | null)[]> = {
   ],
 };
 
-export const hintFor = (id: LevelId, encounter: number, touch: boolean): string => HINTS[id][encounter]?.[touch ? 1 : 0] ?? '';
+/** Con el campamento sin avisar, lo que conviene es otra cosa. Del primer grupo dormido ya avisa `DOZING`. */
+const ASLEEP: Partial<Record<LevelId, readonly (Hint | null)[]>> = {
+  caravana: [
+    null,
+    null,
+    ['La sombra de los carros esconde. Si alguien se da la vuelta, agáchate en ella y espera', 'La sombra de los carros esconde. Si alguien se da la vuelta, agáchate en ella y espera'],
+    ['El cofre está en ese carro, y el que pasea vuelve. Lo que lleves abierto no se pierde: escóndete y sigue', 'El cofre está en ese carro, y el que pasea vuelve. Lo que lleves abierto no se pierde: escóndete y sigue'],
+    ['El Tuerto está de espaldas. El primer golpe puede ser tuyo', 'El Tuerto está de espaldas. El primer golpe puede ser tuyo'],
+  ],
+};
+export const hintFor = (id: LevelId, encounter: number, touch: boolean, asleep = false): string => ((asleep && ASLEEP[id]) || HINTS[id])[encounter]?.[touch ? 1 : 0] ?? '';
 
 /** La primera pelea, lección a lección: qué hacer, qué cambiar si no sale y qué se dice cuando sale. */
 const SCHOOL: Record<LessonId, { ask: Hint; again?: Hint; good: string }> = {
@@ -167,7 +178,7 @@ export function moveList(w: World, touch: boolean): string {
   const rows: [string, string, string][] = touch ? [] : [
     ['Moverse', 'W A S D', ''], ['Golpe ligero', 'J', ''], ['Golpe pesado, rompe escudos', 'K', ''],
     [w.setup.veteran ? 'Bloquear' : 'Bloquear, o ir agachado', 'L', ''], ['Esquivar', 'Espacio', ''],
-    ['Agarrar, robar, rematar', 'I', ''], ['Beber vino', 'Q', ''],
+    ['Agarrar, robar, registrar, rematar', 'I', ''], ['Beber vino', 'Q', ''],
   ];
   if (w.setup.king) rows.push(['Dar órdenes', 'O', 'Orden']);
   rows.push(['Tajo al rodar', 'Espacio, J', 'Esquivar, Ligero'], ['Salto con mazazo', 'Espacio, K', 'Esquivar, Pesado']);
@@ -186,6 +197,11 @@ export const FIEND = 'Algo corre por las sombras. No le pegas hasta que salta y 
 export const UNMASKED = 'Las escamas paran casi todo. Haz que muerda el suelo y pégale en la cabeza';
 export const wineHint = (touch: boolean): string => (touch ? 'Un trago de vino cura. Muchos seguidos emborrachan' : 'Q: un trago de vino cura. Muchos seguidos emborrachan');
 
+/** Los que se han dormido en la guardia. */
+export const DOZING: Hint = ['Duermen. No ven nada, pero oyen los pasos: agachado, con L', 'Duermen. No ven nada, pero oyen los pasos: mantén Bloquear'];
+/** La primera vez que prende lo que se defiende. */
+export const fireHint = (gate: boolean, touch: boolean): string => `${gate ? 'La puerta arde' : 'El granero arde'}, y el fuego sigue comiendo. Apágalo desde delante con ${touch ? 'Agarrar' : 'I'}`;
+
 /** Cuando te cortan el trago: qué ha pasado y qué hacer. */
 export const spiltHint = (touch: boolean): string => `Te han cortado el trago. No se ha gastado: apártate y ${touch ? 'vuelve a beber' : 'pulsa Q otra vez'}`;
 export const DRUNK = 'Borracho: todo se mece y al andar te vas de lado. Pegar, bloquear y rodar, como siempre. Se pasa solo';
@@ -199,7 +215,8 @@ export function stance(w: World): string {
     case 'stagger': return 'Aturdido';
     case 'drink': return 'Bebiendo';
     case 'block': return 'En guardia';
-    case 'sneak': return 'Agachado';
+    case 'sneak': return w.phase === 'prowl' && inShade(w) ? 'Agachado, en la sombra' : 'Agachado';
+    case 'toil': return 'Manos a la obra';
     default: return h.exhausted ? 'Sin aliento' : '';
   }
 }

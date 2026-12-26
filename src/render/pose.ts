@@ -185,6 +185,8 @@ export function poseFor(w: World, f: Fighter, time: number, extra: Extra = {}): 
   const breathe = Math.sin(time * 2.4 + f.id * 1.7) * 1.6;
   const stance = stanceOf(f);
   const rest = p(stance.rest);
+  // Dormido en su puesto: doblado sobre las rodillas, y sube y baja despacio.
+  if (f.dozes && !f.aware && f.state === 'idle') { const deep = Math.sin(time * 1.3 + f.id); return { pose: p({ hip: 46 + deep * 1.5, hx: -6, lean: 0.62 + deep * 0.03, head: 0.55, s1: 0.5, e1: 0.9, w: 0.5, s2: 0.6, e2: 1.1, f1x: 34, f2x: -24 }), rate: 0.2 }; }
   switch (f.state) {
     case 'attack': {
       const { windup, active, total } = timing(w, f, f.attack!);
@@ -263,6 +265,11 @@ export function poseFor(w: World, f: Fighter, time: number, extra: Extra = {}): 
       // Primero lo levanta el golpe; luego cae.
       if (f.t < 7) return { pose: reel, rate: 0.6 };
       return { pose: f.kind === 'ape' ? sprawl : down, rate: Math.min(0.3, 0.1 + (f.t - 7) * 0.025) };
+    }
+    // De cara al carro o al fuego, con las dos manos dentro.
+    case 'toil': {
+      const work = Math.sin(f.t * 0.32) * 0.22;
+      return { pose: p({ hip: 66, hx: 10, lean: 0.5, head: 0.15, s1: 0.9 + work, e1: 1.5 - work, w: 1.6, s2: 1.1 - work, e2: 1.6 + work, f1x: 30, f2x: -30 }), rate: 0.35 };
     }
     case 'reach':
       return { pose: p({ hip: 72, hx: 16, lean: 0.42, s1: -0.8, e1: 0.2, w: -0.6, s2: 1.5, e2: 1.55, f1x: 46 }), rate: 0.45 };

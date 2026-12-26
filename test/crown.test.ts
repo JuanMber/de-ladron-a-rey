@@ -62,7 +62,7 @@ describe('reservas', () => {
     w.hero.hp = w.hero.maxHp = 1e6;
     run(w, RULES.reinforceEvery * 3);
     expect(w.reserve).toBe(0);
-    expect(w.allies.length).toBe(4);
+    expect(w.allies.filter((f) => !f.bearer).length).toBe(4);
   });
 
   it('al reintentar vuelven los hombres de ese encuentro, no los de antes', () => {

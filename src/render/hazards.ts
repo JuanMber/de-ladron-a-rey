@@ -21,7 +21,7 @@ export function drawHazards(ctx: Ctx, w: World, time: number): void {
     if (z.kind === 'lotus') { lotus(ctx, z.id, x, y, z.t, time); continue; }
     const steel = z.kind === 'arrows' || z.kind === 'quake';
     // El cerco avisa de lo que te hace daño a ti: lo que sueltas tú no lo lleva.
-    if (z.mine) glow(ctx, x, y, 110 * warn, 30 * warn, 0.5 * warn * fade, 'witch');
+    if (z.mine) glow(ctx, x, y, 110 * warn, 30 * warn, 0.5 * warn * fade, z.kind === 'arrows' ? 'fire' : 'witch');
     else warning(ctx, x, y, warn, fade, steel, steel ? z.id : time * 0.9 + z.id);
     ctx.globalAlpha = fade;
     if (z.kind === 'arrows') arrows(ctx, z.id, x, y, past);

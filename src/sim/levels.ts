@@ -1,4 +1,4 @@
-import type { ItemId, Kind } from './types';
+import type { GoalId, ItemId, Kind, Spot } from './types';
 
 export type LevelId = 'callejon' | 'caravana' | 'mazmorras' | 'torre' | 'aldea' | 'puente' | 'foso' | 'fortaleza'
   | 'alcoba' | 'shamar' | 'shamu' | 'trono';
@@ -13,6 +13,11 @@ export interface Spawn {
   at?: number;
   looks?: 1 | -1;
   patrols?: boolean;
+  dozes?: boolean;
+  /** No viene a pelear: cruza de lado a lado con la antorcha. */
+  runs?: boolean;
+  /** Va derecho a por quien lleva el estandarte. */
+  hunts?: boolean;
   /** Se cae de la lista si el mapa ha debilitado al enemigo. */
   spare?: boolean;
   /** Lo que se le cae, la primera vez que juegas la incursión. */
@@ -23,6 +28,8 @@ export interface Encounter {
   x: number;
   /** Empieza sin que te hayan visto. */
   stealth?: boolean;
+  /** Quiénes hay, y dónde, si a la pelea anterior no la oyó nadie: tampoco te esperan. */
+  asleep?: readonly Spawn[];
   /** Oleada: empieza sola en el mismo sitio, pasados estos fotogramas. */
   wait?: number;
   /** Caen flechas mientras dura. */
@@ -39,6 +46,15 @@ export interface Level {
   ward?: number;
   /** Desde qué encuentro está tu tropa contigo. */
   relief?: number;
+  /** A qué se viene. Los principales, primero. */
+  goals?: readonly { id: GoalId; main?: boolean }[];
+  /** Lo que se puede registrar, y los tramos donde un carro tapa a quien va agachado. */
+  spots?: readonly Spot[];
+  shade?: readonly (readonly [number, number])[];
+  /** Hasta qué pelea hay camino por el que se cuelan las antorchas. */
+  road?: number;
+  /** Dónde se clava el estandarte, y en qué pelea ya está clavado. */
+  escort?: { x: number; until: number };
   encounters: readonly Encounter[];
 }
 
@@ -73,6 +89,15 @@ export const LEVELS: Readonly<Record<LevelId, Level>> = {
   },
   caravana: {
     id: 'caravana', name: 'La caravana', width: 5200, boss: 'chief',
+    goals: [{ id: 'paga', main: true }, { id: 'jefe', main: true }, { id: 'sigilo' }, { id: 'sacos' }],
+    spots: [
+      { id: 'saco1', x: 604, z: 8, need: 40, of: 0, gold: 5 },
+      { id: 'saco2', x: 1457, z: 8, need: 55, of: 0, gold: 8 },
+      { id: 'saco3', x: 2334, z: 8, need: 55, of: 1, gold: 8 },
+      { id: 'saco4', x: 3407, z: 8, need: 55, of: 2, gold: 12 },
+      { id: 'paga', x: 4000, z: 8, need: 110, of: 3 },
+    ],
+    shade: [996, 1457, 1841, 2334, 2956, 3407, 3971, 4314, 4771].map((x) => [x - 150, x + 150] as const),
     encounters: [
       { x: 1000, stealth: true, foes: [
         { kind: 'bandit', from: 'right', z: 30, at: 40, looks: 1 },
@@ -82,8 +107,17 @@ export const LEVELS: Readonly<Record<LevelId, Level>> = {
         { kind: 'archer', from: 'right', z: 30, carries: 'loto' },
         { kind: 'bandit', from: 'right', z: 75, far: 60 },
         { kind: 'bandit', from: 'left', z: 50, far: 60 },
+      ], asleep: [
+        // Dormidos alrededor de la lumbre: no ven, pero oyen los pasos.
+        { kind: 'archer', from: 'right', z: 25, at: 300, looks: 1, dozes: true, carries: 'loto' },
+        { kind: 'bandit', from: 'right', z: 95, at: 375, looks: -1, dozes: true },
+        { kind: 'bandit', from: 'right', z: 45, at: 470, looks: 1, dozes: true },
       ] },
-      { x: 2850, stealth: true, foes: [
+      { x: 2850, stealth: true, asleep: [
+        { kind: 'archer', from: 'right', z: 30, at: 325, looks: 1 },
+        { kind: 'bandit', from: 'right', z: 70, at: 410, looks: 1, patrols: true },
+        { kind: 'archer', from: 'right', z: 95, at: 490, looks: 1 },
+      ], foes: [
         { kind: 'archer', from: 'right', z: 25, at: 20, looks: 1 },
         { kind: 'bandit', from: 'right', z: 60, at: 250, looks: 1, patrols: true },
         { kind: 'archer', from: 'right', z: 90, at: 430, looks: 1 },
@@ -92,8 +126,16 @@ export const LEVELS: Readonly<Record<LevelId, Level>> = {
         { kind: 'brute', from: 'right', z: 55 },
         { kind: 'archer', from: 'right', z: 95, far: 420 },
         { kind: 'bandit', from: 'left', z: 20, far: 60 },
+      ], asleep: [
+        // La guardia de la paga: el bruto ronca, y el que pasea mira hacia el carro a la vuelta.
+        { kind: 'bandit', from: 'right', z: 30, at: 335, looks: 1, patrols: true },
+        { kind: 'brute', from: 'right', z: 85, at: 400, looks: 1, dozes: true },
+        { kind: 'archer', from: 'right', z: 60, at: 480, looks: 1 },
       ] },
-      { x: 4600, foes: [
+      { x: 4600, asleep: [
+        { kind: 'chief', from: 'right', z: 55, at: 365, looks: 1 },
+        { kind: 'archer', from: 'right', z: 15, at: 450, looks: 1, patrols: true },
+      ], foes: [
         { kind: 'chief', from: 'right', z: 55 },
         { kind: 'archer', from: 'right', z: 15, far: 160 },
       ] },
@@ -154,7 +196,8 @@ export const LEVELS: Readonly<Record<LevelId, Level>> = {
     ],
   },
   aldea: {
-    id: 'aldea', name: 'La aldea', width: 3300, boss: 'lieutenant', ward: 2760,
+    id: 'aldea', name: 'La aldea', width: 3300, boss: 'lieutenant', ward: 2760, road: 2,
+    goals: [{ id: 'granero', main: true }, { id: 'jefe', main: true }, { id: 'antorchas' }],
     encounters: [
       { x: 800, foes: [
         { kind: 'wolf', from: 'right', z: 30 },
@@ -163,21 +206,23 @@ export const LEVELS: Readonly<Record<LevelId, Level>> = {
       ] },
       { x: 1650, foes: [
         { kind: 'merc', from: 'right', z: 30, carries: 'veneno' },
+        // Los de las antorchas vienen por detrás y no se paran: van al granero.
+        { kind: 'torcher', from: 'left', z: 80, far: 240, runs: true },
         { kind: 'merc', from: 'right', z: 85, far: 140 },
-        { kind: 'archer', from: 'right', z: 60, far: 220, spare: true },
+        { kind: 'torcher', from: 'left', z: 35, far: 760, runs: true, spare: true },
       ] },
       { x: 2500, foes: [
         { kind: 'torcher', from: 'right', z: 30 },
         { kind: 'torcher', from: 'right', z: 80, far: 260 },
         { kind: 'merc', from: 'left', z: 50, far: 40 },
       ] },
-      { x: 2500, wait: 170, foes: [
+      { x: 2500, wait: 230, foes: [
         { kind: 'torcher', from: 'left', z: 30 },
         { kind: 'torcher', from: 'right', z: 60, far: 160 },
         { kind: 'wolf', from: 'right', z: 90, far: 40 },
         { kind: 'merc', from: 'right', z: 25, far: 240, spare: true },
       ] },
-      { x: 2500, wait: 190, foes: [
+      { x: 2500, wait: 250, foes: [
         { kind: 'lieutenant', from: 'right', z: 55 },
         { kind: 'torcher', from: 'right', z: 20, far: 420 },
         { kind: 'merc', from: 'left', z: 85, far: 200 },
@@ -288,19 +333,21 @@ export const LEVELS: Readonly<Record<LevelId, Level>> = {
     ],
   },
   shamar: {
-    id: 'shamar', name: 'Las puertas de Shamar', width: 3300, boss: 'overlord', ward: 2760,
+    id: 'shamar', name: 'Las puertas de Shamar', width: 3300, boss: 'overlord', ward: 2760, escort: { x: 2580, until: 2 },
+    goals: [{ id: 'puerta', main: true }, { id: 'jefe', main: true }, { id: 'estandarte' }],
     encounters: [
       { x: 800, foes: [
         { kind: 'merc', from: 'right', z: 25 },
         { kind: 'merc', from: 'right', z: 60, far: 80 },
-        { kind: 'merc', from: 'right', z: 95, far: 160 },
+        { kind: 'merc', from: 'right', z: 95, far: 160, hunts: true },
         { kind: 'archer', from: 'right', z: 40, far: 260, spare: true },
       ] },
       { x: 1650, foes: [
         { kind: 'brute', from: 'right', z: 50 },
-        { kind: 'merc', from: 'right', z: 90, far: 60, carries: 'fuego' },
-        { kind: 'merc', from: 'left', z: 20, far: 120 },
+        { kind: 'merc', from: 'right', z: 90, far: 60, carries: 'fuego', hunts: true },
+        { kind: 'merc', from: 'left', z: 20, far: 120, hunts: true },
         { kind: 'archer', from: 'right', z: 75, far: 240 },
+        { kind: 'merc', from: 'left', z: 70, far: 330, spare: true },
       ] },
       { x: 2500, foes: [
         { kind: 'torcher', from: 'right', z: 30 },

@@ -2,6 +2,7 @@ import { ATTACKS, KINDS, RULES } from './tuning';
 import type { AttackId, Fighter, Kind, World } from './types';
 import { createFighter, DEPTH, isFighting, isFree, isGone, setState, startAttack } from './fighter';
 import { carryOn, walk } from './ai';
+import { isPlanted, marked } from './goals';
 
 /** Los que luchan a tu lado: un compañero contratado y la tropa del reino que paga. */
 export function recruit(w: World, kind: Kind, x: number, z: number, companion: boolean): Fighter {
@@ -17,8 +18,36 @@ export function recruit(w: World, kind: Kind, x: number, z: number, companion: b
   return f;
 }
 
-/** La tropa que sigue en pie, sin contar al compañero. */
-export const troop = (w: World): Fighter[] => w.allies.filter((f) => !f.companion && !isGone(f));
+/** Quien lleva el estandarte hasta la puerta. Uno por incursión: si cae, no hay otro. */
+export function raise(w: World, x: number): void {
+  if (!w.level.escort || !w.setup.king || marked(w, 'caido')) return;
+  const f = recruit(w, w.setup.squad === 'clansman' ? 'clansman' : 'soldier', isPlanted(w) ? w.level.escort.x : x, 14, false);
+  f.bearer = true;
+  f.hp = f.maxHp = RULES.bearerHp;
+}
+
+/** No pelea: va contigo o, si mandas aguantar, en medio de la línea. Llegado a la puerta, clava el estandarte y de ahí no se mueve. */
+function carry(w: World, f: Fighter): void {
+  if (!isFree(f)) return;
+  const planted = isPlanted(w);
+  if (planted) f.safe = 2;
+  const h = w.hero;
+  const foe = w.phase === 'fight' && !planted ? w.foes.filter((o) => isFighting(o) && Math.abs(o.x - f.x) < 190).sort((a, b) => Math.abs(a.x - f.x) - Math.abs(b.x - f.x))[0] : undefined;
+  const post = planted ? w.level.escort!.x : w.phase === 'fight' && w.order === 'hold' ? w.rally : h.x - (foe && foe.x < h.x ? -95 : 95);
+  const tx = w.phase === 'fight' ? Math.min(w.lockX + 900, Math.max(w.lockX + 60, post)) : post;
+  const gap = tx - f.x;
+  const drop = 14 - f.z;
+  if (Math.abs(gap) > 24 || Math.abs(drop) > 10) {
+    f.facing = gap > 0 ? 1 : -1;
+    walk(f, gap, drop, Math.abs(gap) > 160 ? 4 : 2.6);
+    return;
+  }
+  if (f.state === 'walk') setState(f, 'idle');
+  f.facing = foe && foe.x < f.x ? -1 : 1;
+}
+
+/** La tropa que sigue en pie, sin contar al compañero ni a quien lleva el estandarte. */
+export const troop = (w: World): Fighter[] => w.allies.filter((f) => !f.companion && !f.bearer && !isGone(f));
 
 /** Entra en escena un hombre de la reserva, si queda. */
 function send(w: World, i: number): boolean {
@@ -65,6 +94,7 @@ function pick(w: World, f: Fighter): Fighter | null {
 }
 
 export function accompany(w: World, f: Fighter, i: number): void {
+  if (f.bearer) { carry(w, f); return; }
   const spec = KINDS[f.kind];
   const fighting = w.phase === 'fight';
   const foe = fighting ? pick(w, f) : null;

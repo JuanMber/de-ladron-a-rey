@@ -227,6 +227,12 @@ if (kind === 'undead') { this.spray('smoke', 16, e.x, e.z, chest - 26, 0, 1, 'as
         case 'noTarget': this.say(0, 'No hay nadie a tiro', '#c5a988'); break;
         case 'refused': this.say(e.id, REFUSALS[e.why], '#c5a988'); break;
         case 'swap': this.say(0, `A mano: ${ITEMS[e.item].short}`, '#ffd9a0'); break;
+        case 'took':
+          this.spray('spark', e.gold ? 14 : 34, e.x, e.z, 60, 0, e.gold ? 1 : 1.5, '#ffd76a');
+          this.say(0, e.gold ? `+${e.gold} de oro` : '¡La paga es tuya!', '#ffd76a');
+          break;
+        case 'doused': this.spray('smoke', 9, w.hero.x + w.hero.facing * 50, e.z, 60, 0, 1, 'ash'); if ((w.ward?.fire ?? 0) <= 0) this.say(0, 'Fuego apagado', '#cfe0ee'); break;
+        case 'slipped': case 'wall': break;
         case 'found': this.spray('spark', 12, e.x, e.z, 14, 0, 0.9, '#ffd76a'); this.say(0, `Encuentras: ${ITEMS[e.item].name}`, '#ffd76a'); break;
         case 'spill': this.spray('spark', 6, e.x, e.z, 30, 0, 0.7, '#ffd76a'); break;
         case 'full': this.say(0, 'No te cabe más', '#c5a988'); break;

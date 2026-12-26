@@ -108,30 +108,32 @@ export function drawKeep(ctx: Ctx, keep: Keep, ward: Ward, camX: number, time: n
   const { w, h } = keep;
   ctx.drawImage(keep.image, x - w / 2, y - h, w, h);
   const burnt = 1 - ward.hp / ward.maxHp;
-  if (burnt > 0) {
+  // Las llamas dicen lo que arde ahora; lo negro, lo que ya se ha perdido.
+  const lit = ward.hp <= 0 ? 1 : Math.min(1, ward.fire / 26);
+  if (burnt > 0 || lit > 0) {
     ctx.globalAlpha = Math.min(1, burnt * (keep.ruin ? 1.5 : 1.1));
     ctx.drawImage(keep.ruin ?? cinder(keep), x - w / 2, y - h, w, h);
     ctx.globalAlpha = 1;
     const beat = flicker(time);
-    glow(ctx, x, y - 130, 620, 520, 0.3 * burnt * beat);
-    glow(ctx, x, y + 24, 620, 90, 0.3 * burnt * beat);
+    glow(ctx, x, y - 130, 620, 520, 0.3 * lit * beat);
+    glow(ctx, x, y + 24, 620, 90, 0.3 * lit * beat);
     // El humo, detrás de las llamas.
     for (let i = 0; i < 6; i++) {
       const k = (time * 0.16 + i / 6) % 1;
       const size = 70 + k * 130;
-      ctx.globalAlpha = Math.min(1, k * 5) * (1 - k) * 0.6 * Math.min(1, burnt * 2);
+      ctx.globalAlpha = Math.min(1, k * 5) * (1 - k) * 0.6 * Math.min(1, burnt * 1.2 + lit);
       stampAt(ctx, puff('soot', i % PUFFS), x + ((i * 5) % 6 - 2.5) * 58 + k * 60, y - h * 0.62 - k * 190, size, size);
     }
     ctx.globalAlpha = 1;
     const spots = keep.spots ?? SPOTS;
     for (const [i, [dx, dy, size]] of spots.entries()) {
-      const k = Math.min(1, burnt * spots.length - i);
-      if (k > 0) blaze(ctx, x + dx, y + dy, time + i * 1.7, size * (0.4 + k * 0.6 + burnt * 0.25), 'fire', 20);
+      const k = Math.min(1, lit * spots.length - i);
+      if (k > 0) blaze(ctx, x + dx, y + dy, time + i * 1.7, size * (0.4 + k * 0.6 + lit * 0.25), 'fire', 20);
     }
   }
   if (!watched) return;
   // Por debajo de los consejos, por alto que sea lo que se defiende.
-  const top = Math.max(158, y - h * 0.86);
+  const top = Math.max(222, y - h * 0.86);
   ctx.fillStyle = 'rgba(12,8,10,.85)'; ctx.fillRect(x - 72, top, 144, 10);
   ctx.fillStyle = burnt > 0.6 ? '#e0552f' : '#d9b25a'; ctx.fillRect(x - 70, top + 2, 140 * (1 - burnt), 6);
   ctx.font = '600 18px Grenze, Georgia, serif'; ctx.textAlign = 'center'; ctx.lineJoin = 'round';

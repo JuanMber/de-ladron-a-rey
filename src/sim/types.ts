@@ -21,10 +21,21 @@ export type WeaponId = 'sword' | 'axe' | 'spear' | 'dagger' | 'mace' | 'greatswo
 export type State =
   | 'idle' | 'walk' | 'sneak' | 'attack' | 'block' | 'dodge' | 'stagger' | 'down' | 'drink' | 'use'
   | 'reach' | 'grab' | 'held' | 'finish' | 'finished' | 'mercy'
-  | 'surrender' | 'kneel' | 'dead' | 'out' | 'gone';
+  | 'surrender' | 'kneel' | 'dead' | 'out' | 'gone'
+  /** Con las manos ocupadas: registrar, abrir, apagar. */
+  | 'toil';
 
 /** Lo que el rey manda a los suyos. */
 export type Order = 'follow' | 'charge' | 'hold';
+
+/** Lo que se viene a hacer en una incursión. */
+export type GoalId = 'paga' | 'sacos' | 'sigilo' | 'granero' | 'antorchas' | 'puerta' | 'estandarte' | 'jefe';
+export type GoalState = 'open' | 'done' | 'lost';
+
+/** Algo que se hace con las manos y cuántos fotogramas pide. */
+export interface Chore { id: string; x: number; z: number; need: number }
+/** Un carro o una tienda que registrar, y a qué pelea pertenece. */
+export interface Spot extends Chore { of: number; gold?: number }
 
 export type Mood = 'firm' | 'doubt' | 'flee' | 'surrender';
 
@@ -116,6 +127,14 @@ export interface Fighter {
   heard: { x: number; z: number } | null;
   /** Ya le has vaciado la bolsa. */
   robbed?: boolean;
+  /** Va a lo suyo carretera adelante: no se para a pelear si no le obligan. */
+  runs?: boolean;
+  /** Viene a tirar el estandarte, no a por ti. */
+  hunts?: boolean;
+  /** Se ha dormido en la guardia: no ve, pero oye. */
+  dozes?: boolean;
+  /** Lleva el estandarte: no pelea, y hay que llevarlo entero. */
+  bearer?: boolean;
 }
 
 export interface Input {
@@ -215,6 +234,11 @@ export type SimEvent =
   | { type: 'refused'; id: number; why: Refusal } & At
   | { type: 'coins'; id: number; gold: number } & At
   | { type: 'erupt'; kind: Hazard['kind'] } & At
+  /** Un objetivo se cumple, se pierde o, `late`, se complica. */
+  | { type: 'goal'; goal: GoalId; state: GoalState | 'late' }
+  | { type: 'took'; id: number; spot: string; gold: number } & At
+  /** `doused`: menos fuego. `slipped`: uno de las antorchas ha pasado. `wall`: tiran desde la muralla. */
+  | { type: 'doused' | 'slipped' | 'wall'; id: number } & At
   | { type: 'learnt'; step: LessonId }
   | { type: 'schooled' }
   | { type: 'encounter'; index: number }
@@ -273,6 +297,8 @@ export interface Setup {
   searched: number;
   /** Lo que ya habías hecho en la pelea por la que se retoma. */
   kept: { at: number } & Begun | null;
+  /** Lo que ya se había conseguido o perdido, si se retoma. */
+  marks: readonly string[];
   /** La primera pelea enseña a pelear. */
   tutorial: boolean;
   /** Primera incursión: los enemigos avisan con más tiempo en las primeras peleas. */
@@ -280,7 +306,11 @@ export interface Setup {
 }
 
 /** Lo que hay que defender. */
-export interface Ward { x: number; z: number; hp: number; maxHp: number }
+export interface Ward {
+  x: number; z: number; hp: number; maxHp: number;
+  /** Lo que aún arde: se come otro tanto si nadie lo apaga. */
+  fire: number;
+}
 
 export interface Stats {
   frames: number; deaths: number; finished: number; killed: number; fled: number; hitsTaken: number; robbed: number; unseen: number;
@@ -339,6 +369,11 @@ export interface World {
   /** Hombres que quedan por entrar. */
   reserve: number;
   ward: Ward | null;
+  /** Lo que queda por registrar, lo ya ocurrido y cómo iba cada objetivo la última vez que se miró. Lo llevan `goals.ts` y `chores.ts`. */
+  spots: readonly Spot[];
+  marks: string[];
+  goals: Partial<Record<GoalId, GoalState | 'late'>>;
+  effort: Record<string, number>;
   shots: Projectile[];
   hazards: Hazard[];
   /** Encuentro actual o el siguiente por empezar. */

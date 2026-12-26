@@ -22,7 +22,7 @@ Tres etapas, cada una con su mapa de cuatro nodos y su manera de pelear.
 | Nodo | Controla | Jefe | Lo propio |
 |---|---|---|---|
 | El callejón de la torre | La Guardia | Capitán de la guardia | Asalto directo |
-| La caravana | Los Cuervos | El Tuerto | Campamento dormido, arqueros |
+| La caravana | Los Cuervos | El Tuerto | Robar la paga sin que nadie dé la voz |
 | Las mazmorras | El culto de Set | Sacerdote de Set | Entras sin armas; muertos que se levantan |
 | La Torre del Elefante | Yara | Yara | Se abre tras dos incursiones; cierra la etapa |
 
@@ -30,7 +30,7 @@ Tres etapas, cada una con su mapa de cuatro nodos y su manera de pelear.
 
 | Nodo | Tipo | Jefe | Lo propio |
 |---|---|---|---|
-| La aldea | Defensa | Brenna la Loba | Oleadas; si arde el granero, pierdes |
+| La aldea | Defensa | Brenna la Loba | Parar las antorchas y apagar el fuego; si arde el granero, pierdes |
 | El puente | Batalla | El campeón del otro bando | Eliges para qué reino luchas |
 | El foso | Arena | El simio gris | Lobos y fieras; se entra solo |
 | La fortaleza | Asalto | El general Ulmar | Derribas la puerta bajo las flechas; cierra la etapa |
@@ -40,7 +40,7 @@ Tres etapas, cada una con su mapa de cuatro nodos y su manera de pelear.
 | Nodo | Tipo | Jefe | Lo propio |
 |---|---|---|---|
 | La alcoba real | Emboscada | Ascalante | Sin escudo y solo, hasta que llega tu guardia |
-| Las puertas de Shamar | Defensa | Strabonus, rey de Koth | Si arde la puerta, pierdes |
+| Las puertas de Shamar | Defensa | Strabonus, rey de Koth | Llevar el estandarte y mandar aguantar; si arde la puerta, pierdes |
 | La llanura de Shamu | Batalla | Tsotha-lanti | Levanta a los caídos, también a los tuyos |
 | La sala del trono | Asalto final | Arpello de Pellia | Se abre tras dos incursiones; cierra la historia |
 
@@ -118,6 +118,22 @@ Cómo se reparten, cómo avisan y cómo enseñan los enemigos está en el mismo 
   las tres primeras peleas de la primera incursión (`novice`). No toca nada más del juego.
 
 Los textos de las lecciones, los consejos y las causas de cada golpe están en [`src/ui/hints.ts`](src/ui/hints.ts).
+
+## Objetivos de una incursión
+
+Cada nivel de [`levels.ts`](src/sim/levels.ts) puede llevar `goals`: los `main` hay que cumplirlos, los demás son por gusto y se cobran aparte.
+Cómo va cada uno se mira en [`goals.ts`](src/sim/goals.ts), lo que se hace con las manos y lo que arde está en
+[`chores.ts`](src/sim/chores.ts), y lo que se dice, en [`src/ui/goals.ts`](src/ui/goals.ts). Un nivel sin `goals` se juega como siempre.
+
+Lo que un nivel puede pedir, y ya funciona:
+
+- `spots`: carros y cofres que se registran, con su tiempo (`need`), su pelea (`of`) y su oro.
+- `shade`: tramos junto a los carros donde, agachado, no te ven.
+- `asleep` en una pelea: cómo están si nadie ha dado la voz antes. Con `dozes` duermen: no ven, pero oyen.
+- `ward`: lo que se defiende. Arde (`fire`) hasta que se apaga. Con `road`, las peleas del camino, y `runs`, los que corren con la antorcha.
+- `escort`: el estandarte, adónde va y en qué pelea se clava. Con `hunts`, los que van a por él.
+
+Los números están en `RULES`: `wardBurn` a `menDouse` para el fuego, `shadeDepth` para la sombra, y `wallEvery` a `bearerHp` para la muralla y el estandarte.
 
 ## Código
 

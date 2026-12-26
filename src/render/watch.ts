@@ -11,7 +11,7 @@ export function drawWatch(ctx: Ctx, w: World, time: number): void {
   const h = w.hero;
   const sight = sightOf(w);
   for (const f of w.foes) {
-    if (f.aware || isGone(f) || f.state === 'held' || f.state === 'stagger') continue;
+    if (f.aware || f.dozes || isGone(f) || f.state === 'held' || f.state === 'stagger') continue;
     const x = f.x - w.camX;
     if (x < -sight || x > 960 + sight) continue;
     const far = x + f.facing * sight;

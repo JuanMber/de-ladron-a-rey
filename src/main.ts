@@ -11,14 +11,16 @@ import { FixedStep } from './loop';
 import { View } from './render/view';
 import { LEVELS, type LevelId } from './sim/levels';
 import { ITEMS, KINDS, RULES, WEAPONS } from './sim/tuning';
-import type { Hurt, Order, World } from './sim/types';
+import type { GoalId, Hurt, Order, World } from './sim/types';
 import { practising, showing, skipLessons } from './sim/lessons';
 import { troop } from './sim/allies';
 import { isFighting } from './sim/fighter';
 import { canFinish, canSpare, createWorld, grabTarget, isDrunk, NO_INPUT, retry, sparedCount, step } from './sim/world';
 import { itemIcon, MapScreen, showSpoils } from './ui/campaign';
 import { headOf } from './sim/severed';
-import { FIEND, HURTS, REDTIP, SKIPPED, lessonText, praise, tipList, tipText, type TipId, furyHint, HEADLESS, UNMASKED, hintFor, itemHint, kneeling, lessonFor, moveList, shieldHint, wineHint, spiltHint, DRUNK, RINGS, stance } from './ui/hints';
+import { DOZING, fireHint, FIEND, HURTS, REDTIP, SKIPPED, lessonText, praise, tipList, tipText, type TipId, furyHint, HEADLESS, UNMASKED, hintFor, itemHint, kneeling, lessonFor, moveList, shieldHint, wineHint, spiltHint, DRUNK, RINGS, stance } from './ui/hints';
+import { goalNews, linesOf, resultsOf, startNotice, wallWord } from './ui/goals';
+import { isAsleep } from './sim/goals';
 import { Turns } from './turns';
 import { KILL, SPARE, TurnPanel } from './ui/turnPanel';
 import { buildPanel, loadTuning } from './ui/panel';
@@ -66,6 +68,12 @@ let lastBlow: { who: string; how: Hurt; red: boolean } | null = null;
 let schooled = false;
 /** Golpes que han entrado por la espalda. */
 let backs = 0;
+/** Cuándo cambió cada objetivo: lo secundario ya resuelto se queda un rato a la vista y se retira. */
+let settled: Partial<Record<GoalId, number>> = {};
+let goalsShown = '';
+/** Avisos de objetivos en cola, para que no se pisen. */
+let firstFire = true;
+let dozeTold = false;
 let view: View;
 let map: MapScreen;
 
@@ -96,7 +104,7 @@ function setMode(next: Mode): void {
   $('touch').hidden = !touching || !inRaid() || byTurns;
   if (!inRaid()) { $('fallen').hidden = true; $('choice').hidden = true; $('tune').hidden = true; }
   sound.pause(next === 'paused');
-  if (next === 'paused') { $('moves').innerHTML = moveList(world, touching); $('rings').textContent = `${RINGS}.`; $('tips').innerHTML = tipList(world, touching); showTips(false); $('btn-skip2').hidden = !world.lesson; }
+  if (next === 'paused') { $('aims').innerHTML = goalList(true); $('moves').innerHTML = moveList(world, touching); $('rings').textContent = `${RINGS}.`; $('tips').innerHTML = tipList(world, touching); showTips(false); $('btn-skip2').hidden = !world.lesson; }
   if (next === 'paused') $('btn-resume').focus({ preventScroll: true });
   else if (next === 'play') (document.activeElement as HTMLElement | null)?.blur();
   if (turnPanel) {
@@ -136,6 +144,9 @@ function enter(id: LevelId, realm: Realm | null = null, troop: TroopId = 'dragon
     lastBlow = null;
     schooled = false;
     backs = 0;
+    settled = {};
+    firstFire = true;
+    dozeTold = false;
     $('pads').classList.toggle('king', world.setup.king);
     view.load(id);
     hintLeft = 0;
@@ -153,6 +164,7 @@ function enter(id: LevelId, realm: Realm | null = null, troop: TroopId = 'dragon
     $('spare-word').textContent = kneel.spare;
     $('spare-why').textContent = why.spared;
     setMode('play');
+    say(startNotice(world, touching), 420);
     coach();
   }, 40));
 }
@@ -183,7 +195,7 @@ function spoils(c: Campaign, level: LevelId, report: Report | null): void {
     ['Remates', s.finished], ['Perdonados', sparedCount(world)], ['Veces que caíste', s.deaths],
   ];
   setMode('spoils');
-  showSpoils($('spoils'), c, level, report, tally, (offer, older) => {
+  showSpoils($('spoils'), c, level, report, tally, report ? resultsOf(world) : [], (offer, older) => {
     if (offer) store(take(campaign!, offer));
     if (older) grow(); else toMap();
   });
@@ -253,6 +265,11 @@ function advance(): void {
       if (e.how === 'back' && ++backs === 2) tip('espalda');
       else if (e.heavy && e.how !== 'back') tip('rojo');
     }
+    if (e.type === 'goal') {
+      settled[e.goal] = world.frame;
+      say(goalNews(world, e.goal, e.state, touching), 440, e.state === 'done');
+    }
+    if (e.type === 'wardHit' && firstFire) { firstFire = false; say(fireHint(world.level.id === 'shamar', touching), 360); }
     if (e.type === 'found') say(itemHint(e.item, touching), 360);
     // Lo que pasa con el vino se dice con todas las letras: en el barullo, el rótulo se pierde.
     if (e.type === 'spilt') say(spiltHint(touching), 200);
@@ -264,8 +281,9 @@ function advance(): void {
   }
   if (!sneakTold && world.foes.some((f) => !f.aware && f.x < world.camX + 900)) {
     sneakTold = true;
-    say(hintFor(world.level.id, world.encounter, touching), 540);
+    say(hintFor(world.level.id, world.encounter, touching, isAsleep(world)), 540);
   }
+  if (!dozeTold && world.phase === 'prowl' && world.foes.some((f) => f.dozes && f.state === 'idle' && f.x < world.camX + 900)) { dozeTold = true; say(DOZING[touching ? 1 : 0], 420); }
   const weak = world.phase === 'fight' && world.hero.t % 12 === 0 ? grabTarget(world) : null;
   if (weak && canFinish(world, weak)) tip('rematar');
   if (!wineTold && !world.lesson && world.wine > 0 && world.phase === 'fight' && world.hero.hp < world.hero.maxHp * 0.45) {
@@ -330,6 +348,14 @@ function refreshBag(): void {
   if (first) itemPad.textContent = ITEMS[first].short;
 }
 
+/** Los objetivos en marcha y, durante un rato, los que acaban de cambiar. En pausa, todos. */
+function goalList(all = false): string {
+  const rows = linesOf(world).filter((g) => all || g.state === 'open' || (settled[g.id] !== undefined && world.frame - settled[g.id]! < 360)).map((g) =>
+    `<li class="${g.state}${g.main ? ' main' : ''}${g.hot ? ' hot' : ''}">${g.text}${g.bar === undefined ? '' : `<i class="gauge"><b style="width:${Math.ceil(g.bar * 100)}%"></b></i>`}</li>`);
+  const wall = all ? '' : wallWord(world);
+  return rows.join('') + (wall ? `<li>${wall}</li>` : '');
+}
+
 function refreshHud(): void {
   if (!inRaid()) return;
   const h = world.hero;
@@ -355,6 +381,8 @@ function refreshHud(): void {
     const men = world.reserve + troop(world).length;
     setText('order', !here ? 'Tu guardia aún no ha llegado' : men ? `${ORDERS[world.order]}. Hombres: ${men}` : 'No te quedan hombres');
   }
+  const list = goalList();
+  if (list !== goalsShown) { goalsShown = list; $('goals').innerHTML = list; }
   // Decapitado, lo que hay que vencer es la cabeza.
   const chief = headOf(world) ?? world.foes.find((f) => KINDS[f.kind].boss && !f.illusion && isFighting(f));
   boss.hidden = !chief || world.phase !== 'fight';

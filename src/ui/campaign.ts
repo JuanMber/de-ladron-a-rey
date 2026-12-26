@@ -5,7 +5,8 @@ import {
 import { LEVELS, type LevelId } from '../sim/levels';
 import { BAG, ITEMS, WEAPONS } from '../sim/tuning';
 import { itemArt } from '../render/items';
-import type { ItemId } from '../sim/types';
+import type { GoalState, ItemId } from '../sim/types';
+import { planOf } from './goals';
 
 const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
@@ -138,7 +139,9 @@ export class MapScreen {
     const open = isOpen(c, n.id);
     const done = c.done[n.id] !== undefined;
     const changes = changesAt(c, n.id);
+    const plan = planOf(LEVELS[n.id]);
     return `<h2>${n.name}</h2><p>${n.what}</p>
+      ${plan.length ? `<h3>A qué vas</h3><ul class="aims">${plan.map((g) => `<li class="${g.main ? 'main' : ''}">${g.text}${g.main ? '' : ' <small>(si puedes)</small>'}</li>`).join('')}</ul>` : ''}
       ${n.bids && open ? this.contracts() : ''}
       ${n.men && open ? this.troops() : ''}
       <dl>
@@ -234,7 +237,7 @@ const TITLES: Record<LevelId, readonly [killed: string, spared: string]> = {
 };
 
 /** Lo que te llevas y lo que ha cambiado, antes de volver al mapa. */
-export function showSpoils(root: HTMLElement, c: Campaign, level: LevelId, report: Report | null, tally: readonly [string, string | number][], pick: (o: Offer | null, grow: boolean) => void): void {
+export function showSpoils(root: HTMLElement, c: Campaign, level: LevelId, report: Report | null, tally: readonly [string, string | number][], goals: readonly { state: GoalState; text: string }[], pick: (o: Offer | null, grow: boolean) => void): void {
   const offers = c.pending === level ? OFFERS[level] : [];
   const last = nodeOf(level).last && stageCleared(c) && (report?.first ?? false);
   const { stage } = nodeOf(level);
@@ -249,6 +252,7 @@ export function showSpoils(root: HTMLElement, c: Campaign, level: LevelId, repor
   // La historia del rey se cierra después de contar su última incursión.
   root.innerHTML = `<div class="inner">
     <h2>${TITLES[level][c.done[level] === 'killed' ? 0 : 1]}</h2>
+    ${goals.length ? `<ul class="aims">${goals.map((g) => `<li class="${g.state}">${g.text}</li>`).join('')}</ul>` : ''}
     ${stage === 'rey' ? news + close : close + news}
     ${offers.length ? `<h3>Elige una cosa</h3><div class="offers">${offers.map((o, i) => `<button type="button" data-i="${i}"><small>${o.kind}</small><b>${o.name}</b><span>${o.hint}${
       o.weapon && c.weapon !== 'sword' ? ` Dejas: ${WEAPONS[c.weapon].name.toLowerCase()}.` : ''}</span></button>`).join('')}</div>` : ''}
