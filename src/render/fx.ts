@@ -28,8 +28,10 @@ export class Effects {
   private strands: Strand[] = [];
   readonly words: Word[] = [];
   readonly flashes = new Map<number, number>();
+  /** Por qué lado te acaban de dar, y cuánto le queda al aviso (1 a 0). */
+  readonly sting = { side: 1 as 1 | -1, k: 0 };
 
-  clear(): void { this.bits = []; this.stains = []; this.strands = []; this.words.length = 0; this.flashes.clear(); }
+  clear(): void { this.bits = []; this.stains = []; this.strands = []; this.words.length = 0; this.flashes.clear(); this.sting.k = 0; }
 
   private spray(kind: Bit['kind'], n: number, x: number, z: number, h: number, dir: number, power: number, color: string): void {
     const floor = GROUND + z;
@@ -85,6 +87,7 @@ export class Effects {
       switch (e.type) {
         case 'hit': {
           this.flashes.set(e.id, 1);
+          if (e.id === 0) { this.sting.side = e.dir > 0 ? -1 : 1; this.sting.k = 1; }
           this.burst('steel', e.x - e.dir * 12, e.z, chest, e.dir, e.heavy ? 120 : 74);
           this.spray('spark', e.heavy ? 8 : 4, e.x, e.z, chest, e.dir, 1, '#ffe2b0');
           // El golpe empuja: lo que salta va con el herido, no con quien pega.
@@ -143,8 +146,10 @@ if (kind === 'undead') { this.spray('smoke', 16, e.x, e.z, chest - 26, 0, 1, 'as
           this.spray('spark', 10, e.x, e.z, chest - 30, 0, 0.8, '#ffd76a');
           this.say(e.id, 'Bolsa robada', '#ffd76a');
           break;
-        case 'drink': this.say(0, 'Vino', '#e88a7a'); break;
+        case 'drink': this.say(0, `Vino: +${RULES.wineHeal} de vida`, '#e88a7a'); break;
         case 'drunk': this.say(0, 'El suelo se mueve', '#e88a7a'); break;
+        case 'sated': this.say(0, 'Estás entero', '#c5a988'); break;
+        case 'spilt': this.say(0, 'Te cortan el trago', '#ff9a6a'); break;
         case 'noWine': this.say(0, 'No queda vino', '#c5a988'); break;
         case 'weaponBreak':
           this.spray('chunk', 14, e.x + w.hero.facing * 40, e.z, chest, w.hero.facing, 1, '#8a8078');
@@ -237,6 +242,7 @@ if (kind === 'undead') { this.spray('smoke', 16, e.x, e.z, chest - 26, 0, 1, 'as
     this.strands = this.strands.filter((s) => s.life < 17);
     for (const s of this.stains) { s.life--; s.grow = Math.min(1, s.grow + 0.012); }
     this.stains = this.stains.filter((s) => s.life > 0).slice(-150);
+    this.sting.k = this.sting.k < 0.04 ? 0 : this.sting.k * 0.94;
     for (const [id, v] of this.flashes) { if (v < 0.08) this.flashes.delete(id); else this.flashes.set(id, v * 0.72); }
     for (let i = this.words.length - 1; i >= 0; i--) if (--this.words[i]!.life <= 0) this.words.splice(i, 1);
   }

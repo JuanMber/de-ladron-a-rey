@@ -1,8 +1,8 @@
 import {
-  attitudes, bidsAt, buy, changesAt, COMPANION_IDS, COMPANIONS, FACTIONS, factionsOf, GEAR, isOpen, MAX_WINE, declines, epilogue, menAt, nodeOf, nodesOf, OFFERS, price, refusal, RISK, stageCleared, TAX, TROOP_IDS, TROOPS, waresOf,
+  attitudes, bidsAt, buy, changesAt, COMPANION_IDS, COMPANIONS, FACTIONS, factionsOf, GEAR, isOpen, MAX_WINE, declines, epilogue, menAt, nodeOf, nodesOf, OFFERS, price, refusal, RISK, stageCleared, startOf, TAX, TROOP_IDS, TROOPS, waresOf,
   type Attitude, type Campaign, type FactionId, type Good, type Offer, type StageId, type Realm, type Report, type TroopId,
 } from '../campaign/campaign';
-import type { LevelId } from '../sim/levels';
+import { LEVELS, type LevelId } from '../sim/levels';
 import { BAG, ITEMS, WEAPONS } from '../sim/tuning';
 import { itemArt } from '../render/items';
 import type { ItemId } from '../sim/types';
@@ -24,6 +24,9 @@ export function itemIcon(id: ItemId): string {
   if (!url) { url = itemArt(id).toDataURL(); icons.set(id, url); }
   return `<img src="${url}" alt="" width="30" height="30">`;
 }
+
+/** No es que falte oro: es que no serviría de nada. */
+const useless = (c: Campaign, good: Good): boolean => (good === 'repair' || good.startsWith('bribe:')) && refusal(c, good) !== null && refusal(c, good) !== 'No te llega el oro';
 
 type Tab = 'raid' | 'tavern' | 'memory';
 const TABS: readonly [Tab, string][] = [['raid', 'Incursión'], ['tavern', 'Taberna'], ['memory', 'Memoria']];
@@ -119,7 +122,7 @@ export class MapScreen {
     const { c } = this;
     const open = isOpen(c, this.node);
     return `<div class="foot">${GROW[c.stage] && stageCleared(c) ? `<button type="button" data-grow>${GROW[c.stage]}</button>` : ''}
-      <button type="button" class="go" data-enter ${open ? '' : 'disabled'}>${!open ? 'Cerrada' : c.done[this.node] !== undefined ? 'Volver a entrar' : 'Entrar'}</button></div>`;
+      <button type="button" class="go" data-enter ${open ? '' : 'disabled'}>${!open ? 'Cerrada' : startOf(c, this.node) ? `Seguir por la pelea ${startOf(c, this.node) + 1} de ${LEVELS[this.node].encounters.length}` : c.done[this.node] !== undefined ? 'Volver a entrar' : 'Entrar'}</button></div>`;
   }
 
   private purse(): string {
@@ -187,8 +190,8 @@ export class MapScreen {
     const { c } = this;
     const row = (good: Good, name: string, hint: string, label?: string): string => {
       const no = refusal(c, good);
-      return `<li><div><b>${name}</b><small>${good.startsWith('item:') ? hint : no ?? hint}</small></div>
-        <button type="button" data-good="${good}" aria-disabled="${no !== null}">${label ?? (price(c, good) ? `${price(c, good)} de oro` : 'Gratis')}</button></li>`;
+      return `<li><div><b>${name}</b><small>${good.startsWith('item:') || !no ? hint : `<span class="no">${no}</span>`}</small></div>
+        <button type="button" data-good="${good}" aria-disabled="${no !== null}">${useless(c, good) ? 'No hace falta' : label ?? (price(c, good) ? `${price(c, good)} de oro` : 'Gratis')}</button></li>`;
     };
     if (c.stage === 'rey') return this.council(row);
     const war = c.stage === 'mercenario';

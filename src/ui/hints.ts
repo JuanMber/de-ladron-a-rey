@@ -11,7 +11,7 @@ const HINTS: Record<LevelId, readonly (Hint | null)[]> = {
   callejon: [
     ['Cuando el arma brille, bloquea con L o esquiva con Espacio', 'Cuando el arma brille, bloquea o esquiva'],
     ['A los heridos, agárralos con I y remátalos: los demás lo verán', 'A los heridos, agárralos y remátalos: los demás lo verán'],
-    ['El acero ligero rebota en el escudo. Rómpelo con el golpe pesado, K', 'El acero ligero rebota en el escudo. Rómpelo con el golpe pesado'],
+    ['El acero ligero rebota en el escudo. Rómpelo con K, o de un salto: Espacio y enseguida K', 'El acero ligero rebota en el escudo. Rómpelo con Pesado, o de un salto: Esquivar y enseguida Pesado'],
     ['Vigila tu aliento: quien se agota, cae', 'Vigila tu aliento: quien se agota, cae'],
     ['Brillo rojo: no lo pares, esquívalo', 'Brillo rojo: no lo pares, esquívalo'],
   ],
@@ -100,12 +100,20 @@ const LESSONS: Partial<Record<LevelId, Partial<Record<number, Hint>>>> = {
   aldea: { 0: ['Molinete: L y K a la vez. Golpeas a los dos lados cuando te rodean', 'Molinete: Bloquear y Pesado. Golpeas a los dos lados cuando te rodean'] },
 };
 export const lessonFor = (id: LevelId, encounter: number, touch: boolean): string => LESSONS[id]?.[encounter]?.[touch ? 1 : 0] ?? '';
+/** Para quien insiste con el golpe ligero contra un escudo. */
+export const shieldHint = (touch: boolean): string => (touch ? 'Así no se rompe. Esquivar y enseguida Pesado: de un salto, un solo golpe' : 'Así no se rompe. Espacio y enseguida K: de un salto, un solo golpe');
 export const furyHint = (touch: boolean): string => (touch ? 'Furia llena. Grito: los débiles huyen y los tuyos se crecen' : 'Furia llena. F, grito de guerra: los débiles huyen y los tuyos se crecen');
 export const itemHint = (id: ItemId, touch: boolean): string => `${ITEMS[id].name}${touch ? '' : ' (E)'}. ${ITEMS[id].hint}`;
 
 /** Los movimientos que ya sabes, para leerlos en pausa. */
 export function moveList(w: World, touch: boolean): string {
-  const rows: [string, string, string][] = [['Tajo al rodar', 'Espacio, J', 'Esquivar, Ligero'], ['Salto con mazazo', 'Espacio, K', 'Esquivar, Pesado']];
+  const rows: [string, string, string][] = touch ? [] : [
+    ['Moverse', 'W A S D', ''], ['Golpe ligero', 'J', ''], ['Golpe pesado, rompe escudos', 'K', ''],
+    [w.setup.veteran ? 'Bloquear' : 'Bloquear, o ir agachado', 'L', ''], ['Esquivar', 'Espacio', ''],
+    ['Agarrar, robar, rematar', 'I', ''], ['Beber vino', 'Q', ''],
+  ];
+  if (w.setup.king) rows.push(['Dar órdenes', 'O', 'Orden']);
+  rows.push(['Tajo al rodar', 'Espacio, J', 'Esquivar, Ligero'], ['Salto con mazazo', 'Espacio, K', 'Esquivar, Pesado']);
   if (w.setup.veteran) rows.push(['Molinete', 'L + K', 'Bloquear + Pesado']);
   if (w.setup.veteran && !w.setup.bare) rows.push(['Empellón', 'L + J', 'Bloquear + Ligero']);
   if (w.setup.king) rows.push(['Grito de guerra, con la furia llena', 'F', 'Grito']);

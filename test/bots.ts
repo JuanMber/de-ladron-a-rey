@@ -100,6 +100,31 @@ export const thief: Bot = (w) => {
   return input({ block: f.x - h.x < 420, x: f.x - h.x > 55 ? 1 : 0, z: Math.abs(dz) > 6 ? Math.sign(dz) : 0 });
 };
 
+/**
+ * Quien aún no conoce el juego: mira, elige y no vuelve a mirar en `every` fotogramas.
+ * No vigila su aliento ni a quien tiene a la espalda, y ante un escudo insiste con el golpe pesado.
+ */
+export function clumsy(every = 24): Bot {
+  let plan = input();
+  let next = 0;
+  return (w) => {
+    const h = w.hero;
+    if (w.phase === 'choice') return input({ grab: w.phaseT % 60 === 50 });
+    if (w.frame < next) return { ...plan, light: false, heavy: false, dodge: false, grab: false, drink: false };
+    next = w.frame + every;
+    const f = nearest(w);
+    if (!f) return (plan = input({ x: w.phase === 'fight' ? 0 : 1, drink: w.wine > 0 && h.hp < h.maxHp * 0.5 }));
+    if (heldFoe(w)) return (plan = input({ grab: true }));
+    const threat = w.foes.find((o) => o.state === 'attack' && o.attack && o.t > 10 && o.t < timing(w, o, o.attack).windup
+      && (o.x - h.x) * h.facing > 0 && Math.abs(o.x - h.x) < ATTACKS[o.attack].reach + 30 && Math.abs(o.z - h.z) < 34);
+    if (threat) return (plan = ATTACKS[threat.attack!].topples ? input({ dodge: true, x: -h.facing }) : input({ block: true, x: h.facing }));
+    if (h.hp < h.maxHp * 0.35 && w.wine > 0) return (plan = input({ drink: true }));
+    if (Math.abs(f.x - h.x) > 100 || Math.abs(f.z - h.z) > 20) return (plan = input(approach(w, f, 85)));
+    const x = Math.sign(f.x - h.x) * 0.3;
+    return (plan = f.shield > 0 ? input({ heavy: true, x }) : canFinish(w, f) ? input({ grab: true, x }) : input({ light: true, x }));
+  };
+}
+
 export interface Result { finished: boolean; deaths: number; seconds: number; furthest: number; w: World }
 
 export function play(w: World, bot: Bot, maxDeaths: number, maxFrames = 60 * 60 * 12): Result {

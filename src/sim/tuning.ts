@@ -271,6 +271,12 @@ export const RULES = {
   /** Estamina que hace falta para dejar de estar agotado. */
   recoverAt: 30,
   exhaustedDamage: 1.5,
+  /** Romper un escudo devuelve aliento: no se queda uno vendido justo entonces. */
+  shieldBreath: 40,
+  /** Sin escudo propio, tras un golpe nadie más empieza el suyo durante este rato, ni dos a la vez con menos de esto entre medias. */
+  beat: 40,
+  /** Caídas en la misma pelea a partir de las cuales vienen de uno en uno. */
+  mercyAt: 2,
   dodgeCost: 22,
   dodgeFrames: 24,
   dodgeSafe: [2, 15],
@@ -306,6 +312,8 @@ export const RULES = {
   bufferFrames: 10,
   /** Agarrar espera más: casi siempre se pulsa mientras acaba un golpe. */
   grabBuffer: 26,
+  /** Beber espera aún más: se pulsa con prisa y en mitad de otra cosa. */
+  drinkBuffer: 40,
   /** Fotogramas que brilla el arma antes de dar. */
   glint: 30,
   wineHeal: 45,

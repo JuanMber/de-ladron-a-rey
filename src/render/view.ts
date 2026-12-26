@@ -16,6 +16,7 @@ import type { Look } from './limbs';
 import { rigOf } from './rigs';
 import { glow } from './blaze';
 import { sweep } from './brush';
+import { drawBehind, drawRings, drawSting } from './crowd';
 import { drawAims, drawHazards, drawShots } from './hazards';
 import { drawTurn, drawWatch } from './watch';
 import { drawDrop } from './items';
@@ -182,14 +183,17 @@ export class View {
       .filter((f) => f.kind !== 'gate' && f.state !== 'gone' && f.x > camX - 160 && f.x < camX + VIEW_W + 160)
       .sort((a, b) => layer(a) - layer(b));
     for (const f of all) this.shadow(f, camX);
+    drawRings(ctx, w);
     for (const f of all) this.figure(w, f);
     drawAims(ctx, w);
+    drawBehind(ctx, w);
     drawShots(ctx, w, this.time);
     this.fx.drawAir(ctx, camX);
     this.taken.length = 0;
     for (const f of all) this.marker(w, f);
     if (gated) drawGatePost(ctx, camX);
     this.scene.front(ctx, camX, this.time);
+    if (w.phase === 'fight' || w.phase === 'dead') drawSting(ctx, this.fx.sting.side, this.fx.sting.k, VIEW_H);
     if (w.phase === 'walk' && !w.level.encounters[w.encounter]?.wait && w.encounter > 0 && w.phaseT > 60) this.goArrow();
   }
 

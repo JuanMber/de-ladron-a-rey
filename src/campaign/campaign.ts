@@ -1,7 +1,7 @@
 import { BAG, DEFAULT_SETUP, ITEMS, WEAPONS, type Side } from '../sim/tuning';
-import type { LevelId } from '../sim/levels';
+import { LEVELS, type LevelId } from '../sim/levels';
 import type { ItemId, Kind, Setup, WeaponId, World } from '../sim/types';
-import { sparedCount } from '../sim/world';
+import { resumeAt, sparedCount } from '../sim/world';
 
 /** Reglas del mapa: qué queda de cada incursión y qué cambia en la siguiente. Sin pantalla ni azar. */
 
@@ -41,6 +41,8 @@ export interface Campaign {
   taxed: boolean;
   /** Incursión terminada cuyo botín falta por elegir. */
   pending: LevelId | null;
+  /** Incursión de la que se huyó y pelea en la que se quedó: se retoma ahí. */
+  halfway: { id: LevelId; at: number } | null;
   /** Lo que el mapa recuerda, de lo último a lo primero. */
   log: string[];
 }
@@ -121,7 +123,7 @@ const MAX_LOG = 12;
 export const newCampaign = (): Campaign => ({
   version: 1, stage: 'ladron', gold: 20, wine: 2, weapon: 'sword', uses: null, gear: [], bag: [], companion: null, sworn: [],
   standing: Object.fromEntries(FACTION_IDS.map((f) => [f, { favor: 0, fear: 0 }])) as Record<FactionId, Standing>,
-  done: {}, raids: 0, broken: null, taxed: false, pending: null, log: [],
+  done: {}, raids: 0, broken: null, taxed: false, pending: null, halfway: null, log: [],
 });
 
 export function attitudes(c: Campaign, f: FactionId): Attitude[] {
@@ -184,6 +186,7 @@ export function comeOfAge(before: Campaign): Campaign {
   const c = structuredClone(before);
   c.stage = 'mercenario';
   c.pending = null;
+  c.halfway = null;
   for (const [from, to] of [['guardia', 'corona'], ['cuervos', 'clanes']] as const) {
     const s = c.standing[from];
     c.standing[to] = { favor: Math.trunc(s.favor / 2), fear: Math.trunc(s.fear / 2) };
@@ -198,6 +201,7 @@ export function takeCrown(before: Campaign): Campaign {
   const c = structuredClone(before);
   c.stage = 'rey';
   c.pending = null;
+  c.halfway = null;
   c.companion = null;
   c.taxed = false;
   for (const [from, to] of [['corona', 'nobles'], ['clanes', 'pueblo']] as const) {
@@ -424,8 +428,13 @@ export function flee(before: Campaign, w: World): Campaign {
   const had = [...before.bag];
   o.bag = disarmed(c, o.level) ? [] : o.bag!.filter((i) => { const at = had.indexOf(i); if (at >= 0) had.splice(at, 1); return at >= 0; });
   wearAndTear(c, o);
+  // Lo peleado no se pierde: al volver se sigue por aquí.
+  if (w.encounter > 0 && !w.ending) c.halfway = { id: o.level, at: Math.min(w.encounter, w.level.encounters.length - 1) };
   return c;
 }
+
+/** Pelea por la que se empezaría ahora esta incursión. */
+export const startOf = (c: Campaign, id: LevelId): number => (c.halfway?.id === id ? resumeAt(LEVELS[id], c.halfway.at) : 0);
 
 export interface Report {
   campaign: Campaign;
@@ -503,6 +512,7 @@ export function settle(before: Campaign, o: Outcome): Report {
   for (const p of pay) c.gold += p.gold;
 
   wearAndTear(c, o);
+  if (c.halfway?.id === o.level) c.halfway = null;
   if (first) c.done[o.level] = o.ending;
   if (first && o.level === 'puente' && o.ending === 'killed') c.broken = o.against ?? null;
   c.raids++;
@@ -682,7 +692,7 @@ export function refusal(c: Campaign, good: Good): string | null {
   if (good === 'tax' && c.stage !== 'rey') return 'No eres rey';
   if (good === 'tax' && c.taxed) return 'Ya los has subido. Espera a la próxima incursión';
   if (good === 'repair') {
-    if (c.weapon === 'sword') return 'Tu espada no se rompe';
+    if (c.weapon === 'sword') return 'Tu espada vieja no se mella. Es para las armas que ganes';
     if ((c.uses ?? 0) >= WEAPONS[c.weapon].uses) return 'Está como nueva';
   }
   if (good.startsWith('hire:')) {
@@ -690,7 +700,7 @@ export function refusal(c: Campaign, good: Good): string | null {
     if (c.companion === who) return 'Va contigo en la próxima';
     if (!COMPANIONS[who].when(c)) return 'No está aquí';
   }
-  if (good.startsWith('bribe:') && c.standing[good.slice(6) as FactionId].favor >= 0) return 'No hace falta';
+  if (good.startsWith('bribe:') && c.standing[good.slice(6) as FactionId].favor >= 0) return 'No tienen nada contra ti';
   return c.gold < price(c, good) ? 'No te llega el oro' : null;
 }
 
@@ -737,8 +747,11 @@ export function sanitizeCampaign(raw: unknown): Campaign | null {
     const v = rec(r.done)[n.id];
     if (v === 'killed' || v === 'spared') done[n.id] = v;
   }
+  const left = rec(r.halfway);
+  const lost = NODES.find((n) => n.id === left.id);
   return {
     version: 1,
+    halfway: lost && num(left.at, 0, 9, 0) > 0 ? { id: lost.id, at: Math.min(num(left.at, 0, 9, 0), LEVELS[lost.id].encounters.length - 1) } : null,
     stage: r.stage === 'rey' || r.stage === 'mercenario' ? r.stage : 'ladron',
     gold: num(r.gold, 0, 9999, base.gold),
     wine: num(r.wine, 0, MAX_WINE, base.wine),

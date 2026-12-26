@@ -173,11 +173,11 @@ export type Refusal = 'shield' | 'boss' | 'beast';
 type At = { x: number; z: number };
 export type SimEvent =
   | { type: 'swing'; id: number; attack: AttackId } & At
-  | { type: 'hit'; id: number; dir: 1 | -1; damage: number; heavy: boolean } & At
+  | { type: 'hit'; id: number; dir: 1 | -1; damage: number; heavy: boolean; by?: Kind } & At
   | { type: 'block' | 'clang' | 'guardBreak' | 'shieldBreak'; id: number; dir: 1 | -1 } & At
   | {
     type: 'finisher' | 'death' | 'surrender' | 'flee' | 'doubt' | 'grab' | 'throw' | 'fall' | 'dodge' | 'exhausted' | 'kneel'
-    | 'robbed' | 'alarm' | 'drink' | 'drunk' | 'noWine' | 'weaponBreak' | 'collapse' | 'rise' | 'summon' | 'blink' | 'vanish' | 'cast' | 'shove'
+    | 'robbed' | 'alarm' | 'drink' | 'drunk' | 'noWine' | 'sated' | 'spilt' | 'weaponBreak' | 'collapse' | 'rise' | 'summon' | 'blink' | 'vanish' | 'cast' | 'shove'
     | 'order' | 'reinforced' | 'fallen' | 'howl' | 'signal' | 'thud' | 'gateBreak' | 'wardHit' | 'wardLost' | 'behead'
     | 'fiend' | 'lurk' | 'emerge' | 'crack' | 'molten' | 'mend' | 'unmask' | 'climb' | 'webbed' | 'respite'
     | 'cry' | 'furious' | 'notYet' | 'noItem' | 'noTarget' | 'asleep' | 'dazed' | 'fester';
@@ -279,6 +279,8 @@ export interface World {
   venom: number;
   /** Vida que se han cobrado los pergaminos. */
   scar: number;
+  /** Veces que se ha caído en la pelea actual. */
+  falls: number;
   /** 0 a 100: llena, da para un grito de guerra. */
   fury: number;
   /** Fotogramas que a los tuyos les dura el grito. */

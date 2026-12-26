@@ -139,7 +139,7 @@ export class Effects {
         case 'respite': some('jadeo', 0.35, { rate: 0.95, delay: 0.5 }); break;
         case 'cry': some('heroe-grito', 0.95, { wet: 0.6 }); m.duck(0.15, 1.6); if (w.allies.length) some('tropa', 0.5, { delay: 0.9, wet: 0.4 }); break;
         case 'furious': for (const d of [0, 0.26]) some('tambor', 0.5, { rate: 1.1, delay: d, wet: 0.4 }); break;
-        case 'noItem': case 'refused': case 'notYet': case 'noTarget': case 'full': case 'noWine': some('tela', 0.25, { rate: 0.9 }); break;
+        case 'noItem': case 'refused': case 'notYet': case 'noTarget': case 'full': case 'noWine': case 'sated': some('tela', 0.25, { rate: 0.9 }); break;
         case 'swap': some('tela', 0.4, { rate: 1.1 }); break;
         case 'spill': some('monedas', 0.2, { rate: 1.2 }); break;
         case 'found': some('bolsa', 0.35); break;

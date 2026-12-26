@@ -38,6 +38,17 @@ function chooseAttack(w: World, f: Fighter, dist: number): AttackId {
   }
 }
 
+/**
+ * Sin escudo propio, dos aceros a la vez son un muro: quien está a tu alcance espera su compás.
+ * No arma el golpe si acabas de encajar otro o si un compañero lo ha armado hace un instante.
+ */
+function waits(w: World, f: Fighter): boolean {
+  if (w.setup.veteran || KINDS[f.kind].boss || f.prey !== 0) return false;
+  if (w.hero.sinceHit < RULES.beat) return true;
+  return w.foes.some((o) => o !== f && o.state === 'attack' && o.attack !== null && KINDS[o.kind].keeps === undefined && isFighting(o)
+    && o.t < timing(w, o, o.attack).windup + RULES.beat - timing(w, f, KINDS[f.kind].attacks[0]!).windup);
+}
+
 function newCooldown(w: World, f: Fighter): number {
   const [min, max] = KINDS[f.kind].cooldown;
   const pace = f.illusion ? 1.8 : f.mood === 'doubt' ? 1.7 : KINDS[f.kind].boss && f.hp < f.maxHp * 0.5 ? 0.65 : 1;
@@ -309,7 +320,8 @@ export function think(w: World, f: Fighter): void {
   // Turnos: solo unos pocos atacan a la vez; el resto acecha. Los de lejos llevan su propia cuenta.
   const far = spec.keeps !== undefined;
   const busy = w.foes.filter((o) => o !== f && o.engaged > 0 && o.prey === f.prey && isFighting(o) && !isGone(o) && (KINDS[o.kind].keeps !== undefined) === far).length;
-  const limit = far ? Math.min(2, w.tuning.maxAttackers) : w.tuning.maxAttackers;
+  // Ni con un jefe delante: a ese hay que aprendérselo.
+  const limit = w.falls >= RULES.mercyAt && !w.foes.some((o) => KINDS[o.kind].boss && isFighting(o)) ? 1 : far ? Math.min(2, w.tuning.maxAttackers) : w.tuning.maxAttackers;
   const reachable = !['down', 'finish'].includes(h.state) && h.safe < 10;
   if (f.engaged === 0 && f.cooldown <= 0 && busy < limit && reachable) f.engaged = 1;
 
@@ -336,6 +348,7 @@ export function think(w: World, f: Fighter): void {
     const reach = ATTACKS[spec.attacks[0]!].reach;
     const want = reach * 0.78;
     if (dist <= reach * 0.9 && Math.abs(dz) <= 12) {
+      if (waits(w, f)) { if (f.state === 'walk') setState(f, 'idle'); return; }
       startAttack(w, f, chooseAttack(w, f, dist));
       return;
     }

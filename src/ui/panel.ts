@@ -2,7 +2,9 @@ import { DEFAULT_TUNING, sanitizeTuning, TUNING_FIELDS, type Tuning } from '../s
 
 const KEY = 'ladron-rey:ajustes';
 
-export function loadTuning(): Tuning {
+/** Lo guardado solo cuenta con el panel a la vista: si no, un ajuste olvidado cambiaría el juego sin que se supiera. */
+export function loadTuning(on: boolean): Tuning {
+  if (!on) return { ...DEFAULT_TUNING };
   try { return sanitizeTuning(JSON.parse(localStorage.getItem(KEY) ?? 'null')); } catch { return { ...DEFAULT_TUNING }; }
 }
 

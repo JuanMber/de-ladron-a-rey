@@ -81,7 +81,7 @@ npm run dev
 | Usar lo de la bolsa / cambiar cuál va primero | E / L y E a la vez |
 | Grito de guerra, de rey y con la furia llena | F |
 | Dar órdenes, de rey: Conmigo, Cargad, Aguantad | O |
-| Ajustes del combate | T |
+| Ajustes del combate, con `?ajustes` en la dirección | T |
 | Pausa | Esc o P |
 
 En el móvil aparecen mandos táctiles.

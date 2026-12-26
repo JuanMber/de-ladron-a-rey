@@ -45,6 +45,9 @@ h1, h2, p, dl, dd { margin: 0; }
 }
 h1 { font-weight: 700; font-size: clamp(34px, 10.4cqh, 92px); line-height: .95; }
 h2 { font-weight: 700; font-size: clamp(28px, 8cqh, 64px); line-height: 1; }
+.sheet > .small { font-size: clamp(14px, 2.9cqh, 20px); max-width: 30em; }
+.sheet > .small:empty { display: none; }
+#btn-retry kbd { margin-left: 8px; }
 .turn { display: none; }
 .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .sub, .sheet > p { font-size: clamp(17px, 3.8cqh, 28px); color: var(--dim); max-width: 24em; }
@@ -53,6 +56,8 @@ h2 { font-weight: 700; font-size: clamp(28px, 8cqh, 64px); line-height: 1; }
 /* En pausa: lo que no cabe en un botón. */
 .moves { display: grid; grid-template-columns: auto auto; gap: .9cqh 24px; font-size: clamp(14px, 3cqh, 20px); }
 .moves div { display: grid; grid-template-columns: subgrid; grid-column: span 2; align-items: center; }
+/* En pantalla ancha, con todos los mandos, en dos columnas. */
+@media (min-aspect-ratio: 1/1) { body:not(.touching) .moves { grid-template-columns: auto auto auto auto; gap: .7cqh 22px; font-size: clamp(13px, 2.7cqh, 19px); } }
 .moves dt { color: var(--dim); }
 .moves dd { font-weight: 600; }
 .keys dt, .tally dt { color: var(--dim); }
@@ -76,6 +81,7 @@ h2 { font-weight: 700; font-size: clamp(28px, 8cqh, 64px); line-height: 1; }
 .bar.fury.full b { background: linear-gradient(#ff9a3c, #e23a14); }
 #bag { align-items: center; gap: 4px 12px; }
 .kit span { flex: none; }
+#way { color: var(--dim); }
 #bag span { display: inline-flex; align-items: center; gap: 5px; }
 #bag img { flex: none; width: clamp(20px, 4.4cqh, 30px); height: auto; }
 #bag span + span { opacity: .62; }
@@ -167,6 +173,7 @@ h2 { font-weight: 700; font-size: clamp(28px, 8cqh, 64px); line-height: 1; }
 #panel .item, #panel .wares b { display: inline-flex; align-items: center; gap: 6px; }
 #panel .item img { width: 22px; height: 22px; }
 #panel .shop button { flex: none; font-size: 16px; padding: 0 12px; }
+#panel .no { color: #e2a86a; }
 #panel [aria-disabled=true] { color: #97806a; border-color: #4e382a; background: none; cursor: not-allowed; }
 .bids { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .bids button { display: grid; gap: 2px; text-align: left; padding: 7px 10px; line-height: 1.15; background: none; }
@@ -298,7 +305,7 @@ h2 { font-weight: 700; font-size: clamp(28px, 8cqh, 64px); line-height: 1; }
 @media (max-aspect-ratio: 1/1) and (max-width: 385px) { #pads { transform: scale(.88); transform-origin: 100% 100%; } }
 /* Con algo que leer o decidir delante, ni marcador ni mandos encima. */
 [data-mode=paused] #touch, #game:has(#choice:not([hidden]), #fallen:not([hidden])) #touch { visibility: hidden; }
-[data-mode=paused] .hero, #game:has(#choice:not([hidden]), #fallen:not([hidden])) .hero { visibility: hidden; }
-.touching .keys, .touching #choice kbd { display: none; }
+[data-mode=paused] #hint, [data-mode=paused] .hero, #game:has(#choice:not([hidden]), #fallen:not([hidden])) .hero { visibility: hidden; }
+.touching .keys, .touching #choice kbd, .touching #btn-retry kbd { display: none; }
 @media (max-aspect-ratio: 1/1) and (max-width: 760px) { .tally { gap: 0 14px; font-size: 14px; } .sheet > p { font-size: 15px; line-height: 1.2; } }
 @media (prefers-reduced-motion: reduce) { .bar i, #hint { transition: none; } }

@@ -20,6 +20,7 @@
         <p class="kit"><span id="arm"></span><span id="wine"></span></p>
         <p id="bag" class="kit" hidden></p>
         <p id="order" class="kit" hidden></p>
+        <p id="way" class="kit"></p>
       </div>
       <div class="boss" hidden>
         <span id="boss-name"></span>
@@ -50,13 +51,15 @@
     <section id="paused" class="sheet" hidden>
       <h2>En pausa</h2>
       <div class="row"><button id="btn-resume" class="go" type="button">Seguir</button><button id="btn-flee" type="button">Huir al mapa</button></div>
+      <p class="small">Si huyes, pierdes el botín pero no lo peleado: al volver sigues por esta pelea.</p>
       <dl id="moves" class="moves"></dl>
     </section>
 
     <section id="fallen" class="sheet" hidden>
       <h2 id="fallen-title">Has caído</h2>
       <p id="fallen-text">Crom no ayuda a nadie.</p>
-      <div class="row"><button id="btn-retry" class="go" type="button">Levantarse</button><button id="btn-giveup" type="button">Huir al mapa</button></div>
+      <p id="fallen-tip" class="small"></p>
+      <div class="row"><button id="btn-retry" class="go" type="button"><span id="retry-word">Levantarse</span> <kbd>Intro</kbd></button><button id="btn-giveup" type="button">Huir al mapa</button></div>
     </section>
 
     <section id="choice" hidden>

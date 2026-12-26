@@ -270,6 +270,10 @@ export function hurt(w: World, victim: Fighter, blow: Blow): void {
       w.events.push({ type: 'shieldBreak', ...at });
       jolt(14, 14);
       scare(w, victim, 25);
+      if (attacker?.kind === 'hero') {
+        attacker.stamina = Math.min(RULES.stamina, attacker.stamina + RULES.shieldBreath);
+        if (attacker.stamina >= RULES.recoverAt) attacker.exhausted = false;
+      }
     } else {
       victim.vx = dir * push * 0.35;
       w.events.push({ type: 'clang', ...at });
@@ -287,7 +291,7 @@ export function hurt(w: World, victim: Fighter, blow: Blow): void {
   damage *= hide(w, victim);
   if (victim.exhausted) damage *= RULES.exhaustedDamage;
   victim.hp -= damage;
-  w.events.push({ type: 'hit', ...at, damage, heavy: a.topples });
+  w.events.push({ type: 'hit', ...at, damage, heavy: a.topples, by: attacker?.kind });
   jolt(a.hitstop, a.topples ? 11 : 4);
   if (victim.kind === 'hero') w.stats.hitsTaken++;
   if (attacker?.kind === 'hero' && id !== 'bash') {
@@ -308,6 +312,7 @@ export function hurt(w: World, victim: Fighter, blow: Blow): void {
 
   const holdsFirm = steady || !a.topples && id !== 'bash' && (victim.armor > 0 || (KINDS[victim.kind].sturdy && victim.state === 'attack'));
   if (holdsFirm) return;
+  if (victim.state === 'drink' && victim.t < RULES.drinkAt) w.events.push({ type: 'spilt', id: victim.id, x: victim.x, z: victim.z });
 
   release(w, victim);
   victim.vx = dir * push;

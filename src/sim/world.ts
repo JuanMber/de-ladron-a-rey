@@ -19,6 +19,8 @@ const LEAD = 400;
 /** Cuánto puede correrse la cámara en plena pelea, y a qué distancia del borde empieza. */
 const SLIDE = 100;
 const SLIDE_FROM = 340;
+/** Lo que ocupa el héroe a cada lado: no se le deja más cerca del borde. */
+const EDGE = 62;
 /** A qué distancia aparece en escena un encuentro de sigilo, y cuándo queda atrás. */
 const PROWL_FROM = 620;
 const PROWL_PAST = 640;
@@ -28,13 +30,20 @@ export const NO_INPUT: Readonly<Input> = { x: 0, z: 0, block: false, light: fals
 /** Las órdenes del rey, en el orden en que pasa la tecla. */
 const ORDERS: Readonly<Record<Order, Order>> = { follow: 'charge', charge: 'hold', hold: 'follow' };
 
-export function createWorld(seed: number, tuning: Tuning, level: Level = LEVELS.callejon, setup: Setup = DEFAULT_SETUP): World {
+/** Dónde se retoma una incursión que se dejó en la pelea `at`: las oleadas que llegan sin moverse se empiezan por la primera. */
+export function resumeAt(level: Level, at: number): number {
+  let i = Math.min(Math.max(0, Math.floor(at)), level.encounters.length - 1);
+  while (i > 0 && level.encounters[i]!.wait) i--;
+  return i;
+}
+
+export function createWorld(seed: number, tuning: Tuning, level: Level = LEVELS.callejon, setup: Setup = DEFAULT_SETUP, at = 0): World {
   const { weapon, uses, wine } = setup;
   const bag = [...setup.bag];
   const w: World = {
     tuning, level, setup, rng: seed | 0, frame: 0, hitstop: 0, shake: 0, camX: 0, lockX: 0, arena: 0, stalked: false,
     hero: createHero(260, setup), weapon, uses, wine, drunk: 0, webbed: 0, guard: 99, rolled: 99,
-    bag, using: null, drops: [], venom: 0, scar: 0, fury: 0, heart: 0,
+    bag, using: null, drops: [], venom: 0, scar: 0, falls: 0, fury: 0, heart: 0,
     foes: [], allies: [], shots: [],
     order: 'follow', rally: 260, reserve: setup.reserve,
     ward: level.ward === undefined ? null : { x: level.ward, z: 8, hp: RULES.wardHp, maxHp: RULES.wardHp },
@@ -42,7 +51,15 @@ export function createWorld(seed: number, tuning: Tuning, level: Level = LEVELS.
     buffer: null, blockHeld: false, aim: null, events: [], nextId: 1, checkpoint: { weapon, uses, wine, ward: RULES.wardHp, reserve: setup.reserve, lost: 0, bag: [...bag], venom: 0, scar: 0, fury: 0, spells: 0, drops: [] },
     stats: { frames: 0, deaths: 0, finished: 0, killed: 0, fled: 0, hitsTaken: 0, robbed: 0, unseen: 0, lost: 0, spells: 0 },
   };
-  if (setup.companion) recruit(w, setup.companion, 170, 30, true);
+  const from = resumeAt(level, at);
+  if (from > 0) {
+    const e = level.encounters[from]!;
+    w.encounter = from;
+    w.hero.x = e.x - (e.stealth ? PROWL_FROM + 60 : 260);
+    w.camX = w.lockX = w.arena = Math.max(0, w.hero.x - LEAD);
+    w.rally = w.hero.x;
+  }
+  if (setup.companion) recruit(w, setup.companion, w.hero.x - 90, 30, true);
   return w;
 }
 
@@ -101,6 +118,8 @@ function startEncounter(w: World): void {
 /** Vuelve a empezar el encuentro en el que se cayó. */
 export function retry(w: World): void {
   if (w.phase !== 'dead') return;
+  // Los de la alineación entran siempre en el mismo orden; quien vino de refuerzo va detrás.
+  const broken = w.foes.filter((f) => f.encounter === w.encounter).map((f) => KINDS[f.kind].shield > 0 && f.shield <= 0);
   w.foes = w.foes.filter((f) => f.encounter !== w.encounter);
   w.shots = [];
   w.hazards = [];
@@ -133,7 +152,10 @@ export function retry(w: World): void {
   w.reserve = w.checkpoint.reserve;
   w.stats.lost = w.checkpoint.lost;
   for (const f of w.allies) { f.hp = f.maxHp; f.x = x - 80; f.engaged = 0; setState(f, 'idle'); }
+  w.falls++;
   startEncounter(w);
+  // El escudo que rompiste, roto se queda.
+  for (const [i, f] of w.foes.filter((o) => o.encounter === w.encounter).entries()) if (broken[i]) f.shield = 0;
 }
 
 export function heldFoe(w: World): Fighter | null {
@@ -346,7 +368,8 @@ function heroAct(w: World, input: Input): void {
   }
 
   if (take('drink')) {
-    if (w.wine > 0) setState(h, 'drink');
+    if (w.wine > 0 && h.hp >= h.maxHp) w.events.push({ type: 'sated', id: h.id, x: h.x, z: h.z });
+    else if (w.wine > 0) setState(h, 'drink');
     else w.events.push({ type: 'noWine', id: h.id, x: h.x, z: h.z });
     return;
   }
@@ -492,6 +515,7 @@ function clearEncounter(w: World, unseen: boolean): void {
   w.events.push({ type: 'clear', index: w.encounter, unseen });
   w.hero.hp = Math.min(w.hero.maxHp, w.hero.hp + RULES.breather);
   regroup(w);
+  w.falls = 0;
   w.encounter++;
   setPhase(w, 'walk');
 }
@@ -537,7 +561,7 @@ export function step(w: World, input: Input): void {
   const turn = input.item && input.block && w.bag.length > 1;
   if (turn) swap(w);
   const pressed: Action | null = input.dodge ? 'dodge' : input.grab ? 'grab' : input.cry && w.setup.king ? 'cry' : input.item && !turn ? 'item' : input.drink ? 'drink' : input.heavy ? 'heavy' : input.light ? 'light' : null;
-  if (pressed) w.buffer = { action: pressed, ttl: pressed === 'grab' ? RULES.grabBuffer : RULES.bufferFrames };
+  if (pressed) w.buffer = { action: pressed, ttl: pressed === 'grab' ? RULES.grabBuffer : pressed === 'drink' ? RULES.drinkBuffer : RULES.bufferFrames };
   w.shake = w.shake > 0.2 ? w.shake * 0.88 : 0;
 
   // La pausa de impacto congela a todos, pero recuerda lo que se pulse.
@@ -623,7 +647,8 @@ export function step(w: World, input: Input): void {
   if (w.phase === 'fight') {
     ambush(w);
     const cam = w.lockX;
-    h.x = Math.min(cam + VIEW_W - 45, Math.max(cam + 45, h.x));
+    // La cámara va detrás de `lockX`: se cuenta también dónde está ahora, o el héroe asoma por el borde mientras se desliza.
+    h.x = Math.min(Math.min(cam, w.camX) + VIEW_W - EDGE, Math.max(Math.max(cam, w.camX) + EDGE, h.x));
     for (const f of w.foes) {
       if (f.encounter !== w.encounter || f.mood === 'flee' || isGone(f)) continue;
       const inside = f.x > cam + 30 && f.x < cam + VIEW_W - 30;
@@ -649,6 +674,8 @@ export function step(w: World, input: Input): void {
     }
   } else if (w.phase === 'choice' && w.ending && w.phaseT > 45 + 110) setPhase(w, 'end');
 
+  // Caído también se le ve entero.
+  if (w.phase === 'dead') h.x = Math.min(w.camX + VIEW_W - EDGE, Math.max(w.camX + EDGE, h.x));
   moveCamera(w);
 }
 

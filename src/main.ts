@@ -3,21 +3,21 @@ import '@fontsource/grenze/latin-700.css';
 import '@fontsource/grenze/latin-400.css';
 import './style.css';
 import { Sound } from './audio';
-import { flee, kingCampaign, newCampaign, nextStage, nodeOf, outcomeOf, settle, setupRaid, stakes, take, veteranCampaign, type Campaign, type Realm, type Report, type TroopId } from './campaign/campaign';
+import { flee, kingCampaign, newCampaign, nextStage, nodeOf, outcomeOf, settle, setupRaid, stakes, startOf, take, veteranCampaign, type Campaign, type Realm, type Report, type TroopId } from './campaign/campaign';
 import { loadCampaign, saveCampaign } from './campaign/save';
 import { Controls } from './input';
 import { loadArt } from './render/art';
 import { FixedStep } from './loop';
 import { View } from './render/view';
 import { LEVELS, type LevelId } from './sim/levels';
-import { ITEMS, KINDS, WEAPONS } from './sim/tuning';
+import { ITEMS, KINDS, RULES, WEAPONS } from './sim/tuning';
 import type { Order, World } from './sim/types';
 import { troop } from './sim/allies';
 import { isFighting } from './sim/fighter';
 import { canSpare, createWorld, isDrunk, NO_INPUT, retry, sparedCount, step } from './sim/world';
 import { itemIcon, MapScreen, showSpoils } from './ui/campaign';
 import { headOf } from './sim/severed';
-import { FIEND, furyHint, HEADLESS, UNMASKED, hintFor, itemHint, kneeling, lessonFor, moveList, wineHint } from './ui/hints';
+import { FIEND, furyHint, HEADLESS, UNMASKED, hintFor, itemHint, kneeling, lessonFor, moveList, shieldHint, wineHint } from './ui/hints';
 import { Turns } from './turns';
 import { buildPanel, loadTuning } from './ui/panel';
 import { bindTouch } from './ui/touch';
@@ -27,10 +27,12 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getEl
 /** `spoils`: la incursión ha acabado y se reparte el botín. */
 type Mode = 'title' | 'map' | 'loading' | 'play' | 'paused' | 'spoils';
 
-const tuning = loadTuning();
 const controls = new Controls();
 const sound = new Sound();
 const clock = new FixedStep();
+/** Con `?ajustes` en la dirección, el panel para afinar el combate. No es para quien solo juega. */
+const tinkering = import.meta.env.DEV || new URLSearchParams(location.search).has('ajustes');
+const tuning = loadTuning(tinkering);
 /** Con `?turnos` en la dirección, el combate espera a que le digan qué hacer. */
 const byTurns = new URLSearchParams(location.search).has('turnos');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -47,6 +49,10 @@ let sneakTold = true;
 let wineTold = false;
 let furyTold = false;
 let bagShown = '';
+/** Golpes ligeros rebotados en un escudo sin romperlo. */
+let clangs = 0;
+/** Quién dio el último golpe y por dónde: se lee al caer. */
+let lastBlow = '';
 let view: View;
 let map: MapScreen;
 
@@ -73,7 +79,7 @@ function setMode(next: Mode): void {
   $('hud').hidden = !inRaid();
   $('tools').hidden = next === 'title' || next === 'loading' || next === 'spoils';
   $('btn-pause').hidden = !inRaid();
-  $('btn-tune').hidden = !inRaid();
+  $('btn-tune').hidden = !inRaid() || !tinkering;
   $('touch').hidden = !touching || !inRaid();
   if (!inRaid()) { $('fallen').hidden = true; $('choice').hidden = true; $('tune').hidden = true; }
   sound.pause(next === 'paused');
@@ -108,7 +114,9 @@ function enter(id: LevelId, realm: Realm | null = null, troop: TroopId = 'dragon
   setMode('loading');
   // Un respiro para que el aviso se vea antes de pintar el decorado.
   requestAnimationFrame(() => setTimeout(() => {
-    world = createWorld((Math.random() * 1e9) | 0, tuning, LEVELS[id], setupRaid(c, id, realm, troop));
+    world = createWorld((Math.random() * 1e9) | 0, tuning, LEVELS[id], setupRaid(c, id, realm, troop), startOf(c, id));
+    clangs = 0;
+    lastBlow = '';
     $('pads').classList.toggle('king', world.setup.king);
     view.load(id);
     hintLeft = 0;
@@ -175,6 +183,9 @@ function advance(): void {
     if (e.type === 'encounter' && world.phase === 'prowl') sneakTold = false;
     else if (e.type === 'encounter') say(hintFor(world.level.id, e.index, touching));
     if (e.type === 'clear') say(lessonFor(world.level.id, e.index, touching), 420);
+    if (e.type === 'clang' && e.id !== 0 && world.hero.state === 'stagger' && ++clangs % 4 === 0) say(shieldHint(touching), 360);
+    if (e.type === 'shieldBreak' && e.id !== 0) clangs = 0;
+    if (e.type === 'hit' && e.id === 0) lastBlow = e.by ? `${KINDS[e.by].name}${e.dir === world.hero.facing ? ', por la espalda' : ', de frente'}` : '';
     if (e.type === 'found') say(itemHint(e.item, touching), 360);
     if (e.type === 'furious' && !furyTold) { furyTold = true; say(furyHint(touching), 360); }
     if (e.type === 'behead') say(HEADLESS, 420);
@@ -191,6 +202,18 @@ function advance(): void {
   }
   view.step(world, world.events);
   if (hintLeft > 0) hintLeft--;
+}
+
+/** Caído o con la incursión acabada no hay nada que pausar: la pausa taparía lo que toca leer. */
+const over = (): boolean => world.phase === 'dead' || world.phase === 'end';
+
+function fallenTip(): string {
+  const boss = world.foes.some((f) => KINDS[f.kind].boss && isFighting(f));
+  return [
+    world.foes.some((f) => f.encounter === world.encounter && KINDS[f.kind].shield > 0 && f.shield <= 0) ? 'El escudo que has roto seguirá roto.' : '',
+    world.falls + 1 >= RULES.mercyAt && !boss ? 'Ya te conocen: vendrán de uno en uno.' : '',
+    world.encounter > 0 ? 'Si huyes, al volver sigues por esta pelea.' : '',
+  ].filter(Boolean).join(' ');
 }
 
 const setBar = (bar: Element, k: number): void => {
@@ -232,6 +255,8 @@ function refreshHud(): void {
   heroBreath.classList.toggle('out', h.exhausted);
   setText('arm', WEAPONS[world.weapon].name + (Number.isFinite(world.uses) ? ` (${world.uses})` : ''));
   setText('wine', `Vino ${world.wine}${isDrunk(world) ? ', borracho' : ''}`);
+  const [at, all] = [Math.min(world.encounter + 1, world.level.encounters.length), world.level.encounters.length];
+  setText('way', at === all ? `Pelea ${at} de ${all}: la última` : `Pelea ${at} de ${all}`);
   const { king } = world.setup;
   refreshBag();
   heroFury.hidden = !king;
@@ -253,15 +278,16 @@ function refreshHud(): void {
   $('hint').classList.toggle('on', hintLeft > 0 && ['fight', 'prowl', 'walk'].includes(world.phase));
 
   const playing = mode === 'play';
-  const fallen = playing && world.phase === 'dead' && world.phaseT > 75;
+  const fallen = playing && world.phase === 'dead' && world.phaseT > 50;
   if ($('fallen').hidden === fallen) {
     $('fallen').hidden = !fallen;
     if (fallen) {
       const burnt = world.ward?.hp === 0;
       const gates = world.level.id === 'shamar';
       setText('fallen-title', burnt ? (gates ? 'La puerta ha ardido' : 'El granero ha ardido') : 'Has caído');
-      setText('fallen-text', burnt ? (gates ? 'Koth entra en Shamar antes que tú.' : 'Sin grano no hay invierno que aguante. Ni paga.') : 'Crom no ayuda a nadie.');
-      setText('btn-retry', burnt ? 'Intentarlo otra vez' : 'Levantarse');
+      setText('fallen-text', burnt ? (gates ? 'Koth entra en Shamar antes que tú.' : 'Sin grano no hay invierno que aguante. Ni paga.') : lastBlow ? `Crom no ayuda a nadie. El último golpe: ${lastBlow}.` : 'Crom no ayuda a nadie.');
+      setText('fallen-tip', fallenTip());
+      setText('retry-word', burnt ? 'Intentarlo otra vez' : 'Levantarse');
       $('btn-retry').focus({ preventScroll: true });
     }
   }
@@ -302,20 +328,26 @@ function bind(): void {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === 'Escape' || e.code === 'KeyP') {
       if (!$('tune').hidden && e.code === 'Escape') togglePanel(false);
-      else if (mode === 'play' && world.phase !== 'end') setMode('paused');
+      else if (mode === 'play' && !over()) setMode('paused');
       else if (mode === 'paused') setMode('play');
       return;
     }
-    if (e.code === 'KeyT' && inRaid()) { togglePanel(); return; }
+    if (e.code === 'KeyT' && inRaid() && tinkering) { togglePanel(); return; }
     const on = document.activeElement;
+    // Quien cae suele seguir machacando la esquiva: Espacio no levanta a nadie sin querer. Se levanta uno con Intro o pulsando el botón.
+    if (world.phase === 'dead' && inRaid() && (e.code === 'Space' || (e.code === 'Enter' && e.repeat))) { e.preventDefault(); return; }
     // Con el foco en un botón o deslizador, las teclas son para él.
     if (on instanceof HTMLButtonElement && (e.code === 'Space' || e.code === 'Enter')) return;
     if (on instanceof HTMLInputElement && e.code.startsWith('Arrow')) return;
     if (mode === 'play' && controls.keyDown(e.code, e.repeat)) e.preventDefault();
   });
-  addEventListener('keyup', (e) => controls.keyUp(e.code));
+  addEventListener('keyup', (e) => {
+    // Algunos navegadores pulsan el botón al soltar la tecla, no al apretarla.
+    if (e.code === 'Space' && world.phase === 'dead' && inRaid()) e.preventDefault();
+    controls.keyUp(e.code);
+  });
   addEventListener('touchstart', useTouch, { passive: true });
-  const leave = (): void => { controls.releaseAll(); if (mode === 'play' && world.phase !== 'end') setMode('paused'); };
+  const leave = (): void => { controls.releaseAll(); if (mode === 'play' && !over()) setMode('paused'); };
   addEventListener('blur', leave);
   // Un clic en cualquier botón suena, y despierta el sonido si el navegador lo había dormido.
   document.addEventListener('click', (e) => {
@@ -342,7 +374,7 @@ function bind(): void {
     $('btn-retry').blur();
     if (world.phase === 'prowl') sneakTold = false; else say(hintFor(world.level.id, world.encounter, touching));
   });
-  $('btn-pause').addEventListener('click', () => { if (world.phase !== 'end') setMode(mode === 'paused' ? 'play' : 'paused'); });
+  $('btn-pause').addEventListener('click', () => { if (!over()) setMode(mode === 'paused' ? 'play' : 'paused'); });
   $('btn-tune').addEventListener('click', () => { togglePanel(); $('btn-tune').blur(); });
   $('btn-sound').addEventListener('click', () => {
     sound.setMuted(!sound.muted);
