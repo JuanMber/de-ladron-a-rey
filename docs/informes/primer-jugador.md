@@ -34,4 +34,4 @@ Machacar el golpe ligero con diez reintentos gana 1 de 60 partidas (antes, 0 de 
 ## Lo que queda
 
 - El capitán es ahora el muro: decidiendo cada 0,75 s se le gana el 16 % de los intentos. Nadie de fuera ha llegado aún a él.
-- La música no se le quedó.
+- La música no se le quedó. Van rehechas las tres pistas más flojas (el sigilo, el jefe de la caravana y el de Shamu), con una melodía más clara. Falta que las oiga.

@@ -11,10 +11,10 @@ export const TRACKS = {
   'mapa-ladron': [29.6054, 61.2011], 'mapa-mercenario': [9.1254, 69.2077], 'mapa-rey': [6.3507, 69.9039],
   'camino-ladron': [17.1828, 44.3318], 'camino-mercenario': [7.651, 34.9063], 'camino-rey': [3.3785, 55.378],
   'pelea-ladron': [26.4359, 67.8286], 'pelea-mercenario': [3.3785, 47.8312], 'pelea-rey': [5.0503, 49.0556],
-  acecho: [2.5426, 31.1121], silencio: [4.0287, 31.9955],
-  'jefe-callejon': [18.8778, 47.3537], 'jefe-caravana': [23.3825, 57.6024], 'jefe-mazmorras': [18.9359, 50.0389], 'jefe-torre': [18.9359, 51.1516],
+  acecho: [3.2508, 48.9697], silencio: [4.0287, 31.9955],
+  'jefe-callejon': [18.8778, 47.3537], 'jefe-caravana': [14.7679, 69.7327], 'jefe-mazmorras': [18.9359, 50.0389], 'jefe-torre': [18.9359, 51.1516],
   'jefe-aldea': [16.579, 53.2407], 'jefe-puente': [4.5047, 58.2413], 'jefe-foso': [1.8344, 59.2118], 'jefe-fortaleza': [11.2501, 36.7102],
-  'jefe-alcoba': [21.0024, 51.4916], 'jefe-shamar': [9.3112, 36.9987], 'jefe-shamu': [4.6672, 36.9577], 'jefe-trono': [19.5396, 65.9884],
+  'jefe-alcoba': [21.0024, 51.4916], 'jefe-shamar': [9.3112, 36.9987], 'jefe-shamu': [11.2965, 45.569], 'jefe-trono': [19.5396, 65.9884],
 } as const satisfies Record<string, readonly [number, number] | null>;
 export type Track = keyof typeof TRACKS;
 

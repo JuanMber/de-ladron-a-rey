@@ -61,10 +61,10 @@ Mercenaries marching across the northern steppe at dawn, old Hollywood epic, liv
 Symphonic film score, early-1980s orchestral tradition, live in a stone hall. Restrained march of a king towards battle: field drum played softly, pizzicato basses, cellos and violas with a grave melody, muted horns answering. Solemn, tense, dignified. D minor, 4/4, 90 BPM. No intro, steady and restrained until the end, no climax, no fade-out. Purely acoustic: no synthesizers, no electric guitar, no drum kit, no singer. Original.
 ```
 
-### acecho (50 s)
+### acecho (64 s)
 
 ```text
-Stealth scene of an old Hollywood adventure film, small live orchestra on a scoring stage, vintage tape sound. Tiptoeing pizzicato cellos and double basses, bassoon and bass clarinet in short sneaky phrases, soft bongo-like hand drum, occasional xylophone and muted horn. Tense, dry, acoustic. D minor, 4/4, 84 BPM. Soft and even until the end, no climax, no fade-out. Real players. No synthesizers, no pads, no drones, no reverb wash.
+Dark, mysterious nocturne for small live orchestra with an ancient eastern colour: a haunting, simple, memorable minor melody of eight bars, played low and breathy by a solo alto flute, answered by cor anglais, and repeated by solo cello with the flute above. Under it a quiet steady pulse of frame drum and darbuka played with the fingertips, plucked oud and low harp notes, and soft tremolo violas. Serious, dangerous, seductive, held breath. D harmonic minor with flattened second, 4/4, 84 BPM. The melody is always present and in front. Same quiet level from the first bar to the last, no intro, no climax, no fade-out. Warm 1980s film score recording with real acoustic players in a stone room. Not comic, not playful, not cartoonish. No clarinet, no bassoon, no marimba, no synthesizers, no pads, no drum kit, no voices. Original melody.
 ```
 
 ### pelea-ladron (75 s)
@@ -97,10 +97,10 @@ The moment before a duel in an old Hollywood epic, live orchestra on a scoring s
 Vintage 1981 orchestral film score, analog tape recording of a real live orchestra in a large church. A bossy, arrogant little military march for a duel: trombones with a short strutting motif, sharp trumpets answering, snare drum and timpani, stabbing low strings. Menacing and pompous. D Phrygian dominant, 4/4, 118 BPM. Full intensity from the first beat, steady until the end, no breaks, no fade-out. No synthesizers, no trailer drums, no sub booms, no drum kit, no singer. Original melody.
 ```
 
-### jefe-caravana (65 s)
+### jefe-caravana (76 s)
 
 ```text
-Vintage 1981 orchestral film score, analog tape recording of a real live orchestra. Savage desert raid music for a bandit chief: fast goblet drums, tambourine, sleigh bells and hand drums at a horse gallop, a wild oboe and violin tune with oriental ornaments, trombone growls. Fierce, dusty, mocking. D Phrygian dominant, 6/8 gallop, 126 BPM. Full intensity from the first beat, steady until the end, no breaks, no fade-out. No synthesizers, no trailer drums, no sub booms, no drum kit, no singer. Original melody.
+Ferocious desert battle music for a 1980s barbarian epic, live symphony orchestra with ancient eastern instruments. One savage, simple, memorable eight-bar melody with augmented-second ornaments, screamed in unison by shawms and French horns, repeated by massed violins in octaves, then by the whole brass section. Driving hand percussion never stops: darbuka, big davul drums, riqq and frame drums over galloping cellos and timpani; low trombones snarl between phrases. Menacing, dusty, bloodthirsty. D Phrygian dominant, 4/4, 132 BPM. The melody is always loud and in front. Full intensity from the first beat to the last, no intro, no breakdown, no fade-out. Raw analog recording of real players in a big hall. Not a parade, not jaunty. No snare drum march, no synthesizers, no drum kit, no trailer booms, no singer. Original melody.
 ```
 
 ### jefe-mazmorras (65 s)
@@ -151,10 +151,10 @@ Desperate night fight against assassins in a royal bedchamber, old Hollywood epi
 Battle against a colossal living statue of iron, old Hollywood epic, big live symphony orchestra on a scoring stage, vintage tape sound. Hammering anvils and huge skin drums like a forge, full low brass section in a crushing theme, dissonant trumpet and horn shouts, strings in violent repeated notes, cymbal crashes. Monstrous and unstoppable, everyone playing at once. D minor with flattened fifth, 4/4, 104 BPM. Full force from the first beat to the end, no quiet parts, no solos, no fade-out. Real players. No synthesizers, no pads, no trailer booms, no drum kit. Original melody.
 ```
 
-### jefe-shamu (65 s)
+### jefe-shamu (76 s)
 
 ```text
-Vintage 1981 orchestral film score, analog tape recording of a real live orchestra and choir in a large church. An archmage raises the dead on a battlefield: full choir on open vowels in ominous minor chords, furious tremolo strings, French horns and trombones in a doom-laden theme, tolling bell, timpani and skin bass drum marching. Apocalyptic, cold, grandiose. D minor with flattened second, 4/4, 104 BPM. Full intensity from the first beat, steady until the end, no breaks, no fade-out. No synthesizers, no trailer drums, no sub booms, no words. Original melody.
+Apocalyptic orchestral and choral boss battle built on one simple, catchy, instantly hummable doom theme: a slow heavy eight-bar melody in long notes chanted by a huge unison male choir on open vowels, doubled by trombones and tuba, repeated again and again, then taken by the full mixed choir in harmony with French horns soaring above. Under it a fast stabbing string ostinato, pounding timpani and skin bass drum in a relentless war march, tolling church bell on the downbeats. Cold, grandiose, terrifying. D minor with flattened second, 4/4, 112 BPM. Melody always loud and in front. Full intensity from the first beat to the last, no intro, no breakdown, no fade-out. Early-1980s epic film score sound, real live orchestra and choir in a large church. No synthesizers, no drum kit, no trailer booms, no words. Original melody.
 ```
 
 ### jefe-trono (90 s)
