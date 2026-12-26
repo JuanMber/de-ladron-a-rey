@@ -197,6 +197,6 @@ ni cuenta con su permiso. Conan y su mundo son creación de Robert E. Howard.
 
 El juego toma nombres solo de los relatos de Howard, no de películas, cómics, otros
 juegos ni autores posteriores. Las láminas al óleo (`src/render/art`) están generadas con inteligencia
-artificial en [Higgsfield](https://higgsfield.ai) y en [Gemini](https://gemini.google.com), y recortadas y montadas aquí. La música, los efectos y las voces
+artificial en [Higgsfield](https://higgsfield.ai), en [Gemini](https://gemini.google.com) y en [fal](https://fal.ai), y recortadas y montadas aquí. La música, los efectos y las voces
 están generados con [ElevenLabs](https://elevenlabs.io) y montados aquí; sus condiciones, en [`docs/licencia-sonido.md`](docs/licencia-sonido.md). Qué es de
 Howard y qué es inventado está en la [sección 2 del documento de diseño](docs/documento-de-diseno.md).

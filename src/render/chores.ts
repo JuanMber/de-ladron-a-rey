@@ -114,17 +114,11 @@ export function drawBoulder(ctx: Ctx, w: World): void {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(k * 7);
-  const g = ctx.createRadialGradient(-7, -8, 2, 0, 0, 24);
-  g.addColorStop(0, '#a39c92'); g.addColorStop(0.55, '#5d5650'); g.addColorStop(1, '#2a2524');
-  ctx.fillStyle = g;
-  ctx.strokeStyle = '#141011';
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  for (const [px, py] of ROCK) ctx.lineTo(px, py);
-  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.drawImage(art('retoques'), ...ROCK, -31, -27, 62, 55);
   ctx.restore();
 }
-const ROCK = [[-20, -6], [-11, -19], [6, -21], [19, -10], [21, 7], [9, 20], [-8, 19], [-21, 9]] as const;
+/** La piedra pintada, en la lámina `retoques`. */
+const ROCK = [0, 428, 128, 113] as const;
 
 /** El aro que se cierra mientras se trabaja. */
 export function drawToil(ctx: Ctx, w: World, y: number): void {

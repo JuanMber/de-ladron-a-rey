@@ -1,9 +1,33 @@
-# Láminas: prompts para Gemini
+# Láminas: prompts
 
 Cada lámina se genera en la aplicación de Gemini subiendo sus referencias **en el orden indicado** y pegando el prompt.
 Las referencias están en [`referencias/`](referencias). El fondo magenta lo quita `tools/arte.py`.
 
 Al guardar, el nombre del archivo es el que va entre paréntesis en cada título.
+
+# Lo que cambia al cumplir un objetivo
+
+Ya en el juego. Es la primera lámina hecha con [fal](https://fal.ai) (`google/nano-banana-3/edit`, 2K, 16:9), en vez de en la aplicación de Gemini.
+Se pinta encima de los propios muros del juego, y `tools/retoques.py` devuelve cada trozo a su sitio.
+
+### Retoques (`retoques`)
+
+Referencia: [`ref-28-retoques`](referencias/ref-28-retoques.jpg)
+
+Comprobar: los seis cuadros, en el mismo sitio y con el mismo encuadre que en la referencia.
+
+```text
+Edit this sheet of six painted panels from a 2D game. Keep the same layout, framing, scale, black gutters and dark oil-painting style with visible brushwork. Change only this:
+
+1. Top left: remove the suit of armour. Leave the empty wooden stand: same side posts and top beam with hooks, and in the middle a plain wooden post with a short crossbar, like a T. The brown stone wall continues behind it.
+2. Top centre: the double door is barred. One thick squared oak beam, slightly lighter than the door, lies horizontally across both leaves just above the ring handles, from jamb to jamb, held by two forged iron brackets.
+3. Top right: remove the cloth from the shield. The same shield stays in the same place and tilt, fully visible, polished bright bronze and steel. The cream cloth lies in a low crumpled heap on the floor to its left. The stone wall continues behind.
+4. Bottom left: one big rough grey stone slab, cracked, lies flat over the pit and covers it completely. The earth around stays the same.
+5. Bottom centre: paint one large boulder for the catapult, centred on the flat magenta: irregular round grey-brown rock with chipped facets, clean outline, no shadow on the background.
+6. Bottom right: no change.
+
+The background of the bottom panels stays flat magenta #FF00FF. No text.
+```
 
 # El bruto y los clanes, vestidos
 

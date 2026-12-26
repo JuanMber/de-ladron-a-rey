@@ -47,31 +47,19 @@ const veil = (color: string, mode: GlobalCompositeOperation) => (ctx: Ctx, x0: n
   ctx.restore();
 };
 
-/** Las dos hojas de la puerta, y un tablón de ellas, que tumbado hace de tranca. */
-const LEAVES = [144, 133, 163, 239] as const;
-const PLANK = [286, 175, 17, 170] as const;
-/** La tranca, cruzada sobre sus dos hierros. */
-const barred = (spot: string, chunk: number, until?: true): Swap => ({
-  spot, chunk, ...(until && { until }), box: [122, 216, 208, 62],
-  paint(ctx, img) {
-    const k = [img.width / CHUNK, img.height / 398] as const;
-    const [x, y, w, h] = PLANK;
-    ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,.8)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 5;
-    ctx.fillStyle = '#1a1210';
-    ctx.fillRect(128, 233, 196, 27);
-    ctx.shadowColor = 'transparent';
-    ctx.translate(130, 258); ctx.rotate(-Math.PI / 2);
-    ctx.drawImage(img, x * k[0], y * k[1], w * k[0], h * k[1], 0, 0, 23, 192);
-    ctx.restore();
-    ctx.fillStyle = 'rgba(255,206,150,.16)'; ctx.fillRect(130, 235, 192, 4);
-    for (const at of [156, 282]) {
-      ctx.fillStyle = '#17130f'; ctx.fillRect(at - 1, 226, 15, 41);
-      ctx.fillStyle = '#5c4a36'; ctx.fillRect(at + 1, 228, 11, 37);
-      ctx.fillStyle = '#8d7452'; ctx.fillRect(at + 1, 228, 3, 37);
-    }
+/** Los trozos pintados de `retoques` (`tools/retoques.py`), a dos píxeles por punto del muro. */
+const patch = (spot: string, chunk: number, from: readonly [x: number, y: number], box: Swap['box'], over?: (ctx: Ctx) => void): Swap => ({
+  spot, chunk, box,
+  paint(ctx) {
+    const [x, y, w, h] = box;
+    ctx.drawImage(art('retoques'), ...from, w * 2, h * 2, x, y, w, h);
+    over?.(ctx);
   },
 });
+/** La tranca, cruzada sobre sus dos hierros. */
+const barred = (spot: string, chunk: number, until?: true): Swap => ({ ...patch(spot, chunk, [292, 0], [97, 204, 254, 58]), ...(until && { until }) });
+/** Las dos hojas de la puerta. */
+const LEAVES = [144, 133, 163, 239] as const;
 /** Abierta: las hojas hacia dentro, de canto, y al fondo una luz. */
 const opened = (spot: string, chunk: number): Swap => ({
   spot, chunk, box: [140, 128, 172, 250],
@@ -88,51 +76,18 @@ const opened = (spot: string, chunk: number): Swap => ({
     }
   },
 });
-/** La percha, vacía: el muro de al lado tapa el hueco y queda el palo. */
-const undressed: Swap = {
-  spot: 'arnes', chunk: 2, box: [124, 164, 114, 184],
-  paint(ctx, img) {
-    const k = [img.width / CHUNK, img.height / 398] as const;
-    const copy = (x: number, y: number, w: number, h: number, dx: number, dy: number, dw: number, dh: number, flip = false): void => {
-      ctx.save(); ctx.translate(flip ? dx + dw : dx, dy); if (flip) ctx.scale(-1, 1);
-      ctx.drawImage(img, x * k[0], y * k[1], w * k[0], h * k[1], 0, 0, dw + 0.5, dh); ctx.restore();
-    };
-    copy(56, 205, 46, 136, 127, 205, 54, 136); copy(56, 205, 46, 136, 180, 205, 53, 136, true);
-    copy(56, 150, 46, 38, 164, 164, 40, 24);
-    copy(206, 187, 14, 19, 143, 187, 66, 19);
-    ctx.fillStyle = '#120d0b'; ctx.fillRect(176, 204, 14, 140); ctx.fillRect(150, 214, 66, 12);
-    ctx.fillStyle = '#4a3323'; ctx.fillRect(178, 204, 10, 140); ctx.fillRect(152, 216, 62, 8);
-    ctx.fillStyle = 'rgba(214,160,110,.22)'; ctx.fillRect(178, 204, 3, 140); ctx.fillRect(152, 216, 62, 2);
-  },
-};
-const outline = (ctx: Ctx): void => { ctx.beginPath(); for (const [x, y] of [[863, 306], [889, 302], [913, 307], [917, 338], [912, 362], [897, 388], [882, 377], [869, 358], [863, 336]] as const) ctx.lineTo(x, y); ctx.closePath(); };
-/** El escudo, sin el paño: el bronce entero, pulido. */
-const bared: Swap = {
-  spot: 'espejo', chunk: 3, box: [742, 290, 186, 104],
-  paint(ctx, img) {
-    const k = [img.width / CHUNK, img.height / 398] as const;
-    const copy = (x: number, y: number, w: number, h: number, dx: number, dy: number, flip = false, wide = w): void => {
-      ctx.save(); ctx.translate(flip ? dx + wide : dx, dy); if (flip) ctx.scale(-1, 1);
-      ctx.drawImage(img, x * k[0], y * k[1], w * k[0], h * k[1], 0, 0, wide + 0.5, h); ctx.restore();
-    };
-    // El muro vuelve donde caía el paño, que se queda hecho un ovillo en el suelo.
-    ctx.save();
-    ctx.beginPath(); ctx.moveTo(802, 292); ctx.lineTo(890, 292); ctx.lineTo(884, 330); ctx.lineTo(868, 372);
-    for (const [x, y] of [[858, 371], [846, 376], [832, 370], [818, 374], [804, 368]] as const) ctx.lineTo(x, y);
-    ctx.closePath(); ctx.clip();
-    copy(774, 292, 48, 36, 822, 292, true, 68); copy(738, 328, 58, 50, 802, 328, false, 66);
-    ctx.restore();
-    // La esquina que tapaba es como la otra.
-    ctx.save(); outline(ctx); ctx.clip(); copy(889, 300, 28, 34, 861, 300, true); ctx.restore();
-    ctx.strokeStyle = 'rgba(20,14,12,.8)'; ctx.lineWidth = 1.6; outline(ctx); ctx.stroke();
-    const shine = ctx.createLinearGradient(862, 300, 922, 388);
-    shine.addColorStop(0, 'rgba(255,240,206,.8)'); shine.addColorStop(0.45, 'rgba(255,214,140,.3)'); shine.addColorStop(0.55, 'rgba(255,246,224,.8)'); shine.addColorStop(1, 'rgba(200,140,70,.25)');
-    ctx.save();
-    outline(ctx); ctx.clip();
-    ctx.globalCompositeOperation = 'overlay'; ctx.fillStyle = shine; ctx.fillRect(850, 290, 80, 104);
-    ctx.restore();
-  },
-};
+/** La percha, vacía. */
+const undressed = patch('arnes', 2, [0, 0], [108, 148, 146, 214]);
+const outline = (ctx: Ctx): void => { ctx.beginPath(); for (const [x, y] of [[857, 307], [885, 300], [915, 311], [917, 338], [912, 362], [899, 388], [880, 377], [866, 358], [858, 336]] as const) ctx.lineTo(x, y); ctx.closePath(); };
+/** El escudo, sin el paño: el bronce entero, pulido, que devuelve la luz de la sala. */
+const bared = patch('espejo', 3, [292, 116], [730, 282, 206, 114], (ctx) => {
+  const shine = ctx.createLinearGradient(862, 300, 922, 388);
+  shine.addColorStop(0, 'rgba(255,240,206,.8)'); shine.addColorStop(0.45, 'rgba(255,214,140,.3)'); shine.addColorStop(0.55, 'rgba(255,246,224,.8)'); shine.addColorStop(1, 'rgba(200,140,70,.25)');
+  ctx.save();
+  outline(ctx); ctx.clip();
+  ctx.globalCompositeOperation = 'overlay'; ctx.fillStyle = shine; ctx.fillRect(850, 290, 80, 104);
+  ctx.restore();
+});
 
 /** El palacio de noche: casi a oscuras, con pocas luces. */
 export const paintChamber = (density: number): Scene => paintHall(density, {
@@ -272,10 +227,8 @@ const PYRES = [560, 1990];
 const COALS = [3130, 4010];
 /** El cuenco del altar humea verde. */
 const BOWL = { x: 3640 + 252 * 0.62, y: GROUND + 9 - 258 * 0.62 };
-/** La fosa: dónde está su boca, y la losa que la tapa. */
+/** La fosa: dónde está su boca. Tapada es otra pintura, `fosa`, con el mismo pie y a la misma escala. */
 const PIT = { x: 2390 + 262 * 0.54, y: GROUND + 9 - 118 * 0.54 };
-const SLAB = [1236, 755, 232, 92] as const;
-const SLAB_EDGE = [[0, 54], [147, 1], [223, 18], [223, 49], [82, 90], [0, 74]] as const;
 /** Una llanura abierta entre dos ejércitos, con el cielo ardiendo. */
 export function paintPlain(density: number): Scene {
   warmPuppets('shamu');
@@ -286,6 +239,7 @@ export function paintPlain(density: number): Scene {
   const own = dusk(art('ejercitos'), [[50, 496], [538, 962]], 0.8);
   const theirs = kothCamp();
   const dead = dusk(art('campo-muertos'), [[80, 508], [540, 961]], 0.7);
+  const sealed = dusk(art('fosa'), [[-201, 220]], 0.7);
   const hillsH = 226;
   const hillsW = (hills.width * hillsH) / hills.height;
   const near = inChunks(width, density, (ctx, x0) => {
@@ -309,14 +263,7 @@ export function paintPlain(density: number): Scene {
       const pit = PIT.x - camX;
       if (Math.abs(pit - VIEW_W / 2) < VIEW_W) {
         if (is('losa')) {
-          ctx.save();
-          ctx.translate(pit - 92, PIT.y - 36);
-          ctx.scale(200 / SLAB[2], 72 / SLAB[3]);
-          ctx.beginPath();
-          for (const [x, y] of SLAB_EDGE) ctx.lineTo(x, y);
-          ctx.closePath(); ctx.clip();
-          ctx.drawImage(dead, ...SLAB, 0, 0, SLAB[2], SLAB[3]);
-          ctx.restore();
+          ctx.drawImage(sealed, 2390 - camX, GROUND + 9 - sealed.height * 0.54, sealed.width * 0.54, sealed.height * 0.54);
         } else { lamp(pit, PIT.y - 10, 260, 'witch', 0.9 * flicker(time * 0.6)); glow(ctx, pit, PIT.y - 6, 250, 120, 0.5 * flicker(time * 0.6), 'witch'); glow(ctx, pit, PIT.y - 50, 130, 190, 0.25 * flicker(time * 0.9), 'witch'); }
       }
       if (!is('altar') && Math.abs(BOWL.x - camX - VIEW_W / 2) < VIEW_W) {
