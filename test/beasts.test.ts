@@ -256,15 +256,60 @@ describe('la decisión', () => {
     }
   });
 
+  it('contra el borde de la pantalla, los soldados no te tapan ni se salen', () => {
+    for (const edge of [900, 60]) {
+      const w = arena([{ kind: 'captain', dx: 0 }]);
+      const boss = w.foes[0]!;
+      w.hero.x = w.lockX + edge;
+      boss.x = w.hero.x + (edge > 480 ? -150 : 150);
+      const men = [-20, 0, 30].map((at, i) => recruit(w, 'soldier', w.hero.x + at, 30 + i * 20, false));
+      kill(w, boss, 'blade');
+      run(w, 260);
+      for (const m of men) {
+        expect(Math.abs(m.x - w.hero.x)).toBeGreaterThan(60);
+        expect(Math.abs(m.x - boss.x)).toBeGreaterThan(170);
+        expect(Math.abs(m.x - w.camX - 480)).toBeLessThan(480);
+      }
+    }
+  });
+
   it('tus soldados se apartan del jefe vencido, estén al lado que estén', () => {
     for (const dx of [200, -200]) {
-      const w = arena([{ kind: 'captain', dx }]);
-      const boss = w.foes[0]!;
+      // Una criatura rematada antes no es el jefe del que apartarse.
+      const w = arena([{ kind: 'iron', dx: -dx * 2 }, { kind: 'captain', dx }]);
+      kill(w, w.foes[0]!, 'finisher');
+      const boss = w.foes[1]!;
       const men = [-60, 0, 70].map((at, i) => recruit(w, 'soldier', boss.x + at, 30 + i * 20, false));
       kill(w, boss, 'blade');
       run(w, 220);
       expect(w.phase).toBe('choice');
       for (const m of men) expect((w.hero.x - boss.x) * (m.x - boss.x) > 0 && Math.abs(m.x - boss.x) > Math.abs(w.hero.x - boss.x) + 60).toBe(true);
+    }
+  });
+});
+
+describe('el perdón', () => {
+  const spareable: Kind[] = ['captain', 'chief', 'priest', 'lieutenant', 'knight', 'warlord', 'ape', 'general', 'outlaw', 'overlord', 'naga'];
+  it.each(spareable)('%s se levanta y se marcha, y los rendidos con él', (kind) => {
+    for (const dx of [160, -160]) {
+      const w = arena([{ kind, dx }, { kind: 'guard', dx: dx * 1.6 }]);
+      const [boss, man] = [w.foes[0]!, w.foes[1]!];
+      kill(w, boss, 'blade');
+      const demon = w.foes.find((o) => o.kind === 'fiend');
+      if (demon) kill(w, demon, 'blade');
+      run(w, 90);
+      if (!demon) expect(man.state).toBe('surrender');
+      press(w, { block: true }, 25);
+      expect([w.ending, w.hero.state, boss.state]).toEqual(['spared', 'mercy', 'kneel']);
+      const [from, seen] = [Math.abs(boss.x - w.hero.x), sparedCount(w)];
+      expect(seen).toBe(demon ? 1 : 2);
+      run(w, 25);
+      expect(boss.state).toBe('idle');
+      run(w, 190);
+      expect([w.phase, boss.state, isFighting(boss), sparedCount(w)]).toEqual(['end', 'walk', false, seen]);
+      expect(Math.abs(boss.x - w.hero.x)).toBeGreaterThan(from + 220);
+      expect(boss.facing).toBe(Math.sign(boss.x - w.hero.x));
+      if (!demon) expect(man.state).toBe('walk');
     }
   });
 });

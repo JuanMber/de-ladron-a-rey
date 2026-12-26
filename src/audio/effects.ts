@@ -153,6 +153,7 @@ export class Effects {
         case 'dazed': case 'flee': this.cry(w, f, 'pain'); break;
         case 'fester': some('frasco', 0.14, { rate: 1.5 }); break;
         case 'webbed': some('tela', 0.6, { rate: 0.7 }); some('arana', 0.35); break;
+        case 'mercy': some('tela', 0.5, { rate: 0.8 }); some('tambor', 0.35, { rate: 0.7, wet: 0.8, delay: 0.5 }); break;
         case 'kneel': some('caida-hierro', 0.6, { rate: 0.85, wet: 0.6 }); some('tambor', 0.7, { rate: 0.8, wet: 0.8 }); m.duck(0.1, 3); break;
         case 'dodge': some('voltereta', 0.5); break;
         case 'grab': some('tela', 0.5); some('puno', 0.2); break;

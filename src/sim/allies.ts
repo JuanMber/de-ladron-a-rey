@@ -93,9 +93,16 @@ export function accompany(w: World, f: Fighter, i: number): void {
   }
   if (w.phase === 'choice' || w.phase === 'end') {
     // Hacen sitio, detrás de ti: lo que toca decidir tiene que verse.
-    const boss = w.foes.find((o) => o.state === 'kneel' || o.state === 'finished' && KINDS[o.kind].boss);
-    const side = boss && w.hero.x > boss.x ? 1 : -1;
-    const gap = boss ? boss.x + side * (Math.max(190, Math.abs(w.hero.x - boss.x) + 80) + i * 46) - f.x : 0;
+    const boss = w.foes.find((o) => o.state === 'kneel' || KINDS[o.kind].boss && !KINDS[o.kind].passing && (o.state === 'finished' || o.mood === 'surrender'));
+    let side = boss && w.hero.x > boss.x ? 1 : -1;
+    let room = boss ? Math.max(190, Math.abs(w.hero.x - boss.x) + 80) + i * 46 : 0;
+    // Sin sitio a tu espalda, le cierran el paso por el otro lado hasta que lo dejas ir.
+    if (boss && Math.abs(boss.x + side * room - w.camX - 480) > 470) {
+      if (boss.state !== 'kneel') { if (f.state === 'walk') setState(f, 'idle'); return; }
+      side = -side;
+      room = 190 + i * 46;
+    }
+    const gap = boss ? boss.x + side * room - f.x : 0;
     if (gap * side > 6) { walk(f, gap, 0, spec.speed * 1.2); return; }
     if (f.state === 'walk') setState(f, 'idle');
     if (boss) f.facing = boss.x >= f.x ? 1 : -1;

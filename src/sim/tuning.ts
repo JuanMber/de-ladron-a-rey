@@ -305,6 +305,10 @@ export const RULES = {
   holdDistance: 50,
   /** Lo que te separas de un jefe de rodillas mientras decides. */
   pardonRoom: 140,
+  /** Perdonado: cuándo se levanta, cuándo echa a andar y cuánto se le mira marchar. */
+  riseAt: 34,
+  leaveAt: 74,
+  pardonFrames: 200,
   finishFrames: 62,
   finishImpact: 32,
   throwDamage: 12,

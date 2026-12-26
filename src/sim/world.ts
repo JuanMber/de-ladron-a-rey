@@ -525,7 +525,9 @@ function choose(w: World, input: Input, blockPressed: boolean): void {
   } else if (blockPressed && input.block && canSpare(w)) {
     w.ending = 'spared';
     w.phaseT = 45;
-    setState(w.hero, 'idle');
+    setState(w.hero, 'mercy');
+    boss.mood = 'surrender';
+    w.events.push({ type: 'mercy', id: boss.id, x: boss.x, z: boss.z });
   }
 }
 
@@ -746,7 +748,7 @@ export function step(w: World, input: Input): void {
       for (const f of w.foes) if (f.encounter === w.encounter && !isGone(f)) setState(f, 'gone');
       clearEncounter(w, true);
     }
-  } else if (w.phase === 'choice' && w.ending && w.phaseT > 45 + 110) setPhase(w, 'end');
+  } else if (w.phase === 'choice' && w.ending && w.phaseT > 45 + (w.ending === 'spared' ? RULES.pardonFrames : 110)) setPhase(w, 'end');
 
   // Caído también se le ve entero.
   if (w.phase === 'dead') h.x = Math.min(w.camX + VIEW_W - EDGE, Math.max(w.camX + EDGE, h.x));

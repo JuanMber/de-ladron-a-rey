@@ -141,6 +141,7 @@ if (kind === 'undead') { this.spray('smoke', 16, e.x, e.z, chest - 26, 0, 1, 'as
         case 'doubt': this.say(e.id, 'Duda'); break;
         case 'flee': this.say(e.id, 'Huye'); break;
         case 'surrender': this.say(e.id, 'Se rinde'); break;
+        case 'mercy': this.say(0, kind === 'naga' ? 'Fuera de mi trono' : 'Vete'); break;
         case 'alarm': this.say(e.id, '¡Ahí está!', '#ff9a6a'); break;
         case 'robbed':
           this.spray('spark', 10, e.x, e.z, chest - 30, 0, 0.8, '#ffd76a');

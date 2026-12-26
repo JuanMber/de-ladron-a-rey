@@ -115,10 +115,10 @@ describe('nivel', () => {
   it('se puede perdonar', () => {
     const w = beaten();
     run(w, 100);
-    press(w, { block: true }, 200);
-    expect(w.ending).toBe('spared');
-    expect(w.phase).toBe('end');
-    expect(w.foes[0]!.state).toBe('kneel');
+    press(w, { block: true }, 20);
+    expect([w.ending, w.hero.state, w.foes[0]!.state]).toEqual(['spared', 'mercy', 'kneel']);
+    run(w, 230);
+    expect([w.phase, w.foes[0]!.state]).toEqual(['end', 'walk']);
     expect(sparedCount(w)).toBeGreaterThanOrEqual(1);
   });
 

@@ -250,9 +250,25 @@ function torchWard(w: World, f: Fighter, spec: (typeof KINDS)[Kind]): boolean {
   return true;
 }
 
+/** Perdonado, se pone en pie, te mira un momento y se va sin prisa. Los suyos que se rindieron, con él. */
+function depart(w: World, f: Fighter): void {
+  const t = w.phase === 'end' ? RULES.pardonFrames : w.phaseT - 45;
+  f.vx = 0;
+  f.exhausted = true;
+  if (!KINDS[f.kind].boss) f.yielded = true;
+  if (t < RULES.riseAt || f.state === 'down') return;
+  if (!isFree(f)) setState(f, 'idle');
+  if (t < RULES.leaveAt) return;
+  const boss = w.foes.find((o) => KINDS[o.kind].boss && o.mood === 'surrender') ?? f;
+  const away: 1 | -1 = boss.x >= w.hero.x ? 1 : -1;
+  f.facing = away;
+  walk(f, away * 200, 0, 2.5);
+}
+
 export function think(w: World, f: Fighter): void {
   const spec = KINDS[f.kind];
   if (spec.still) return;
+  if (w.ending === 'spared' && f.mood === 'surrender') { depart(w, f); return; }
   const own = WAYS[f.kind];
   if (own) { own(w, f); return; }
   if (f.kind === 'severed') { drift(w, f); return; }

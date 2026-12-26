@@ -20,7 +20,7 @@ export type WeaponId = 'sword' | 'axe' | 'spear' | 'dagger' | 'mace' | 'greatswo
 
 export type State =
   | 'idle' | 'walk' | 'sneak' | 'attack' | 'block' | 'dodge' | 'stagger' | 'down' | 'drink' | 'use'
-  | 'reach' | 'grab' | 'held' | 'finish' | 'finished'
+  | 'reach' | 'grab' | 'held' | 'finish' | 'finished' | 'mercy'
   | 'surrender' | 'kneel' | 'dead' | 'out' | 'gone';
 
 /** Lo que el rey manda a los suyos. */
@@ -180,7 +180,7 @@ export type SimEvent =
   | { type: 'hit'; id: number; dir: 1 | -1; damage: number; heavy: boolean; by?: Kind } & At
   | { type: 'block' | 'clang' | 'guardBreak' | 'shieldBreak'; id: number; dir: 1 | -1 } & At
   | {
-    type: 'finisher' | 'death' | 'surrender' | 'flee' | 'doubt' | 'grab' | 'throw' | 'fall' | 'dodge' | 'exhausted' | 'kneel'
+    type: 'finisher' | 'death' | 'surrender' | 'flee' | 'doubt' | 'grab' | 'throw' | 'fall' | 'dodge' | 'exhausted' | 'kneel' | 'mercy'
     | 'robbed' | 'alarm' | 'drink' | 'drunk' | 'noWine' | 'sated' | 'spilt' | 'weaponBreak' | 'collapse' | 'rise' | 'summon' | 'blink' | 'vanish' | 'cast' | 'shove'
     | 'order' | 'reinforced' | 'fallen' | 'howl' | 'signal' | 'thud' | 'gateBreak' | 'wardHit' | 'wardLost' | 'behead'
     | 'fiend' | 'lurk' | 'emerge' | 'crack' | 'molten' | 'mend' | 'unmask' | 'climb' | 'webbed' | 'respite'
