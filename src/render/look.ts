@@ -42,7 +42,7 @@ export const MOODS: Record<LevelId, Mood> = {
 /** Luz de los fuegos sobre los cuerpos. */
 export const LIGHT = {
   /** Cuánto baña la pintura, cuánto la aclara y cuánto enciende el borde. */
-  wash: 0.5, glow: 0.07, edge: 0.6,
+  wash: 0.3, glow: 0.045, edge: 0.6,
   /** Lo que cuenta la altura del fuego frente a la distancia por el suelo. */
   tall: 0.55,
   /** Grosor del filo de luz, en puntos de pantalla de 960. */
