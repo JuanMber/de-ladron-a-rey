@@ -24,6 +24,8 @@ export interface Spawn {
   keys?: boolean;
   /** Va derecho a por quien lleva el estandarte. */
   hunts?: boolean;
+  /** Entra por aquí: si se ha cerrado, no viene. */
+  via?: string;
   /** Se cae de la lista si el mapa ha debilitado al enemigo. */
   spare?: boolean;
   /** Lo que se le cae, la primera vez que juegas la incursión. */
@@ -42,8 +44,8 @@ export interface Encounter {
   dark?: boolean;
   /** Oleada: empieza sola en el mismo sitio, pasados estos fotogramas. */
   wait?: number;
-  /** Caen flechas mientras dura. */
-  volley?: boolean;
+  /** Caen flechas mientras dura, o mientras quede en pie alguno de estos. */
+  volley?: true | Kind;
   foes: readonly Spawn[];
 }
 
@@ -57,7 +59,7 @@ export interface Level {
   /** Desde qué encuentro está tu tropa contigo. */
   relief?: number;
   /** A qué se viene. Los principales, primero. */
-  goals?: readonly { id: GoalId; main?: boolean }[];
+  goals?: readonly { id: GoalId; main?: boolean; spare?: number }[];
   /** Lo que se puede registrar, y los tramos donde un carro tapa a quien va agachado. */
   spots?: readonly Spot[];
   shade?: readonly (readonly [number, number])[];
@@ -350,6 +352,13 @@ export const LEVELS: Readonly<Record<LevelId, Level>> = {
   },
   fortaleza: {
     id: 'fortaleza', name: 'La fortaleza', width: 4700, boss: 'general',
+    goals: [{ id: 'porton', main: true }, { id: 'jefe', main: true }, { id: 'catapultas' }, { id: 'muralla' }, { id: 'hombres' }],
+    // Las catapultas son suyas: la primera apunta a las almenas y la otra, a la puerta. Dentro, la escalera de la muralla.
+    spots: [
+      { id: 'catapulta1', x: 745, z: 8, need: 80, of: 0, kind: 'engine' },
+      { id: 'catapulta2', x: 2345, z: 8, need: 90, of: 2, kind: 'engine', when: 'fight' },
+      { id: 'escalera', x: 3527, z: 6, need: 130, of: 3, kind: 'stair' },
+    ],
     encounters: [
       { x: 800, foes: [
         { kind: 'soldier', from: 'right', z: 30 },
@@ -366,7 +375,7 @@ export const LEVELS: Readonly<Record<LevelId, Level>> = {
         { kind: 'gate', from: 'right', z: 55, at: 400 },
         { kind: 'merc', from: 'left', z: 50, far: 260 },
       ] },
-      { x: 3250, foes: [
+      { x: 3250, volley: true, foes: [
         { kind: 'merc', from: 'right', z: 30, carries: 'xuthal' },
         { kind: 'soldier', from: 'right', z: 75, far: 60 },
         { kind: 'soldier', from: 'right', z: 20, far: 180, spare: true },
@@ -380,6 +389,12 @@ export const LEVELS: Readonly<Record<LevelId, Level>> = {
   },
   alcoba: {
     id: 'alcoba', name: 'La alcoba real', width: 3200, boss: 'outlaw', relief: 3,
+    goals: [{ id: 'guardia', main: true }, { id: 'jefe', main: true }, { id: 'puertas' }, { id: 'arnes' }],
+    spots: [
+      { id: 'puerta1', x: 230, z: 8, need: 70, of: 0, kind: 'bar' },
+      { id: 'puerta2', x: 1774, z: 8, need: 70, of: 1, kind: 'bar' },
+      { id: 'arnes', x: 2182, z: 8, need: 170, of: 2, kind: 'armour', when: 'after' },
+    ],
     encounters: [
       { x: 700, foes: [
         { kind: 'bandit', from: 'right', z: 30 },
@@ -387,18 +402,18 @@ export const LEVELS: Readonly<Record<LevelId, Level>> = {
       ] },
       { x: 1550, foes: [
         { kind: 'bandit', from: 'right', z: 25, carries: 'veneno' },
-        { kind: 'bandit', from: 'left', z: 85, far: 60 },
+        { kind: 'bandit', from: 'left', z: 85, far: 60, via: 'puerta1' },
         { kind: 'guard', from: 'right', z: 55, far: 180, spare: true },
       ] },
-      { x: 2500, foes: [
+      { x: 2300, foes: [
         { kind: 'brute', from: 'right', z: 50 },
-        { kind: 'bandit', from: 'left', z: 90, far: 100 },
+        { kind: 'bandit', from: 'left', z: 90, far: 100, via: 'puerta2' },
         { kind: 'guard', from: 'right', z: 20, far: 220, spare: true },
       ] },
-      { x: 2500, wait: 190, foes: [
+      { x: 2300, wait: 190, foes: [
         { kind: 'outlaw', from: 'right', z: 55 },
         { kind: 'guard', from: 'right', z: 95, far: 120 },
-        { kind: 'guard', from: 'left', z: 20, far: 260 },
+        { kind: 'guard', from: 'left', z: 20, far: 260, via: 'puerta2' },
       ] },
     ],
   },
@@ -440,6 +455,11 @@ export const LEVELS: Readonly<Record<LevelId, Level>> = {
   },
   shamu: {
     id: 'shamu', name: 'La llanura de Shamu', width: 4300, boss: 'warlock',
+    goals: [{ id: 'altar', main: true }, { id: 'jefe', main: true }, { id: 'fosa' }, { id: 'hombres', spare: 4 }],
+    spots: [
+      { id: 'losa', x: 2555, z: 8, need: 110, of: 2, kind: 'grave', when: 'fight' },
+      { id: 'altar', x: 3796, z: 10, need: 80, of: 3, kind: 'fire' },
+    ],
     encounters: [
       { x: 800, foes: [
         { kind: 'merc', from: 'right', z: 20 },
@@ -447,11 +467,13 @@ export const LEVELS: Readonly<Record<LevelId, Level>> = {
         { kind: 'merc', from: 'right', z: 90, far: 110 },
         { kind: 'cultist', from: 'right', z: 40, far: 220 },
       ] },
-      { x: 1700, volley: true, foes: [
+      // Las flechas son de esos dos: calladas ellas, callado el cielo.
+      { x: 1700, volley: 'archer', foes: [
         { kind: 'merc', from: 'right', z: 30 },
         { kind: 'brute', from: 'right', z: 75, far: 60 },
         { kind: 'merc', from: 'left', z: 55, far: 120 },
-        { kind: 'archer', from: 'right', z: 20, far: 220, spare: true },
+        { kind: 'archer', from: 'right', z: 20, far: 200 },
+        { kind: 'archer', from: 'right', z: 95, far: 280, spare: true },
       ] },
       { x: 2650, foes: [
         { kind: 'undead', from: 'right', z: 25 },
@@ -464,11 +486,19 @@ export const LEVELS: Readonly<Record<LevelId, Level>> = {
         { kind: 'warlock', from: 'right', z: 55 },
         { kind: 'cultist', from: 'right', z: 20, far: 120 },
         { kind: 'merc', from: 'right', z: 90, far: 60 },
+        // Lo que siga saliendo de la fosa viene detrás de ti.
+        { kind: 'undead', from: 'left', z: 30, far: 60, via: 'losa' },
       ] },
     ],
   },
   trono: {
     id: 'trono', name: 'La sala del trono', width: 4300, boss: 'usurper',
+    goals: [{ id: 'sala', main: true }, { id: 'jefe', main: true }, { id: 'leales' }, { id: 'clemencia' }, { id: 'rostro' }],
+    spots: [
+      { id: 'leal1', x: 1774, z: 8, need: 70, of: 1, kind: 'loyal' },
+      { id: 'leal2', x: 2230, z: 8, need: 70, of: 1, kind: 'loyal' },
+      { id: 'espejo', x: 3890, z: 8, need: 130, of: 3, kind: 'mirror' },
+    ],
     encounters: [
       { x: 800, foes: [
         { kind: 'guard', from: 'right', z: 25 },
@@ -480,8 +510,10 @@ export const LEVELS: Readonly<Record<LevelId, Level>> = {
         { kind: 'brute', from: 'right', z: 30 },
         { kind: 'brute', from: 'left', z: 85, far: 140 },
         { kind: 'guard', from: 'right', z: 60, far: 120 },
+        { kind: 'archer', from: 'right', z: 90, far: 260 },
       ] },
       { x: 2650, foes: [
+        { kind: 'brute', from: 'right', z: 60, far: 30 },
         { kind: 'merc', from: 'right', z: 20, carries: 'xuthal' },
         { kind: 'merc', from: 'left', z: 90, far: 60 },
         { kind: 'guard', from: 'right', z: 55, far: 80 },
@@ -491,6 +523,7 @@ export const LEVELS: Readonly<Record<LevelId, Level>> = {
       { x: 3600, foes: [
         { kind: 'usurper', from: 'right', z: 55 },
         { kind: 'guard', from: 'right', z: 95, far: 120 },
+        { kind: 'brute', from: 'left', z: 30, far: 200 },
         { kind: 'guard', from: 'right', z: 20, far: 220, spare: true },
       ] },
     ],

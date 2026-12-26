@@ -170,11 +170,22 @@ export class Effects {
         case 'took':
           if (e.kind === 'fire') { some('esfumo', 0.6, { rate: 0.8, wet: 0.5 }); some('llamarada', 0.25, { rate: 0.7 }); break; }
           if (e.kind === 'cell') { some('caida-hierro', 0.5, { rate: 0.8, wet: 0.6 }); some('espada-cae', 0.3, { rate: 0.7, delay: 0.12, wet: 0.5 }); break; }
+          if (e.kind === 'engine') { some('puerta-rota', 0.35, { rate: 1.3 }); some('aire', 0.8, { rate: 0.55, delay: 0.05, wet: 0.4 }); break; }
+          if (e.kind === 'stair') { m.play('cuerno', { vol: 0.5, wet: 0.7 }); some('tropa', 0.5, { delay: 0.3, wet: 0.6 }); break; }
+          if (e.kind === 'bar') { some('escudo', 0.7, { rate: 0.6, wet: 0.4 }); some('ariete', 0.35, { rate: 1.3, delay: 0.05 }); break; }
+          if (e.kind === 'armour') { some('escudo', 0.6, { wet: 0.4 }); some('desenvaina', 0.5, { delay: 0.18, wet: 0.4 }); break; }
+          if (e.kind === 'grave') { some('derrumbe', 0.6, { wet: 0.4 }); some('caida-cuerpo', 0.8, { rate: 0.5 }); break; }
+          if (e.kind === 'loyal') { some('puerta-rota', 0.45, { rate: 0.9, wet: 0.4 }); some('tropa', 0.5, { delay: 0.2, wet: 0.4 }); break; }
+          if (e.kind === 'mirror') { some('tela', 0.7, { rate: 0.8 }); some('escudo', 0.6, { rate: 1.3, delay: 0.1, wet: 0.9 }); break; }
           if (e.kind === 'heart') { some('latido', 0.9, { wet: 0.5 }); some('invoca', 0.5, { rate: 0.8, wet: 0.9, delay: 0.15 }); m.duck(0.2, 1.6); break; }
           if (e.kind === 'gear') { some('desenvaina', 0.6, { delay: 0.1, wet: 0.4 }); some('bolsa', 0.5); break; }
           some('bolsa', 0.4); some('monedas', e.gold ? 0.35 : 0.6, { delay: 0.1 }); break;
         case 'keys': some('monedas', 0.5, { rate: 0.75, wet: 0.3 }); break;
         case 'raised': some('conjuro', 0.45, { rate: 0.8, wet: 0.7 }); this.cry(w, f, 'roar'); break;
+        case 'crash': some('derrumbe', 0.55, { wet: 0.6 }); break;
+        case 'turned': for (const d of [0, 0.07, 0.16]) some('arco', 0.35, { delay: d, wet: 0.5 }); break;
+        case 'climbs': some('invoca', 0.35, { rate: 0.8, wet: 0.7 }); break;
+        case 'sworn': this.cry(w, f, 'roar'); break;
         case 'riot': some('tropa', 0.7, { wet: 0.5 }); break;
         case 'doused': some('esfumo', 0.35, { rate: 1.2 }); break;
         case 'slipped': if (w.ward) some('llamarada', 0.4, { wet: 0.6 }); else some('campana', 0.4, { rate: 0.8, wet: 0.9 }); break;

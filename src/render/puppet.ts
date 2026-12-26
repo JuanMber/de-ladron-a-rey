@@ -42,13 +42,14 @@ const TURNS: Partial<Record<Kind, Kind>> = { outlaw: 'fiend', usurper: 'naga' };
 
 export function warmPuppets(id: LevelId): void {
   const cast = new Set<SheetName>(['armas', 'armas2', 'escudos']);
-  const add = (kind: Kind, ally = false): void => {
+  const add = (kind: Kind, ally = false, armed = false): void => {
     const beast = BEASTS[kind];
     if (beast) { cast.add(beast); return; }
-    const rig = rigOf({ kind, ally, companion: false }, id);
+    const rig = rigOf({ kind, ally, companion: false }, id, armed);
     for (const sheet of [rig?.sheet, rig?.head.sheet, rig?.shield?.sheet, rig?.stunts?.shout.sheet, rig?.stunts?.ball.sheet, rig?.stunts?.nape?.sheet]) if (sheet) cast.add(sheet);
   };
   add('hero');
+  if (LEVELS[id].spots?.some((s) => s.kind === 'armour')) add('hero', false, true);
   for (const { kind } of LEVELS[id].encounters.flatMap((e) => e.foes)) {
     add(kind);
     // En la guerra puede tocar un bando o el otro.

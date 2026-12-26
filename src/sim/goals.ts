@@ -38,6 +38,9 @@ export const isDark = (w: World): boolean => w.spots.every((s) => s.kind !== 'fi
 /** Se empieza sin que te hayan visto. */
 export const isSly = (w: World, i = w.encounter): boolean => w.level.encounters[i]?.stealth === true || isAsleep(w, i);
 
+/** Sin escudo ni armadura, hasta que se los pone. */
+export const isBare = (w: World): boolean => w.setup.bare && !marked(w, 'arnes');
+
 export const bearerOf = (w: World): Fighter | undefined => w.allies.find((f) => f.bearer && !isGone(f));
 /** El estandarte ha llegado y está clavado. */
 export const isPlanted = (w: World): boolean => w.level.escort !== undefined && w.encounter >= w.level.escort.until && !marked(w, 'caido');
@@ -53,12 +56,12 @@ export const hasPurse = (w: World, f: Fighter): boolean =>
   KINDS[f.kind].boss === true && !f.aware && !marked(w, 'bolsa') && w.level.goals?.some((g) => g.id === 'bolsa') === true;
 
 /** Cuántos han acabado en el río, y cuántos de los tuyos no se levantan. */
-const tally = (w: World, what: string): number => w.marks.filter((m) => m.startsWith(what)).length;
+export const tally = (w: World, what: string): number => w.marks.filter((m) => m.startsWith(what)).length;
 export const tossed = (w: World): number => tally(w, 'rio');
 export const losses = (w: World): number => tally(w, 'baja');
-/** Cuántos hay que tirar, y cuántas bajas se te perdonan. */
+/** Cuántos hay que tirar, y cuántas bajas se te perdonan: el rey manda a más gente. */
 export const TOSS = 3;
-export const SPARE_MEN = 2;
+export const spareMen = (l: World['level']): number => l.goals?.find((g) => g.id === 'hombres')?.spare ?? 2;
 
 /** Las que abren las celdas, y con cuántas se ha hecho. */
 export const hasKeys = (w: World): boolean => marked(w, 'llaves');
@@ -73,6 +76,14 @@ const behindYou = (w: World): number => {
 };
 /** Queda alguno por hacer, y ya no hay vuelta atrás. */
 const missed = (w: World, kind: Spot['kind']): boolean => w.spots.some((s) => s.kind === kind && !marked(w, s.id) && s.x < behindYou(w));
+
+/** Los de esta clase, cuántos están hechos y si queda alguno al que aún se llegue: se pierden al empezar la pelea siguiente. */
+function round(w: World, kind: Spot['kind']): Omit<GoalNow, 'id' | 'main'> {
+  const all = w.spots.filter((s) => s.kind === kind);
+  const now = all.filter((s) => marked(w, s.id)).length;
+  const open = all.some((s) => !marked(w, s.id) && (s.when === 'fight' ? w.encounter <= s.of : w.encounter <= s.of || w.encounter === s.of + 1 && w.phase === 'walk'));
+  return { state: now === all.length ? 'done' : open ? 'open' : 'lost', count: [now, all.length] };
+}
 
 const last = (w: World): number => w.level.encounters.length - 1;
 const over = (w: World): boolean => w.phase === 'choice' || w.phase === 'end';
@@ -120,7 +131,7 @@ function look(w: World, id: GoalId): Omit<GoalNow, 'id' | 'main'> | null {
     case 'hombres': {
       if (!w.setup.squad) return null;
       const gone = losses(w);
-      return { state: gone > SPARE_MEN ? 'lost' : over(w) ? 'done' : 'open', count: [gone, SPARE_MEN] };
+      return { state: gone > spareMen(level) ? 'lost' : over(w) ? 'done' : 'open', count: [gone, spareMen(level)] };
     }
     case 'rondas': return { state: w.encounter >= last(w) ? 'done' : 'open', count: [Math.min(w.encounter + 1, last(w) + 1), last(w) + 1] };
     case 'publico': return { state: marked(w, 'regalo3') ? 'done' : over(w) ? 'lost' : 'open', bar: w.crowd / 100 };
@@ -151,6 +162,29 @@ function look(w: World, id: GoalId): Omit<GoalNow, 'id' | 'main'> | null {
       const now = all.filter((s) => marked(w, s.id)).length;
       return { state: now === all.length ? 'done' : missed(w, 'fire') || w.encounter >= last(w) && w.phase !== 'walk' ? 'lost' : 'open', count: [now, all.length] };
     }
+    case 'porton': {
+      const of = level.encounters.findIndex((e) => e.foes.some((s) => s.kind === 'gate'));
+      const gate = w.foes.find((f) => f.kind === 'gate');
+      const at = { x: level.encounters[of]!.x + 330, z: 55 };
+      return { state: w.encounter > of || gate?.state === 'dead' ? 'done' : 'open', bar: gate ? gate.hp / gate.maxHp : 1, at };
+    }
+    case 'catapultas': return round(w, 'engine');
+    case 'muralla': return w.encounter < w.spots.find((s) => s.kind === 'stair')!.of ? null : { state: round(w, 'stair').state };
+    case 'guardia': {
+      const { relief } = level;
+      return { state: w.encounter >= relief! && w.phase !== 'walk' ? 'done' : 'open', count: [Math.min(w.encounter, relief!), relief!] };
+    }
+    case 'puertas': return round(w, 'bar');
+    case 'arnes': { const s = w.spots.find((o) => o.kind === 'armour')!; return w.encounter < s.of ? null : { state: marked(w, 'arnes') ? 'done' : over(w) ? 'lost' : 'open' }; }
+    // Se vuelca en plena pelea o, muerto Tsotha, se apaga solo.
+    case 'altar': { const s = w.spots.find((o) => o.kind === 'fire')!; return { state: marked(w, s.id) || over(w) ? 'done' : 'open', at: s }; }
+    case 'fosa': { const s = w.spots.find((o) => o.kind === 'grave')!; return w.encounter < s.of || w.encounter === s.of && w.phase === 'walk' ? null : { state: round(w, 'grave').state }; }
+    case 'sala': return { state: w.encounter >= last(w) && w.phase !== 'walk' ? 'done' : 'open', at: { x: level.encounters[last(w)]!.x, z: 50 } };
+    case 'leales': return round(w, 'loyal');
+    // Si nadie se rindió, al final no hay nada que contar.
+    case 'clemencia': return marked(w, 'sangre') ? { state: 'lost' } : !over(w) ? { state: 'open' } : marked(w, 'perdonado') ? { state: 'done' } : null;
+    // Hasta que se está delante no se sabe que hay nada que mirar.
+    case 'rostro': return w.encounter < last(w) || w.phase === 'walk' ? null : { state: marked(w, 'espejo') ? 'done' : marked(w, 'mascara') || over(w) ? 'lost' : 'open' };
     case 'jefe': return w.encounter < last(w) ? null : { state: over(w) ? 'done' : 'open' };
   }
 }
@@ -175,12 +209,13 @@ export function pursue(w: World): void {
 
 /** Lo que da para presumir, y para cobrar algo más. */
 export type Feat = typeof FEAT_IDS[number];
-const FEAT_IDS = ['paga', 'sigilo', 'granero', 'antorchas', 'puerta', 'estandarte', 'bolsa', 'aviso', 'cuerno', 'rio', 'hombres', 'publico', 'cautivo', 'presos', 'corazon', 'fuegos'] as const;
+const FEAT_IDS = ['paga', 'sigilo', 'granero', 'antorchas', 'puerta', 'estandarte', 'bolsa', 'aviso', 'cuerno', 'rio', 'hombres', 'publico', 'cautivo', 'presos', 'corazon', 'fuegos',
+  'catapultas', 'muralla', 'puertas', 'arnes', 'altar', 'fosa', 'leales', 'clemencia', 'rostro'] as const;
 export function featsOf(w: World): Feat[] {
   const done = goalsOf(w).filter((g) => g.state === 'done');
   const has = (id: GoalId): boolean => done.some((g) => g.id === id);
-  // La paga, la bolsa y el Corazón cuentan si se robaron, no si se recogieron al final; lo que se defiende, si queda casi entero.
-  return FEAT_IDS.filter((id) => has(id) && ((id !== 'paga' && id !== 'bolsa' && id !== 'corazon') || marked(w, id)) && ((id !== 'granero' && id !== 'puerta') || w.ward!.hp >= w.ward!.maxHp * WHOLE));
+  // La paga, la bolsa, el Corazón y el altar cuentan si se fue a por ellos, no si cayeron al final; lo que se defiende, si queda casi entero.
+  return FEAT_IDS.filter((id) => has(id) && ((id !== 'paga' && id !== 'bolsa' && id !== 'corazon' && id !== 'altar') || marked(w, id)) && ((id !== 'granero' && id !== 'puerta') || w.ward!.hp >= w.ward!.maxHp * WHOLE));
 }
 /** Desde qué parte de su vida se da por entero lo que se defiende. */
 export const WHOLE = 0.7;

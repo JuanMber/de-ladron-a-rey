@@ -27,6 +27,8 @@ export function kindle(w: World): void {
 export function snuff(w: World): void {
   if (w.phase !== 'fight') return;
   for (const f of w.foes) {
+    // El altar era de Tsotha: lo acusa.
+    if (f.kind === 'warlock' && isFighting(f)) { f.engaged = 0; f.hp = Math.max(1, f.hp - f.maxHp * RULES.altarTakes); setState(f, 'stagger', RULES.heartStuns); }
     if (f.kind !== 'undead' || !isFighting(f)) continue;
     if (f.state === 'down') kill(w, f, 'blade', true);
     else setState(f, 'stagger', RULES.flameStuns);
@@ -46,6 +48,7 @@ export function tearOut(w: World): void {
 /** Con cuánta vida se levanta un muerto al que acaban de tumbar; 0 si ya no se levanta. Con el fuego encendido vuelve una y otra vez, cada vez más flojo. */
 export function risesWith(w: World, f: Fighter, heavy: boolean): number {
   if (!KINDS[f.kind].rises) return 0;
-  if (flameOf(w)) return f.stage < RULES.flameRises ? f.maxHp * 0.6 ** ++f.stage : 0;
+  // En la llanura los levanta Tsotha en persona, y no da abasto.
+  if (flameOf(w)) return f.stage < (w.level.boss === 'warlock' ? 1 : RULES.flameRises) ? f.maxHp * 0.6 ** ++f.stage : 0;
   return f.risen || heavy ? 0 : f.maxHp * 0.6;
 }

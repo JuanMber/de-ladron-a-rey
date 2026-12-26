@@ -33,16 +33,16 @@ Tres etapas, cada una con su mapa de cuatro nodos y su manera de pelear.
 | La aldea | Defensa | Brenna la Loba | Parar las antorchas y apagar el fuego; si arde el granero, pierdes |
 | El puente | Batalla | El campeón del otro bando | Eliges para qué reino luchas; por los boquetes se cae al río |
 | El foso | Arena | El simio gris | Cuatro rondas, un público que paga y un cautivo; se entra solo |
-| La fortaleza | Asalto | El general Ulmar | Derribas la puerta bajo las flechas; cierra la etapa |
+| La fortaleza | Asalto | El general Ulmar | Disparas sus catapultas, echas abajo la puerta y tomas la muralla; cierra la etapa |
 
 **Rey, en Aquilonia, años después.** Mandas: tu tropa pelea contigo y quien cae no vuelve.
 
 | Nodo | Tipo | Jefe | Lo propio |
 |---|---|---|---|
-| La alcoba real | Emboscada | Ascalante | Sin escudo y solo, hasta que llega tu guardia |
+| La alcoba real | Emboscada | Ascalante | Solo y sin escudo: atrancas las puertas y te armas a medio asalto, hasta que llega tu guardia |
 | Las puertas de Shamar | Defensa | Strabonus, rey de Koth | Llevar el estandarte y mandar aguantar; si arde la puerta, pierdes |
-| La llanura de Shamu | Batalla | Tsotha-lanti | Levanta a los caídos, también a los tuyos |
-| La sala del trono | Asalto final | Arpello de Pellia | Se abre tras dos incursiones; cierra la historia |
+| La llanura de Shamu | Batalla | Tsotha-lanti | Levanta a los caídos, también a los tuyos: cierra la fosa y apaga su altar |
+| La sala del trono | Asalto final | Arpello de Pellia | Libera a tus leales, perdona a quien se rinda y desenmascara al usurpador; cierra la historia |
 
 - **Reputación:** cada bando te teme, te contrata o pone precio a tu cabeza. Cambia su moral, los precios, los contratos y si te sigue un cazarrecompensas.
 - **Jefes:** rematarlos o perdonarlos cambia otros nodos. Los que perdonas pueden acabar luchando contigo.
@@ -140,11 +140,16 @@ Lo que un nivel puede pedir, y ya funciona:
   Corazón (`heart`), que también se tocan en plena pelea. Con `riot`, en qué pelea aparecen los presos soltados ([`jail.ts`](src/sim/jail.ts)).
 - Un fuego de brujo encendido levanta a los muertos de su pelea una y otra vez; apagado, deja sombra. Con `dark` en una pelea, `asleep` pide
   que no quede ninguno ([`heist.ts`](src/sim/heist.ts)).
+- Un `spot` también puede ser una catapulta (`engine`) o la escalera de la muralla (`stair`), en [`assault.ts`](src/sim/assault.ts); una puerta que
+  atrancar (`bar`), la armadura (`armour`), una fosa abierta (`grave`), una puerta con leales detrás (`loyal`) o el escudo que enseña la verdad
+  (`mirror`), en [`palace.ts`](src/sim/palace.ts). Con `when`, solo durante su pelea (`fight`) o desde que empieza (`after`).
+- `via` en un enemigo: por dónde entra. Si eso se ha cerrado, no viene. `volley` en una pelea: caen flechas siempre, o mientras quede en pie quien se diga.
+- `spare` en el objetivo `hombres`: cuántas bajas se perdonan.
 
 Cómo queda la pared cuando algo ya está hecho (una reja abierta, una mesa vacía) son los `swaps` de cada sala ([`hall.ts`](src/render/hall.ts)).
 
 Los números están en `RULES`: `wardBurn` a `menDouse` para el fuego, `shadeDepth` para la sombra, `wallEvery` a `bearerHp` para la muralla y el estandarte,
-`gapDepth` a `hornCalls` para el puente, `crowdHits` a `captiveHp` para la arena, y `flameRises` a `heartStuns` para la torre.
+`gapDepth` a `hornCalls` para el puente, `crowdHits` a `captiveHp` para la arena, `flameRises` a `heartStuns` para la torre, y `rockFlight` a `mirrorStuns` para la fortaleza y la etapa de rey.
 
 ## Código
 

@@ -22,7 +22,7 @@ import { drawTurn, drawWatch } from './watch';
 import { choreAt, inShade, lockedAt } from '../sim/chores';
 import { hasKeys, marked } from '../sim/goals';
 import { tips } from '../sim/river';
-import { choreWord, drawBanner, drawErrand, drawGaps, drawPointer, drawSorcery, drawSpots, drawToil, drawTorchMark } from './chores';
+import { choreWord, drawBanner, drawBoulder, drawErrand, drawGaps, drawPointer, drawSorcery, drawSpots, drawToil, drawTorchMark } from './chores';
 import { drawDrop } from './items';
 import { drawGate, drawGatePost } from './siege';
 import { gateKeep } from './crown';
@@ -195,7 +195,7 @@ export class View {
       cutting = f.t >= windup - 3 && f.t < windup + active + 3;
     }
     if (cutting && !CREATURES[f.kind]) {
-      const rig = rigOf(f, w.level.id)!;
+      const rig = rigOf(f, w.level.id, marked(w, 'arnes'))!;
       const s = scaleOf(f);
       const len = weaponLength(f.kind, f.kind === 'hero' ? w.weapon : undefined);
       const turn = spin(w, f);
@@ -271,6 +271,7 @@ export class View {
     drawAims(ctx, w);
     drawBehind(ctx, w);
     drawShots(ctx, w, this.time);
+    drawBoulder(ctx, w);
     if (tipsy > 0.02) this.seeDouble(tipsy);
     this.fx.drawAir(ctx, camX);
     this.taken.length = 0;
@@ -368,7 +369,7 @@ export class View {
     if (ghost) ctx.globalAlpha = ghost;
     if (f.illusion) ctx.globalAlpha = 0.62 + 0.12 * Math.sin(this.time * 9 + f.id);
     if (beast) beast.draw(ctx, f, { flash, tell, danger, time: this.time + f.id * 0.7 }, s);
-    else drawPuppet(ctx, f, rigOf(f, w.level.id)!, { pose: shaken(a.pose, a.jolt, reaction), tell, danger, flash, time: this.time + f.id * 0.7, sway: a.sway, weapon: f.kind === 'hero' ? w.weapon : undefined, shield: f.kind === 'hero' && shielded(w), item: f.kind === 'hero' && f.t < RULES.useAt + (w.using === 'veneno' ? 14 : 0) ? w.using : null, venom: f.kind === 'hero' && w.venom > 0, ...stunt(w, f) });
+    else drawPuppet(ctx, f, rigOf(f, w.level.id, marked(w, 'arnes'))!, { pose: shaken(a.pose, a.jolt, reaction), tell, danger, flash, time: this.time + f.id * 0.7, sway: a.sway, weapon: f.kind === 'hero' ? w.weapon : undefined, shield: f.kind === 'hero' && shielded(w), item: f.kind === 'hero' && f.t < RULES.useAt + (w.using === 'veneno' ? 14 : 0) ? w.using : null, venom: f.kind === 'hero' && w.venom > 0, ...stunt(w, f) });
     if (f.kind === 'hero' && w.webbed > 0) drawWeb(ctx, w.webbed / RULES.webFor, this.time);
     ctx.restore();
   }

@@ -3,6 +3,7 @@ import type { Fighter, Kind, World } from './types';
 import { createFighter, DEPTH, impact, isFighting, isFree, random, release, setState, startAttack, timing } from './fighter';
 import { carryOn, raiseFallen, scorch, walk } from './ai';
 import { bolt } from './morale';
+import { mark, marked } from './goals';
 
 /**
  * Las criaturas. Cada una sale una vez y se vence a su manera:
@@ -201,6 +202,7 @@ export function lumber(w: World, f: Fighter): void {
 /** Bajo la corona no había un hombre. Los suyos no se quedan a verlo. */
 export function unmask(w: World, f: Fighter): void {
   release(w, f);
+  if (!marked(w, 'espejo')) mark(w, 'mascara');
   f.kind = 'naga';
   f.hp = Math.max(f.hp, f.maxHp * 0.36);
   f.stage = 0;

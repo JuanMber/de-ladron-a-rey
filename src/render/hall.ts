@@ -31,8 +31,8 @@ interface Hall {
   swaps?: readonly Swap[];
 }
 
-/** Un trozo de pared que cambia. Coordenadas de su lámina, a tamaño de pantalla; `paint` pinta encima de ella antes de apagarla. */
-export interface Swap { spot: string; chunk: number; box: readonly [x: number, y: number, w: number, h: number]; paint: (ctx: Ctx, art: HTMLImageElement | HTMLCanvasElement | ImageBitmap) => void }
+/** Un trozo de pared que cambia. Coordenadas de su lámina, a tamaño de pantalla; `paint` pinta encima de ella antes de apagarla. `until`: solo se ve hasta que se hace. */
+export interface Swap { spot: string; until?: true; chunk: number; box: readonly [x: number, y: number, w: number, h: number]; paint: (ctx: Ctx, art: HTMLImageElement | HTMLCanvasElement | ImageBitmap) => void }
 
 /** Interior pintado: muros encadenados, losas y fuegos encendidos. */
 export function paintHall(density: number, hall: Hall): Scene {
@@ -78,7 +78,7 @@ export function paintHall(density: number, hall: Hall): Scene {
       near(ctx, camX);
       for (const s of hall.swaps ?? []) {
         const x = placeOf(s) - camX;
-        if (x < VIEW_W && x + s.box[2] > 0 && is(s.spot)) ctx.drawImage(swapped(s), x, top + s.box[1], s.box[2], s.box[3]);
+        if (x < VIEW_W && x + s.box[2] > 0 && is(s.spot) !== (s.until ?? false)) ctx.drawImage(swapped(s), x, top + s.box[1], s.box[2], s.box[3]);
       }
       burn(ctx, fires.filter((_, i) => !out(is, nameOf[i])), camX, time);
       hall.alive?.(ctx, camX, time, is);

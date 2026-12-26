@@ -1,12 +1,14 @@
 import { ATTACKS, KINDS, RULES } from './tuning';
 import type { AttackId, Fighter, Kind, World } from './types';
 import { createFighter, DEPTH, isFighting, isFree, isGone, random, setState, startAttack, timing } from './fighter';
-import { unleash, volley } from './magic';
+import { unleash } from './magic';
+import { callArrows } from './assault';
+import { isClement, rally } from './palace';
 import { drift, grope, isHeadless } from './severed';
 import { unmask, WAYS } from './beasts';
 import { drill } from './lessons';
 import { watch } from './stealth';
-import { mark, isHeartless } from './goals';
+import { mark, marked, isHeartless } from './goals';
 import { laneOpen, moveOn, post, waits, wayOf } from './tactics';
 
 export function walk(f: Fighter, dx: number, dz: number, speed: number): void {
@@ -157,27 +159,30 @@ function bossTurn(w: World, f: Fighter): void {
     else if (f.stage >= 1 && w.frame - f.post > (f.stage >= 3 ? 330 : 460)) {
       f.post = w.frame;
       w.events.push({ type: 'signal', id: f.id, x: f.x, z: f.z });
-      volley(w, f.stage + 2);
+      callArrows(w, f.stage + 2);
     }
   } else if (f.kind === 'outlaw') {
     if (f.stage === 0 && left < 0.55) {
       f.stage = 1;
       w.events.push({ type: 'summon', id: f.id, x: f.x, z: f.z });
-      join(w, 'bandit', w.lockX - 60, 85);
+      // Por la puerta atrancada no entra nadie.
+      if (!marked(w, 'puerta2')) join(w, 'bandit', w.lockX - 60, 85);
       if (!w.setup.fewerFoes) join(w, 'bandit', w.lockX + 1020, 25);
     }
   } else if (f.kind === 'warlock') {
     if ((f.stage === 0 && left < 0.8) || (f.stage === 1 && left < 0.55) || (f.stage === 2 && left < 0.3)) {
       f.stage++;
-      raiseFallen(w, w.setup.fewerFoes ? 1 : 2);
+      if (!marked(w, 'altar')) raiseFallen(w, w.setup.fewerFoes ? 1 : 2);
       blink(w, f);
     } else if (w.frame - f.post > 230 && Math.abs(w.hero.x - f.x) < 150) blink(w, f);
   } else if (f.kind === 'usurper') {
     if (f.stage === 0 && left < 0.7) {
       f.stage = 1;
       w.events.push({ type: 'summon', id: f.id, x: f.x, z: f.z });
-      join(w, 'guard', w.lockX - 60, 25);
-      if (!w.setup.fewerFoes) join(w, 'guard', w.lockX + 1020, 85);
+      if (isClement(w)) { rally(w, w.lockX - 60, 25); if (!w.setup.fewerFoes) rally(w, w.lockX + 1020, 85); } else {
+        join(w, 'guard', w.lockX - 60, 25);
+        if (!w.setup.fewerFoes) join(w, 'guard', w.lockX + 1020, 85);
+      }
     } else if (left < 0.5) unmask(w, f);
   } else if (f.kind === 'priest') {
     if (f.stage === 0 && left < 0.65) { f.stage = 1; raise(w, 2); }

@@ -2,8 +2,8 @@ import { ATTACKS, KINDS, RULES, WEAPONS } from '../src/sim/tuning';
 import { isFighting, isGone, timing } from '../src/sim/fighter';
 import type { Fighter, Input, World } from '../src/sim/types';
 import { canFinish, canSpare, grabTarget, heldFoe, retry, step } from '../src/sim/world';
-import { hasPurse, isStashed, marked } from '../src/sim/goals';
-import { choreAt, isLocked, shadesOf } from '../src/sim/chores';
+import { hasPurse, marked } from '../src/sim/goals';
+import { choreAt, isLocked, isReady, shadesOf } from '../src/sim/chores';
 import { turnsIn } from '../src/sim/stealth';
 import { tips } from '../src/sim/river';
 import { input } from './helpers';
@@ -137,7 +137,7 @@ export const dutiful = (by: Bot): Bot => (w) => {
   const h = w.hero;
   if (h.state === 'toil') return input();
   if (w.phase === 'walk') {
-    const spot = w.spots.find((s) => !marked(w, s.id) && (s.id !== 'paga' || !isStashed(w)) && !isLocked(w, s) && s.of < w.encounter + (w.level.encounters[w.encounter]?.stealth ? 0 : 1) && Math.abs(s.x - h.x) < 1000);
+    const spot = w.spots.find((s) => isReady(w, s) && s.of < w.encounter + (w.level.encounters[w.encounter]?.stealth ? 0 : 1) && Math.abs(s.x - h.x) < 1000);
     if (spot) {
       const [dx, dz] = [spot.x - h.x, spot.z - h.z];
       if (Math.abs(dx) < 30 && Math.abs(dz) < 20) return input({ grab: w.frame % 8 === 0 });
@@ -147,7 +147,7 @@ export const dutiful = (by: Bot): Bot => (w) => {
   const { ward } = w;
   const close = w.foes.some((f) => isFighting(f) && Math.abs(f.x - h.x) < 170);
   // Un fuego de brujo se apaga, y el Corazón se arranca, en cuanto no hay nadie encima.
-  const task = w.phase === 'fight' && w.spots.find((s) => (s.kind === 'fire' || s.kind === 'heart') && s.of === w.encounter && !marked(w, s.id));
+  const task = w.phase === 'fight' && w.spots.find((s) => isReady(w, s));
   if (task && !w.foes.some((f) => isFighting(f) && f.state !== 'down' && Math.abs(f.x - h.x) < 130) && !w.hazards.some((z) => Math.abs(z.x - h.x) < 70) && !w.shots.some((s) => Math.abs(s.x - h.x) < 150)) {
     const [dx, dz] = [task.x - h.x, task.z - h.z];
     if (Math.abs(dx) < 30 && Math.abs(dz) < 20) return input({ grab: w.frame % 8 === 0 });

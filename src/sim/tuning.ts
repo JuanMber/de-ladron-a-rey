@@ -571,6 +571,21 @@ export const RULES = {
   webFor: 210,
   webPace: 0.45,
   webShake: 80,
+  /** La catapulta: lo que tarda la piedra y lo que se lleva de la puerta. */
+  rockFlight: 52,
+  rockDamage: 85,
+  /** Subiendo a la muralla, desde cuándo te pierden de vista. */
+  stairUp: 40,
+  /** Vida que da la armadura. */
+  armourHp: 45,
+  /** La fosa: cuándo sale el primero, cada cuánto salen los demás y cuántos hay. */
+  graveFrom: 200,
+  graveEvery: 390,
+  graveHolds: 4,
+  /** La parte de la vida de Tsotha que se va con su fuego. */
+  altarTakes: 0.25,
+  /** Lo que tarda en rehacerse quien se ve la cara. */
+  mirrorStuns: 170,
   /** El acero ligero apenas araña una puerta. */
   gateLight: 0.3,
   volleyEvery: 250,

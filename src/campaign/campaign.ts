@@ -428,6 +428,10 @@ const FEATS: Readonly<Record<Feat, { label: string; gold: number }>> = {
   bolsa: { label: 'La bolsa, sin que se enterara', gold: 20 }, aviso: { label: 'Nadie avisó al capitán', gold: 10 },
   cuerno: { label: 'El cuerno, callado a tiempo', gold: 15 }, rio: { label: 'Al río con ellos', gold: 15 }, hombres: { label: 'Tu gente, de vuelta', gold: 15 },
   publico: { label: 'La bolsa de las apuestas', gold: 30 }, cautivo: { label: '', gold: 0 }, presos: { label: '', gold: 0 },
+  catapultas: { label: 'Las catapultas, del revés', gold: 15 }, muralla: { label: 'La muralla, tomada', gold: 20 },
+  puertas: { label: 'Las puertas, atrancadas', gold: 10 }, arnes: { label: 'Armado como un rey', gold: 10 },
+  altar: { label: 'El fuego de Tsotha, apagado', gold: 25 }, fosa: { label: 'La fosa, cerrada', gold: 15 },
+  leales: { label: 'Los leales, libres', gold: 15 }, clemencia: { label: 'Nadie rendido murió', gold: 15 }, rostro: { label: 'La Serpiente, desenmascarada', gold: 30 },
   corazon: { label: 'El Corazón, robado a su dueño', gold: 25 }, fuegos: { label: 'La torre, a oscuras', gold: 10 },
 };
 

@@ -9,7 +9,9 @@ import { recoverMorale, scare } from './morale';
 import { walk, join, think } from './ai';
 import { deploy, separate } from './tactics';
 import { LEVELS, type Encounter, type Level, type Spawn } from './levels';
-import { stepMagic, volley } from './magic';
+import { stepMagic } from './magic';
+import { fly as hurl, shower } from './assault';
+import { seep } from './palace';
 import { apply, fester, gather, reach, swap } from './items';
 import { cry, fly, stoke } from './moves';
 import { enrol, firstLesson, teach } from './lessons';
@@ -57,6 +59,7 @@ export function createWorld(seed: number, tuning: Tuning, level: Level = LEVELS.
     bag, using: null, drops: [], venom: 0, scar: 0, falls: 0, fury: 0, heart: 0,
     foes: [], allies: [], shots: [],
     crowd: 0, tricks: [], order: 'follow', rally: 260, reserve: setup.reserve,
+    boulder: null,
     ward: level.ward === undefined ? null : { x: level.ward, z: 8, hp: RULES.wardHp, maxHp: RULES.wardHp, fire: 0 },
     hazards: [], encounter: 0, phase: 'walk', phaseT: 0, ending: null,
     buffer: null, blockHeld: false, aim: null, events: [], nextId: 1, checkpoint: { weapon, uses, wine, ward: RULES.wardHp, reserve: setup.reserve, lost: 0, bag: [...bag], venom: 0, scar: 0, fury: 0, spells: 0, drops: [], crowd: 0 },
@@ -66,6 +69,7 @@ export function createWorld(seed: number, tuning: Tuning, level: Level = LEVELS.
   };
   const from = resumeAt(level, at);
   w.marks = marksBefore(setup.marks, from);
+  w.hero.hp = w.hero.maxHp = vigour(w);
   if (setup.tutorial && from === 0) w.lesson = firstLesson();
   if (from > 0) {
     const e = level.encounters[from]!;
@@ -89,6 +93,9 @@ function createHero(x: number, setup: Setup): Fighter {
   return h;
 }
 
+/** La vida entera del héroe, con la armadura si se la ha puesto. */
+const vigour = (w: World): number => w.setup.maxHp + (marked(w, 'arnes') ? RULES.armourHp : 0);
+
 function setPhase(w: World, phase: World['phase']): void {
   w.phase = phase;
   w.phaseT = 0;
@@ -100,7 +107,7 @@ export const CLAN: Partial<Record<Kind, Kind>> = { soldier: 'clansman', knight: 
 /** Lo que de verdad te espera, con los cambios que trae el mapa. */
 function lineup(w: World, e: Encounter): Spawn[] {
   const all = isAsleep(w) ? e.asleep! : e.foes;
-  const foes = w.setup.fewerFoes ? all.filter((s) => !s.spare) : [...all];
+  const foes = all.filter((s) => !(w.setup.fewerFoes && s.spare) && !(s.via && marked(w, s.via)));
   return w.setup.against === 'clanes' ? foes.map((s) => ({ ...s, kind: CLAN[s.kind] ?? s.kind })) : foes;
 }
 
@@ -182,10 +189,11 @@ export function retry(w: World): void {
   // Lo que pasó en la pelea que se repite no ha pasado.
   w.marks = marksBefore(w.marks, w.encounter);
   w.effort = {};
+  w.boulder = null;
   const x = isSly(w) ? e.x - PROWL_FROM + 60 : e.x;
   w.hero = createHero(x, w.setup);
   w.scar = w.checkpoint.scar;
-  w.hero.hp = w.hero.maxHp = Math.max(40, w.setup.maxHp - w.scar);
+  w.hero.hp = w.hero.maxHp = Math.max(40, vigour(w) - w.scar);
   w.bag = [...w.checkpoint.bag];
   w.venom = w.checkpoint.venom;
   w.fury = w.checkpoint.fury;
@@ -634,6 +642,7 @@ function collect(w: World): void {
 
 function clearEncounter(w: World, unseen: boolean): void {
   if (unseen) { w.stats.unseen++; mark(w, 'calma'); } else { collect(w); takeKeys(w, w.foes.filter((f) => f.encounter === w.encounter)); }
+  if (w.foes.some((f) => f.encounter === w.encounter && f.state === 'surrender')) mark(w, 'perdonado');
   pocket(w);
   weigh(w);
   disband(w);
@@ -777,11 +786,9 @@ export function step(w: World, input: Input): void {
     for (const f of w.allies) resolveAttack(w, f, open);
   }
   if (w.phase === 'fight' && w.phaseT % RULES.reinforceEvery === 0) reinforce(w);
-  const e = w.level.encounters[w.encounter];
-  if (e?.volley && w.phase === 'fight' && w.phaseT % RULES.volleyEvery === 120) {
-    w.events.push({ type: 'signal', id: -1, x: h.x, z: h.z });
-    volley(w);
-  }
+  shower(w);
+  hurl(w);
+  seep(w);
 
   const unaware = w.phase === 'prowl' ? w.foes.filter((f) => !f.aware) : [];
   resolveAttack(w, h, w.foes);

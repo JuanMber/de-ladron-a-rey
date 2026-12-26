@@ -31,17 +31,20 @@ export type Order = 'follow' | 'charge' | 'hold';
 /** Lo que se viene a hacer en una incursión. */
 export type GoalId = 'paga' | 'sacos' | 'sigilo' | 'granero' | 'antorchas' | 'puerta' | 'estandarte' | 'jefe'
   | 'bolsa' | 'aviso' | 'orilla' | 'cuerno' | 'rio' | 'hombres' | 'rondas' | 'publico' | 'cautivo'
-  | 'salida' | 'llaves' | 'cosas' | 'presos' | 'corazon' | 'fuegos';
+  | 'salida' | 'llaves' | 'cosas' | 'presos' | 'corazon' | 'fuegos'
+  | 'porton' | 'catapultas' | 'muralla' | 'guardia' | 'puertas' | 'arnes' | 'altar' | 'fosa' | 'sala' | 'leales' | 'clemencia' | 'rostro';
 export type GoalState = 'open' | 'done' | 'lost';
 
 /** Algo que se hace con las manos y cuántos fotogramas pide. */
 export interface Chore { id: string; x: number; z: number; need: number }
 /**
  * Un carro o una tienda que registrar, y a qué pelea pertenece. Lo demás que pide las manos lleva `kind`: una celda cerrada, la puerta
- * tras la que guardan tus cosas, un fuego de brujo que apagar o el Corazón del Elefante. Los dos últimos, también en plena pelea.
+ * tras la que guardan tus cosas, un fuego de brujo que apagar, el Corazón del Elefante, una catapulta, la escalera de la muralla, una puerta
+ * que atrancar, la armadura, una fosa abierta, una puerta con leales detrás o un escudo tapado. Los de `HOT`, también en plena pelea.
+ * `when`: solo durante su pelea, o desde que empieza.
  */
-export interface Spot extends Chore { of: number; gold?: number; kind?: SpotKind }
-export type SpotKind = 'cell' | 'gear' | 'fire' | 'heart';
+export interface Spot extends Chore { of: number; gold?: number; kind?: SpotKind; when?: 'fight' | 'after' }
+export type SpotKind = 'cell' | 'gear' | 'fire' | 'heart' | 'engine' | 'stair' | 'bar' | 'armour' | 'grave' | 'loyal' | 'mirror';
 
 export type Mood = 'firm' | 'doubt' | 'flee' | 'surrender';
 
@@ -243,6 +246,7 @@ export type SimEvent =
     | 'robbed' | 'keys' | 'raised' | 'alarm' | 'drink' | 'drunk' | 'noWine' | 'sated' | 'spilt' | 'weaponBreak' | 'collapse' | 'rise' | 'summon' | 'blink' | 'vanish' | 'cast' | 'shove'
     | 'order' | 'reinforced' | 'fallen' | 'howl' | 'signal' | 'thud' | 'gateBreak' | 'wardHit' | 'wardLost' | 'behead'
     | 'fiend' | 'lurk' | 'emerge' | 'crack' | 'molten' | 'mend' | 'unmask' | 'climb' | 'webbed' | 'respite'
+    | 'turned' | 'quiet' | 'crash' | 'climbs' | 'sworn'
     | 'cry' | 'furious' | 'notYet' | 'cantDrink' | 'noItem' | 'noTarget' | 'asleep' | 'dazed' | 'fester';
     id: number;
   } & At
@@ -336,6 +340,9 @@ export interface Ward {
   fire: number;
 }
 
+/** Una piedra en el aire: de dónde sale, contra qué va (`null`, las almenas) y cuánto lleva. */
+export interface Boulder { x: number; to: number | null; t: number }
+
 export interface Stats {
   frames: number; deaths: number; finished: number; killed: number; fled: number; hitsTaken: number; robbed: number; unseen: number;
   /** Hombres de la tropa que han caído. */
@@ -355,6 +362,7 @@ export interface World {
   hitstop: number;
   shake: number;
   camX: number;
+  boulder: Boulder | null;
   /** Donde se clava la cámara durante la pelea. */
   lockX: number;
   /** El cazarrecompensas ronda este encuentro y aún no ha entrado. */

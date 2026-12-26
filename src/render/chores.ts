@@ -1,8 +1,8 @@
 import { RULES } from '../sim/tuning';
-import { choreAt, isLocked, shadesOf } from '../sim/chores';
+import { choreAt, isLocked, isReady, shadesOf } from '../sim/chores';
 import { isFighting } from '../sim/fighter';
 import { tips } from '../sim/river';
-import { holdsLine, isHeartless, isPlanted, isStashed, LINE, marked } from '../sim/goals';
+import { holdsLine, isHeartless, isPlanted, LINE, marked } from '../sim/goals';
 import { flameOf } from '../sim/heist';
 import type { Spot, SpotKind, World } from '../sim/types';
 import { VIEW_W } from '../sim/world';
@@ -28,11 +28,11 @@ export function drawSpots(ctx: Ctx, w: World, time: number): void {
   }
   for (const s of w.spots) {
     const x = s.x - w.camX;
-    if (x < -60 || x > VIEW_W + 60 || marked(w, s.id) || (s.id === 'paga' && isStashed(w))) continue;
+    if (x < -60 || x > VIEW_W + 60 || !(isReady(w, s) || (isLocked(w, s) && !marked(w, s.id)))) continue;
     const { hue, tint, y } = LOOKS[s.kind ?? 'loot'];
     // Sin llave no hay nada que hacer: apenas un reflejo en el hierro.
     const shut = isLocked(w, s);
-    const hot = w.phase === 'fight' && s.of === w.encounter && (s.kind === 'fire' || s.kind === 'heart');
+    const hot = w.phase === 'fight';
     const big = s.id === 'paga' || hot ? 1.5 : 1;
     const beat = 0.6 + 0.4 * Math.sin(time * 3 + s.x);
     if (!shut) glow(ctx, x, GROUND - y + 4, 120 * big, 100 * big, 0.3 + 0.25 * beat, hue);
@@ -53,6 +53,8 @@ export function drawSpots(ctx: Ctx, w: World, time: number): void {
 const LOOKS: Record<SpotKind | 'loot', { hue: Hue; tint: string; y: number }> = {
   loot: { hue: 'fire', tint: '255,226,150', y: 56 }, cell: { hue: 'steel', tint: '236,232,220', y: 120 }, gear: { hue: 'fire', tint: '255,226,150', y: 100 },
   fire: { hue: 'witch', tint: '206,255,170', y: 78 }, heart: { hue: 'ruby', tint: '255,190,176', y: 128 },
+  engine: { hue: 'fire', tint: '255,226,150', y: 96 }, stair: { hue: 'fire', tint: '255,226,150', y: 110 }, bar: { hue: 'fire', tint: '255,226,150', y: 128 }, armour: { hue: 'steel', tint: '236,240,250', y: 150 },
+  grave: { hue: 'witch', tint: '206,255,170', y: 44 }, loyal: { hue: 'fire', tint: '255,226,150', y: 128 }, mirror: { hue: 'steel', tint: '236,240,250', y: 62 },
 };
 
 /** Qué se puede hacer aquí con las manos. */
@@ -63,6 +65,13 @@ export function choreWord(w: World): string {
     case 'cell': return 'Abrir la celda';
     case 'gear': return 'Recuperar tus cosas';
     case 'fire': return 'Apagar el fuego verde';
+    case 'engine': return 'Disparar';
+    case 'stair': return 'Subir a la muralla';
+    case 'bar': return 'Atrancar la puerta';
+    case 'armour': return 'Ponértela';
+    case 'grave': return 'Echar la losa';
+    case 'loyal': return 'Quitar la tranca';
+    case 'mirror': return 'Destapar el escudo';
     case 'heart': return w.phase === 'fight' ? 'Arrancar el Corazón' : 'Coger el Corazón';
     default: return c.id === 'fuego' ? 'Apagar el fuego' : c.id === 'paga' ? 'Abrir el cofre' : 'Registrar';
   }
@@ -90,6 +99,31 @@ export function drawSorcery(ctx: Ctx, w: World, time: number): void {
     glow(ctx, w.hero.x - w.camX, GROUND + w.hero.z - w.hero.lift - 92, 110, 110, 0.25 + 0.4 * beat, 'ruby');
   }
 }
+
+/** La piedra de la catapulta, dando vueltas, y su sombra en el suelo. */
+export function drawBoulder(ctx: Ctx, w: World): void {
+  const b = w.boulder;
+  if (!b) return;
+  const k = b.t / RULES.rockFlight;
+  const to = (b.to ?? b.x + 420) - w.camX;
+  const x = b.x - w.camX + (to - b.x + w.camX) * k;
+  const y = GROUND - 120 - Math.sin(k * Math.PI) * 170 - (b.to === null ? k * 150 : 0);
+  ctx.fillStyle = 'rgba(6,4,7,.45)';
+  ctx.beginPath(); ctx.ellipse(x, GROUND + 40, 30, 7, 0, 0, 7); ctx.fill();
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(k * 7);
+  const g = ctx.createRadialGradient(-7, -8, 2, 0, 0, 24);
+  g.addColorStop(0, '#a39c92'); g.addColorStop(0.55, '#5d5650'); g.addColorStop(1, '#2a2524');
+  ctx.fillStyle = g;
+  ctx.strokeStyle = '#141011';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  for (const [px, py] of ROCK) ctx.lineTo(px, py);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+const ROCK = [[-20, -6], [-11, -19], [6, -21], [19, -10], [21, 7], [9, 20], [-8, 19], [-21, 9]] as const;
 
 /** El aro que se cierra mientras se trabaja. */
 export function drawToil(ctx: Ctx, w: World, y: number): void {

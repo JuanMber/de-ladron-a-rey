@@ -5,7 +5,7 @@ import { outlives } from './severed';
 import { hide, isPlated, rebound, yields, rouse } from './beasts';
 import { stoke } from './moves';
 import { envenom } from './items';
-import { losses, mark } from './goals';
+import { isBare, losses, mark } from './goals';
 import { plunge, tips } from './river';
 import { risesWith } from './heist';
 
@@ -67,7 +67,7 @@ export function specOf(w: World, f: Fighter, id: AttackId): AttackSpec {
 }
 
 /** El héroe lleva escudo y le queda una mano para él. */
-export const shielded = (w: World): boolean => w.setup.veteran && !w.setup.bare && !WEAPONS[w.weapon].twoHands;
+export const shielded = (w: World): boolean => w.setup.veteran && !isBare(w) && !WEAPONS[w.weapon].twoHands;
 
 /** En clase, y en las primeras peleas de la primera incursión, se avisa con más tiempo. */
 const patience = (w: World): number => (inClass(w) ? LEARNING.windup : w.setup.novice ? LEARNING.novice[w.encounter] ?? 1 : 1);
@@ -167,7 +167,7 @@ export function kill(w: World, f: Fighter, by: 'blade' | 'finisher', heavy = fal
     w.events.push({ type: 'surrender', id: f.id, x: f.x, z: f.z });
     return;
   }
-  if (f.captive) mark(w, 'sangre');
+  if (f.captive || (f.mood === 'surrender' && w.phase !== 'choice')) mark(w, 'sangre');
   f.hp = 0;
   if (KINDS[f.kind].boss && !KINDS[f.kind].passing && by === 'blade') {
     setState(f, 'kneel');
@@ -378,10 +378,15 @@ function batter(w: World, gate: Fighter, { id, attacker, fromX }: Blow): void {
   const arm = WEAPONS[w.weapon];
   const big = id === 'heavy' || id === 'leap';
   const damage = !mine ? 3 : big ? heft(w, id) * Math.max(arm.damage, arm.shieldDamage * 0.6) : heft(w, id) * RULES.gateLight * arm.damage;
+  if (mine) impact(w, big ? 9 : 3, big ? 9 : 2);
+  crack(w, gate, damage, (gate.x + fromX) / 2, attacker.z);
+}
+
+/** Lo que le quita un golpe a la puerta, venga de donde venga. */
+export function crack(w: World, gate: Fighter, damage: number, x: number, z: number): void {
   gate.hp -= damage;
   gate.sinceHit = 0;
-  w.events.push({ type: 'thud', id: gate.id, x: (gate.x + fromX) / 2, z: attacker.z });
-  if (mine) impact(w, big ? 9 : 3, big ? 9 : 2);
+  w.events.push({ type: 'thud', id: gate.id, x, z });
   if (gate.hp > 0) return;
   gate.hp = 0;
   setState(gate, 'dead');

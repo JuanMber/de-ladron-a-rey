@@ -87,7 +87,7 @@ function pick(w: World, f: Fighter): Fighter | null {
     // El rey los quiere cerca, o plantados en su sitio.
     if (w.setup.king && w.order === 'follow' && Math.abs(o.x - w.hero.x) > RULES.followReach) continue;
     if (w.setup.king && w.order === 'hold' && Math.abs(o.x - w.rally) > RULES.holdReach) continue;
-    const score = Math.abs(o.x - f.x) + Math.abs(o.z - f.z) + (KINDS[o.kind].still ? 2000 : 0) - (KINDS[o.kind].arson ? 260 : 0) - (o.id === f.prey ? 80 : 0);
+    const score = Math.abs(o.x - f.x) + Math.abs(o.z - f.z) + (KINDS[o.kind].still ? 2000 : 0) - (KINDS[o.kind].arson ? 260 : 0) - (w.order === 'charge' && ATTACKS[KINDS[o.kind].attacks[0]!]?.ranged ? 600 : 0) - (o.id === f.prey ? 80 : 0);
     if (score < least) { least = score; best = o; }
   }
   f.prey = best?.id ?? 0;

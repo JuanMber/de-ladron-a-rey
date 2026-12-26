@@ -289,9 +289,9 @@ export const KOTHIAN: Rig = {
 };
 
 /** El muñeco de cada uno. El héroe cambia con la etapa; de rey, también su guardia y el ejército de Koth. */
-export function rigOf(f: Pick<Fighter, 'kind' | 'ally' | 'companion'>, id: LevelId): Rig | undefined {
+export function rigOf(f: Pick<Fighter, 'kind' | 'ally' | 'companion'>, id: LevelId, armed = false): Rig | undefined {
   const { stage } = nodeOf(id);
-  if (f.kind === 'hero' && stage !== 'ladron') return stage !== 'rey' ? VETERAN : id === 'alcoba' ? IN_BED : KING;
+  if (f.kind === 'hero' && stage !== 'ladron') return stage !== 'rey' ? VETERAN : id === 'alcoba' && !armed ? IN_BED : KING;
   if (stage === 'rey' && f.kind === 'soldier' && f.ally && !f.companion) return DRAGON;
   if (f.kind === 'merc' && !f.ally && (id === 'shamar' || id === 'shamu')) return KOTHIAN;
   return RIGS[f.kind];

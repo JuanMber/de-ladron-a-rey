@@ -5,11 +5,11 @@ import { isFighting, isGone, timing } from './sim/fighter';
 import { ATTACKS, ITEMS, KINDS, RULES, WEAPONS } from './sim/tuning';
 import type { Fighter, Hazard, SpotKind, World } from './sim/types';
 import { canFinish, grabTarget, heldFoe } from './sim/world';
-import { inShade, isLocked } from './sim/chores';
+import { inShade, isLocked, isReady } from './sim/chores';
 import { tips } from './sim/river';
 import { choreWord } from './render/chores';
 import { linesOf, wallWord } from './ui/goals';
-import { hasKeys, marked, isStashed } from './sim/goals';
+import { hasKeys, marked } from './sim/goals';
 
 /**
  * Modo por turnos: el juego espera a que le digan qué hacer. Sirve para que juegue quien no llega a tiempo, como una IA.
@@ -46,7 +46,8 @@ export interface TurnOptions {
   alert?: boolean;
 }
 
-const GLINTS: Record<SpotKind | 'loot', string> = { loot: 'brilla algo que registrar', cell: 'celda con alguien dentro', gear: 'puerta tras la que guardan tus cosas', fire: 'fuego verde encendido', heart: 'el Corazón del Elefante, en su mesa' };
+const GLINTS: Record<SpotKind | 'loot', string> = { loot: 'brilla algo que registrar', cell: 'celda con alguien dentro', gear: 'puerta tras la que guardan tus cosas', fire: 'fuego verde encendido', heart: 'el Corazón del Elefante, en su mesa',
+  engine: 'catapulta cargada', stair: 'escalera a la muralla', bar: 'puerta sin atrancar', armour: 'tu armadura', grave: 'fosa abierta: salen muertos', loyal: 'puerta con guardias tuyos encerrados', mirror: 'un escudo tapado con un paño' };
 
 /** Traduce «derecha golpe» o «ir:3» a teclas pulsadas. */
 export function keysFor(w: World, words: readonly string[]): string[] {
@@ -87,7 +88,7 @@ export function describe(w: World): string {
   for (const g of linesOf(w)) lines.push(`  objetivo${g.main ? '' : ' secundario'}: ${g.text}${g.state === 'open' ? '' : g.state === 'done' ? ' (cumplido)' : ' (perdido)'}`);
   if (wallWord(w)) lines.push(`  ${wallWord(w)}`);
   for (const [a, b] of w.level.gaps ?? []) if (b > w.camX && a < w.camX + 960) lines.push(`  boquete en el pretil: de dx ${Math.round(a - h.x)} a ${Math.round(b - h.x)}, al fondo (profundidad hasta ${RULES.gapDepth})`);
-  for (const s of w.spots) if (!marked(w, s.id) && !(s.id === 'paga' && isStashed(w)) && s.x > w.camX && s.x < w.camX + 960) lines.push(`  ${GLINTS[s.kind ?? 'loot']}${isLocked(w, s) ? ' (cerrada, sin llaves no se abre)' : ''}: dx ${Math.round(s.x - h.x)}, dz ${Math.round(s.z - h.z)}`);
+  for (const s of w.spots) if ((isReady(w, s) || isLocked(w, s) && !marked(w, s.id)) && s.x > w.camX && s.x < w.camX + 960) lines.push(`  ${GLINTS[s.kind ?? 'loot']}${isLocked(w, s) ? ' (cerrada, sin llaves no se abre)' : ''}: dx ${Math.round(s.x - h.x)}, dz ${Math.round(s.z - h.z)}`);
   for (const f of [...w.foes, ...w.allies]) {
     const off = f.x - w.camX;
     if (isGone(f) || f.hidden || off < -60 || off > 1020) continue;

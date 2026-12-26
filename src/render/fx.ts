@@ -231,12 +231,24 @@ if (kind === 'undead') { this.spray('smoke', 16, e.x, e.z, chest - 26, 0, 1, 'as
         case 'swap': this.say(0, `A mano: ${ITEMS[e.item].short}`, '#ffd9a0'); break;
         case 'took':
           if (e.kind === 'fire') { this.spray('smoke', 18, e.x, 0, 150, 0, 1.2, 'ash'); this.spray('spark', 14, e.x, 0, 150, 0, 1, '#b8f090'); break; }
+          if (e.kind === 'engine') { this.spray('dust', 22, e.x, 0, 30, 0, 1.4, 'dust'); this.spray('chunk', 6, e.x, 0, 90, 1, 1, '#5a3d2c'); this.say(0, '¡Fuego!', '#ffd76a'); break; }
+          if (e.kind === 'stair') { this.spray('spark', 24, e.x, 0, 120, 0, 1.3, '#ffd76a'); this.say(0, '¡La muralla es nuestra!', '#ffd76a'); break; }
+          if (e.kind === 'bar') { this.spray('dust', 14, e.x, 0, 120, 0, 1, 'dust'); this.say(0, 'Atrancada', '#ffd76a'); break; }
+          if (e.kind === 'armour') { this.burst('steel', e.x, 20, 110, 1, 190); this.say(0, `Armadura: +${RULES.armourHp} de vida y escudo`, '#ffd76a'); break; }
+          if (e.kind === 'grave') { for (const d of [-60, 0, 60]) this.spray('dust', 14, e.x + d, 4, 12, 0, 1.6, 'dust'); this.spray('smoke', 16, e.x, 0, 20, 0, 1.1, 'witch'); this.say(0, 'Descansad', '#ffd76a'); break; }
+          if (e.kind === 'loyal') { this.spray('dust', 14, e.x, 0, 90, 0, 1, 'dust'); break; }
+          if (e.kind === 'mirror') { this.burst('steel', e.x, 0, 70, 1, 260); this.spray('spark', 40, e.x, 0, 70, 0, 1.7, '#ffe9b0'); this.say(0, 'Mírate', '#ffd76a'); break; }
           if (e.kind === 'heart') { this.spray('spark', 40, e.x, 0, 120, 0, 1.6, '#ff7a6a'); this.say(0, '¡El Corazón del Elefante!', '#ff9a8a'); break; }
           if (e.kind === 'cell') { this.spray('dust', 14, e.x, 0, 20, 0, 1.2, 'dust'); this.say(0, '¡Fuera de ahí!', '#ffd76a'); break; }
           this.spray('spark', e.gold ? 14 : 34, e.x, e.z, 60, 0, e.gold ? 1 : 1.5, '#ffd76a');
           this.say(0, e.gold ? `+${e.gold} de oro` : e.kind === 'gear' ? 'Lo tuyo, de vuelta' : '¡La paga es tuya!', '#ffd76a');
           break;
         case 'keys': this.spray('spark', 16, e.x, e.z, 90, 0, 1, '#ffd76a'); this.say(0, '¡Las llaves!', '#ffd76a'); break;
+        case 'crash': this.spray('chunk', 26, e.x, 0, 300, 0, 1.6, '#6b645c'); this.spray('dust', 16, e.x, 0, 280, 0, 1.6, 'dust'); break;
+        case 'turned': this.say(0, '¡Tirad!', '#ffd76a'); break;
+        case 'climbs': this.spray('smoke', 14, e.x, e.z, 12, 0, 1, 'witch'); this.spray('dust', 8, e.x, e.z, 6, 0, 1, 'dust'); break;
+        case 'sworn': this.say(e.id, '¡Por el rey!', '#ffd76a'); break;
+        case 'quiet': break;
         case 'riot': this.say(e.id, '¡Con el cimmerio!', '#ffd76a'); break;
         case 'raised': this.spray('spark', 22, e.x, e.z, 20, 0, 1.3, '#b8f090'); this.say(e.id, 'Lo levanta el fuego', '#b8f090'); break;
         case 'doused': this.spray('smoke', 9, w.hero.x + w.hero.facing * 50, e.z, 60, 0, 1, 'ash'); if ((w.ward?.fire ?? 0) <= 0) this.say(0, 'Fuego apagado', '#cfe0ee'); break;

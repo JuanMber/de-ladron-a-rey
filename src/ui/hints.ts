@@ -1,6 +1,7 @@
 import type { LevelId } from '../sim/levels';
 import { ITEMS } from '../sim/tuning';
 import { inShade } from '../sim/chores';
+import { isBare } from '../sim/goals';
 import type { Hurt, ItemId, Lesson, LessonId, World } from '../sim/types';
 
 /** Un consejo por encuentro: [con teclado, con pantalla táctil]. */
@@ -59,14 +60,14 @@ const HINTS: Record<LevelId, readonly (Hint | null)[]> = {
   fortaleza: [
     null,
     null,
-    ['A la puerta, golpe pesado: K. El ligero apenas la araña', 'A la puerta, golpe pesado. El ligero apenas la araña'],
-    null,
-    ['Ulmar carga y pide flechas a los suyos. No te quedes quieto', 'Ulmar carga y pide flechas a los suyos. No te quedes quieto'],
+    ['Detrás de ti tienes otra catapulta: I, y revienta la puerta. O a golpes pesados, con K', 'Detrás de ti tienes otra catapulta: Agarrar, y revienta la puerta. O a golpes pesados'],
+    ['Tiran desde arriba. Hazte sitio y sube por la escalera con I: arriba no te alcanzan', 'Tiran desde arriba. Hazte sitio y sube por la escalera con Agarrar: arriba no te alcanzan'],
+    ['Ulmar carga de lejos, y pedirá flechas. Mira quién tiene la muralla', 'Ulmar carga de lejos, y pedirá flechas. Mira quién tiene la muralla'],
   ],
   alcoba: [
     ['No tienes escudo: aquí se para con la espada y se esquiva', 'No tienes escudo: aquí se para con la espada y se esquiva'],
-    null,
-    ['Aguanta. Tus Dragones suben por la escalera', 'Aguanta. Tus Dragones suben por la escalera'],
+    ['Cuando caigan estos, atranca también esa puerta', 'Cuando caigan estos, atranca también esa puerta'],
+    ['Tu armadura está en la percha. Tarda en abrocharse: ve a ratos, con I. Lo hecho no se pierde', 'Tu armadura está en la percha. Tarda en abrocharse: ve a ratos, con Agarrar. Lo hecho no se pierde'],
     ['Ya no estás solo. Con O das órdenes: Conmigo, Cargad, Aguantad', 'Ya no estás solo. Con Orden mandas: Conmigo, Cargad, Aguantad'],
   ],
   shamar: [
@@ -78,15 +79,15 @@ const HINTS: Record<LevelId, readonly (Hint | null)[]> = {
   ],
   shamu: [
     null,
-    ['Las flechas te buscan a ti: muévete o levanta el escudo', 'Las flechas te buscan a ti: muévete o levanta el escudo'],
-    ['Los muertos se levantan. Acábalos con K o rematándolos', 'Los muertos se levantan. Acábalos con el golpe pesado o rematándolos'],
-    ['Tsotha-lanti levanta a los caídos, también a los tuyos', 'Tsotha-lanti levanta a los caídos, también a los tuyos'],
+    ['Las flechas son de sus arqueros. Manda Cargad con O y los tuyos irán a por ellos', 'Las flechas son de sus arqueros. Manda Cargad con Orden y los tuyos irán a por ellos'],
+    ['Salen de esa fosa. Que los tuyos aguanten, y tú echa la losa encima con I', 'Salen de esa fosa. Que los tuyos aguanten, y tú echa la losa encima con Agarrar'],
+    ['Mientras arda el altar, los muertos no paran. Hazte sitio y apágalo con I', 'Mientras arda el altar, los muertos no paran. Hazte sitio y apágalo con Agarrar'],
   ],
   trono: [
     null,
-    ['Dos brutos con escudo: que los tuyos entretengan a uno', 'Dos brutos con escudo: que los tuyos entretengan a uno'],
+    ['Dos brutos. Tras esa puerta hay guardias tuyos: ábrela con I y pelearán contigo', 'Dos brutos. Tras esa puerta hay guardias tuyos: ábrela con Agarrar y pelearán contigo'],
     null,
-    ['Arpello carga desde lejos. Brillo rojo: esquívalo', 'Arpello carga desde lejos. Brillo rojo: esquívalo'],
+    ['Arpello carga desde lejos. Y algo brilla bajo un paño, junto al trono', 'Arpello carga desde lejos. Y algo brilla bajo un paño, junto al trono'],
   ],
 };
 
@@ -204,7 +205,7 @@ export function moveList(w: World, touch: boolean): string {
   if (w.setup.king) rows.push(['Dar órdenes', 'O', 'Orden']);
   rows.push(['Tajo al rodar', 'Espacio, J', 'Esquivar, Ligero'], ['Salto con mazazo', 'Espacio, K', 'Esquivar, Pesado']);
   if (w.setup.veteran) rows.push(['Molinete', 'L + K', 'Bloquear + Pesado']);
-  if (w.setup.veteran && !w.setup.bare) rows.push(['Empellón', 'L + J', 'Bloquear + Ligero']);
+  if (w.setup.veteran && !isBare(w)) rows.push(['Empellón', 'L + J', 'Bloquear + Ligero']);
   if (w.setup.king) rows.push(['Grito de guerra, con la furia llena', 'F', 'Grito']);
   if (w.bag.length) rows.push([ITEMS[w.bag[0]!].name, 'E', ITEMS[w.bag[0]!].short]);
   if (w.bag.length > 1) rows.push(['Cambiar de objeto', 'L + E', `Bloquear + ${ITEMS[w.bag[0]!].short}`]);
@@ -215,6 +216,11 @@ export function moveList(w: World, touch: boolean): string {
 export const RIOT = 'El motín: los que has soltado pelean contigo. Que te quiten gente de encima y ve a por el bruto';
 export const PARTING = 'Se van por el desagüe. Tú no cabes entre los hierros: tu salida es por encima del sacerdote';
 export const CAPTIVE = 'El cautivo se rinde. Si lo dejas en paz, peleará a tu lado en la última ronda. Si lo rematas, la grada rugirá';
+/** Se acaba quien tiraba las flechas; y las que Ulmar pide le caen a él. */
+export const QUIET = 'Se acabaron las flechas';
+export const TURNED = 'Ulmar pide flechas, y la muralla se las da: a él';
+export const BATTERED = 'La piedra ha dado en las almenas: arriba quedan la mitad de los arqueros';
+export const CLEMENT = 'Arpello llama a la guardia, y la guardia viene a por él. Se ha corrido la voz de quién perdona';
 export const HEADLESS = 'La cabeza manda: pégale cuando baje. Si tumbas el cuerpo, bajará a levantarlo';
 /** Cuando cae Ascalante y llega lo que Toth-Amón mandó. */
 export const FIEND = 'Algo corre por las sombras. No le pegas hasta que salta y aterriza';
