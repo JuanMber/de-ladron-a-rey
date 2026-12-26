@@ -1,212 +1,175 @@
 import type { StageId } from '../campaign/campaign';
 import type { LevelId } from '../sim/levels';
 import type { Mixer } from './mixer';
-import { CUES, pieceFor, read, type Cue, type Drum, type Mood, type Part, type Piece, type Section, type Who } from './score';
 
-const FILES = import.meta.glob<string>('./orquesta/*.mp3', { query: '?inline', import: 'default', eager: true });
+/** Las pistas pesan demasiado para ir dentro de la página: se piden aparte. Abriendo el archivo suelto no hay música. */
+const FOLDER = './pistas/';
 
-/** Sitio en el escenario, cuánto va al eco, cuánto tarda en entrar la nota y cuánto en irse. */
-const SEATS: Record<Who | 'coro', readonly [pan: number, wet: number, attack: number, release: number]> = {
-  cello: [0.3, 0.5, 0.08, 0.35], arco: [0.22, 0.25, 0.004, 0.12], violin: [-0.35, 0.55, 0.07, 0.35], tremolo: [-0.2, 0.55, 0.15, 0.5],
-  trompa: [-0.15, 0.55, 0.03, 0.22], trombon: [0.25, 0.45, 0.02, 0.2], golpe: [0.2, 0.4, 0.004, 0.15], trompeta: [0.1, 0.45, 0.015, 0.16],
-  oboe: [-0.1, 0.5, 0.02, 0.16], arpa: [-0.4, 0.5, 0.002, 0.9], coro: [0, 0.35, 0.6, 1],
-};
-/** Quien suele llevar la melodía va por delante del acompañamiento. */
-const FORWARD: Partial<Record<Who | 'coro', number>> = { oboe: 1.5, trompeta: 1.55, trompa: 1.45, violin: 1.8, trombon: 1.15 };
-const DRUM_PAN: Partial<Record<Drum, number>> = { caja: -0.3, tek: 0.3, mano: -0.2, yunque: 0.4, pandereta: 0.45, cascabel: -0.45, tambor: 0.12 };
-/** El timbal grabado da un do sostenido algo alto; todo está en re. */
-const TIMPANI = 2 ** (0.62 / 12);
-const HIT: Record<string, number> = { X: 1, x: 0.62, o: 0.36 };
-/** Lo más que da de sí una grabación antes de que empiece a apagarse. */
-const AHEAD = 0.18;
+/** Desde y hasta qué segundo se repite cada pista. Las que no lo dicen suenan una vez. */
+export const TRACKS = {
+  tema: null, ascenso: null, caida: null, 'victoria-ladron': null, 'victoria-mercenario': null, 'victoria-rey': null,
+  'mapa-ladron': [29.6054, 61.2011], 'mapa-mercenario': [9.1254, 69.2077], 'mapa-rey': [6.3507, 69.9039],
+  'camino-ladron': [17.1828, 44.3318], 'camino-mercenario': [7.651, 34.9063], 'camino-rey': [3.3785, 55.378],
+  'pelea-ladron': [26.4359, 67.8286], 'pelea-mercenario': [3.3785, 47.8312], 'pelea-rey': [5.0503, 49.0556],
+  acecho: [2.5426, 31.1121], silencio: [4.0287, 31.9955],
+  'jefe-callejon': [18.8778, 47.3537], 'jefe-caravana': [23.3825, 57.6024], 'jefe-mazmorras': [18.9359, 50.0389], 'jefe-torre': [18.9359, 51.1516],
+  'jefe-aldea': [16.579, 53.2407], 'jefe-puente': [4.5047, 58.2413], 'jefe-foso': [1.8344, 59.2118], 'jefe-fortaleza': [11.2501, 36.7102],
+  'jefe-alcoba': [21.0024, 51.4916], 'jefe-shamar': [9.3112, 36.9987], 'jefe-shamu': [4.6672, 36.9577], 'jefe-trono': [19.5396, 65.9884],
+} as const satisfies Record<string, readonly [number, number] | null>;
+export type Track = keyof typeof TRACKS;
 
-interface Event { at: number; len: number; part: Part; keys: number[] }
-interface Ready { len: number; notes: Map<number, Event[]> }
-/** Cuánto se oye cada momento: el mapa se escucha, el camino acompaña. */
-const LOUD: Record<Mood, number> = { mapa: 1.3, camino: 1.5, acecho: 1.6, pelea: 1.05, jefe: 1.2, silencio: 1.5 };
-/** Lo que está sonando ahora; al cambiar de música se apaga entero sin cortar el eco de golpe. */
-interface Strand { dry: GainNode; wet: GainNode; seats: Map<string, AudioNode> }
-
+export type Mood = 'mapa' | 'camino' | 'acecho' | 'pelea' | 'jefe' | 'silencio';
+export type Cue = 'victoria' | 'ascenso' | 'caida';
 export interface Moment { mood: Mood; stage: StageId; place: LevelId | null; /** Por dónde va la pelea, de 0 a 1. */ heat: number }
 
-const sections = new WeakMap<Section, Ready>();
-function ready(s: Section, bar: number): Ready {
-  let r = sections.get(s);
-  if (r) return r;
-  const len = s.bars * bar;
-  const notes = new Map<number, Event[]>();
-  for (const part of s.parts) {
-    const line = read(part.line, bar);
-    for (let from = 0; from < len; from += line.len) {
-      for (const n of line.notes) {
-        const at = from + n.at;
-        const e = { at, len: n.len, part, keys: n.keys };
-        if (notes.has(at)) notes.get(at)!.push(e); else notes.set(at, [e]);
-      }
-    }
-  }
-  sections.set(s, r = { len, notes });
-  return r;
+export function trackFor(mood: Mood, stage: StageId, place: LevelId | null): Track {
+  if (mood === 'acecho' || mood === 'silencio') return mood;
+  if (mood === 'jefe') return place ? `jefe-${place}` : `pelea-${stage}`;
+  return `${mood}-${stage}`;
 }
+export function cueFor(cue: Cue, stage: StageId): Track { return cue === 'victoria' ? `victoria-${stage}` : cue; }
 
-/** Toca la partitura con las notas grabadas y va cambiando con la pelea. */
+/** Cuánto se oye cada momento: el camino acompaña, el jefe manda. */
+const LOUD: Record<Mood | 'aviso', number> = { mapa: 0.9, camino: 0.7, acecho: 0.75, pelea: 0.85, jefe: 1, silencio: 0.7, aviso: 1.1 };
+/** Lo que viene después de cada momento, para tenerlo listo. */
+const NEXT: Partial<Record<Mood, Mood>> = { camino: 'pelea', acecho: 'pelea', pelea: 'camino', silencio: 'jefe' };
+/** Un minuto abierto ocupa más de veinte megas. */
+const OPEN = 4;
+
+interface Playing { id: Track; src: AudioBufferSourceNode; gain: GainNode; tone: BiquadFilterNode; since: number; from: number }
+
+/** Pone la pista que toca y pasa de una a otra sin cortes. */
 export class Music {
-  private readonly zones = new Map<string, { key: number; buffer: AudioBuffer; start: number }[]>();
-  private readonly hits = new Map<string, { buffer: AudioBuffer; start: number }>();
-  private readonly choir: AudioBuffer;
-  private strand: Strand | null = null;
-  private piece: Piece | null = null;
-  private cue: Piece | null = null;
-  private part = 0;
-  private step = 0;
-  private next = 0;
-  readonly loaded: Promise<void>;
+  private readonly bytes = new Map<Track, Promise<ArrayBuffer | null>>();
+  private readonly open = new Map<Track, AudioBuffer>();
+  private readonly opening = new Set<Track>();
+  /** Si una pista no llega, no se vuelve a pedir en cada fotograma. */
+  private readonly missing = new Map<Track, number>();
+  /** Por dónde iba cada pista al dejarla: la pelea y el camino siguen donde estaban. */
+  private readonly left = new Map<Track, number>();
+  private playing: Playing | null = null;
+  private cue: Track | null = null;
+  /** El tema entero se oye una vez, al abrir el mapa. */
+  private opened = false;
+  private place: LevelId | null = null;
 
-  constructor(private readonly m: Mixer) {
-    this.choir = this.throats();
-    this.loaded = Promise.all(Object.entries(FILES).map(async ([path, url]) => {
-      const take = await m.decode(url);
-      if (!take) return;
-      const [, name, key] = /([a-z]+)(?:-(\d+))?\.mp3$/.exec(path)!;
-      if (!key) { this.hits.set(name!, take); return; }
-      const zone = this.zones.get(name!) ?? [];
-      zone.push({ key: Number(key), ...take });
-      this.zones.set(name!, zone);
-    })).then(() => {});
-  }
+  constructor(private readonly m: Mixer) {}
 
-  /** Coro: dos gargantas algo desafinadas en re. Los armónicos caben enteros en el bucle, para que no chasque. */
-  private throats(): AudioBuffer {
-    const rate = 8000;
-    const b = this.m.ctx.createBuffer(1, rate * 4, rate);
-    const d = b.getChannelData(0);
-    const waves = [73.25, 73.75].flatMap((f) => Array.from({ length: 16 }, (_, n) => {
-      const h = f * (n + 1);
-      const mouth = [[250, 110, 1], [480, 70, 1.5], [860, 90, 0.8]].reduce((a, [c, w, l]) => a + l! * Math.exp(-(((h - c!) / w!) ** 2)), 0.05);
-      return [2 * Math.PI * h, (mouth / (n + 1)) * 1.5, Math.random() * 6.3] as const;
-    })).filter(([, a]) => a > 0.012);
-    for (let i = 0; i < d.length; i++) for (const [w, a, p] of waves) d[i]! += a * Math.sin((w * i) / rate + p);
-    // A la misma altura que las notas grabadas.
-    const loud = Math.sqrt(d.reduce((a, v) => a + v * v, 0) / d.length);
-    for (let i = 0; i < d.length; i++) d[i]! *= 0.11 / loud;
-    return b;
-  }
-
-  /** Se llama en cada fotograma: programa con un poco de adelanto lo que toca sonar. */
+  /** Se llama en cada fotograma. Mientras la pista nueva no esté lista, sigue la anterior. */
   tick({ mood, stage, place, heat }: Moment): void {
     const { m } = this;
-    const piece = this.cue ?? pieceFor(mood, stage, place);
-    if (piece !== this.piece) this.start(piece, this.cue ? 1.15 : LOUD[mood]);
-    // Tras una pausa larga no se recupera lo perdido.
-    if (this.next < m.now - 0.3) this.next = m.now + 0.05;
-    while (this.next < m.now + AHEAD) {
-      const s = piece.form[this.part]!;
-      const r = ready(s, piece.bar);
-      this.sound(s, r, piece, heat, Math.max(m.now, this.next));
-      this.next += 15 / piece.bpm;
-      if (++this.step < r.len) continue;
-      this.step = 0;
-      if (++this.part < piece.form.length) continue;
-      this.part = piece.loop;
-      if (this.cue) { this.cue = null; return; }
+    if (mood !== 'mapa' && this.playing?.id === 'tema') this.opened = true;
+    if (place !== this.place) {
+      this.place = place;
+      this.left.clear();
+      if (place) for (const x of ['camino', 'pelea', 'silencio', 'jefe'] as const) void this.fetch(trackFor(x, stage, place));
+      if (place) for (const c of ['victoria', 'caida'] as const) void this.fetch(cueFor(c, stage));
     }
+    const usual = mood === 'mapa' && !this.opened ? 'tema' : trackFor(mood, stage, place);
+    let id = this.cue ?? usual;
+    if (this.failed(id)) {
+      if (id === this.cue) this.cue = null; else if (id === 'tema') this.opened = true;
+      id = trackFor(mood, stage, place);
+    }
+    if (this.playing?.id !== id) {
+      const buffer = this.open.get(id);
+      if (buffer) this.start(id, buffer);
+      else void this.ready(id);
+    }
+    const p = this.playing;
+    if (!p) return;
+    // La pelea empieza más apagada y se abre según avanza.
+    const fight = mood === 'pelea' || mood === 'jefe';
+    p.gain.gain.setTargetAtTime(LOUD[p.id === this.cue || p.id === 'tema' ? 'aviso' : mood] * (fight ? 0.85 + 0.15 * heat : 1), m.now, 0.25);
+    p.tone.frequency.setTargetAtTime(fight ? 6000 + 14000 * heat : 20000, m.now, 0.8);
+    const next = NEXT[mood];
+    if (next && !this.cue && p.id === id) void this.ready(trackFor(next, stage, place));
   }
 
   /** Suena una vez por encima de todo; al acabar vuelve lo que toque. */
-  announce(cue: Cue, stage: StageId): void { this.cue = CUES[stage][cue]; }
-
-  private start(piece: Piece, loud: number): void {
-    const { m } = this;
-    const { ctx } = m;
-    if (this.strand) {
-      for (const g of [this.strand.dry, this.strand.wet]) { g.gain.setTargetAtTime(0, m.now, 0.28); setTimeout(() => g.disconnect(), 4000); }
-    }
-    const dry = ctx.createGain();
-    const wet = ctx.createGain();
-    dry.gain.value = loud;
-    wet.gain.value = loud * 0.7;
-    dry.connect(m.bus.music);
-    wet.connect(m.reverb);
-    this.strand = { dry, wet, seats: new Map() };
-    this.piece = piece;
-    this.part = 0;
-    this.step = 0;
-    this.next = m.now + 0.06;
+  announce(cue: Cue, stage: StageId): void {
+    this.cue = cueFor(cue, stage);
+    this.missing.delete(this.cue);
+    // Hace sitio al momento, aunque la pista tarde.
+    this.fade(0.25);
   }
 
-  /** La silla de cada instrumento: su sitio en estéreo y su eco. */
-  private seat(name: string, pan: number, wet: number): AudioNode {
-    const { ctx } = this.m;
-    const s = this.strand!;
-    const known = s.seats.get(name);
-    if (known) return known;
-    const p = ctx.createStereoPanner();
-    p.pan.value = pan;
-    p.connect(s.dry);
-    const send = ctx.createGain();
-    send.gain.value = wet;
-    p.connect(send).connect(s.wet);
-    s.seats.set(name, p);
-    return p;
+  /** Calla un aviso que ya no viene a cuento: te has levantado antes de que acabara. */
+  dismiss(cue: Cue): void {
+    if (this.cue !== cue) return;
+    this.cue = null;
   }
 
-  private sound(s: Section, r: Ready, piece: Piece, heat: number, t: number): void {
-    const step = 15 / piece.bpm;
-    for (const e of r.notes.get(this.step) ?? []) {
-      if ((e.part.heat ?? 0) > heat) continue;
-      // En un acorde se reparte la fuerza entre las notas.
-      const vol = (e.part.vol / Math.sqrt(e.keys.length)) * (0.93 + Math.random() * 0.14);
-      for (const key of e.keys) this.note(e.part.who, key, e.len * step, vol, t + Math.random() * 0.01);
+  private failed(id: Track): boolean { return this.m.now < (this.missing.get(id) ?? -1); }
+
+  private fetch(id: Track): Promise<ArrayBuffer | null> {
+    let b = this.bytes.get(id);
+    if (!b) {
+      b = fetch(`${FOLDER}${id}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
+      this.bytes.set(id, b);
     }
-    for (const b of s.beats) {
-      if ((b.heat ?? 0) > heat) continue;
-      const c = b.line[this.step % b.line.length]!;
-      if (c !== '.') this.drum(b.drum, b.vol * HIT[c]! * (0.92 + Math.random() * 0.16), t + Math.random() * 0.006);
-    }
+    return b;
   }
 
-  private note(who: Who | 'coro', key: number, len: number, vol: number, t: number): void {
-    const { m } = this;
-    const [pan, wet, attack, release] = SEATS[who];
-    vol *= FORWARD[who] ?? 1;
-    const src = m.ctx.createBufferSource();
-    let start = 0;
-    let rate: number;
-    if (who === 'coro') {
-      src.buffer = this.choir; src.loop = true; start = Math.random() * 3;
-      rate = 2 ** ((key - 38) / 12);
-    } else {
-      const zone = this.zones.get(who)?.reduce((a, b) => (Math.abs(b.key - key) < Math.abs(a.key - key) ? b : a));
-      if (!zone) return;
-      src.buffer = zone.buffer; start = zone.start;
-      rate = 2 ** ((key - zone.key) / 12);
+  /** Trae y abre una pista. Solo se guardan abiertas las últimas. */
+  async ready(id: Track): Promise<void> {
+    if (this.open.has(id) || this.opening.has(id) || this.failed(id)) return;
+    this.opening.add(id);
+    try {
+      const raw = await this.fetch(id);
+      if (!raw) throw new Error(id);
+      // Abrir la pista gasta la copia; la buena se queda.
+      const buffer = await this.m.ctx.decodeAudioData(raw.slice(0));
+      this.open.set(id, buffer);
+      for (const old of this.open.keys()) {
+        if (this.open.size <= OPEN) break;
+        if (old !== id && old !== this.playing?.id) this.open.delete(old);
+      }
+    } catch {
+      this.bytes.delete(id);
+      this.missing.set(id, this.m.now + 20);
     }
-    if (!m.admit(src, 'music')) return;
-    src.playbackRate.value = rate;
-    const g = m.ctx.createGain();
-    const rise = Math.min(attack, len * 0.4);
-    // El arpa se deja vibrar; los demás callan cuando acaba la nota.
-    const off = t + (who === 'arpa' ? Math.max(len, 0.7) : len);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(vol, t + rise);
-    g.gain.setValueAtTime(vol, Math.max(t + rise, off - release * 0.35));
-    g.gain.linearRampToValueAtTime(0.0001, off + release);
-    src.connect(g).connect(this.seat(who, pan, wet));
-    src.start(t, start);
-    src.stop(off + release + 0.02);
+    this.opening.delete(id);
   }
 
-  private drum(name: Drum, vol: number, t: number): void {
-    const { m } = this;
-    const hit = this.hits.get(name);
-    if (!hit) return;
-    const src = m.ctx.createBufferSource();
-    if (!m.admit(src, 'music')) return;
-    src.buffer = hit.buffer;
-    src.playbackRate.value = name === 'timbal' || name === 'redoble' ? TIMPANI : 0.98 + Math.random() * 0.04;
-    const g = m.ctx.createGain();
-    g.gain.value = vol;
-    src.connect(g).connect(this.seat(name, DRUM_PAN[name] ?? 0, 0.3));
-    src.start(t, hit.start);
+  private fade(time: number): void {
+    const p = this.playing;
+    if (!p) return;
+    const { now } = this.m;
+    const loop = TRACKS[p.id];
+    let at = p.from + now - p.since;
+    if (loop && at > loop[1]) at = loop[0] + ((at - loop[0]) % (loop[1] - loop[0]));
+    if (loop && !p.id.startsWith('jefe')) this.left.set(p.id, at);
+    p.src.onended = () => { p.gain.disconnect(); };
+    p.gain.gain.cancelScheduledValues(now);
+    p.gain.gain.setTargetAtTime(0, now, time);
+    p.src.stop(now + time * 7);
+    this.playing = null;
+  }
+
+  private start(id: Track, buffer: AudioBuffer): void {
+    const { ctx, now, bus } = this.m;
+    const once = !TRACKS[id];
+    this.fade(once ? 0.15 : 0.4);
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    const loop = TRACKS[id];
+    if (loop) { src.loop = true; [src.loopStart, src.loopEnd] = loop; }
+    const tone = ctx.createBiquadFilter();
+    tone.type = 'lowpass'; tone.frequency.value = 20000;
+    const gain = ctx.createGain();
+    const from = this.left.get(id) ?? 0;
+    // Si se retoma a medias, entra poco a poco; si empieza, con su propio arranque.
+    gain.gain.setValueAtTime(from ? 0 : LOUD.camino, now);
+    src.connect(tone).connect(gain).connect(bus.music);
+    src.start(now, from);
+    src.onended = () => {
+      gain.disconnect();
+      if (this.playing?.src !== src) return;
+      this.playing = null;
+      if (id === 'tema') this.opened = true;
+      if (id === this.cue) this.cue = null;
+    };
+    this.playing = { id, src, gain, tone, since: now, from };
   }
 }

@@ -101,15 +101,15 @@ daños, estamina, vida y miedo.
 - `src/render/art`: las láminas pintadas. Cada personaje es una lámina con sus piezas sueltas (`rigs.ts` dice dónde está
   cada una) que `puppet.ts` monta sobre el esqueleto de `pose.ts`. Se preparan con `tools/arte.py`, que necesita Pillow y numpy.
 - `docs/laminas`: los prompts de cada lámina, por etapas, con sus imágenes de referencia.
-- `src/audio`: la mezcla (`mixer`), los golpes y voces (`effects`), la partitura (`score`), quien la toca (`music`) y el
-  ambiente de cada lugar (`bed`). El protagonista tiene un tema que cambia de ladrón a rey, y cada jefe, su motivo. El volumen de cada canal está en `LEVELS`, en `mixer.ts`.
-- `src/audio/orquesta`: las notas grabadas, una por archivo. Se preparan con `tools/orquesta.py`, que necesita ffmpeg y numpy.
-- `docs/musica.md`: los prompts para generar pistas con Lyria.
+- `src/audio`: la mezcla (`mixer`), los golpes y voces (`effects`), la música (`music`) y el ambiente de cada lugar (`bed`). Cada etapa
+  tiene sus pistas y cada jefe, la suya. El volumen de cada canal está en `LEVELS`, en `mixer.ts`.
+- `public/pistas`: la música. Va fuera de `index.html` porque pesa 18 MB, y se pide según hace falta.
+- `docs/musica.md`: cómo se hacen las pistas y los efectos, con los prompts de la música.
 - `test`: pruebas de las reglas y partidas automáticas. Comprueban que leer al enemigo termina todos los nodos y que machacar un botón no basta.
 
 ```bash
 npm test        # pruebas
-npm run build   # deja el juego en un solo archivo: dist/index.html
+npm run build   # deja el juego en dist: index.html y la música, en pistas/
 ```
 
 ## Derechos
@@ -119,7 +119,7 @@ No tiene relación con los dueños de la marca Conan (Conan Properties Internati
 ni cuenta con su permiso. Conan y su mundo son creación de Robert E. Howard.
 
 El juego toma nombres solo de los relatos de Howard, no de películas, cómics, otros
-juegos ni autores posteriores. La música y las voces se hacen aquí. Las láminas al óleo (`src/render/art`) están generadas con inteligencia
-artificial en [Higgsfield](https://higgsfield.ai) y en [Gemini](https://gemini.google.com), y recortadas y montadas aquí. Las grabaciones de
-golpes, pasos y metal son de [Kenney](https://kenney.nl), y las notas de orquesta, de [Versilian Studios](https://github.com/sgossner/VSCO-2-CE); todas de dominio público (CC0). Qué es de
+juegos ni autores posteriores. Las láminas al óleo (`src/render/art`) están generadas con inteligencia
+artificial en [Higgsfield](https://higgsfield.ai) y en [Gemini](https://gemini.google.com), y recortadas y montadas aquí. La música, los efectos y las voces
+están generados con [ElevenLabs](https://elevenlabs.io) y montados aquí; sus condiciones, en [`docs/licencia-sonido.md`](docs/licencia-sonido.md). Qué es de
 Howard y qué es inventado está en la [sección 2 del documento de diseño](docs/documento-de-diseno.md).

@@ -1,11 +1,15 @@
-/** Mesa de mezclas: grabaciones, ruido y tonos por tres canales, con el eco del lugar. */
+/** Mesa de mezclas: las grabaciones por tres canales, con el eco del lugar. */
 
 const FILES = import.meta.glob<string>('./sounds/*.mp3', { query: '?inline', import: 'default', eager: true });
 
 /** Las grabaciones que hay; cada una tiene varias tomas numeradas en `sounds/`. */
 export const TAKES = [
-  'astilla', 'blando', 'campana', 'chapa', 'clic', 'correa', 'crujido', 'cuero', 'desenvaina', 'filo', 'hierba', 'hoja', 'madera',
-  'mazazo', 'metal', 'monedas', 'olla', 'paso', 'placa', 'puno', 'ropa', 'seco', 'tabla', 'tajo', 'tintineo',
+  'acero', 'aire', 'arana', 'arco', 'ariete', 'aullido', 'bolsa', 'caida-cuerpo', 'caida-hierro', 'campana', 'clic', 'conjuro', 'corte',
+  'cuerno', 'cura', 'demonio', 'derrumbe', 'desenvaina', 'escudo', 'escudo-roto', 'esfumo', 'espada-cae', 'flechas', 'frasco', 'fundido',
+  'hachazo', 'heroe-dolor', 'heroe-esfuerzo', 'heroe-grito', 'heroe-muerte', 'hoja-rota', 'hombre-dolor', 'hombre-esfuerzo',
+  'hombre-grito', 'hombre-muerte', 'huesos', 'invoca', 'jadeo', 'latido', 'llamarada', 'lobo', 'lobo-dolor', 'mazazo', 'monedas',
+  'muerto', 'mujer', 'paso', 'paso-hierro', 'publico', 'puerta-rota', 'puno', 'remate', 'risa', 'sierpe', 'simio', 'tambor', 'tela',
+  'tierra', 'transforma', 'tropa', 'trueno', 'vino', 'voltereta',
 ] as const;
 export type Take = typeof TAKES[number];
 
@@ -25,13 +29,12 @@ export interface Touch {
   bus?: Bus;
 }
 
-/** Lo que puede sonar a la vez sin ahogar un móvil. La música lleva su propia cuenta para no comerse los golpes. */
-const MAX_VOICES = { fx: 40, music: 44 };
+/** Lo que puede sonar a la vez sin ahogar un móvil. */
+const MAX_VOICES = 32;
 /** Los golpes van muy por encima de la música y del ambiente. */
 const LEVELS: Record<Bus, number> = { fx: 1.15, music: 0.45, bed: 0.3 };
 
 export class Mixer {
-  readonly noise: AudioBuffer;
   readonly bus: Record<Bus, GainNode>;
   private readonly master: GainNode;
   private readonly echo: ConvolverNode;
@@ -39,7 +42,7 @@ export class Mixer {
   private readonly takes = new Map<string, { buffer: AudioBuffer; start: number }[]>();
   private readonly last = new Map<string, number>();
   private room: Room | null = null;
-  private readonly voices = { fx: 0, music: 0 };
+  private voices = 0;
   readonly ready: Promise<void>;
 
   constructor(readonly ctx: BaseAudioContext) {
@@ -53,16 +56,11 @@ export class Mixer {
     this.echo = ctx.createConvolver();
     this.echoLevel = line(0.5);
     this.echo.connect(this.echoLevel);
-    this.noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
-    const d = this.noise.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     this.enter('calle');
     this.ready = this.load();
   }
 
   get now(): number { return this.ctx.currentTime; }
-  /** La entrada al eco del lugar. */
-  get reverb(): AudioNode { return this.echo; }
   volume(v: number): void { this.master.gain.setTargetAtTime(v, this.now, 0.03); }
 
   private async load(): Promise<void> {
@@ -112,7 +110,7 @@ export class Mixer {
   }
 
   /** Encamina una fuente: volumen, sitio en estéreo y eco. */
-  route(node: AudioNode, { pan = 0, wet = 0.15, bus = 'fx' }: Touch): void {
+  private route(node: AudioNode, { pan = 0, wet = 0.15, bus = 'fx' }: Touch): void {
     const p = this.ctx.createStereoPanner();
     p.pan.value = Math.max(-1, Math.min(1, pan));
     node.connect(p).connect(this.bus[bus]);
@@ -121,14 +119,6 @@ export class Mixer {
       send.gain.value = wet;
       p.connect(send).connect(this.echo);
     }
-  }
-
-  /** Lleva la cuenta de lo que suena para no saturar un móvil. */
-  admit(src: AudioScheduledSourceNode, who: 'fx' | 'music' = 'fx'): boolean {
-    if (this.voices[who] >= MAX_VOICES[who]) return false;
-    this.voices[who]++;
-    src.onended = () => { this.voices[who]--; };
-    return true;
   }
 
   play(name: Take, o: Touch = {}): void {
@@ -142,10 +132,12 @@ export class Mixer {
     this.buffer(buffer, { ...o, rate: (o.rate ?? 1) * (0.94 + Math.random() * 0.12) }, start);
   }
 
-  buffer(buffer: AudioBuffer, o: Touch = {}, offset = 0): void {
+  private buffer(buffer: AudioBuffer, o: Touch, offset: number): void {
     const { ctx } = this;
     const s = ctx.createBufferSource();
-    if (!this.admit(s)) return;
+    if (this.voices >= MAX_VOICES) return;
+    this.voices++;
+    s.onended = () => { this.voices--; };
     s.buffer = buffer;
     s.playbackRate.value = o.rate ?? 1;
     const g = ctx.createGain();
@@ -157,89 +149,6 @@ export class Mixer {
     } else s.connect(g);
     this.route(g, o);
     s.start(this.now + (o.delay ?? 0), offset);
-  }
-
-  /** Ruido filtrado. `rise` es la parte de la duración que tarda en llegar a su punto más fuerte. */
-  hiss(from: number, to: number, len: number, vol: number, q = 1, rise = 0.02, o: Touch = {}): void {
-    const { ctx } = this;
-    const s = ctx.createBufferSource();
-    if (!this.admit(s)) return;
-    const t = this.now + (o.delay ?? 0);
-    s.buffer = this.noise;
-    s.loop = true;
-    const f = ctx.createBiquadFilter();
-    f.type = 'bandpass'; f.Q.value = q;
-    f.frequency.setValueAtTime(from, t);
-    f.frequency.exponentialRampToValueAtTime(to, t + len);
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(vol, t + Math.max(0.003, len * rise));
-    g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-    s.connect(f).connect(g);
-    this.route(g, o);
-    s.start(t, Math.random() * 1.5);
-    s.stop(t + len + 0.02);
-  }
-
-  tone(from: number, to: number, len: number, vol: number, type: OscillatorType = 'sine', o: Touch = {}, attack = 0.004): void {
-    const { ctx } = this;
-    const s = ctx.createOscillator();
-    if (!this.admit(s)) return;
-    const t = this.now + (o.delay ?? 0);
-    s.type = type;
-    s.frequency.setValueAtTime(from, t);
-    s.frequency.exponentialRampToValueAtTime(to, t + len);
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(vol, t + attack);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-    if (o.low) {
-      const f = ctx.createBiquadFilter();
-      f.type = 'lowpass'; f.frequency.value = o.low;
-      s.connect(f).connect(g);
-    } else s.connect(g);
-    this.route(g, o);
-    s.start(t);
-    s.stop(t + len + 0.02);
-  }
-
-  /** Una garganta: zumbido y aire a través de tres resonancias. `mouth` abre la boca de «u» (0) a «a» (1). */
-  voice(pitch: number, len: number, vol: number, mouth: number, rough: number, o: Touch = {}, bend = 0.7): void {
-    const { ctx } = this;
-    const buzz = ctx.createOscillator();
-    if (!this.admit(buzz)) return;
-    const t = this.now + (o.delay ?? 0);
-    const p = pitch * (0.93 + Math.random() * 0.14);
-    buzz.type = 'sawtooth';
-    buzz.frequency.setValueAtTime(p * 0.9, t);
-    buzz.frequency.linearRampToValueAtTime(p * 1.12, t + len * 0.18);
-    buzz.frequency.exponentialRampToValueAtTime(p * bend, t + len);
-    // La voz humana tiembla; la de una bestia, más.
-    const shake = ctx.createOscillator();
-    shake.frequency.value = 22 + rough * 14;
-    const depth = ctx.createGain();
-    depth.gain.value = p * 0.12 * rough;
-    shake.connect(depth).connect(buzz.frequency);
-    const air = ctx.createBufferSource();
-    air.buffer = this.noise; air.loop = true;
-    const breath = ctx.createGain();
-    breath.gain.value = 0.25 + rough * 0.45;
-    const env = ctx.createGain();
-    env.gain.setValueAtTime(0.0001, t);
-    env.gain.exponentialRampToValueAtTime(vol, t + 0.02);
-    env.gain.setValueAtTime(vol, t + len * 0.35);
-    env.gain.exponentialRampToValueAtTime(0.0001, t + len);
-    for (const [hz, q, level] of [[330 + mouth * 400, 5, 1], [820 + mouth * 420, 7, 0.7], [2450, 8, 0.3]] as const) {
-      const f = ctx.createBiquadFilter();
-      f.type = 'bandpass'; f.frequency.value = hz; f.Q.value = q;
-      const g = ctx.createGain();
-      g.gain.value = level * 2.4;
-      buzz.connect(f); air.connect(breath).connect(f);
-      f.connect(g).connect(env);
-    }
-    this.route(env, o);
-    for (const n of [buzz, shake]) { n.start(t); n.stop(t + len + 0.02); }
-    air.start(t, Math.random()); air.stop(t + len + 0.02);
   }
 
   /** Baja la música un instante para que el golpe se oiga. */

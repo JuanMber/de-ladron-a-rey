@@ -1,239 +1,188 @@
-# Música: prompts para Lyria
+# Música y sonidos
 
-Cada pista se genera en la aplicación de Gemini, con Lyria. La que falte la toca la orquesta del juego (`src/audio/score.ts`).
+Todo lo que suena está generado con [ElevenLabs](https://elevenlabs.io): la música con Eleven Music (v2.5) y los efectos, voces y ambientes con Sound Effects (v3).
 
-1. Abre un chat nuevo en Gemini, elige crear música y, si tienes plan de pago, el modelo Pro: llega a tres minutos. Sin él salen 30 segundos, que también sirven.
-2. Adjunta la imagen de la pista y pega el prompt tal cual, en inglés. Si Gemini no te deja adjuntarla, borra la frase «Take the mood of the place from the attached picture».
-3. Genera dos o tres versiones y quédate con la que más te mueva. Para cambiar algo, pídelo en el mismo chat con una frase.
-4. Descarga solo el audio y ponle el nombre indicado.
-5. Adjúntala en nuestro chat. El recorte, el bucle, el volumen y el paso de una pista a otra los hago yo.
+## Cómo se prepara una pista
 
-El prompt describe el estilo sin nombrar películas ni autores, y pide melodía propia.
+1. Se genera con el prompt de abajo, siempre instrumental, y se elige la mejor toma.
+2. Se buscan dos compases que suenen igual, lejos uno de otro. Al llegar al segundo se vuelve al primero, con un fundido corto entre los dos.
+3. Se deja 0,15 s de más tras el punto de vuelta, para que el bucle no chasque.
+4. Se iguala a -16,4 LUFS y se guarda en `public/pistas/<nombre>.mp3`, a 112 kbps.
+5. Los segundos del bucle se apuntan en `TRACKS`, en `src/audio/music.ts`. Cuánto se oye cada momento está en `LOUD`.
 
-## Empieza por aquí
+`ascenso` es el final de `tema`.
 
-### Tema principal (`tema`)
+## Cómo se prepara un efecto
 
-Suena en la portada y al cerrar cada etapa. Es la que marca el estilo: elige aquí la melodía que más te guste.
+Se recorta, se iguala al mismo volumen y se guarda en `src/audio/sounds/<nombre>-<toma>.mp3`, en mono. Con varias tomas de cada uno no se repite dos veces la misma.
+Los ambientes van en `src/audio/ambiente`, con 0,1 s de más a cada lado del bucle. Qué suena con cada golpe está en `src/audio/effects.ts`, y qué se oye en cada lugar, en `src/audio/bed.ts`.
 
-Comprobar: La melodía se puede tararear a la segunda vez, y al final se queda en alto.
+## Prompts de la música
+
+### tema (80 s)
 
 ```text
-Symphonic film score for an ancient sword-and-sorcery epic, in the grand orchestral tradition of the early 1980s, played live in a large stone hall. Savage, noble and melancholic. Modal, folk-like melodies in long arches, carried by the orchestra rather than by effects. Take the mood of the place from the attached picture.
-
-Mood: a barbarian boy who will wear a crown; solitary at first, then unstoppable.
-
-Instrumentation: eight French horns in unison for the main theme, low strings, trombones, timpani and big war drums, full mixed choir on open vowels, cymbals only at the peak.
-
-Tempo and key: about 76 BPM, 4/4, D minor with a natural seventh.
-
-Structure: [0:00] low strings and one distant horn state the theme alone. [0:20] war drums enter and all the horns take the same theme. [0:45] the full orchestra and choir sing it once more, broader and higher. [1:10] a last held chord, proud and unresolved.
-
-Instrumental: no lyrics, no words, no solo singer, no narration. If a choir sings, it sings only open vowels. No synthesizers, no electric guitar, no drum kit, no trailer booms or risers, no sound effects. An original melody that does not quote any existing score.
+Main title of an old Hollywood barbarian epic, big live symphony orchestra on a scoring stage, vintage tape sound, wide and natural. Pounding timpani and low strings in a heavy march ostinato from the first second; twelve French horns blaring a savage, noble, instantly hummable melody in unison; trombones answer; violins soar over it in the second half; a large mixed choir shouts and sings open vowels at the climax; ends on a huge held chord. D minor, 4/4, 76 BPM. Real players, brass with bite and breath, concert percussion only. No organ, no synthesizers, no pads, no trailer booms, no drum kit. Original melody.
 ```
 
-## Los tres mapas
-
-### Zamora (`mapa-ladron`)
-
-Mientras eliges incursión de ladrón.
-
-Comprobar: Se oye el oboe, y no parece música de anuncio de viajes.
+### mapa-ladron (75 s)
 
 ```text
-Symphonic film score for an ancient sword-and-sorcery epic, in the grand orchestral tradition of the early 1980s, played live in a large stone hall. Savage, noble and melancholic. Modal, folk-like melodies in long arches, carried by the orchestra rather than by effects. Take the mood of the place from the attached picture.
-
-Mood: a thief looks at a sleeping desert city and counts its towers; sly, warm, a little dangerous.
-
-Instrumentation: solo oboe for the melody, plucked harp and lute-like strings, frame drum and goblet drum played softly, a low cello drone.
-
-Tempo and key: about 84 BPM, 4/4, D Phrygian dominant.
-
-Structure: one flowing melody of eight bars, repeated with small ornaments, over a constant drone. Begin at full presence on the first beat with no intro, keep the tempo and the intensity steady until the end, and stop on the downbeat without fading out.
-
-Instrumental: no lyrics, no words, no solo singer, no narration. If a choir sings, it sings only open vowels. No synthesizers, no electric guitar, no drum kit, no trailer booms or risers, no sound effects. An original melody that does not quote any existing score.
+Symphonic film score, grand early-1980s orchestral tradition, live in a stone hall. Solo oboe sings a sly, warm, sinuous melody with small oriental ornaments, over plucked harp and lute-like strings, soft goblet drum and frame drum, and a low cello drone. Nocturnal, cunning, a little dangerous, never touristy. D Phrygian dominant, 4/4, 84 BPM. Starts at full presence with no intro, steady tempo and intensity until the end, no fade-out. Purely acoustic orchestra: no synthesizers, no electric guitar, no drum kit, no singer. Original melody.
 ```
 
-### La frontera (`mapa-mercenario`)
-
-Mientras eliges incursión de mercenario.
-
-Comprobar: Va de tres en tres, como una danza lenta, y suena a norte.
+### mapa-mercenario (75 s)
 
 ```text
-Symphonic film score for an ancient sword-and-sorcery epic, in the grand orchestral tradition of the early 1980s, played live in a large stone hall. Savage, noble and melancholic. Modal, folk-like melodies in long arches, carried by the orchestra rather than by effects. Take the mood of the place from the attached picture.
-
-Mood: cold rivers, smoke over the hills and a long road walked for money; proud and lonely.
-
-Instrumentation: two French horns for the melody, solo violin answering, harp, low strings, a soft timpani on the first beat.
-
-Tempo and key: about 96 BPM, 3/4, D Dorian.
-
-Structure: a slow medieval dance: horn theme, violin answer, horn theme again with fuller strings. Begin at full presence on the first beat with no intro, keep the tempo and the intensity steady until the end, and stop on the downbeat without fading out.
-
-Instrumental: no lyrics, no words, no solo singer, no narration. If a choir sings, it sings only open vowels. No synthesizers, no electric guitar, no drum kit, no trailer booms or risers, no sound effects. An original melody that does not quote any existing score.
+Symphonic film score, grand early-1980s orchestral tradition, live in a stone hall. A slow medieval dance in 3/4: two French horns carry a proud, lonely northern melody, solo violin answers, harp and low strings accompany, soft timpani on the first beat of each bar. Cold, windswept, noble. D Dorian, 96 BPM. Starts at full presence with no intro, steady tempo and intensity until the end, no fade-out. Purely acoustic orchestra: no synthesizers, no electric guitar, no drum kit, no singer. Original melody.
 ```
 
-### Aquilonia (`mapa-rey`)
-
-Mientras eliges incursión de rey.
-
-Comprobar: Suena a corona que pesa, no a desfile.
+### mapa-rey (75 s)
 
 ```text
-Symphonic film score for an ancient sword-and-sorcery epic, in the grand orchestral tradition of the early 1980s, played live in a large stone hall. Savage, noble and melancholic. Modal, folk-like melodies in long arches, carried by the orchestra rather than by effects. Take the mood of the place from the attached picture.
-
-Mood: a king alone above his city at dusk; majestic, weary, watchful.
-
-Instrumentation: French horns and cellos for the melody, warm low brass chords, violins above, soft timpani and a distant field drum.
-
-Tempo and key: about 76 BPM, 4/4, D minor.
-
-Structure: broad stately theme, a gentler middle phrase in the violins, then the theme again with brass. Begin at full presence on the first beat with no intro, keep the tempo and the intensity steady until the end, and stop on the downbeat without fading out.
-
-Instrumental: no lyrics, no words, no solo singer, no narration. If a choir sings, it sings only open vowels. No synthesizers, no electric guitar, no drum kit, no trailer booms or risers, no sound effects. An original melody that does not quote any existing score.
+Symphonic film score, grand early-1980s orchestral tradition, live in a stone hall. French horns and cellos carry a broad, stately, weary melody over warm low brass chords, violins singing above, soft timpani and a distant field drum. Majestic, watchful, melancholic: a crown that weighs. D minor, 4/4, 76 BPM. Starts at full presence with no intro, steady tempo and intensity until the end, no fade-out. Purely acoustic orchestra: no synthesizers, no electric guitar, no drum kit, no singer. Original melody.
 ```
 
-## Las peleas
-
-### Pelea en Zamora (`pelea-ladron`)
-
-Combates de la etapa de ladrón.
-
-Comprobar: El ritmo no para nunca y no tapa: los golpes tienen que oírse encima.
+### camino-ladron (50 s)
 
 ```text
-Symphonic film score for an ancient sword-and-sorcery epic, in the grand orchestral tradition of the early 1980s, played live in a large stone hall. Savage, noble and melancholic. Modal, folk-like melodies in long arches, carried by the orchestra rather than by effects. Take the mood of the place from the attached picture.
-
-Mood: a knife fight in a narrow alley; quick, cunning, breathless.
-
-Instrumentation: short driving low strings, goblet drums, frame drums and tambourine, low trombone stabs, a trumpet and oboe tune with oriental ornaments.
-
-Tempo and key: about 116 BPM, 4/4, D Phrygian dominant.
-
-Structure: a repeating low-string rhythm under short melodic phrases, with the drums always going. Begin at full presence on the first beat with no intro, keep the tempo and the intensity steady until the end, and stop on the downbeat without fading out.
-
-Instrumental: no lyrics, no words, no solo singer, no narration. If a choir sings, it sings only open vowels. No synthesizers, no electric guitar, no drum kit, no trailer booms or risers, no sound effects. An original melody that does not quote any existing score.
+Orchestral underscore from an old Hollywood barbarian epic: a warrior stalks through a dark ancient city at night. Symphony orchestra only: cellos and double basses in a slow prowling staccato ostinato, soft timpani and low skin drum, solo English horn and then French horns with a dark, mysterious modal melody, violas in tremolo. Brooding, dangerous, archaic. D Phrygian, 4/4, 84 BPM. Even medium-soft level from start to end, no climax, no fade-out. Concert hall, real players. No guitar, no bass guitar, no flute jazz, no lounge, no drum kit, no synthesizers.
 ```
 
-### Pelea en la frontera (`pelea-mercenario`)
-
-Combates de la etapa de mercenario.
-
-Comprobar: Pesa más que la anterior y se oye hierro.
+### camino-mercenario (60 s)
 
 ```text
-Symphonic film score for an ancient sword-and-sorcery epic, in the grand orchestral tradition of the early 1980s, played live in a large stone hall. Savage, noble and melancholic. Modal, folk-like melodies in long arches, carried by the orchestra rather than by effects. Take the mood of the place from the attached picture.
-
-Mood: shield walls meeting in the mud; heavy, brutal, stubborn.
-
-Instrumentation: big war drums and timpani, a struck anvil on the off beats, low strings in a hammering rhythm, French horns for the melody.
-
-Tempo and key: about 106 BPM, 4/4, D Dorian.
-
-Structure: a marching pulse with a broad horn melody over it, the drums relentless. Begin at full presence on the first beat with no intro, keep the tempo and the intensity steady until the end, and stop on the downbeat without fading out.
-
-Instrumental: no lyrics, no words, no solo singer, no narration. If a choir sings, it sings only open vowels. No synthesizers, no electric guitar, no drum kit, no trailer booms or risers, no sound effects. An original melody that does not quote any existing score.
+Mercenaries marching across the northern steppe at dawn, old Hollywood epic, live orchestra on a scoring stage, vintage tape sound. Steady soft field drum and timpani, low strings in a marching ostinato, violas and cellos singing a melancholy modal folk melody, French horns joining in quietly. Weathered, determined, medium soft and even. D Dorian, 4/4, 88 BPM. Melody present from the first bars to the end, no silence, no climax, no fade-out. Real players. No synthesizers, no pads, no drum kit. Original melody.
 ```
 
-### Pelea del rey (`pelea-rey`)
-
-Combates de la etapa de rey.
-
-Comprobar: Hay galope en las cuerdas y la melodía va en los metales.
+### camino-rey (60 s)
 
 ```text
-Symphonic film score for an ancient sword-and-sorcery epic, in the grand orchestral tradition of the early 1980s, played live in a large stone hall. Savage, noble and melancholic. Modal, folk-like melodies in long arches, carried by the orchestra rather than by effects. Take the mood of the place from the attached picture.
-
-Mood: a king leading his last loyal men against an army; furious and glorious.
-
-Instrumentation: galloping low strings, trumpets and French horns together on the melody, trombones, timpani, field drums, choir on open vowels in the climaxes.
-
-Tempo and key: about 120 BPM, 4/4, D minor.
-
-Structure: a galloping rhythm from start to end, a heroic brass theme, a rising answer in the violins, the theme again with choir. Begin at full presence on the first beat with no intro, keep the tempo and the intensity steady until the end, and stop on the downbeat without fading out.
-
-Instrumental: no lyrics, no words, no solo singer, no narration. If a choir sings, it sings only open vowels. No synthesizers, no electric guitar, no drum kit, no trailer booms or risers, no sound effects. An original melody that does not quote any existing score.
+Symphonic film score, early-1980s orchestral tradition, live in a stone hall. Restrained march of a king towards battle: field drum played softly, pizzicato basses, cellos and violas with a grave melody, muted horns answering. Solemn, tense, dignified. D minor, 4/4, 90 BPM. No intro, steady and restrained until the end, no climax, no fade-out. Purely acoustic: no synthesizers, no electric guitar, no drum kit, no singer. Original.
 ```
 
-## Los jefes
-
-### Jefes humanos (`jefe-hombre`)
-
-El capitán, el Tuerto, Brenna, el campeón, Ulmar, Ascalante y Strabonus.
-
-Comprobar: Suena a un hombre que se cree mejor que tú, no a un monstruo.
+### acecho (50 s)
 
 ```text
-Symphonic film score for an ancient sword-and-sorcery epic, in the grand orchestral tradition of the early 1980s, played live in a large stone hall. Savage, noble and melancholic. Modal, folk-like melodies in long arches, carried by the orchestra rather than by effects. Take the mood of the place from the attached picture.
-
-Mood: a duel with a proud commander, both of them certain to win; menacing and martial.
-
-Instrumentation: low trombones and tuba for the theme, snarling horns, timpani, field drums and a struck anvil, tense violins in fast repeated notes.
-
-Tempo and key: about 112 BPM, 4/4, D minor.
-
-Structure: a short arrogant brass motif answered by the drums, repeated each time a little higher. Begin at full presence on the first beat with no intro, keep the tempo and the intensity steady until the end, and stop on the downbeat without fading out.
-
-Instrumental: no lyrics, no words, no solo singer, no narration. If a choir sings, it sings only open vowels. No synthesizers, no electric guitar, no drum kit, no trailer booms or risers, no sound effects. An original melody that does not quote any existing score.
+Stealth scene of an old Hollywood adventure film, small live orchestra on a scoring stage, vintage tape sound. Tiptoeing pizzicato cellos and double basses, bassoon and bass clarinet in short sneaky phrases, soft bongo-like hand drum, occasional xylophone and muted horn. Tense, dry, acoustic. D minor, 4/4, 84 BPM. Soft and even until the end, no climax, no fade-out. Real players. No synthesizers, no pads, no drones, no reverb wash.
 ```
 
-### Brujos y espectros (`jefe-magia`)
-
-El sacerdote de Set, Yara y Tsotha-lanti.
-
-Comprobar: Da mal cuerpo, y el coro no dice palabras.
+### pelea-ladron (75 s)
 
 ```text
-Symphonic film score for an ancient sword-and-sorcery epic, in the grand orchestral tradition of the early 1980s, played live in a large stone hall. Savage, noble and melancholic. Modal, folk-like melodies in long arches, carried by the orchestra rather than by effects. Take the mood of the place from the attached picture.
-
-Mood: a serpent cult chanting under the earth while something wakes up; hypnotic and evil.
-
-Instrumentation: deep male choir on open vowels moving by half steps, low trembling strings, contrabassoon, gong, a slow ritual drum, small bells.
-
-Tempo and key: about 92 BPM, 4/4, D with flattened second and raised fourth.
-
-Structure: a chant that circles the same three notes while the orchestra thickens around it. Begin at full presence on the first beat with no intro, keep the tempo and the intensity steady until the end, and stop on the downbeat without fading out.
-
-Instrumental: no lyrics, no words, no solo singer, no narration. If a choir sings, it sings only open vowels. No synthesizers, no electric guitar, no drum kit, no trailer booms or risers, no sound effects. An original melody that does not quote any existing score.
+Symphonic film score, grand early-1980s orchestral tradition, live in a stone hall. Quick, cunning battle music: short driving spiccato low strings, goblet drums, frame drums and tambourine in constant motion, low trombone stabs, a trumpet and oboe tune with oriental ornaments. Breathless, agile, dangerous. D Phrygian dominant, 4/4, 116 BPM. Starts at full intensity with no intro, relentless steady rhythm until the end, no breaks, no fade-out. Purely acoustic orchestra: no synthesizers, no electric guitar, no drum kit, no trailer booms, no singer. Original melody.
 ```
 
-### El simio gris (`jefe-bestia`)
-
-El foso, y las criaturas que aparecen cuando un jefe se transforma.
-
-Comprobar: Casi todo es tambor.
+### pelea-mercenario (75 s)
 
 ```text
-Symphonic film score for an ancient sword-and-sorcery epic, in the grand orchestral tradition of the early 1980s, played live in a large stone hall. Savage, noble and melancholic. Modal, folk-like melodies in long arches, carried by the orchestra rather than by effects. Take the mood of the place from the attached picture.
-
-Mood: a huge beast let loose in an arena; primitive, uneven, terrifying.
-
-Instrumentation: many large hand drums and war drums, low trombones growling two or three notes, scraping double basses, blasts of horn like an animal.
-
-Tempo and key: about 138 BPM, 5/4, D minor with a flattened fifth.
-
-Structure: almost only drums in an uneven five-beat pattern, with short brutal brass cries. Begin at full presence on the first beat with no intro, keep the tempo and the intensity steady until the end, and stop on the downbeat without fading out.
-
-Instrumental: no lyrics, no words, no solo singer, no narration. If a choir sings, it sings only open vowels. No synthesizers, no electric guitar, no drum kit, no trailer booms or risers, no sound effects. An original melody that does not quote any existing score.
+Battlefield music for a company of mercenaries, old Hollywood epic, big live symphony orchestra on a scoring stage, vintage tape sound. Field drums and timpani in a relentless march, low strings hammering, French horns in unison with a broad fierce northern melody, trombones answering, violins racing above. Muddy, heroic, brutal. D minor, 4/4, 108 BPM. Full force from the first beat to the end, no breaks, no fade-out. Real players. No synthesizers, no trailer booms, no drum kit. Original melody.
 ```
 
-### Arpello, el usurpador (`trono`)
-
-El último combate del juego.
-
-Comprobar: Empieza torcida y acaba siendo tuya.
+### pelea-rey (75 s)
 
 ```text
-Symphonic film score for an ancient sword-and-sorcery epic, in the grand orchestral tradition of the early 1980s, played live in a large stone hall. Savage, noble and melancholic. Modal, folk-like melodies in long arches, carried by the orchestra rather than by effects. Take the mood of the place from the attached picture.
+Symphonic film score, grand early-1980s orchestral tradition, live in a stone hall. Furious, glorious battle music: galloping low strings, trumpets and French horns together on a heroic modal melody, trombones, timpani and field drums, rushing violins in answer, a mixed choir on open vowels in the climaxes. D minor, 4/4, 120 BPM. Starts at full intensity with no intro, relentless gallop until the end, no breaks, no fade-out. Purely acoustic orchestra: no synthesizers, no electric guitar, no drum kit, no trailer booms, no words. Original melody.
+```
 
-Mood: the usurper sits on your throne and wears your crown; first mocking and crooked, then triumphant.
+### silencio (40 s)
 
-Instrumentation: a sour trumpet melody over galloping low strings, trombones, timpani and field drums, full choir on open vowels at the end.
+```text
+The moment before a duel in an old Hollywood epic, live orchestra on a scoring stage, vintage tape sound. Slow heartbeat of soft timpani, tremolo double basses and cellos, two low French horns holding dark chords, a lonely English horn phrase now and then. Dread and stillness. D minor, 4/4, 60 BPM. Soft and even until the end, no climax, no fade-out. Real acoustic players. No synthesizers, no pads, no wind noise.
+```
 
-Tempo and key: about 124 BPM, 4/4, D minor.
+### jefe-callejon (65 s)
 
-Structure: [0:00] a pompous theme with wrong notes in it. [0:30] the French horns take it over and put the notes right. [0:50] the whole orchestra and choir with the corrected theme. Begin at full presence on the first beat with no intro, keep the tempo and the intensity steady until the end, and stop on the downbeat without fading out.
+```text
+Vintage 1981 orchestral film score, analog tape recording of a real live orchestra in a large church. A bossy, arrogant little military march for a duel: trombones with a short strutting motif, sharp trumpets answering, snare drum and timpani, stabbing low strings. Menacing and pompous. D Phrygian dominant, 4/4, 118 BPM. Full intensity from the first beat, steady until the end, no breaks, no fade-out. No synthesizers, no trailer drums, no sub booms, no drum kit, no singer. Original melody.
+```
 
-Instrumental: no lyrics, no words, no solo singer, no narration. If a choir sings, it sings only open vowels. No synthesizers, no electric guitar, no drum kit, no trailer booms or risers, no sound effects. An original melody that does not quote any existing score.
+### jefe-caravana (65 s)
+
+```text
+Vintage 1981 orchestral film score, analog tape recording of a real live orchestra. Savage desert raid music for a bandit chief: fast goblet drums, tambourine, sleigh bells and hand drums at a horse gallop, a wild oboe and violin tune with oriental ornaments, trombone growls. Fierce, dusty, mocking. D Phrygian dominant, 6/8 gallop, 126 BPM. Full intensity from the first beat, steady until the end, no breaks, no fade-out. No synthesizers, no trailer drums, no sub booms, no drum kit, no singer. Original melody.
+```
+
+### jefe-mazmorras (65 s)
+
+```text
+Loud savage battle music against the priest of a serpent cult, old Hollywood epic, big live symphony orchestra and men's choir on a scoring stage, vintage tape sound. Pounding skin drums and timpani, male choir barking open vowels in half steps, snarling low brass answering, stabbing strings, cymbal crashes. Sinister ritual turned into a fight. D Phrygian, 4/4, 108 BPM. Full force from the first beat to the end, no breaks, no fade-out. Real players. No synthesizers, no pads, no drones, no trailer booms, no drum kit, no words. Original.
+```
+
+### jefe-torre (65 s)
+
+```text
+Vintage 1981 orchestral film score, analog tape recording of a real live orchestra in a large church. Duel with a sorcerer full of illusions: swirling tremolo violins and harp arpeggios, uneasy chromatic oboe melody, low horns and trombones closing in, timpani and frame drum pushing forward. Glittering, treacherous, urgent. D Phrygian dominant, 4/4, 108 BPM. Full intensity from the first beat, steady until the end, no breaks, no fade-out. No synthesizers, no trailer drums, no sub booms, no drum kit, no singer. Original melody.
+```
+
+### jefe-aldea (65 s)
+
+```text
+Furious duel with a proud northern huntress, old Hollywood epic, big live symphony orchestra on a scoring stage, vintage tape sound. Violins and violas in a fast biting folk-dance melody, French horns calling over them, trumpets stabbing, low strings hammering, orchestral snare drum, tambourine and timpani. Sharp, elegant, fierce. D minor, 6/8, 132 BPM. Full force from the first beat to the end, no breaks, no fade-out. Real players, concert percussion only. No drum kit, no bass guitar, no synthesizers, no trailer booms. Original melody.
+```
+
+### jefe-puente (65 s)
+
+```text
+Single combat with a mighty armoured knight, old Hollywood epic, big live symphony orchestra on a scoring stage, vintage tape sound. Heavy relentless march: timpani, field drums and struck anvil on every beat, trumpets and trombones in a proud knightly theme, French horns answering, strings in driving eighth notes. Massive, chivalrous, violent. D minor, 4/4, 108 BPM. Full force from the first beat to the end, no breaks, no fade-out. Real players. No synthesizers, no pads, no trailer booms, no drum kit. Original melody.
+```
+
+### jefe-foso (65 s)
+
+```text
+Vintage 1981 orchestral film score, analog tape recording. A giant beast in a pit: almost only drums, many large skin hand drums, log drums and timpani in an uneven 5/4 pattern, trombones and tuba growling two low notes, scraping double basses, brutal short horn blasts like an animal. Primitive, uneven, terrifying. 138 BPM. Full intensity from the first beat, steady until the end, no breaks, no fade-out. No synthesizers, no trailer drums, no sub booms, no drum kit, no singer. Original.
+```
+
+### jefe-fortaleza (65 s)
+
+```text
+Vintage 1981 orchestral film score, analog tape recording of a real live orchestra in a large church. Last stand against a ruthless general in a storm-swept fortress: relentless snare and field drums, low strings in hammering eighth notes, trombones and trumpets with a cold, imperious theme, violins in fast repeated notes, cymbal crashes. Grim, disciplined, towering. D minor, 4/4, 112 BPM. Full intensity from the first beat, steady until the end, no breaks, no fade-out. No synthesizers, no trailer drums, no sub booms, no drum kit, no singer. Original melody.
+```
+
+### jefe-alcoba (65 s)
+
+```text
+Desperate night fight against assassins in a royal bedchamber, old Hollywood epic, big live symphony orchestra on a scoring stage, vintage tape sound. Racing low strings, slashing violin chords, muted trumpets stinging, trombones and French horns in a bitter, treacherous theme, timpani and orchestral snare drum pushing hard. Violent and urgent. D minor, 4/4, 126 BPM. Full force from the first beat to the end, no quiet parts, no breaks, no fade-out. Real players. No synthesizers, no pads, no trailer booms, no drum kit. Original melody.
+```
+
+### jefe-shamar (65 s)
+
+```text
+Battle against a colossal living statue of iron, old Hollywood epic, big live symphony orchestra on a scoring stage, vintage tape sound. Hammering anvils and huge skin drums like a forge, full low brass section in a crushing theme, dissonant trumpet and horn shouts, strings in violent repeated notes, cymbal crashes. Monstrous and unstoppable, everyone playing at once. D minor with flattened fifth, 4/4, 104 BPM. Full force from the first beat to the end, no quiet parts, no solos, no fade-out. Real players. No synthesizers, no pads, no trailer booms, no drum kit. Original melody.
+```
+
+### jefe-shamu (65 s)
+
+```text
+Vintage 1981 orchestral film score, analog tape recording of a real live orchestra and choir in a large church. An archmage raises the dead on a battlefield: full choir on open vowels in ominous minor chords, furious tremolo strings, French horns and trombones in a doom-laden theme, tolling bell, timpani and skin bass drum marching. Apocalyptic, cold, grandiose. D minor with flattened second, 4/4, 104 BPM. Full intensity from the first beat, steady until the end, no breaks, no fade-out. No synthesizers, no trailer drums, no sub booms, no words. Original melody.
+```
+
+### jefe-trono (90 s)
+
+```text
+Vintage 1981 orchestral film score, analog tape recording of a real live orchestra and choir in a large church. Final duel for a throne: galloping low strings, timpani and field drums from the first beat; a sour, pompous trumpet theme with crooked wrong notes; then French horns in unison take the melody over and make it noble and heroic; then the whole orchestra and choir on open vowels in triumph, the drums never stopping. D minor, 4/4, 124 BPM. No intro, no breaks, no fade-out. No synthesizers, no trailer drums, no sub booms, no drum kit, no words. Original melody.
+```
+
+### victoria-ladron (10 s)
+
+```text
+Short triumphant victory fanfare, old Hollywood adventure epic, full live symphony orchestra. Trumpets and French horns in unison burst in on the first beat with a bold rising phrase over rolling timpani, tambourine and cymbal crash, ending on a huge bright held D major chord with a final timpani blow. Complete and resolved in eight seconds. No synthesizers, no drum kit.
+```
+
+### victoria-mercenario (10 s)
+
+```text
+Short triumphant victory fanfare, old Hollywood adventure epic, full live symphony orchestra. Trumpets and French horns in unison burst in on the first beat with a bold rising phrase over rolling timpani, tambourine and cymbal crash, ending on a huge bright held D major chord with a final timpani blow. Complete and resolved in eight seconds. No synthesizers, no drum kit.
+```
+
+### victoria-rey (12 s)
+
+```text
+Short royal fanfare of victory, vintage 1981 orchestral film score, live orchestra on analog tape: trumpets and French horns, field drums, timpani, choir on an open vowel joining the last chord, ending on a grand D major chord with cymbals. Complete musical phrase with a clear final cadence. No synthesizers.
+```
+
+### caida (11 s)
+
+```text
+Short funeral phrase for a fallen warrior, vintage 1981 orchestral film score, live orchestra on analog tape: solo cello and low horns descending slowly, one soft timpani stroke, ending on a dark held D minor chord. Sorrowful, dignified. Clear final cadence. No synthesizers.
 ```

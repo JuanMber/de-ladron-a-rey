@@ -3,8 +3,7 @@ import type { SimEvent, World } from '../sim/types';
 import { Bed } from './bed';
 import { Effects } from './effects';
 import { Mixer } from './mixer';
-import { Music } from './music';
-import type { Cue, Mood } from './score';
+import { Music, type Cue, type Mood } from './music';
 
 /** Lo que el sonido necesita saber en cada fotograma. */
 export interface Scene { stage: StageId; world: World | null }
@@ -39,7 +38,7 @@ export class Stage {
     this.effects = new Effects(this.mix);
     this.music = new Music(this.mix);
     this.bed = new Bed(this.mix);
-    this.ready = Promise.all([this.mix.ready, this.music.loaded]);
+    this.ready = this.mix.ready;
   }
 
   play(events: readonly SimEvent[], w: World): void {
@@ -51,9 +50,9 @@ export class Stage {
 
   update({ stage, world }: Scene): void {
     this.bed.enter(world ? world.level.id : 'mapa');
-    this.bed.tick();
     const dead = world?.phase === 'dead';
     if (dead && !this.fallen) this.announce('caida', stage);
+    else if (this.fallen && !dead) this.music.dismiss('caida');
     this.fallen = dead;
     this.music.tick({ mood: world ? moodOf(world) : 'mapa', stage, place: world?.level.id ?? null, heat: world ? heatOf(world) : 0 });
     if (world) this.effects.tick(world);
@@ -92,13 +91,8 @@ export class Sound {
   update(scene: Scene): void { if (!this.held) this.stage?.update(scene); }
   play(events: readonly SimEvent[], w: World): void { this.stage?.play(events, w); }
   announce(cue: Cue, stage: StageId): void { this.stage?.announce(cue, stage); }
-  coins(): void { this.stage?.mix.play('monedas', { vol: 0.6 }); }
-  click(): void { this.stage?.mix.play('hoja', { vol: 0.35 }); this.stage?.mix.play('clic', { vol: 0.22 }); }
+  coins(): void { this.stage?.mix.play('monedas', { vol: 0.45 }); }
+  click(): void { this.stage?.mix.play('clic', { vol: 0.3 }); }
 
-  thunder(): void {
-    const m = this.stage?.mix;
-    if (!m) return;
-    m.hiss(300, 70, 3, 1, 0.5, 0.06, { delay: 0.5, wet: 0.8, bus: 'bed' });
-    m.hiss(1100, 200, 0.7, 0.35, 0.6, 0.03, { delay: 0.45, wet: 0.8, bus: 'bed' });
-  }
+  thunder(): void { this.stage?.mix.play('trueno', { vol: 0.8, delay: 0.45, wet: 0.5, bus: 'bed' }); }
 }
