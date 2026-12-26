@@ -86,7 +86,7 @@ export function sanitizeScreen(raw: unknown, calm: boolean): Screen {
 export const detail = { fine: true };
 
 /** Cuándo se rinde la calidad automática: `slow` ms de media entre fotogramas, durante `frames` seguidos. */
-export const PACE = { slow: 24, frames: 150 } as const;
+export const PACE = { slow: 24, frames: 90 } as const;
 
 /** Decide si toca pintar con todo o en sencillo. En automática baja una vez y ya no sube: ir y venir se notaría más que quedarse. */
 export class Pace {

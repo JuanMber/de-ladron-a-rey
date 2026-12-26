@@ -58,13 +58,16 @@ export function castShade(ctx: Ctx, x: number, y: number, rx: number, ry: number
 /** Una figura ya iluminada, lista para ponerla en la escena. */
 export interface Cutout { canvas: HTMLCanvasElement; ctx: Ctx; x: number; y: number; w: number; h: number; px: number; py: number; sparks: ReturnType<typeof hold> }
 
+/** Tamaño de las capas de luz frente a la figura. Son manchas y un filo blando: a la mitad no se nota. */
+const HALF = 0.5;
+
 /**
  * Taller donde se monta cada figura aparte antes de llevarla a la escena: así se le puede dar luz sin tocar el fondo.
  * Los lienzos se reaprovechan de un fotograma a otro.
  */
 export class Bench {
   private readonly pool: { canvas: HTMLCanvasElement; ctx: Ctx }[] = [];
-  private spare: { canvas: HTMLCanvasElement; ctx: Ctx } | null = null;
+  private readonly spare: ({ canvas: HTMLCanvasElement; ctx: Ctx } | null)[] = [null, null];
   private used = 0;
 
   begin(): void { this.used = 0; }
@@ -91,57 +94,69 @@ export class Bench {
     return { ...slot, x, y, w: pw / k, h: ph / k, px: pw, py: ph, sparks };
   }
 
-  /** Aire del sitio, baño del fuego y filo de luz por el lado del que viene. */
-  shine(c: Cutout, mood: Mood, lit: Lit, k: number, feet: number, strength = 1): void {
+  /** Una copia de la figura a la mitad, para teñirla aparte. */
+  private tracing(i: 0 | 1, c: Cutout): { canvas: HTMLCanvasElement; ctx: Ctx } {
+    const e = this.spare[i] = this.grow(this.spare[i], Math.ceil(c.px * HALF), Math.ceil(c.py * HALF));
+    e.ctx.setTransform(HALF, 0, 0, HALF, 0, 0);
+    e.ctx.drawImage(c.canvas, 0, 0, c.px, c.py, 0, 0, c.px, c.py);
+    return e;
+  }
+
+  /**
+   * Aire del sitio, baño del fuego y filo de luz por el lado del que viene.
+   * Las capas se sacan todas antes de tocar la figura: ir y venir entre lienzos es lo que más cuesta.
+   */
+  shine(c: Cutout, mood: Mood, lit: Lit, k: number, x: number, feet: number, strength = 1): void {
     const { ctx, px, py } = c;
+    const ground = (feet - c.y) * k;
+    const lay = (e: { canvas: HTMLCanvasElement }): void => ctx.drawImage(e.canvas, 0, 0, px * HALF, py * HALF, 0, 0, px, py);
+    let bath: { canvas: HTMLCanvasElement; ctx: Ctx } | null = null;
+    if (lit.k > 0.03) {
+      // De un lado a otro del cuerpo, no del lienzo: si no, la luz se queda en el aire.
+      const mid = (x - c.x) * k;
+      const half = 58 * k * (Math.abs(lit.side) < 0.15 ? 0.15 : lit.side);
+      bath = this.tracing(0, c);
+      const wash = bath.ctx.createLinearGradient(mid + half, 0, mid - half, 0);
+      wash.addColorStop(0, rgba(lit.color, 1)); wash.addColorStop(0.5, rgba(lit.color, 0.5)); wash.addColorStop(1, rgba(lit.color, 0.12));
+      bath.ctx.globalCompositeOperation = 'source-in';
+      bath.ctx.fillStyle = wash;
+      bath.ctx.fillRect(0, 0, px, py);
+    }
+    // El filo: la figura menos ella misma corrida hacia el otro lado. Conserva algo de su pintura, para que no parezca un contorno.
+    const fire = Math.min(1, lit.k * 1.5);
+    const from = mood.from * (1 - fire) + lit.side * fire;
+    const thick = LIGHT.thick * k;
+    const edge = this.tracing(1, c);
+    edge.ctx.globalCompositeOperation = 'destination-out';
+    edge.ctx.drawImage(c.canvas, 0, 0, px, py, -from * thick, thick * 0.6, px, py);
+    edge.ctx.globalCompositeOperation = 'source-atop';
+    const mix = (i: 0 | 1 | 2): number => Math.round(mood.rim[i] * (1 - fire) + lit.color[i] * fire);
+    // Arriba da más que a los pies.
+    const rim = edge.ctx.createLinearGradient(0, ground - 180 * k, 0, ground);
+    rim.addColorStop(0, rgba([mix(0), mix(1), mix(2)], 0.8)); rim.addColorStop(1, rgba([mix(0) >> 1, mix(1) >> 1, mix(2) >> 1], 0.8));
+    edge.ctx.fillStyle = rim;
+    edge.ctx.fillRect(0, 0, px, py);
+
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalCompositeOperation = 'source-atop';
-    const ground = (feet - c.y) * k;
     // Junto al fuego, el aire frío pesa menos.
     const veil = mood.veil * (1 - lit.k * 0.7);
     const air = ctx.createLinearGradient(0, ground - 190 * k, 0, ground);
     air.addColorStop(0, rgba(mood.air, veil * 0.3)); air.addColorStop(0.6, rgba(mood.air, veil * 0.75)); air.addColorStop(1, rgba([mood.air[0] >> 1, mood.air[1] >> 1, mood.air[2] >> 1], Math.min(0.8, veil * 2.1)));
     ctx.fillStyle = air;
     ctx.fillRect(0, 0, px, py);
-    const e = this.spare = this.grow(this.spare, px, py);
-    const copy = (dx = 0, dy = 0): void => e.ctx.drawImage(c.canvas, 0, 0, px, py, dx, dy, px, py);
-    if (lit.k > 0.03) {
-      // De un lado a otro del cuerpo, no del lienzo: si no, la luz se queda en el aire. Superpuesta, respeta la pincelada.
-      const mid = px / 2;
-      const half = 58 * k * (Math.abs(lit.side) < 0.15 ? 0.15 : lit.side);
-      const wash = e.ctx.createLinearGradient(mid + half, 0, mid - half, 0);
-      wash.addColorStop(0, rgba(lit.color, 1)); wash.addColorStop(0.5, rgba(lit.color, 0.5)); wash.addColorStop(1, rgba(lit.color, 0.12));
-      copy();
-      e.ctx.globalCompositeOperation = 'source-in';
-      e.ctx.fillStyle = wash;
-      e.ctx.fillRect(0, 0, px, py);
+    if (bath) {
+      // Superpuesta, respeta la pincelada.
       ctx.globalCompositeOperation = 'overlay';
       ctx.globalAlpha = LIGHT.wash * lit.k;
-      ctx.drawImage(e.canvas, 0, 0, px, py, 0, 0, px, py);
+      lay(bath);
       ctx.globalCompositeOperation = 'lighter';
       ctx.globalAlpha = LIGHT.glow * lit.k;
-      ctx.drawImage(e.canvas, 0, 0, px, py, 0, 0, px, py);
-      ctx.globalAlpha = 1;
-      e.ctx.globalCompositeOperation = 'source-over';
-      e.ctx.clearRect(0, 0, px, py);
+      lay(bath);
     }
-    // El filo: la figura menos ella misma corrida hacia el otro lado. Conserva algo de su pintura, para que no parezca un contorno.
-    const fire = Math.min(1, lit.k * 1.5);
-    const from = mood.from * (1 - fire) + lit.side * fire;
-    const thick = LIGHT.thick * k;
-    copy();
-    e.ctx.globalCompositeOperation = 'destination-out';
-    copy(-from * thick, thick * 0.6);
-    e.ctx.globalCompositeOperation = 'source-atop';
-    const mix = (i: 0 | 1 | 2): number => Math.round(mood.rim[i] * (1 - fire) + lit.color[i] * fire);
-    // Arriba da más que a los pies.
-    const rim = e.ctx.createLinearGradient(0, ground - 180 * k, 0, ground);
-    rim.addColorStop(0, rgba([mix(0), mix(1), mix(2)], 0.8)); rim.addColorStop(1, rgba([mix(0) >> 1, mix(1) >> 1, mix(2) >> 1], 0.8));
-    e.ctx.fillStyle = rim;
-    e.ctx.fillRect(0, 0, px, py);
     ctx.globalCompositeOperation = 'lighter';
     ctx.globalAlpha = Math.min(1, (mood.edge * (1 - fire) + LIGHT.edge * fire) * strength);
-    ctx.drawImage(e.canvas, 0, 0, px, py, 0, 0, px, py);
+    lay(edge);
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
   }

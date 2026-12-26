@@ -325,19 +325,38 @@ export class View {
     for (const f of all) {
       const s = scaleOf(f);
       const feet = GROUND + f.z;
-      const lying = isLying(f) || f.state === 'down';
-      const half = (CREATURES[f.kind] ? 230 : Math.max(165, 105 + weaponLength(f.kind, f.kind === 'hero' ? w.weapon : undefined))) * s;
-      const high = (lying ? 190 : (CREATURES[f.kind]?.tall ?? 186) + 74) * s + f.lift;
       const x = f.x - camX;
-      const c = this.bench.cut([x - half, feet - high, half * 2, high + 26], k, (at) => this.body(at, w, f));
+      const [left, right, high] = this.reach(w, f);
+      if (x + right < 0 || x - left > VIEW_W) continue;
+      const c = this.bench.cut([x - left, feet - high, left + right, high + 26], k, (at) => this.body(at, w, f));
       const lit = litBy(lamps, x, feet - 90 * s);
       const strong = isLying(f) ? 0.45 : f.kind === 'hero' ? LIGHT.hero : windingUp(w, f) ? LIGHT.threat : 1;
-      this.bench.shine(c, mood, lit, k, feet - f.lift, strong * (1 + this.flash * 0.9));
+      this.bench.shine(c, mood, lit, k, x, feet - f.lift, strong * (1 + this.flash * 0.9));
       this.cuts.set(f, c);
     }
     if (mood.wet <= 0) return;
     for (const l of lamps) if (l.y < GROUND) streak(ctx, l.x, l.hue, mood.wet, l.power, this.time);
-    for (const f of all) if (!f.hidden) this.bench.mirror(ctx, this.cuts.get(f)!, GROUND + f.z + (f.lift > 1 ? f.lift * 0.5 : 0), mood.wet * (isLying(f) ? 0.4 : 1), this.time, k);
+    for (const f of all) if (!f.hidden && this.cuts.has(f)) this.bench.mirror(ctx, this.cuts.get(f)!, GROUND + f.z + (f.lift > 1 ? f.lift * 0.5 : 0), mood.wet * (isLying(f) ? 0.4 : 1), this.time, k);
+  }
+
+  /** Hasta dónde llega una figura a su izquierda, a su derecha y hacia arriba. Cuanto más justo, menos cuesta darle luz. */
+  private reach(w: World, f: Fighter): [left: number, right: number, high: number] {
+    const s = scaleOf(f);
+    const a = this.anim(w, f);
+    const lying = isLying(f) || f.state === 'down';
+    const len = CREATURES[f.kind] ? 0 : weaponLength(f.kind, f.kind === 'hero' ? w.weapon : undefined);
+    const wide = (CREATURES[f.kind] ? 230 : Math.max(185, 128 + len)) * s;
+    // Con el báculo en alto llega más arriba; y el hilo de la araña sube hasta el techo.
+    const high = f.kind === 'spider' ? GROUND + f.z : (lying ? 200 : (CREATURES[f.kind]?.tall ?? 186) + Math.max(84, len + 60)) * s + f.lift;
+    const loose: [number, number, number] = [wide, wide, high];
+    // Derecho y de pie se sabe dónde está el arma; caído, volcado o girando, sitio de sobra.
+    if (CREATURES[f.kind] || lying || f.lift > 1 || this.tipsy > 0 || Math.abs(a.turn) < 1 || Math.abs(a.pose.rot) > 0.3 || a.jolt || !['idle', 'walk', 'block'].includes(f.state)) return loose;
+    const j = joints(a.pose, rigOf(f, w.level.id, marked(w, 'arnes'))!);
+    const [tx, ty] = [j.hand.x + j.tipDir.x * len, j.hand.y + j.tipDir.y * len - a.pose.lift];
+    const ahead = Math.min(wide, Math.max(120, tx + 44, j.hand.x + 84) * s);
+    const back = Math.min(wide, Math.max(120, 44 - tx, 84 - j.hand.x) * s);
+    const top = Math.min(high, Math.max(226, 44 - ty) * s);
+    return f.facing > 0 ? [back, ahead, top] : [ahead, back, top];
   }
 
   /** Se ve doble: la propia imagen, encima y corrida. */

@@ -66,7 +66,7 @@ export function paintVillage(density: number): Scene {
       // El resplandor del ocaso queda justo encima de las colinas.
       ctx.drawImage(sky, 20 + p * 230, 190, 1230, 370, 0, 0, VIEW_W, 232);
       // El sol, ya detrás de las colinas: enciende el horizonte y tarda en irse.
-      glow(ctx, 640 - p * 260, 206, 1150, 250, 0.2 + 0.02 * Math.sin(time * 0.4));
+      if (detail.fine) glow(ctx, 640 - p * 260, 206, 1150, 250, 0.2 + 0.02 * Math.sin(time * 0.4));
       const off = (camX * 0.3) % fieldsW;
       for (let x = -off; x < VIEW_W; x += fieldsW) ctx.drawImage(fields, x, GROUND + 26 - fieldsH, fieldsW + 0.5, fieldsH);
       if (detail.fine) mist(ctx, camX, time, [246, 158, 92], GROUND - 74, 120, 0.2, 0.45, 5);
