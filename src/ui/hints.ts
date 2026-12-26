@@ -96,6 +96,7 @@ const LESSONS: Partial<Record<LevelId, Partial<Record<number, Hint>>>> = {
   callejon: {
     0: ['Tajo al rodar: Espacio y enseguida J. Sales de la voltereta cortando', 'Tajo al rodar: Esquivar y enseguida Ligero. Sales de la voltereta cortando'],
     1: ['Salto con mazazo: Espacio y enseguida K. Caes encima y rompes escudos', 'Salto con mazazo: Esquivar y enseguida Pesado. Caes encima y rompes escudos'],
+    2: ['Quien se rinde paga el doble. Ese oro es tuyo aunque huyas a la taberna', 'Quien se rinde paga el doble. Ese oro es tuyo aunque huyas a la taberna'],
   },
   aldea: { 0: ['Molinete: L y K a la vez. Golpeas a los dos lados cuando te rodean', 'Molinete: Bloquear y Pesado. Golpeas a los dos lados cuando te rodean'] },
 };
@@ -128,6 +129,24 @@ export const FIEND = 'Algo corre por las sombras. No le pegas hasta que salta y 
 /** Cuando Arpello se quita la máscara. */
 export const UNMASKED = 'Las escamas paran casi todo. Haz que muerda el suelo y pégale en la cabeza';
 export const wineHint = (touch: boolean): string => (touch ? 'Un trago de vino cura. Muchos seguidos emborrachan' : 'Q: un trago de vino cura. Muchos seguidos emborrachan');
+
+/** Cuando te cortan el trago: qué ha pasado y qué hacer. */
+export const spiltHint = (touch: boolean): string => `Te han cortado el trago. No se ha gastado: apártate y ${touch ? 'vuelve a beber' : 'pulsa Q otra vez'}`;
+export const DRUNK = 'Borracho: al andar te vas de lado. Pegar, bloquear y rodar, como siempre. Se pasa solo';
+/** Qué dicen los aros del suelo. */
+export const RINGS = 'Sin aro, espera su turno, y le puede llegar en cualquier momento. Con aro fino, viene a por ti. Cuando el aro arde, pega';
+/** En qué está el héroe, para leerlo cuando no se le ve. */
+export function stance(w: World): string {
+  const h = w.hero;
+  switch (h.state) {
+    case 'down': return 'En el suelo';
+    case 'stagger': return 'Aturdido';
+    case 'drink': return 'Bebiendo';
+    case 'block': return 'En guardia';
+    case 'sneak': return 'Agachado';
+    default: return h.exhausted ? 'Sin aliento' : '';
+  }
+}
 
 const KNEELING: Record<LevelId, readonly [title: string, text: string]> = {
   callejon: ['El capitán está de rodillas', ''],

@@ -67,7 +67,7 @@ h2 { font-weight: 700; font-size: clamp(28px, 8cqh, 64px); line-height: 1; }
 #legal { display: none; position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; padding: 8px 6vw; font-size: 14px; line-height: 1.25; color: var(--dim); background: rgba(14, 9, 12, .8); }
 [data-mode=title] #legal { display: block; }
 #hud { position: absolute; inset: 0; pointer-events: none; }
-.hero { position: absolute; left: 2.4cqw; top: 3.4cqh; width: 32cqw; display: grid; gap: 1cqh; }
+.hero { position: absolute; left: 2.4cqw; top: 3.4cqh; width: max(32cqw, 190px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 1cqh; }
 .bar { position: relative; height: max(2.9cqh, 10px); background: rgba(12, 8, 10, .8); border: 1px solid #6d4d33; }
 .bar i, .bar b { position: absolute; left: 2px; top: 2px; bottom: 2px; width: calc(100% - 4px); transform-origin: 0 50%; }
 .bar i { background: #e9c78f; transition: transform .5s .25s ease-in; }
@@ -82,6 +82,9 @@ h2 { font-weight: 700; font-size: clamp(28px, 8cqh, 64px); line-height: 1; }
 #bag { align-items: center; gap: 4px 12px; }
 .kit span { flex: none; }
 #way { color: var(--dim); }
+/* A la derecha de la vida, fuera de las filas: al salir y entrar no mueve nada. */
+#stance { position: absolute; left: calc(100% + 12px); top: 0; white-space: nowrap; font-weight: 600; font-size: clamp(14px, 3.4cqh, 24px); line-height: 1; color: #dfe9f2; text-shadow: 0 1px 4px #000, 0 0 6px #000; }
+#gold { color: #f0cf86; }
 #bag span { display: inline-flex; align-items: center; gap: 5px; }
 #bag img { flex: none; width: clamp(20px, 4.4cqh, 30px); height: auto; }
 #bag span + span { opacity: .62; }

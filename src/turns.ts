@@ -1,3 +1,4 @@
+import { comingAt } from './render/crowd';
 import type { Controls } from './input';
 import { headOf } from './sim/severed';
 import { isFighting, isGone, timing } from './sim/fighter';
@@ -84,7 +85,7 @@ export function describe(w: World): string {
     const notes = [
       f.ally ? 'de los tuyos' : '', f.aware ? '' : `no te ha visto (ojo ${Math.round(f.suspicion * 100)} %), mira a la ${f.facing > 0 ? 'derecha' : 'izquierda'}`,
       f.illusion ? 'se transparenta' : '', seen ? `vida ${Math.round(100 * f.hp / f.maxHp)} %` : '', f.shield > 0 ? 'con escudo' : '', STATES[f.state] ?? '',
-      f.mood === 'flee' ? 'huye' : f.mood === 'doubt' ? 'duda' : '', f.lift > RULES.overhead ? 'en lo alto' : '', !f.ally && f.sinceHit < 150 && isFighting(f) && canFinish(w, f) ? 'rematable' : '',
+      comingAt(f) && f.state !== 'attack' ? 'va a por ti' : '', f.mood === 'flee' ? 'huye' : f.mood === 'doubt' ? 'duda' : '', f.lift > RULES.overhead ? 'en lo alto' : '', !f.ally && f.sinceHit < 150 && isFighting(f) && canFinish(w, f) ? 'rematable' : '',
     ].filter(Boolean);
     lines.push(`  ${f.id} ${KINDS[f.kind].name}: dx ${Math.round(f.x - h.x)}, dz ${Math.round(f.z - h.z)}${notes.length ? ` (${notes.join(', ')})` : ''}`);
   }

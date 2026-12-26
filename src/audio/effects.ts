@@ -139,7 +139,7 @@ export class Effects {
         case 'respite': some('jadeo', 0.35, { rate: 0.95, delay: 0.5 }); break;
         case 'cry': some('heroe-grito', 0.95, { wet: 0.6 }); m.duck(0.15, 1.6); if (w.allies.length) some('tropa', 0.5, { delay: 0.9, wet: 0.4 }); break;
         case 'furious': for (const d of [0, 0.26]) some('tambor', 0.5, { rate: 1.1, delay: d, wet: 0.4 }); break;
-        case 'noItem': case 'refused': case 'notYet': case 'noTarget': case 'full': case 'noWine': case 'sated': some('tela', 0.25, { rate: 0.9 }); break;
+        case 'noItem': case 'refused': case 'notYet': case 'cantDrink': case 'noTarget': case 'full': case 'noWine': case 'sated': case 'spilt': some('tela', 0.25, { rate: 0.9 }); break;
         case 'swap': some('tela', 0.4, { rate: 1.1 }); break;
         case 'spill': some('monedas', 0.2, { rate: 1.2 }); break;
         case 'found': some('bolsa', 0.35); break;
@@ -159,6 +159,7 @@ export class Effects {
         case 'throw': case 'shove': some('tela', 0.45); some('puno', 0.8, { rate: 0.85 }); some('aire', 0.35, { rate: 0.8 }); this.cry(w, f, 'effort'); break;
         case 'exhausted': some('jadeo', 0.4); break;
         case 'surrender': some('espada-cae', 0.45, { wet: 0.4 }); break;
+        case 'coins': some('monedas', 0.3); break;
         case 'robbed': some('bolsa', 0.4); some('monedas', 0.35, { delay: 0.12 }); break;
         case 'alarm':
           if (w.level.id === 'caravana') some('tropa', 0.7, { wet: 0.5 });

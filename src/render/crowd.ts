@@ -16,6 +16,17 @@ export function windingUp(w: World, f: Fighter): { k: number; red: boolean } | n
   return { k: f.t / windup, red: ATTACKS[f.attack].topples };
 }
 
+/** Le ha llegado el turno y va a por ti. Quien ya estaba encima pasa directo a armar el golpe. */
+export const comingAt = (f: Fighter): boolean => !f.ally && !f.hidden && f.engaged > 0 && f.prey === 0 && isFighting(f) && !isGone(f);
+
+/** Cuánto tapan al héroe los que tiene delante, de 0 a 1. */
+export function covered(w: World): number {
+  const h = w.hero;
+  let k = 0;
+  for (const f of [...w.foes, ...w.allies]) if (!isGone(f) && !f.hidden && f.lift < 60 && f.z >= h.z) k = Math.max(k, 1 - Math.max(0, Math.abs(f.x - h.x) - 30) / 40);
+  return Math.min(1, k);
+}
+
 function ring(ctx: Ctx, x: number, z: number, r: number, color: string, wide: number): void {
   for (const [c, l] of [['rgba(10,6,9,.7)', wide + 3], [color, wide]] as const) {
     ctx.strokeStyle = c;
@@ -24,15 +35,29 @@ function ring(ctx: Ctx, x: number, z: number, r: number, color: string, wide: nu
   }
 }
 
-/** A los pies, donde los cuerpos no se tapan: claro el tuyo, de brasa el de quien arma el golpe. */
+/** A los pies, donde los cuerpos no se tapan: claro el tuyo, fino el de quien ya viene a por ti, de brasa el de quien arma el golpe. Sin aro, espera su turno. */
 export function drawRings(ctx: Ctx, w: World): void {
   if (w.phase !== 'fight') return;
   const h = w.hero;
   const near = w.foes.filter((f) => isFighting(f) && !isGone(f) && !f.hidden && Math.abs(f.x - h.x) < 260).length;
   if (h.hp > 0 && near && h.lift < 20) ring(ctx, h.x - w.camX, h.z, 52, `rgba(236,240,232,${near > 1 ? 0.85 : 0.5})`, 2.5);
+  // En guardia, el lado que cubres se ve grueso.
+  if (h.state === 'block') {
+    const mid = h.facing > 0 ? 0 : Math.PI;
+    ctx.lineCap = 'round';
+    for (const [c, l] of [['rgba(10,6,9,.8)', 10], ['#dfe9f2', 6]] as const) {
+      ctx.strokeStyle = c; ctx.lineWidth = l;
+      ctx.beginPath(); ctx.ellipse(h.x - w.camX, GROUND + h.z + 2, 58, 13, 0, mid - 1.1, mid + 1.1); ctx.stroke();
+    }
+    ctx.lineCap = 'butt';
+  }
   for (const f of w.foes) {
     const up = windingUp(w, f);
-    if (!up || f.lift > 40) continue;
+    if (f.lift > 40) continue;
+    if (!up) {
+      if (comingAt(f)) ring(ctx, f.x - w.camX, f.z, 46 * KINDS[f.kind].scale, 'rgba(214,160,96,.6)', 1.5);
+      continue;
+    }
     ring(ctx, f.x - w.camX, f.z, 50 * KINDS[f.kind].scale, `rgba(${up.red ? '255,66,40' : '255,176,72'},${0.5 + up.k * 0.5})`, 2 + up.k * 2.5);
   }
 }

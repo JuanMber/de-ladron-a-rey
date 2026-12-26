@@ -21,6 +21,9 @@ const SLIDE = 100;
 const SLIDE_FROM = 340;
 /** Lo que ocupa el héroe a cada lado: no se le deja más cerca del borde. */
 const EDGE = 62;
+/** Lo que la cámara cede para que se le vea entero contra el borde: de pie y tumbado, que cae hacia atrás. */
+const ROOM = 112;
+const ROOM_LYING = 196;
 /** A qué distancia aparece en escena un encuentro de sigilo, y cuándo queda atrás. */
 const PROWL_FROM = 620;
 const PROWL_PAST = 640;
@@ -49,7 +52,7 @@ export function createWorld(seed: number, tuning: Tuning, level: Level = LEVELS.
     ward: level.ward === undefined ? null : { x: level.ward, z: 8, hp: RULES.wardHp, maxHp: RULES.wardHp },
     hazards: [], encounter: 0, phase: 'walk', phaseT: 0, ending: null,
     buffer: null, blockHeld: false, aim: null, events: [], nextId: 1, checkpoint: { weapon, uses, wine, ward: RULES.wardHp, reserve: setup.reserve, lost: 0, bag: [...bag], venom: 0, scar: 0, fury: 0, spells: 0, drops: [] },
-    stats: { frames: 0, deaths: 0, finished: 0, killed: 0, fled: 0, hitsTaken: 0, robbed: 0, unseen: 0, lost: 0, spells: 0 },
+    stats: { frames: 0, deaths: 0, finished: 0, killed: 0, fled: 0, hitsTaken: 0, robbed: 0, unseen: 0, lost: 0, spells: 0, purse: 0 },
   };
   const from = resumeAt(level, at);
   if (from > 0) {
@@ -302,6 +305,7 @@ function heroAct(w: World, input: Input): void {
         if (foe && !foe.aware) {
           // Una mano en la boca y otra en la bolsa.
           setState(foe, 'out');
+          foe.robbed = true;
           w.stats.robbed++;
           w.events.push({ type: 'robbed', id: foe.id, x: foe.x, z: foe.z });
         } else if (foe) {
@@ -510,8 +514,22 @@ function ambush(w: World): void {
   join(w, 'hunter', w.hero.facing > 0 ? w.lockX - 60 : w.lockX + VIEW_W + 60, 60);
 }
 
+/** Registra a los vencidos: solo al ganar la pelea, y una vez por pelea. */
+function collect(w: World): void {
+  if (w.encounter < w.setup.searched) return;
+  let gold = 0;
+  for (const f of w.foes) {
+    if (f.encounter !== w.encounter || f.robbed || f.state === 'gone' || (f.mood === 'flee' && !isGone(f))) continue;
+    gold += (KINDS[f.kind].coins ?? 0) * (f.state === 'surrender' ? 2 : 1);
+  }
+  if (!gold) return;
+  w.stats.purse += gold;
+  w.events.push({ type: 'coins', id: w.hero.id, gold, x: w.hero.x, z: w.hero.z });
+}
+
 function clearEncounter(w: World, unseen: boolean): void {
   if (unseen) w.stats.unseen++;
+  else collect(w);
   w.events.push({ type: 'clear', index: w.encounter, unseen });
   w.hero.hp = Math.min(w.hero.maxHp, w.hero.hp + RULES.breather);
   regroup(w);
@@ -537,12 +555,23 @@ function slide(w: World): void {
   if (over && low < high) w.lockX = Math.min(high, Math.max(low, w.lockX + Math.max(-4, Math.min(4, over * 0.06))));
 }
 
+/** Contra el borde, el encuadre se asoma un poco más allá: el héroe se ve entero, también en el suelo. El sitio para pelear no cambia. */
+function lean(w: World): number {
+  if (w.phase !== 'fight' && w.phase !== 'dead') return 0;
+  const h = w.hero;
+  const lying = h.state === 'down' || h.hp <= 0;
+  const at = h.x - w.lockX;
+  const left = at - (lying && h.facing > 0 ? ROOM_LYING : ROOM);
+  const right = at - VIEW_W + (lying && h.facing < 0 ? ROOM_LYING : ROOM);
+  return left < 0 ? Math.max(-w.lockX, left) : right > 0 ? Math.min(w.level.width - VIEW_W - w.lockX, right) : 0;
+}
+
 function moveCamera(w: World): void {
   if (w.phase === 'fight') slide(w);
   const target = holding(w) ? w.lockX : w.phase === 'fight' || w.phase === 'dead'
     ? w.lockX
     : Math.max(w.camX, Math.min(w.level.width - VIEW_W, w.hero.x - LEAD));
-  w.camX += (target - w.camX) * 0.1;
+  w.camX += (target + lean(w) - w.camX) * 0.1;
 }
 
 /** El rey da la orden siguiente; quien aguanta, aguanta aquí. */
@@ -566,7 +595,14 @@ export function step(w: World, input: Input): void {
 
   // La pausa de impacto congela a todos, pero recuerda lo que se pulse.
   if (w.hitstop > 0) { w.hitstop--; return; }
-  if (w.buffer && !pressed && --w.buffer.ttl <= 0) w.buffer = null;
+  if (w.buffer && !pressed) {
+    // El trago pedido desde el suelo o aturdido espera a que puedas darlo; si aun así se pasa, se dice.
+    const thirsty = w.buffer.action === 'drink' && w.hero.hp > 0;
+    if (!(thirsty && (w.hero.state === 'stagger' || w.hero.state === 'down')) && --w.buffer.ttl <= 0) {
+      if (thirsty) w.events.push({ type: 'cantDrink', id: w.hero.id, x: w.hero.x, z: w.hero.z });
+      w.buffer = null;
+    }
+  }
 
   w.frame++;
   w.phaseT++;

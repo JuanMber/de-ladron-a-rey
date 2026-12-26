@@ -168,7 +168,7 @@ export class MapScreen {
   }
 
   private merchant(row: (good: Good, name: string, hint: string, label?: string) => string): string {
-    return `<h3>El mercader de Estigia</h3><p>Lo que vende se usa una vez. ${this.c.bag.length < BAG ? `En la bolsa caben ${BAG} y llevas ${this.c.bag.length}.` : 'Llevas la bolsa llena: gasta algo antes de comprar más.'}</p>
+    return `<h3>El mercader de Estigia</h3><p>Lo que vende se usa una vez.${this.c.stage === 'ladron' ? ' El veneno ablanda a brutos y capitanes. El loto saca de la pelea a varios de golpe.' : ''} ${this.c.bag.length < BAG ? `En la bolsa caben ${BAG} y llevas ${this.c.bag.length}.` : 'Llevas la bolsa llena: gasta algo antes de comprar más.'}</p>
       <ul class="shop wares">${waresOf(this.c).map((i) => row(`item:${i}`, itemIcon(i) + ITEMS[i].name, ITEMS[i].hint)).join('')}</ul>`;
   }
 
@@ -203,7 +203,7 @@ export class MapScreen {
       <ul class="shop">
         ${row('wine', 'Odre de vino', `Cura en la pelea. Llevas ${c.wine} de ${MAX_WINE}.`)}
         ${row('repair', 'Afilar el arma', 'La deja como nueva.')}
-        ${factionsOf(c).map((f) => row(`bribe:${f}`, `Sobornar a ${FACTIONS[f].theirs}`, 'Olvidan parte de lo que hiciste.')).join('')}
+        ${factionsOf(c).map((f) => row(`bribe:${f}`, `Sobornar a ${FACTIONS[f].theirs}`, 'Olvidan parte de lo que hiciste: dejan de cobrarte de más y de mandar a alguien a por ti.')).join('')}
       </ul>${this.merchant(row)}`;
   }
 

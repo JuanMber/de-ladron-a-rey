@@ -16,7 +16,7 @@ import type { Look } from './limbs';
 import { rigOf } from './rigs';
 import { glow } from './blaze';
 import { sweep } from './brush';
-import { drawBehind, drawRings, drawSting } from './crowd';
+import { drawBehind, drawRings, drawSting, covered } from './crowd';
 import { drawAims, drawHazards, drawShots } from './hazards';
 import { drawTurn, drawWatch } from './watch';
 import { drawDrop } from './items';
@@ -185,6 +185,9 @@ export class View {
     for (const f of all) this.shadow(f, camX);
     drawRings(ctx, w);
     for (const f of all) this.figure(w, f);
+    // Tapado por otros cuerpos, el héroe se trasluce: se ve si paras, ruedas o estás en el suelo.
+    const hid = w.phase === 'fight' || w.phase === 'dead' ? covered(w) : 0;
+    if (hid > 0) this.figure(w, w.hero, 0.5 * hid);
     drawAims(ctx, w);
     drawBehind(ctx, w);
     drawShots(ctx, w, this.time);
@@ -231,11 +234,12 @@ export class View {
     if (f.ally && !lying) { ctx.strokeStyle = 'rgba(255,196,110,.75)'; ctx.lineWidth = 2.5; ctx.stroke(); if (this.heart > 0) glow(ctx, f.x - camX, GROUND + f.z - 6, 150 * s, 70 * s, 0.55 * Math.min(1, this.heart / 60)); }
   }
 
-  private figure(w: World, f: Fighter): void {
+  /** Con `ghost`, solo una transparencia por encima de lo ya pintado. */
+  private figure(w: World, f: Fighter, ghost = 0): void {
     const { ctx } = this;
     const a = this.anim(w, f);
     const s = this.scaleOf(f);
-    sweep(ctx, a.trail, w.camX, f.kind === 'hero' ? '255,222,176' : '206,220,236', f.kind === 'hero' ? 1 : 0.8);
+    if (!ghost) sweep(ctx, a.trail, w.camX, f.kind === 'hero' ? '255,222,176' : '206,220,236', f.kind === 'hero' ? 1 : 0.8);
     let tell = 0;
     let danger = false;
     if (f.kind !== 'hero' && !f.ally && f.state === 'attack' && f.attack) {
@@ -254,6 +258,7 @@ export class View {
     // Invulnerable tras un golpe: parpadeo suave.
     if (f.kind === 'hero' && f.safe > 0 && f.state !== 'dodge' && f.state !== 'finish' && Math.floor(this.time * 14) % 2) ctx.globalAlpha = 0.6;
     if (isOld(f)) ctx.globalAlpha = 0.85;
+    if (ghost) ctx.globalAlpha = ghost;
     if (f.illusion) ctx.globalAlpha = 0.62 + 0.12 * Math.sin(this.time * 9 + f.id);
     const beast = CREATURES[f.kind];
     if (beast) beast.draw(ctx, f, { flash, tell, danger, time: this.time + f.id * 0.7 }, s);

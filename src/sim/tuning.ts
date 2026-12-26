@@ -189,7 +189,7 @@ export const DEFAULT_SETUP: Readonly<Setup> = {
   morale: {}, hunter: false, fewerFoes: false, bossHp: 1,
   veteran: false, companion: null, squad: null, against: 'clanes', gate: 1,
   king: false, bare: false, squadSize: 2, reserve: Infinity, squadHp: 1, sorcery: false,
-  bag: [], finds: false,
+  bag: [], finds: false, searched: Infinity,
 };
 
 export type Side = 'guardia' | 'cuervos' | 'culto' | 'corona' | 'clanes' | 'lobo' | 'fieras' | 'traidores' | 'koth';
@@ -227,26 +227,28 @@ export interface KindSpec {
   /** Distancia a la que espera su turno. */
   hover: number;
   scale: number;
+  /** Monedas que lleva encima. Quien se rinde entrega el doble; quien huye se las lleva. */
+  coins?: number;
 }
 
 export const KINDS: Readonly<Record<Kind, KindSpec>> = {
   hero:    { name: 'Conan', side: null, hp: 100, speed: 3.3, shield: 0,  morale: Infinity, sturdy: false, attacks: [], cooldown: [0, 0], hover: 0, scale: 1.08 },
-  guard:   { name: 'Guardia', side: 'guardia', hp: 46, speed: 2.0, shield: 0,  morale: 65, sturdy: false, attacks: ['slash'], cooldown: [50, 110], hover: 190, scale: 1 },
-  bandit:  { name: 'Bandido', side: 'cuervos', hp: 32, speed: 3.1, shield: 0,  morale: 45, sturdy: false, attacks: ['stab'], cooldown: [45, 95], hover: 240, scale: 0.96 },
-  brute:   { name: 'Bruto', side: null, hp: 95, speed: 1.4, shield: 62, morale: 95, sturdy: true, attacks: ['smash'], cooldown: [55, 110], hover: 170, scale: 1.3 },
+  guard:   { name: 'Guardia', side: 'guardia', hp: 46, speed: 2.0, shield: 0,  morale: 65, sturdy: false, attacks: ['slash'], cooldown: [50, 110], hover: 190, scale: 1, coins: 3 },
+  bandit:  { name: 'Bandido', side: 'cuervos', hp: 32, speed: 3.1, shield: 0,  morale: 45, sturdy: false, attacks: ['stab'], cooldown: [45, 95], hover: 240, scale: 0.96, coins: 2 },
+  brute:   { name: 'Bruto', side: null, hp: 95, speed: 1.4, shield: 62, morale: 95, sturdy: true, attacks: ['smash'], cooldown: [55, 110], hover: 170, scale: 1.3, coins: 5 },
   captain: { name: 'Capitán de la guardia', side: 'guardia', boss: true, guards: 0.3, hp: 210, speed: 2.4, shield: 0, morale: Infinity, sturdy: true, attacks: ['cut', 'execute'], cooldown: [35, 80], hover: 180, scale: 1.18 },
-  archer:  { name: 'Arquero', side: 'cuervos', keeps: 360, hp: 28, speed: 2.3, shield: 0, morale: 50, sturdy: false, attacks: ['shoot'], cooldown: [70, 130], hover: 360, scale: 0.98 },
-  cultist: { name: 'Cultista', side: 'culto', hp: 42, speed: 2.5, shield: 0, morale: 130, sturdy: false, attacks: ['stab'], cooldown: [40, 90], hover: 200, scale: 1 },
+  archer:  { name: 'Arquero', side: 'cuervos', keeps: 360, hp: 28, speed: 2.3, shield: 0, morale: 50, sturdy: false, attacks: ['shoot'], cooldown: [70, 130], hover: 360, scale: 0.98, coins: 2 },
+  cultist: { name: 'Cultista', side: 'culto', hp: 42, speed: 2.5, shield: 0, morale: 130, sturdy: false, attacks: ['stab'], cooldown: [40, 90], hover: 200, scale: 1, coins: 2 },
   undead:  { name: 'Muerto viviente', side: 'culto', rises: true, hp: 36, speed: 1.15, shield: 0, morale: Infinity, sturdy: true, attacks: ['claw'], cooldown: [30, 70], hover: 130, scale: 1 },
-  hunter:  { name: 'Cazarrecompensas', side: null, hp: 78, speed: 2.5, shield: 0, morale: 110, sturdy: false, attacks: ['pierce'], cooldown: [40, 85], hover: 210, scale: 1.08 },
+  hunter:  { name: 'Cazarrecompensas', side: null, hp: 78, speed: 2.5, shield: 0, morale: 110, sturdy: false, attacks: ['pierce'], cooldown: [40, 85], hover: 210, scale: 1.08, coins: 8 },
   chief:   { name: 'El Tuerto', side: 'cuervos', boss: true, hp: 190, speed: 3, shield: 0, morale: Infinity, sturdy: true, attacks: ['cut', 'throwKnife', 'execute'], cooldown: [30, 70], hover: 230, scale: 1.12 },
   priest:  { name: 'Sacerdote de Set', side: 'culto', boss: true, keeps: 330, hp: 190, speed: 2, shield: 0, morale: Infinity, sturdy: true, attacks: ['serpents', 'stab'], cooldown: [55, 100], hover: 330, scale: 1.12 },
   sorcerer:{ name: 'Yara', side: 'culto', boss: true, keeps: 380, hp: 195, speed: 1.8, shield: 0, morale: Infinity, sturdy: true, attacks: ['bolt', 'eruption'], cooldown: [45, 85], hover: 380, scale: 1.2 },
-  soldier: { name: 'Lancero de Aquilonia', side: 'corona', hp: 50, speed: 1.9, shield: 36, morale: 80, sturdy: false, attacks: ['pierce'], cooldown: [55, 110], hover: 200, scale: 1.03 },
-  clansman:{ name: 'Guerrero cimmerio', side: 'clanes', hp: 74, speed: 2.7, shield: 0, morale: 95, sturdy: true, attacks: ['chop'], cooldown: [50, 100], hover: 190, scale: 1.1 },
-  merc:    { name: 'Mercenario del Lobo', side: 'lobo', guards: 0.2, hp: 62, speed: 2.4, shield: 0, morale: 85, sturdy: false, attacks: ['slash'], cooldown: [40, 85], hover: 180, scale: 1.05 },
+  soldier: { name: 'Lancero de Aquilonia', side: 'corona', hp: 50, speed: 1.9, shield: 36, morale: 80, sturdy: false, attacks: ['pierce'], cooldown: [55, 110], hover: 200, scale: 1.03, coins: 3 },
+  clansman:{ name: 'Guerrero cimmerio', side: 'clanes', hp: 74, speed: 2.7, shield: 0, morale: 95, sturdy: true, attacks: ['chop'], cooldown: [50, 100], hover: 190, scale: 1.1, coins: 3 },
+  merc:    { name: 'Mercenario del Lobo', side: 'lobo', guards: 0.2, hp: 62, speed: 2.4, shield: 0, morale: 85, sturdy: false, attacks: ['slash'], cooldown: [40, 85], hover: 180, scale: 1.05, coins: 4 },
   wolf:    { name: 'Lobo', side: 'lobo', beast: true, hp: 26, speed: 4.3, shield: 0, morale: 55, sturdy: false, attacks: ['bite'], cooldown: [55, 115], hover: 270, scale: 1 },
-  torcher: { name: 'Incendiario', side: 'lobo', arson: true, hp: 34, speed: 1.9, shield: 0, morale: 60, sturdy: false, attacks: ['burn'], cooldown: [45, 80], hover: 200, scale: 0.98 },
+  torcher: { name: 'Incendiario', side: 'lobo', arson: true, hp: 34, speed: 1.9, shield: 0, morale: 60, sturdy: false, attacks: ['burn'], cooldown: [45, 80], hover: 200, scale: 0.98, coins: 2 },
   lieutenant: { name: 'Brenna la Loba', side: 'lobo', boss: true, guards: 0.25, hp: 245, speed: 3.1, shield: 0, morale: Infinity, sturdy: true, attacks: ['cut', 'execute'], cooldown: [32, 72], hover: 210, scale: 1.12 },
   knight:  { name: 'El caballero de bronce', side: 'corona', boss: true, hp: 190, speed: 2, shield: 110, morale: Infinity, sturdy: true, attacks: ['pierce', 'execute'], cooldown: [38, 80], hover: 190, scale: 1.2 },
   warlord: { name: 'Murtagh Dos Hachas', side: 'clanes', boss: true, hp: 245, speed: 2.8, shield: 0, morale: Infinity, sturdy: true, attacks: ['cut', 'execute'], cooldown: [36, 78], hover: 190, scale: 1.24 },

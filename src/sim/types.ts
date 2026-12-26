@@ -108,6 +108,8 @@ export interface Fighter {
   carries: ItemId | null;
   /** Quien no ve: dónde te oyó por última vez. */
   heard: { x: number; z: number } | null;
+  /** Ya le has vaciado la bolsa. */
+  robbed?: boolean;
 }
 
 export interface Input {
@@ -180,11 +182,12 @@ export type SimEvent =
     | 'robbed' | 'alarm' | 'drink' | 'drunk' | 'noWine' | 'sated' | 'spilt' | 'weaponBreak' | 'collapse' | 'rise' | 'summon' | 'blink' | 'vanish' | 'cast' | 'shove'
     | 'order' | 'reinforced' | 'fallen' | 'howl' | 'signal' | 'thud' | 'gateBreak' | 'wardHit' | 'wardLost' | 'behead'
     | 'fiend' | 'lurk' | 'emerge' | 'crack' | 'molten' | 'mend' | 'unmask' | 'climb' | 'webbed' | 'respite'
-    | 'cry' | 'furious' | 'notYet' | 'noItem' | 'noTarget' | 'asleep' | 'dazed' | 'fester';
+    | 'cry' | 'furious' | 'notYet' | 'cantDrink' | 'noItem' | 'noTarget' | 'asleep' | 'dazed' | 'fester';
     id: number;
   } & At
   | { type: 'found' | 'spill' | 'full' | 'swap' | 'use'; id: number; item: ItemId } & At
   | { type: 'refused'; id: number; why: Refusal } & At
+  | { type: 'coins'; id: number; gold: number } & At
   | { type: 'erupt'; kind: Hazard['kind'] } & At
   | { type: 'encounter'; index: number }
   | { type: 'clear'; index: number; unseen: boolean };
@@ -235,6 +238,8 @@ export interface Setup {
   bag: readonly ItemId[];
   /** Queda algo por encontrar: solo la primera vez. */
   finds: boolean;
+  /** Peleas de esta incursión cuyas monedas ya se cobraron. */
+  searched: number;
 }
 
 /** Lo que hay que defender. */
@@ -246,6 +251,8 @@ export interface Stats {
   lost: number;
   /** Pergaminos leídos. */
   spells: number;
+  /** Monedas recogidas en las peleas ganadas. */
+  purse: number;
 }
 
 export interface World {

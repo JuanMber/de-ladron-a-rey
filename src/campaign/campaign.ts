@@ -1,4 +1,4 @@
-import { BAG, DEFAULT_SETUP, ITEMS, WEAPONS, type Side } from '../sim/tuning';
+import { BAG, DEFAULT_SETUP, ITEMS, KINDS, WEAPONS, type Side } from '../sim/tuning';
 import { LEVELS, type LevelId } from '../sim/levels';
 import type { ItemId, Kind, Setup, WeaponId, World } from '../sim/types';
 import { resumeAt, sparedCount } from '../sim/world';
@@ -43,6 +43,8 @@ export interface Campaign {
   pending: LevelId | null;
   /** Incursión de la que se huyó y pelea en la que se quedó: se retoma ahí. */
   halfway: { id: LevelId; at: number } | null;
+  /** Peleas ya registradas de cada incursión sin terminar: sus monedas se cobran una vez. */
+  searched: Partial<Record<LevelId, number>>;
   /** Lo que el mapa recuerda, de lo último a lo primero. */
   log: string[];
 }
@@ -123,7 +125,7 @@ const MAX_LOG = 12;
 export const newCampaign = (): Campaign => ({
   version: 1, stage: 'ladron', gold: 20, wine: 2, weapon: 'sword', uses: null, gear: [], bag: [], companion: null, sworn: [],
   standing: Object.fromEntries(FACTION_IDS.map((f) => [f, { favor: 0, fear: 0 }])) as Record<FactionId, Standing>,
-  done: {}, raids: 0, broken: null, taxed: false, pending: null, halfway: null, log: [],
+  done: {}, raids: 0, broken: null, taxed: false, pending: null, halfway: null, searched: {}, log: [],
 });
 
 export function attitudes(c: Campaign, f: FactionId): Attitude[] {
@@ -236,7 +238,7 @@ export const disarmed = (c: Campaign, id: LevelId): boolean => id === 'mazmorras
 
 export function setupRaid(c: Campaign, id: LevelId, realm: Realm | null = null, troop: TroopId = 'dragones'): Setup {
   // Lo que hay escondido en cada sitio se encuentra una vez.
-  return { ...raidAt(c, id, realm, troop), bag: disarmed(c, id) ? [] : [...c.bag], finds: c.done[id] === undefined };
+  return { ...raidAt(c, id, realm, troop), bag: disarmed(c, id) ? [] : [...c.bag], finds: c.done[id] === undefined, searched: c.stage === 'rey' || c.done[id] !== undefined ? Infinity : c.searched[id] ?? 0 };
 }
 
 function raidAt(c: Campaign, id: LevelId, realm: Realm | null, troop: TroopId): Setup {
@@ -394,11 +396,13 @@ export interface Outcome {
   /** Lo que queda en la bolsa, y los pergaminos leídos. */
   bag?: readonly ItemId[];
   spells?: number;
+  /** Monedas de las peleas ganadas. */
+  purse?: number;
 }
 
 export const outcomeOf = (w: World): Outcome => ({
   level: w.level.id, realm: w.setup.king ? null : w.setup.squad === 'soldier' ? 'corona' : w.setup.squad === 'clansman' ? 'clanes' : null, against: w.setup.against, ending: w.ending ?? 'killed', finished: w.stats.finished, spared: sparedCount(w),
-  robbed: w.stats.robbed, lost: w.stats.lost, weapon: w.weapon, uses: w.uses, wine: w.wine, bag: [...w.bag], spells: w.stats.spells,
+  robbed: w.stats.robbed, lost: w.stats.lost, weapon: w.weapon, uses: w.uses, wine: w.wine, bag: [...w.bag], spells: w.stats.spells, purse: w.stats.purse,
 });
 
 const clamp = (v: number, min: number, max: number): number => Math.min(max, Math.max(min, v));
@@ -428,6 +432,9 @@ export function flee(before: Campaign, w: World): Campaign {
   const had = [...before.bag];
   o.bag = disarmed(c, o.level) ? [] : o.bag!.filter((i) => { const at = had.indexOf(i); if (at >= 0) had.splice(at, 1); return at >= 0; });
   wearAndTear(c, o);
+  // Las monedas de las peleas ganadas ya son tuyas.
+  c.gold += w.stats.purse;
+  if (!w.ending && w.encounter > 0) c.searched[o.level] = Math.max(c.searched[o.level] ?? 0, w.encounter);
   // Lo peleado no se pierde: al volver se sigue por aquí.
   if (w.encounter > 0 && !w.ending) c.halfway = { id: o.level, at: Math.min(w.encounter, w.level.encounters.length - 1) };
   return c;
@@ -503,6 +510,7 @@ export function settle(before: Campaign, o: Outcome): Report {
   const was = Object.fromEntries(FACTION_IDS.map((f) => [f, attitudes(c, f)])) as Record<FactionId, Attitude[]>;
 
   const pay = [{ label: first ? 'Botín' : 'Botín de repaso', gold: first ? node.gold : Math.round(node.gold / 2) }];
+  if (o.purse) pay.push({ label: 'Monedas del camino', gold: o.purse });
   if (o.robbed) pay.push({ label: `Bolsas robadas (${o.robbed})`, gold: o.robbed * LOOT_PER_ROBBERY });
   const payer = employer(c, o.level);
   if (payer) pay.push({ label: `Contrato de ${FACTIONS[payer].theirs}`, gold: CONTRACT });
@@ -513,6 +521,7 @@ export function settle(before: Campaign, o: Outcome): Report {
 
   wearAndTear(c, o);
   if (c.halfway?.id === o.level) c.halfway = null;
+  delete c.searched[o.level];
   if (first) c.done[o.level] = o.ending;
   if (first && o.level === 'puente' && o.ending === 'killed') c.broken = o.against ?? null;
   c.raids++;
@@ -700,7 +709,7 @@ export function refusal(c: Campaign, good: Good): string | null {
     if (c.companion === who) return 'Va contigo en la próxima';
     if (!COMPANIONS[who].when(c)) return 'No está aquí';
   }
-  if (good.startsWith('bribe:') && c.standing[good.slice(6) as FactionId].favor >= 0) return 'No tienen nada contra ti';
+  if (good.startsWith('bribe:') && c.standing[good.slice(6) as FactionId].favor >= 0) return 'No tienen nada contra ti. Sirve cuando te cobran de más o mandan a alguien a por ti';
   return c.gold < price(c, good) ? 'No te llega el oro' : null;
 }
 
@@ -747,13 +756,26 @@ export function sanitizeCampaign(raw: unknown): Campaign | null {
     const v = rec(r.done)[n.id];
     if (v === 'killed' || v === 'spared') done[n.id] = v;
   }
+  const searched: Campaign['searched'] = {};
+  for (const n of NODES) {
+    const at = num(rec(r.searched)[n.id], 0, LEVELS[n.id].encounters.length, 0);
+    if (at > 0) searched[n.id] = at;
+  }
   const left = rec(r.halfway);
   const lost = NODES.find((n) => n.id === left.id);
+  // Partidas de antes de que las peleas pagaran: se abona lo ya peleado.
+  let owed = 0;
+  if (lost && r.searched === undefined && r.stage !== 'rey' && !done[lost.id]) {
+    const past = LEVELS[lost.id].encounters.slice(0, num(left.at, 0, 9, 0));
+    for (const e of past) if (!e.stealth) for (const f of e.foes) owed += KINDS[f.kind].coins ?? 0;
+    if (past.length) searched[lost.id] = past.length;
+  }
   return {
     version: 1,
     halfway: lost && num(left.at, 0, 9, 0) > 0 ? { id: lost.id, at: Math.min(num(left.at, 0, 9, 0), LEVELS[lost.id].encounters.length - 1) } : null,
+    searched,
     stage: r.stage === 'rey' || r.stage === 'mercenario' ? r.stage : 'ladron',
-    gold: num(r.gold, 0, 9999, base.gold),
+    gold: num(r.gold, 0, 9999, base.gold) + owed,
     wine: num(r.wine, 0, MAX_WINE, base.wine),
     weapon,
     uses: weapon === 'sword' ? null : num(r.uses, 1, WEAPONS[weapon].uses, WEAPONS[weapon].uses),

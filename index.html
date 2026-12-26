@@ -17,7 +17,8 @@
         <div class="bar life" role="meter" aria-label="Vida" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div>
         <div class="bar breath" role="meter" aria-label="Estamina" aria-valuemin="0" aria-valuemax="100"><b></b></div>
         <div class="bar breath fury" role="meter" aria-label="Furia" aria-valuemin="0" aria-valuemax="100" hidden><b></b></div>
-        <p class="kit"><span id="arm"></span><span id="wine"></span></p>
+        <span id="stance"></span>
+        <p class="kit"><span id="arm"></span><span id="wine"></span><span id="gold" hidden></span></p>
         <p id="bag" class="kit" hidden></p>
         <p id="order" class="kit" hidden></p>
         <p id="way" class="kit"></p>
@@ -51,8 +52,9 @@
     <section id="paused" class="sheet" hidden>
       <h2>En pausa</h2>
       <div class="row"><button id="btn-resume" class="go" type="button">Seguir</button><button id="btn-flee" type="button">Huir al mapa</button></div>
-      <p class="small">Si huyes, pierdes el botín pero no lo peleado: al volver sigues por esta pelea.</p>
+      <p class="small">Si huyes, pierdes el botín del final. Lo peleado y las monedas son tuyos: al volver sigues por esta pelea.</p>
       <dl id="moves" class="moves"></dl>
+      <p id="rings" class="small"></p>
     </section>
 
     <section id="fallen" class="sheet" hidden>

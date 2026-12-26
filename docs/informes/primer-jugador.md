@@ -31,7 +31,25 @@ Jugó 19 minutos al callejón, en ordenador, enviando pulsaciones en tandas y co
 
 Machacar el golpe ligero con diez reintentos gana 1 de 60 partidas (antes, 0 de 60). La mayor parte del daño en la 3ª y la 4ª la hace el bruto, no las dagas.
 
+## Segunda sesión
+
+Otros 17 minutos, siguiendo su partida. Pasó las peleas 1 a 3 y rompió el escudo de la 4ª, pero no llegó al capitán. La dificultad le parece «un reto justo, no extrema»: no se ha tocado.
+
+| Lo que contó | Lo que pasaba | Qué se ha hecho |
+|---|---|---|
+| El héroe aún se corta por el borde izquierdo | De pie cabía justo. Tumbado cae hacia atrás y quedaba a 62 píxeles del borde: casi todo el cuerpo, fuera | La cámara se asoma más allá del borde: 112 píxeles de pie y 196 tumbado, a los dos lados. El sitio para pelear es el mismo |
+| Arrinconado y tapado, no sé si bloqueo, estoy agachado o tirado | Los cuerpos de delante se pintan encima | El héroe se trasluce a través de quien lo tapa, y junto a la vida se lee «En guardia», «En el suelo», «Aturdido»... |
+| Pulso Q y no pasa nada | El trago esperaba 40 fotogramas y se perdía callado si seguías aturdido o en el suelo | En el suelo y aturdido, espera a que te levantes. Si aun así se pasa, se dice. Si te lo cortan, un aviso grande explica que no se ha gastado |
+| ¿Qué hace estar borracho? | Solo desvía al andar, y no se decía | Se explica la primera vez, y el marcador cuenta los segundos que quedan |
+| El que «espera» me mató por la espalda dos veces | El turno le puede llegar en cualquier momento, y solo se le marcaba al armar el golpe | Aro fino en cuanto le toca y viene a por ti. Uno de cada cinco golpes sale de alguien que ya estaba encima: esos pasan directos al aro encendido. La pausa explica los tres aros |
+| Sin oro en las peleas, la taberna es un escaparate | Solo se cobraba al terminar la incursión | Cada pelea ganada paga: unas 30 monedas entre las cuatro primeras. Quien se rinde da el doble y quien huye, nada. Son tuyas aunque huyas, y cada pelea paga una vez. A las partidas empezadas se les abona lo ya peleado |
+| No sé para qué sirven el soborno o el loto | El soborno salía como «No tienen nada contra ti», sin más | La taberna dice cuándo sirve cada cosa |
+| «Has caído» a veces no se ve | La pantalla contaba fotogramas de juego. Con el navegador a tirones, a uno por segundo, tardaba 9,2 segundos | También cuenta el reloj: 1,1 segundos en el mismo caso |
+
+Medido con los jugadores automáticos, 60 intentos por pelea y tres maneras de jugar: el porcentaje de victorias es el mismo que antes en las cinco peleas.
+
 ## Lo que queda
 
+- Espacio + K sigue siendo difícil enviando pulsaciones en tandas. Lo considera cosa suya, y con un teclado delante la ventana es la misma de siempre.
 - El capitán es ahora el muro: decidiendo cada 0,75 s se le gana el 16 % de los intentos. Nadie de fuera ha llegado aún a él.
 - La música no se le quedó. Van rehechas las tres pistas más flojas (el sigilo, el jefe de la caravana y el de Shamu), con una melodía más clara. Falta que las oiga.

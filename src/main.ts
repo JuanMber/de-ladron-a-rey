@@ -17,7 +17,7 @@ import { isFighting } from './sim/fighter';
 import { canSpare, createWorld, isDrunk, NO_INPUT, retry, sparedCount, step } from './sim/world';
 import { itemIcon, MapScreen, showSpoils } from './ui/campaign';
 import { headOf } from './sim/severed';
-import { FIEND, furyHint, HEADLESS, UNMASKED, hintFor, itemHint, kneeling, lessonFor, moveList, shieldHint, wineHint } from './ui/hints';
+import { FIEND, furyHint, HEADLESS, UNMASKED, hintFor, itemHint, kneeling, lessonFor, moveList, shieldHint, wineHint, spiltHint, DRUNK, RINGS, stance } from './ui/hints';
 import { Turns } from './turns';
 import { buildPanel, loadTuning } from './ui/panel';
 import { bindTouch } from './ui/touch';
@@ -48,6 +48,9 @@ let hintLeft = 0;
 let sneakTold = true;
 let wineTold = false;
 let furyTold = false;
+let drunkTold = false;
+/** Cuándo cayó, según el reloj. */
+let fellAt = Infinity;
 let bagShown = '';
 /** Golpes ligeros rebotados en un escudo sin romperlo. */
 let clangs = 0;
@@ -83,7 +86,7 @@ function setMode(next: Mode): void {
   $('touch').hidden = !touching || !inRaid();
   if (!inRaid()) { $('fallen').hidden = true; $('choice').hidden = true; $('tune').hidden = true; }
   sound.pause(next === 'paused');
-  if (next === 'paused') $('moves').innerHTML = moveList(world, touching);
+  if (next === 'paused') { $('moves').innerHTML = moveList(world, touching); $('rings').textContent = `${RINGS}.`; }
   if (next === 'paused') $('btn-resume').focus({ preventScroll: true });
   else if (next === 'play') (document.activeElement as HTMLElement | null)?.blur();
 }
@@ -123,6 +126,7 @@ function enter(id: LevelId, realm: Realm | null = null, troop: TroopId = 'dragon
     sneakTold = true;
     wineTold = false;
     furyTold = false;
+    drunkTold = false;
     $('btn-spare').hidden = !canSpare(world);
     const kneel = kneeling(world);
     $('choice-title').textContent = kneel.title;
@@ -187,6 +191,9 @@ function advance(): void {
     if (e.type === 'shieldBreak' && e.id !== 0) clangs = 0;
     if (e.type === 'hit' && e.id === 0) lastBlow = e.by ? `${KINDS[e.by].name}${e.dir === world.hero.facing ? ', por la espalda' : ', de frente'}` : '';
     if (e.type === 'found') say(itemHint(e.item, touching), 360);
+    // Lo que pasa con el vino se dice con todas las letras: en el barullo, el rótulo se pierde.
+    if (e.type === 'spilt') say(spiltHint(touching), 200);
+    if (e.type === 'drunk' && !drunkTold) { drunkTold = true; say(DRUNK, 360); }
     if (e.type === 'furious' && !furyTold) { furyTold = true; say(furyHint(touching), 360); }
     if (e.type === 'behead') say(HEADLESS, 420);
     if (e.type === 'fiend') say(FIEND, 420);
@@ -200,9 +207,15 @@ function advance(): void {
     wineTold = true;
     say(wineHint(touching), 260);
   }
+  if (world.phase !== 'dead') fellAt = Infinity;
+  else if (fellAt === Infinity) { fellAt = performance.now(); setTimeout(refreshHud, FALL_WAIT + 20); }
   view.step(world, world.events);
   if (hintLeft > 0) hintLeft--;
 }
+
+/** Con el navegador a tirones, los pasos de juego tardan mucho más que el reloj: la pantalla de caída sale con lo primero que llegue. */
+const FALL_WAIT = 1100;
+const fallShown = (): boolean => world.phaseT > 50 || performance.now() - fellAt > FALL_WAIT;
 
 /** Caído o con la incursión acabada no hay nada que pausar: la pausa taparía lo que toca leer. */
 const over = (): boolean => world.phase === 'dead' || world.phase === 'end';
@@ -212,9 +225,12 @@ function fallenTip(): string {
   return [
     world.foes.some((f) => f.encounter === world.encounter && KINDS[f.kind].shield > 0 && f.shield <= 0) ? 'El escudo que has roto seguirá roto.' : '',
     world.falls + 1 >= RULES.mercyAt && !boss ? 'Ya te conocen: vendrán de uno en uno.' : '',
-    world.encounter > 0 ? 'Si huyes, al volver sigues por esta pelea.' : '',
+    / la espalda/.test(lastBlow) ? `${RINGS}.` : '',
+    world.encounter > 0 ? `Si huyes, al volver sigues por esta pelea${purse() >= 15 && !world.setup.king ? `, y con ${purse()} de oro algo te venderán en la taberna` : ''}.` : '',
   ].filter(Boolean).join(' ');
 }
+
+const purse = (): number => campaign!.gold + world.stats.purse;
 
 const setBar = (bar: Element, k: number): void => {
   const v = Math.max(0, Math.min(1, k));
@@ -254,7 +270,10 @@ function refreshHud(): void {
   setBar(heroBreath, h.stamina / 100);
   heroBreath.classList.toggle('out', h.exhausted);
   setText('arm', WEAPONS[world.weapon].name + (Number.isFinite(world.uses) ? ` (${world.uses})` : ''));
-  setText('wine', `Vino ${world.wine}${isDrunk(world) ? ', borracho' : ''}`);
+  setText('wine', `Vino ${world.wine}${isDrunk(world) ? `, borracho (${Math.ceil((world.drunk - RULES.drunkAt) / 60)} s)` : ''}`);
+  setText('stance', stance(world));
+  $('gold').hidden = world.setup.king || !campaign;
+  if (campaign) setText('gold', `Oro ${purse()}`);
   const [at, all] = [Math.min(world.encounter + 1, world.level.encounters.length), world.level.encounters.length];
   setText('way', at === all ? `Pelea ${at} de ${all}: la última` : `Pelea ${at} de ${all}`);
   const { king } = world.setup;
@@ -278,7 +297,7 @@ function refreshHud(): void {
   $('hint').classList.toggle('on', hintLeft > 0 && ['fight', 'prowl', 'walk'].includes(world.phase));
 
   const playing = mode === 'play';
-  const fallen = playing && world.phase === 'dead' && world.phaseT > 50;
+  const fallen = playing && world.phase === 'dead' && fallShown();
   if ($('fallen').hidden === fallen) {
     $('fallen').hidden = !fallen;
     if (fallen) {

@@ -150,6 +150,7 @@ if (kind === 'undead') { this.spray('smoke', 16, e.x, e.z, chest - 26, 0, 1, 'as
         case 'drunk': this.say(0, 'El suelo se mueve', '#e88a7a'); break;
         case 'sated': this.say(0, 'Estás entero', '#c5a988'); break;
         case 'spilt': this.say(0, 'Te cortan el trago', '#ff9a6a'); break;
+        case 'coins': this.say(0, `+${e.gold} de oro`, '#ffd76a'); break;
         case 'noWine': this.say(0, 'No queda vino', '#c5a988'); break;
         case 'weaponBreak':
           this.spray('chunk', 14, e.x + w.hero.facing * 40, e.z, chest, w.hero.facing, 1, '#8a8078');
@@ -186,6 +187,7 @@ if (kind === 'undead') { this.spray('smoke', 16, e.x, e.z, chest - 26, 0, 1, 'as
           this.say(0, '¡CROM!', '#ffd76a');
           break;
         case 'furious': this.say(0, 'La sangre hierve', '#ff9a6a'); break;
+        case 'cantDrink': this.say(0, 'Ahora no puedes beber', '#ff9a6a'); break;
         case 'notYet': this.say(0, 'Aún no', '#c5a988'); break;
         case 'noItem': this.say(0, 'No llevas nada', '#c5a988'); break;
         case 'noTarget': this.say(0, 'No hay nadie a tiro', '#c5a988'); break;
