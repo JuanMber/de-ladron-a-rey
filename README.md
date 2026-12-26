@@ -98,11 +98,21 @@ momento y se guardan en tu navegador. «Copiar» te da los valores para fijarlos
 [`src/sim/tuning.ts`](src/sim/tuning.ts), donde están todos los números: tiempos,
 daños, estamina, vida y miedo.
 
+Lo que hace que un golpe pese está en ese mismo archivo, en cuatro sitios:
+
+- `DEFAULT_TUNING`, con deslizador: la pausa y el empuje («Peso»), cuánto se recuerda una pulsación adelantada y cuándo
+  se puede uno cubrir o rodar tras un golpe («Respuesta»), y cuánto reaccionan los cuerpos, los destellos y las
+  partículas («Efectos», que son adorno: a cero, el combate sale igual).
+- `IMPACT`: la pausa y la sacudida de cada cosa: ligero, pesado, bloqueo, escudo, remate.
+- `FEEL`: cómo se dobla el cuerpo, cuándo empieza a caer el arma, el tamaño de los destellos y el giro. Solo lo lee el dibujo.
+- `ATTACKS`: los tiempos de cada golpe. `windup` es la carga, `active` el contacto y `recovery` la recuperación, en fotogramas.
+
 ## Código
 
 - `src/campaign`: las reglas del mapa: reputación, botín, precios y consecuencias.
 - `src/sim`: las reglas del combate, sin nada de pantalla. Los niveles son datos en [`levels.ts`](src/sim/levels.ts).
 - `src/render`, `src/ui`: lo que se ve y se toca. Las tres etapas están pintadas al óleo; lo propio de la de rey está en `crown.ts`. Quién va vestido de qué en cada nivel lo decide `rigOf`, en `rigs.ts`.
+- `src/render/pose.ts`, `body.ts`: la postura de cada momento, y lo que el cuerpo le añade: la sacudida, los pies que no patinan y el giro.
 - `src/render/art`: las láminas pintadas. Cada personaje es una lámina con sus piezas sueltas (`rigs.ts` dice dónde está
   cada una) que `puppet.ts` monta sobre el esqueleto de `pose.ts`. Se preparan con `tools/arte.py`, que necesita Pillow y numpy.
 - `docs/laminas`: los prompts de cada lámina, por etapas, con sus imágenes de referencia.

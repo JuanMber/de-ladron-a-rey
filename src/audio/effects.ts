@@ -1,3 +1,4 @@
+import { paceOf } from '../render/stance';
 import type { AttackId, Fighter, Kind, SimEvent, World } from '../sim/types';
 import type { Mixer, Take, Touch } from './mixer';
 
@@ -27,8 +28,6 @@ const VOICES: Partial<Record<Kind, readonly [Throat, number]>> = {
   fiend: [DEMON, 1.1], iron: [DEMON, 0.62], naga: [SNAKE, 0.8], spider: [SPIDER, 0.85], wolf: [WOLF, 1],
 };
 
-/** Distancia entre pisadas, en píxeles de mundo. */
-const STRIDE = 50.7;
 const DIRT = ['caravana', 'aldea', 'foso', 'puente', 'shamar', 'shamu'];
 
 /** Traduce lo que pasa en la pelea a sonido. */
@@ -123,7 +122,7 @@ export class Effects {
         case 'finisher': this.flesh(w, f, e.x, true); some('remate', 0.75, { wet: 0.4 }); m.duck(0.15, 1.4); break;
         case 'death': this.cry(w, f, 'death'); some('caida-cuerpo', 0.5, { delay: 0.3 }); break;
         case 'fallen': this.cry(w, f, 'death'); break;
-        case 'fall': some('caida-cuerpo', 0.6); if (f && ARMOURED.includes(f.kind)) some('caida-hierro', 0.3, { delay: 0.04 }); break;
+        case 'fall': some('caida-cuerpo', 0.6, { delay: 0.24 }); if (f && ARMOURED.includes(f.kind)) some('caida-hierro', 0.3, { delay: 0.28 }); break;
         case 'collapse': some('huesos', 0.6); this.cry(w, f, 'death'); break;
         case 'rise': some('huesos', 0.45, { rate: 0.75, wet: 0.5 }); this.cry(w, f, 'roar'); break;
         // La cabeza cae, y el cuerpo sigue en pie.
@@ -191,7 +190,7 @@ export class Effects {
     const near = [w.hero, ...[...w.foes, ...w.allies].filter((f) => f.state === 'walk' && Math.abs(f.x - w.camX - 480) < 560).slice(0, 4)];
     const dirt = DIRT.includes(w.level.id);
     for (const f of near) {
-      const n = Math.floor(f.walked / STRIDE);
+      const n = Math.floor(f.walked / paceOf(f));
       const before = this.steps.get(f.id);
       this.steps.set(f.id, n);
       if (before === undefined || before === n) continue;

@@ -177,8 +177,8 @@ export type Refusal = 'shield' | 'boss' | 'beast';
 type At = { x: number; z: number };
 export type SimEvent =
   | { type: 'swing'; id: number; attack: AttackId } & At
-  | { type: 'hit'; id: number; dir: 1 | -1; damage: number; heavy: boolean; by?: Kind } & At
-  | { type: 'block' | 'clang' | 'guardBreak' | 'shieldBreak'; id: number; dir: 1 | -1 } & At
+  | { type: 'hit'; id: number; dir: 1 | -1; damage: number; heavy: boolean; by?: Kind; from?: number } & At
+  | { type: 'block' | 'clang' | 'guardBreak' | 'shieldBreak'; id: number; dir: 1 | -1; from?: number; heavy?: boolean } & At
   | {
     type: 'finisher' | 'death' | 'surrender' | 'flee' | 'doubt' | 'grab' | 'throw' | 'fall' | 'dodge' | 'exhausted' | 'kneel' | 'mercy'
     | 'robbed' | 'alarm' | 'drink' | 'drunk' | 'noWine' | 'sated' | 'spilt' | 'weaponBreak' | 'collapse' | 'rise' | 'summon' | 'blink' | 'vanish' | 'cast' | 'shove'

@@ -17,6 +17,14 @@ export interface Tuning {
   heavyDamage: number;
   foeDamage: number;
   staminaRegen: number;
+  /** Respuesta: cuánto espera una pulsación adelantada y qué parte de la recuperación hay que cumplir antes de poder cubrirse o rodar. */
+  buffer: number;
+  cancelLight: number;
+  cancelHeavy: number;
+  /** Multiplicadores de lo que se ve: solo adorno, no cambian el combate. */
+  reaction: number;
+  flash: number;
+  particles: number;
   /** Enemigos. */
   maxAttackers: number;
   fearOnFinish: number;
@@ -32,6 +40,12 @@ export const DEFAULT_TUNING: Readonly<Tuning> = {
   heavyDamage: 26,
   foeDamage: 1,
   staminaRegen: 0.6,
+  buffer: 12,
+  cancelLight: 0.6,
+  cancelHeavy: 0.85,
+  reaction: 1,
+  flash: 1,
+  particles: 1,
   maxAttackers: 2,
   fearOnFinish: 45,
 };
@@ -39,7 +53,7 @@ export const DEFAULT_TUNING: Readonly<Tuning> = {
 export interface TuningField {
   key: keyof Tuning;
   label: string;
-  group: 'Peso' | 'Daño y estamina' | 'Enemigos';
+  group: 'Peso' | 'Respuesta' | 'Efectos' | 'Daño y estamina' | 'Enemigos';
   min: number;
   max: number;
   step: number;
@@ -51,6 +65,12 @@ export const TUNING_FIELDS: readonly TuningField[] = [
   { key: 'knockback', label: 'Retroceso', group: 'Peso', min: 0, max: 3, step: 0.1 },
   { key: 'heroWindup', label: 'Anticipación del héroe', group: 'Peso', min: 0.4, max: 2, step: 0.1 },
   { key: 'foeWindup', label: 'Anticipación enemiga', group: 'Peso', min: 0.4, max: 2, step: 0.1 },
+  { key: 'buffer', label: 'Memoria de la pulsación (fotogramas)', group: 'Respuesta', min: 0, max: 24, step: 1 },
+  { key: 'cancelLight', label: 'Cubrirse o rodar tras un golpe ligero', group: 'Respuesta', min: 0, max: 1, step: 0.05 },
+  { key: 'cancelHeavy', label: 'Cubrirse o rodar tras un golpe pesado', group: 'Respuesta', min: 0, max: 1, step: 0.05 },
+  { key: 'reaction', label: 'Reacción de los cuerpos', group: 'Efectos', min: 0, max: 2, step: 0.1 },
+  { key: 'flash', label: 'Destellos', group: 'Efectos', min: 0, max: 2, step: 0.1 },
+  { key: 'particles', label: 'Partículas', group: 'Efectos', min: 0, max: 2, step: 0.1 },
   { key: 'lightDamage', label: 'Daño del golpe ligero', group: 'Daño y estamina', min: 2, max: 30, step: 1 },
   { key: 'heavyDamage', label: 'Daño del golpe pesado', group: 'Daño y estamina', min: 5, max: 80, step: 1 },
   { key: 'foeDamage', label: 'Daño enemigo', group: 'Daño y estamina', min: 0, max: 3, step: 0.1 },
@@ -92,6 +112,47 @@ export interface AttackSpec {
   /** Alcanza también a la espalda, y a esta distancia en profundidad. */
   around?: number;
 }
+
+/**
+ * Lo que se nota en la mano, según qué haya pasado: `stop`, fotogramas de pausa; `shake`, sacudida.
+ * Un golpe que entra se para lo que diga su `hitstop` en `ATTACKS`; `share` es la parte de esa pausa que queda al pararlo.
+ */
+export const IMPACT = {
+  light: { shake: 3 },
+  heavy: { shake: 8 },
+  /** Un golpe que mata se queda un instante más. */
+  kill: { stop: 3 },
+  block: { share: 0.75, shake: 2 },
+  guardBreak: { stop: 4, shake: 8 },
+  clang: { stop: 4, shake: 2 },
+  clangHeavy: { stop: 7, shake: 5 },
+  shieldBreak: { stop: 13, shake: 10 },
+  finisher: { stop: 17, shake: 11 },
+  throw: { stop: 5, shake: 5 },
+} as const;
+
+/** Cómo responden los cuerpos y el aire. Solo lo lee el dibujo. */
+export const FEEL = {
+  /** Fotogramas antes del contacto en que el arma empieza a caer: al dar, ya está encima. */
+  lead: { hero: 2, foe: 2 },
+  /** Cuánto se pasa de largo el arma después de dar, sobre el recorrido del golpe. */
+  follow: 0.13,
+  /** Lo que avanza la postura en el fotograma del contacto y, luego, en cada uno de la pausa. */
+  snap: 0.62,
+  creep: 0.05,
+  /** Lo que dobla el cuerpo cada cosa, y cuánto queda de ello en el fotograma siguiente. */
+  jolt: { light: 0.6, heavy: 1.1, finisher: 1.2, block: 0.6, blockHeavy: 1.1, clang: 0.35, clangHeavy: 0.75, stopped: 0.7 },
+  joltDecay: 0.86,
+  /** Temblor de quien lo recibe durante la pausa, en píxeles. */
+  tremble: { light: 2.5, heavy: 5 },
+  /** Tamaño del destello de contacto. */
+  burst: { light: 58, heavy: 96, block: 70, clang: 76 },
+  /** Fotogramas que tarda en darse la vuelta, y lo que se estrecha a mitad de giro. */
+  turn: 3,
+  thin: 0.68,
+  /** Hueco que deja ante quien golpea, para no meterle el puño dentro. */
+  elbowRoom: 108,
+} as const;
 
 /** El daño del héroe viene de `Tuning`; aquí vale 0. */
 export const ATTACKS: Readonly<Record<AttackId, AttackSpec>> = {
@@ -294,6 +355,10 @@ export const RULES = {
   aimDepth: 62,
   /** Lo que se acerca por fotograma mientras carga el golpe. */
   aimStep: 4.4,
+  /** Si con eso no llega a tiempo, alarga el paso hasta aquí. */
+  aimRush: 7.5,
+  /** A qué parte del alcance del arma se planta. */
+  aimStand: 0.86,
   /** Golpes ligeros seguidos antes de que el enemigo se separe. */
   comboLimit: 3,
   comboWindow: 48,
@@ -317,7 +382,8 @@ export const RULES = {
   /** Vida que recupera el héroe al limpiar un encuentro por sí solo; el resto lo pone el vino. */
   breather: 25,
   fearRadius: 460,
-  bufferFrames: 10,
+  /** El arma silba un poco antes de dar, no a la vez. */
+  swingLead: 3,
   /** Agarrar espera más: casi siempre se pulsa mientras acaba un golpe. */
   grabBuffer: 26,
   /** Beber espera aún más: se pulsa con prisa y en mitad de otra cosa. */

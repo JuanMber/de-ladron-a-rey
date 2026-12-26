@@ -1,5 +1,5 @@
 import type { LevelId } from '../sim/levels';
-import { ATTACKS, KINDS, RULES } from '../sim/tuning';
+import { ATTACKS, FEEL, RULES, KINDS } from '../sim/tuning';
 import { isFighting, isGone, shielded, timing } from '../sim/fighter';
 import type { Fighter, Kind, SimEvent, World } from '../sim/types';
 import { canFinish, grabTarget, heldFoe, isDrunk, VIEW_W } from '../sim/world';
@@ -23,7 +23,9 @@ import { drawDrop } from './items';
 import { drawGate, drawGatePost } from './siege';
 import { gateKeep } from './crown';
 import { barnKeep, drawKeep } from './village';
-import { blend, poseFor, type Pose } from './pose';
+import { blend, poseFor, type Extra, type Pose } from './pose';
+import { joltDecay, joltsOf, nudge, plant, shaken, stepUp, swapSides, type Jolt } from './body';
+import { scaleOf } from './stance';
 import { GROUND, VIEW_H, type Scene } from './scene';
 import { paintAquilonia, paintFrontier, paintMap } from './map';
 import type { StageId } from '../campaign/campaign';
@@ -41,7 +43,22 @@ const CREATURES: Partial<Record<Kind, Creature>> = {
   spider: { draw: (ctx, f, s, k) => drawSpider(ctx, f, f.lift / k, s), shade: 98, flat: 78, tall: 124 },
 };
 
-interface Anim { pose: Pose; trail: { x: number; y: number; bx: number; by: number }[]; sway: number; lastX: number }
+/** Puntos de estela por fotograma. */
+const TRAIL = 4;
+
+interface Anim {
+  pose: Pose; trail: { x: number; y: number; bx: number; by: number }[]; sway: number; lastX: number;
+  /** Lo que aún le dura el último golpe. */
+  jolt: Jolt | null;
+  /** Hacia dónde da la cara: pasa de -1 a 1 al volverse. */
+  turn: number; facing: 1 | -1;
+  /** Se tambalea porque su golpe ha rebotado. */
+  rebound: boolean;
+  /** Le han parado el golpe que aún está dando. */
+  stopped: boolean;
+  /** Ya ha dado contra el suelo. */
+  landed: boolean;
+}
 
 export interface ViewOptions { calm: boolean; grabLabel: string }
 
@@ -99,54 +116,98 @@ export class View {
       this.flash = Math.min(1, this.flash);
     }
     this.fx.handle(w, events);
-    // En la pausa de impacto las posturas se congelan con la acción.
-    if (w.hitstop > 0) { for (const f of everyone(w)) this.anim(w, f); return; }
-    this.fx.step();
-    for (const f of everyone(w)) {
+    const all = everyone(w);
+    const struck = this.strike(all, events);
+    // El fotograma del contacto se dibuja entero, con el arma encima y el herido cediendo; el resto de la pausa casi no se mueve.
+    const frozen = w.hitstop > 0;
+    const contact = frozen && struck;
+    if (frozen && !contact) this.fx.hold(); else this.fx.step();
+    for (const f of all) {
       const a = this.anim(w, f);
-      const { pose, rate } = poseFor(w, f, this.time);
-      a.pose = blend(a.pose, pose, rate);
-      const v = (f.x - a.lastX) * f.facing;
+      if (f.state !== 'stagger') a.rebound = false;
+      if (f.state !== 'attack' || f.t < 2) a.stopped = false;
+      const { pose, rate } = poseFor(w, f, this.time, this.extra(w, f, a));
+      if (frozen && !contact) {
+        if (a.jolt) a.pose = blend(a.pose, pose, FEEL.creep);
+        // La estela se recoge mientras tanto: lo que tiene que verse es el golpe.
+        a.trail.splice(0, 2);
+        continue;
+      }
+      if (f.facing !== a.facing) { swapSides(a.pose); a.facing = f.facing; }
+      const lying = isLying(f) || f.state === 'down';
+      const moved = (f.x - a.lastX) * f.facing;
+      if (!lying && f.lift < 1) plant(a.pose, moved / scaleOf(f));
+      const was = a.pose;
+      a.pose = blend(a.pose, pose, contact && a.jolt ? Math.max(rate, FEEL.snap) : rate);
+      if (!lying && f.lift < 1 && f.state !== 'stagger') stepUp(a.pose, pose);
+      a.turn = Math.max(-1, Math.min(1, a.turn + (f.facing * 2) / FEEL.turn));
       a.lastX = f.x;
-      a.sway += (Math.max(-6, Math.min(9, v * 2.6)) - a.sway) * 0.15;
-      this.trace(w, f, a);
+      a.sway += (Math.max(-6, Math.min(9, moved * 2.6)) - a.sway) * 0.15;
+      if (a.jolt && !contact) a.jolt = joltDecay(a.jolt);
+      // El polvo salta cuando el cuerpo toca el suelo, no cuando empieza a caer.
+      if (lying && !CREATURES[f.kind] && a.pose.rot < -1.25 && pose.rot < -1 && !a.landed) { a.landed = true; this.fx.land(f.x - 50 * f.facing, f.z); }
+      if (!lying) a.landed = false;
+      this.trace(w, f, a, was);
     }
     const alive = new Set<Fighter>(everyone(w));
     for (const f of this.anims.keys()) if (!alive.has(f)) this.anims.delete(f);
   }
 
+  /** Reparte los golpes del fotograma entre los cuerpos. Devuelve si ha habido alguno. */
+  private strike(all: readonly Fighter[], events: readonly SimEvent[]): boolean {
+    let any = false;
+    for (const e of events) {
+      for (const [f, jolt] of joltsOf(e, (id) => all.find((o) => o.id === id))) {
+        const a = this.anims.get(f);
+        if (!a) continue;
+        any = true;
+        if (!a.jolt || a.jolt.k < jolt.k) a.jolt = jolt;
+        if (jolt.how === 'stopped') { a.rebound = f.state === 'stagger'; a.stopped = !a.rebound; }
+      }
+    }
+    return any;
+  }
+
+  private extra(w: World, f: Fighter, a: Anim): Extra {
+    if (f.kind !== 'hero' || f.state !== 'attack' || w.aim === null) return { rebound: a.rebound, stopped: a.stopped };
+    const foe = w.foes.find((o) => o.id === w.aim);
+    return { rebound: a.rebound, gap: foe && !KINDS[foe.kind].still ? Math.abs(foe.x - f.x) : undefined };
+  }
+
   private anim(w: World, f: Fighter): Anim {
     let a = this.anims.get(f);
     if (!a) {
-      a = { pose: poseFor(w, f, this.time).pose, trail: [], sway: 0, lastX: f.x };
+      a = { pose: poseFor(w, f, this.time).pose, trail: [], sway: 0, lastX: f.x, jolt: null, turn: f.facing, facing: f.facing, rebound: false, stopped: false, landed: isLying(f) };
       this.anims.set(f, a);
     }
     return a;
   }
 
-  private scaleOf(f: Fighter): number { return KINDS[f.kind].scale * (0.93 + (f.z / 110) * 0.12); }
-
-  private trace(w: World, f: Fighter, a: Anim): void {
+  /** La estela del arma. Entre un fotograma y otro el filo recorre un arco: se pintan también los puntos de en medio. */
+  private trace(w: World, f: Fighter, a: Anim, was: Pose): void {
     let cutting = f.state === 'finish' && f.t > 26 && f.t < 38;
     if (f.state === 'attack' && f.attack) {
       const { windup, active } = timing(w, f, f.attack);
-      cutting = f.t >= windup - 1 && f.t < windup + active + 3;
+      cutting = f.t >= windup - 3 && f.t < windup + active + 3;
     }
     if (cutting && !CREATURES[f.kind]) {
-      const j = joints(a.pose, rigOf(f, w.level.id)!);
-      const s = this.scaleOf(f);
+      const rig = rigOf(f, w.level.id)!;
+      const s = scaleOf(f);
       const len = weaponLength(f.kind, f.kind === 'hero' ? w.weapon : undefined);
       const turn = spin(w, f);
       // Al girar, el filo pasa por delante y por detrás: la estela sube y baja con él.
       const swing = Math.sin(turnAt(w, f)) * 0.2;
       const px = (lx: number): number => f.x + lx * s * f.facing * turn;
       const py = (ly: number, lx = 0): number => GROUND + f.z - (f.kind === 'hero' ? f.lift : 0) + (ly - a.pose.lift + Math.abs(lx) * swing) * s;
-      a.trail.push({
-        x: px(j.hand.x + j.tipDir.x * len), y: py(j.hand.y + j.tipDir.y * len, j.hand.x + j.tipDir.x * len),
-        bx: px(j.hand.x + j.tipDir.x * len * 0.35), by: py(j.hand.y + j.tipDir.y * len * 0.35, j.hand.x + j.tipDir.x * len * 0.35),
-      });
-      if (a.trail.length > (f.attack === 'whirl' ? 9 : 7)) a.trail.shift();
-    } else if (a.trail.length) a.trail.shift();
+      for (const part of [0.25, 0.5, 0.75, 1]) {
+        const j = joints(part < 1 ? blend(was, a.pose, part) : a.pose, rig);
+        const [x, y] = [j.hand.x + j.tipDir.x * len, j.hand.y + j.tipDir.y * len];
+        const [bx, by] = [j.hand.x + j.tipDir.x * len * 0.35, j.hand.y + j.tipDir.y * len * 0.35];
+        a.trail.push({ x: px(x), y: py(y, x), bx: px(bx), by: py(by, bx) });
+      }
+      const long = (f.attack === 'whirl' ? 9 : 6) * TRAIL;
+      if (a.trail.length > long) a.trail.splice(0, a.trail.length - long);
+    } else a.trail.splice(0, TRAIL);
   }
 
   /** Mientras se mira el mapa: mismo lienzo, sin mundo. */
@@ -188,7 +249,7 @@ export class View {
 
     const all = everyone(w)
       .filter((f) => f.kind !== 'gate' && f.state !== 'gone' && f.x > camX - 160 && f.x < camX + VIEW_W + 160)
-      .sort((a, b) => layer(a) - layer(b));
+      .sort((a, b) => layer(a) + over(w, a) - layer(b) - over(w, b));
     for (const f of all) this.shadow(f, camX);
     drawRings(ctx, w);
     for (const f of all) this.figure(w, f);
@@ -222,7 +283,7 @@ export class View {
   private shadow(f: Fighter, camX: number): void {
     const { ctx } = this;
     const lying = isLying(f) || f.state === 'down';
-    const s = this.scaleOf(f);
+    const s = scaleOf(f);
     const beast = CREATURES[f.kind];
     if (beast) {
       if (f.hidden || (f.kind === 'fiend' && f.state === 'dead')) return;
@@ -257,7 +318,7 @@ export class View {
   private figure(w: World, f: Fighter, ghost = 0): void {
     const { ctx } = this;
     const a = this.anim(w, f);
-    const s = this.scaleOf(f);
+    const s = scaleOf(f);
     if (!ghost) sweep(ctx, a.trail, w.camX, f.kind === 'hero' ? '255,222,176' : '206,220,236', f.kind === 'hero' ? 1 : 0.8);
     let tell = 0;
     let danger = false;
@@ -270,20 +331,25 @@ export class View {
     }
     // Quien recibe el golpe tiembla mientras dura la pausa.
     const flash = this.fx.flashes.get(f.id) ?? 0;
-    const jolt = w.hitstop > 0 && flash > 0.2 && !this.opts.calm ? (w.hitstop % 2 ? 4 : -4) : 0;
+    const reaction = w.tuning.reaction;
+    const shiver = a.jolt && a.jolt.how !== 'stopped' ? (a.jolt.heavy ? FEEL.tremble.heavy : FEEL.tremble.light) * reaction * Math.min(1, w.hitstop / 5) : 0;
+    const jolt = this.opts.calm ? 0 : w.hitstop % 2 ? shiver : -shiver;
     ctx.save();
     ctx.translate(f.x - w.camX + jolt, GROUND + f.z - (f.kind === 'hero' ? f.lift : 0));
     // Borracho, se bambolea sobre los pies.
     if (f.kind === 'hero' && this.tipsy > 0 && !isLying(f) && f.state !== 'down') ctx.rotate(Math.sin(this.time * 2.6) * 0.075 * this.tipsy);
-    ctx.scale(s * f.facing * spin(w, f), s);
+    const beast = CREATURES[f.kind];
+    // Al volverse se estrecha un instante, en vez de aparecer mirando al otro lado.
+    const facing = beast ? f.facing : (a.turn < 0 ? -1 : 1) * Math.max(FEEL.thin, Math.abs(a.turn));
+    ctx.scale(s * facing * spin(w, f), s);
+    if (beast) { const n = nudge(a.jolt, f, reaction); ctx.translate(n.x, 0); ctx.rotate(n.turn); }
     // Invulnerable tras un golpe: parpadeo suave.
     if (f.kind === 'hero' && f.safe > 0 && f.state !== 'dodge' && f.state !== 'finish' && Math.floor(this.time * 14) % 2) ctx.globalAlpha = 0.6;
     if (isOld(f)) ctx.globalAlpha = 0.85;
     if (ghost) ctx.globalAlpha = ghost;
     if (f.illusion) ctx.globalAlpha = 0.62 + 0.12 * Math.sin(this.time * 9 + f.id);
-    const beast = CREATURES[f.kind];
     if (beast) beast.draw(ctx, f, { flash, tell, danger, time: this.time + f.id * 0.7 }, s);
-    else drawPuppet(ctx, f, rigOf(f, w.level.id)!, { pose: a.pose, tell, danger, flash, time: this.time + f.id * 0.7, sway: a.sway, weapon: f.kind === 'hero' ? w.weapon : undefined, shield: f.kind === 'hero' && shielded(w), item: f.kind === 'hero' && f.t < RULES.useAt + (w.using === 'veneno' ? 14 : 0) ? w.using : null, venom: f.kind === 'hero' && w.venom > 0, ...stunt(w, f) });
+    else drawPuppet(ctx, f, rigOf(f, w.level.id)!, { pose: shaken(a.pose, a.jolt, reaction), tell, danger, flash, time: this.time + f.id * 0.7, sway: a.sway, weapon: f.kind === 'hero' ? w.weapon : undefined, shield: f.kind === 'hero' && shielded(w), item: f.kind === 'hero' && f.t < RULES.useAt + (w.using === 'veneno' ? 14 : 0) ? w.using : null, venom: f.kind === 'hero' && w.venom > 0, ...stunt(w, f) });
     if (f.kind === 'hero' && w.webbed > 0) drawWeb(ctx, w.webbed / RULES.webFor, this.time);
     ctx.restore();
   }
@@ -291,7 +357,7 @@ export class View {
   private marker(w: World, f: Fighter): void {
     const { ctx } = this;
     const x = f.x - w.camX;
-    const top = GROUND + f.z - (CREATURES[f.kind]?.tall ?? 186) * this.scaleOf(f) - f.lift;
+    const top = GROUND + f.z - (CREATURES[f.kind]?.tall ?? 186) * scaleOf(f) - f.lift;
     ctx.textAlign = 'center';
     if (!f.aware && !isGone(f)) { this.eye(x, top - 6, f.suspicion); drawTurn(ctx, f, x, top - 30); }
     if (f.kind !== 'hero' && (f.ally || !KINDS[f.kind].boss) && isFighting(f) && !isGone(f) && f.sinceHit < 150) {
@@ -391,6 +457,11 @@ function stunt(w: World, f: Fighter): Pick<FigureState, 'behind' | 'shout' | 'tu
 
 const everyone = (w: World): Fighter[] => [w.hero, ...w.allies, ...w.foes];
 const isLying = (f: Fighter): boolean => f.state === 'dead' || f.state === 'finished' || f.state === 'out';
+/** El tajo de Conan se ve cruzar por delante de quien lo recibe. La estocada, no: lo atraviesa. */
+const over = (w: World, f: Fighter): number => {
+  if (f.kind !== 'hero' || f.state !== 'attack' || (f.attack === 'light' && f.swing === 2)) return 0;
+  return f.t >= timing(w, f, f.attack!).windup - FEEL.lead.hero ? RULES.heroDepth : 0;
+};
 const isOld = (f: Fighter): boolean => isLying(f) && f.t > 60;
 /** Los caídos se pintan debajo de los que siguen en pie. */
 const layer = (f: Fighter): number => (isLying(f) ? -500 : f.lift > 100 ? 300 : f.hidden ? -300 : 0) + f.z;

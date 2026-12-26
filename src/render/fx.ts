@@ -1,5 +1,5 @@
 import type { Kind, Order, Refusal, SimEvent, World } from '../sim/types';
-import { ITEMS, KINDS, RULES } from '../sim/tuning';
+import { FEEL, ITEMS, KINDS, RULES } from '../sim/tuning';
 import { VIEW_W } from '../sim/world';
 import { glow, type Hue } from './blaze';
 import { puff, PUFFS, splat, SPLATS, stampAt, type Smoke } from './brush';
@@ -8,7 +8,7 @@ import { GROUND } from './scene';
 interface Bit {
   x: number; y: number; vx: number; vy: number; floor: number;
   life: number; max: number; size: number; color: string;
-  kind: 'blood' | 'spark' | 'dust' | 'chunk' | 'smoke' | 'burst' | 'wave'; spin: number; turn: number; form: number;
+  kind: 'blood' | 'spark' | 'dust' | 'chunk' | 'smoke' | 'burst' | 'wave' | 'guard'; spin: number; turn: number; form: number;
 }
 interface Stain { x: number; y: number; w: number; life: number; form: number; grow: number }
 /** Hilo de sangre: puntos que vuelan a la vez y se pintan como un solo trazo. */
@@ -18,6 +18,8 @@ interface Word { id: number; text: string; life: number; color: string }
 const rand = (a: number, b: number): number => a + Math.random() * (b - a);
 
 const CALLS: Partial<Record<Kind, string>> = { chief: '¡A mí los Cuervos!', knight: '¡Lanceros!', warlord: '¡Hermanos!', general: '¡Compañía, a mí!', outlaw: '¡Ahora, todos!', overlord: '¡Quemadla!', usurper: '¡Guardias!' };
+/** A qué altura se golpea a quien va a ras de suelo. */
+const LOW: Partial<Record<Kind, number>> = { wolf: 58, spider: 78 };
 const REFUSALS: Record<Refusal, string> = { shield: 'Rompe antes su escudo', boss: 'Solo cuando se tambalee', beast: 'No hay por dónde agarrar' };
 const ORDERS: Record<Order, string> = { follow: '¡Conmigo!', charge: '¡Cargad!', hold: '¡Aguantad!' };
 
@@ -33,8 +35,13 @@ export class Effects {
 
   clear(): void { this.bits = []; this.stains = []; this.strands = []; this.words.length = 0; this.flashes.clear(); this.sting.k = 0; }
 
+  /** Cuántas partículas y cuánto destello, según los ajustes. */
+  private much = 1;
+  private bright = 1;
+
   private spray(kind: Bit['kind'], n: number, x: number, z: number, h: number, dir: number, power: number, color: string): void {
     const floor = GROUND + z;
+    n = Math.round(n * this.much);
     for (let i = 0; i < n; i++) {
       const up = kind === 'smoke' ? rand(-2.6, -0.6) : kind === 'dust' ? rand(-1.4, -0.1) : rand(-6, -0.5) * Math.sqrt(power);
       this.bits.push({
@@ -48,10 +55,20 @@ export class Effects {
     if (this.bits.length > 420) this.bits.splice(0, this.bits.length - 420);
   }
 
-  /** Fogonazo del choque. */
-  private burst(hue: Hue, x: number, z: number, h: number, dir: number, size: number): void {
-    this.bits.push({ x, y: GROUND + z - h, vx: 0, vy: 0, floor: 0, life: 0, max: 8, size, color: hue, kind: 'burst', spin: 0, turn: (dir < 0 ? Math.PI : 0) + rand(-0.6, 0.2), form: 0 });
+  /** Fogonazo del choque. `tilt`: por dónde lo cruza el tajo. */
+  private burst(hue: Hue, x: number, z: number, h: number, dir: number, size: number, tilt = rand(-0.6, 0.2)): void {
+    if (this.bright <= 0) return;
+    size *= this.bright;
+    this.bits.push({ x, y: GROUND + z - h, vx: 0, vy: 0, floor: 0, life: 0, max: 8, size, color: hue, kind: 'burst', spin: 0, turn: dir < 0 ? Math.PI - tilt : tilt, form: 0 });
   }
+
+  /** Golpe parado: una media luna de acero ante quien se cubre. Nada más en el juego se ve así. */
+  private guard(x: number, z: number, h: number, dir: number, size: number): void {
+    if (this.bright > 0) this.bits.push({ x, y: GROUND + z - h, vx: 0, vy: 0, floor: 0, life: 0, max: 13, size, color: 'steel', kind: 'guard', spin: 0, turn: dir > 0 ? Math.PI : 0, form: 0 });
+  }
+
+  /** Un cuerpo que da contra el suelo. */
+  land(x: number, z: number): void { this.spray('dust', 9, x, z, 4, 0, 1, 'dust'); }
 
   private strand(n: number, x: number, z: number, h: number, dir: number, power: number): void {
     for (let i = 0; i < n; i++) {
@@ -72,6 +89,8 @@ export class Effects {
   }
 
   handle(w: World, events: readonly SimEvent[]): void {
+    this.much = w.tuning.particles;
+    this.bright = w.tuning.flash;
     for (const e of events) {
       if (e.type === 'erupt') {
         if (e.kind === 'lotus') { this.spray('smoke', 18, e.x, e.z, 40, 0, 1.6, 'lotus'); continue; }
@@ -82,16 +101,19 @@ export class Effects {
         continue;
       }
       if (!('id' in e)) continue;
-      const kind = e.id === 0 ? 'hero' : [...w.foes, ...w.allies].find((f) => f.id === e.id)?.kind ?? 'guard';
-      const chest = 112 * KINDS[kind].scale;
+      const who = e.id === 0 ? w.hero : [...w.foes, ...w.allies].find((f) => f.id === e.id);
+      const kind = who?.kind ?? 'guard';
+      const chest = (LOW[kind] ?? 112) * KINDS[kind].scale;
       switch (e.type) {
         case 'hit': {
-          this.flashes.set(e.id, 1);
+          this.flashes.set(e.id, Math.min(1, (e.heavy ? 1 : 0.8) * this.bright));
           if (e.id === 0) { this.sting.side = e.dir > 0 ? -1 : 1; this.sting.k = 1; }
-          this.burst('steel', e.x - e.dir * 12, e.z, chest, e.dir, e.heavy ? 120 : 74);
-          this.spray('spark', e.heavy ? 8 : 4, e.x, e.z, chest, e.dir, 1, '#ffe2b0');
+          // Donde el filo toca el cuerpo, no a medio camino: así no tapa a quien pega.
+          const edge = (who?.x ?? e.x) - e.dir * 12 * KINDS[kind].scale;
+          this.burst('steel', edge, e.z, chest, e.dir, e.heavy ? FEEL.burst.heavy : FEEL.burst.light, tilt(w, e.from));
+          this.spray('spark', e.heavy ? 8 : 4, edge, e.z, chest, e.dir, 1, '#ffe2b0');
           // El golpe empuja: lo que salta va con el herido, no con quien pega.
-          const far = e.x + e.dir * 26;
+          const far = edge + e.dir * 20;
           // Los muertos no sangran: se deshacen en polvo.
           if (kind === 'severed') { this.spray('smoke', e.heavy ? 9 : 5, far, e.z, chest, e.dir * 0.4, 1, 'witch'); this.spray('spark', 12, far, e.z, chest, e.dir, 1.2, '#c4f09a'); break; }
           // El de hierro sangra metal fundido; el del anillo es hueso y polvo; la araña, caparazón.
@@ -100,19 +122,29 @@ export class Effects {
           // Entre las escamas apenas entra.
           if (kind === 'naga' && e.damage < w.tuning.lightDamage * RULES.scales * 1.1) { this.spray('spark', 9, e.x, e.z, chest, -e.dir, 0.9, '#d8e0a0'); this.spray('blood', 3, far, e.z, chest, e.dir, 0.6, '#5e0c0c'); break; }
           if (kind === 'undead') { this.spray('smoke', e.heavy ? 9 : 4, far, e.z, chest, e.dir * 0.4, 1, 'ash'); this.spray('chunk', e.heavy ? 9 : 4, far, e.z, chest, e.dir, 0.9, '#8a7a58'); break; }
-          this.spray('blood', e.heavy ? 22 : 9, far, e.z, chest, e.dir, e.heavy ? 1.35 : 0.8, '#5e0c0c');
+          this.spray('blood', e.heavy ? 20 : 8, far, e.z, chest, e.dir, e.heavy ? 1.35 : 0.8, '#5e0c0c');
           this.spray('dust', e.heavy ? 4 : 2, far, e.z, chest, e.dir * 0.9, 1, 'gore');
           this.strand(e.heavy ? 4 : 1, far, e.z, chest, e.dir, e.heavy ? 1.3 : 0.8);
           break;
         }
         case 'block':
-          this.burst('fire', e.x - e.dir * 26, e.z, chest, -e.dir, 96);
-          this.spray('spark', 14, e.x, e.z, chest, -e.dir, 1, '#ffd890');
+        {
+          const front = (who?.x ?? e.x) - e.dir * 40 * KINDS[kind].scale;
+          this.guard(front, e.z, chest, e.dir, e.heavy ? 1.35 : 1);
+          this.burst('fire', front - e.dir * 6, e.z, chest, -e.dir, FEEL.burst.block * (e.heavy ? 1.3 : 1));
+          this.spray('spark', e.heavy ? 20 : 12, front, e.z, chest, -e.dir, e.heavy ? 1.3 : 1, '#ffd890');
+          if (e.heavy) this.spray('dust', 5, who?.x ?? e.x, e.z, 4, e.dir, 1, 'dust');
           break;
+        }
         case 'clang':
-          this.burst('fire', e.x - e.dir * 26, e.z, chest - 14, -e.dir, 110);
-          this.spray('spark', 18, e.x, e.z, chest - 14, -e.dir, 1.2, '#ffd890');
+        {
+          const front = (who?.x ?? e.x) - e.dir * 34 * KINDS[kind].scale;
+          this.guard(front, e.z, chest - 14, e.dir, e.heavy ? 1.2 : 0.85);
+          this.burst('fire', front, e.z, chest - 14, -e.dir, FEEL.burst.clang * (e.heavy ? 1.3 : 1));
+          this.spray('spark', e.heavy ? 20 : 12, front, e.z, chest - 14, -e.dir, 1.2, '#ffd890');
+          if (e.heavy) this.spray('chunk', 5, front, e.z, chest - 14, -e.dir, 0.8, '#5a3d2c');
           break;
+        }
         case 'guardBreak':
           this.burst('fire', e.x, e.z, chest, e.dir, 150);
           this.spray('spark', 26, e.x, e.z, chest, e.dir, 1.4, '#ff9a5a');
@@ -131,9 +163,8 @@ if (kind === 'undead') { this.spray('smoke', 16, e.x, e.z, chest - 26, 0, 1, 'as
           this.strand(8, e.x + w.hero.facing * 22, e.z, chest - 26, w.hero.facing, 1.6);
           this.pool(e.x + w.hero.facing * 30, e.z, 92);
           break;
-        case 'throw': case 'fall':
-          this.spray('dust', 9, e.x, e.z, 4, 0, 1, 'dust');
-          break;
+        // El polvo, al tocar el suelo: lo pone `land`.
+        case 'throw': case 'fall': break;
         case 'dodge':
           this.spray('dust', 6, e.x, e.z, 3, 0, 1, 'dust');
           break;
@@ -223,7 +254,7 @@ if (kind === 'undead') { this.spray('smoke', 16, e.x, e.z, chest - 26, 0, 1, 'as
     for (const b of this.bits) {
       b.life++;
       b.turn += b.spin;
-      if (b.kind === 'burst' || b.kind === 'wave') continue;
+      if (b.kind === 'burst' || b.kind === 'wave' || b.kind === 'guard') continue;
       if (b.kind === 'dust' || b.kind === 'smoke') { b.x += b.vx * 0.5; b.y += b.vy; b.vx *= 0.94; b.vy *= 0.95; b.size += 0.45; continue; }
       if (b.y >= b.floor && b.vy >= 0) {
         if (b.kind === 'blood') {
@@ -246,8 +277,22 @@ if (kind === 'undead') { this.spray('smoke', 16, e.x, e.z, chest - 26, 0, 1, 'as
     for (const s of this.stains) { s.life--; s.grow = Math.min(1, s.grow + 0.012); }
     this.stains = this.stains.filter((s) => s.life > 0).slice(-150);
     this.sting.k = this.sting.k < 0.04 ? 0 : this.sting.k * 0.94;
-    for (const [id, v] of this.flashes) { if (v < 0.08) this.flashes.delete(id); else this.flashes.set(id, v * 0.72); }
+    this.dim();
     for (let i = this.words.length - 1; i >= 0; i--) if (--this.words[i]!.life <= 0) this.words.splice(i, 1);
+  }
+
+  private dim(): void {
+    for (const [id, v] of this.flashes) { if (v < 0.08) this.flashes.delete(id); else this.flashes.set(id, v * 0.72); }
+  }
+
+  /** Durante la pausa de impacto: los destellos se apagan, para que se vea el golpe, y las chispas apenas avanzan. */
+  hold(): void {
+    this.dim();
+    for (const b of this.bits) {
+      if (b.kind === 'burst' || b.kind === 'guard') b.life++;
+      else if (b.kind === 'spark') { b.x += b.vx * 0.25; b.y += b.vy * 0.25; }
+    }
+    this.bits = this.bits.filter((b) => b.life < b.max);
   }
 
   drawGround(ctx: CanvasRenderingContext2D, camX: number): void {
@@ -289,7 +334,7 @@ if (kind === 'undead') { this.spray('smoke', 16, e.x, e.z, chest - 26, 0, 1, 'as
     }
     ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 1;
-    for (const b of this.bits) if (b.kind === 'burst') this.clash(ctx, b, camX); else if (b.kind === 'wave') this.shout(ctx, b, camX);
+    for (const b of this.bits) if (b.kind === 'burst') this.clash(ctx, b, camX); else if (b.kind === 'wave') this.shout(ctx, b, camX); else if (b.kind === 'guard') this.crescent(ctx, b, camX);
   }
 
   /** Gota: cabeza redonda, cola fina y un brillo. */
@@ -357,6 +402,23 @@ if (kind === 'undead') { this.spray('smoke', 16, e.x, e.z, chest - 26, 0, 1, 'as
     glow(ctx, x, b.y - 30, 300 * (1 - b.life / b.max) + 60, 220, 0.7 * (1 - b.life / b.max));
   }
 
+  /** La media luna del golpe parado: se abre deprisa y se apaga. */
+  private crescent(ctx: CanvasRenderingContext2D, b: Bit, camX: number): void {
+    const k = b.life / b.max;
+    const open = 1 - (1 - k) ** 3;
+    const [rx, ry] = [(20 + open * 12) * b.size, (44 + open * 20) * b.size];
+    ctx.save();
+    ctx.translate(b.x - camX, b.y);
+    ctx.rotate(b.turn);
+    ctx.globalCompositeOperation = 'lighter';
+    for (const [wide, a, rgb] of [[15, 0.16, '255,206,140'], [6, 0.42, '236,240,255'], [2.2, 0.95, '255,255,255']] as const) {
+      ctx.strokeStyle = `rgba(${rgb},${a * (1 - k) * Math.min(1, this.bright)})`;
+      ctx.lineWidth = wide * (1 - k * 0.7) * b.size;
+      ctx.beginPath(); ctx.ellipse(-rx * 0.6, 0, rx, ry, 0, -1.15, 1.15); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   /** Choque: un fogonazo y el tajo que lo cruza. */
   private clash(ctx: CanvasRenderingContext2D, b: Bit, camX: number): void {
     const k = b.life / b.max;
@@ -371,4 +433,12 @@ if (kind === 'undead') { this.spray('smoke', 16, e.x, e.z, chest - 26, 0, 1, 'as
     glow(ctx, 0, 0, b.size * (0.6 + k * 0.6), b.size * 0.09 * (1 - k), 0.8 * (1 - k), hue);
     ctx.restore();
   }
+}
+
+/** El destello sigue al tajo: cae, sube o va recto. */
+function tilt(w: World, from: number | undefined): number {
+  const by = from === 0 ? w.hero : w.foes.find((f) => f.id === from) ?? w.allies.find((f) => f.id === from);
+  if (!by?.attack) return rand(-0.6, 0.2);
+  if (by.kind === 'hero' && by.attack === 'light') return [0.5, -0.6, 0][by.swing]! + rand(-0.1, 0.1);
+  return by.attack === 'heavy' || by.attack === 'leap' || by.attack === 'smash' || by.attack === 'execute' ? 1 : by.attack === 'roll' ? -0.7 : by.attack === 'stab' || by.attack === 'pierce' ? 0 : 0.45;
 }

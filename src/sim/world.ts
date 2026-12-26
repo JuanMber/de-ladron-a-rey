@@ -1,4 +1,4 @@
-import { ATTACKS, DEFAULT_SETUP, KINDS, RULES, WEAPONS, type Tuning } from './tuning';
+import { ATTACKS, DEFAULT_SETUP, KINDS, RULES, WEAPONS, type Tuning, IMPACT } from './tuning';
 import type { Begun, Action, Fighter, Input, Kind, Order, Refusal, Setup, World } from './types';
 import { accompany, muster, recruit, regroup, reinforce, troop } from './allies';
 import {
@@ -240,7 +240,7 @@ function throwFoe(w: World, foe: Fighter): void {
   foe.hp -= RULES.throwDamage;
   foe.vx = h.facing * 15 * Math.max(0.4, w.tuning.knockback);
   w.events.push({ type: 'throw', id: foe.id, x: foe.x, z: foe.z });
-  impact(w, 5, 6);
+  impact(w, IMPACT.throw.stop, IMPACT.throw.shake);
   if (foe.hp <= 0) { kill(w, foe, 'blade'); return; }
   setState(foe, 'down', RULES.downFrames);
   foe.thrown = true;
@@ -276,8 +276,13 @@ function closeIn(w: World): void {
   if (!f || isGone(f) || KINDS[f.kind].still) return;
   const dz = f.z - h.z;
   if (Math.abs(dz) > 8) h.z += Math.sign(dz) * Math.min(RULES.aimStep, Math.abs(dz) - 8);
-  const gap = Math.abs(f.x - h.x) - (h.state === 'attack' ? specOf(w, h, h.attack!).reach : RULES.grabReach) * 0.78;
-  if (gap > 0 && (f.x - h.x) * h.facing > 0) h.x += h.facing * Math.min(RULES.aimStep, gap);
+  const far = Math.abs(f.x - h.x);
+  const reach = h.state === 'attack' ? specOf(w, h, h.attack!).reach : RULES.grabReach;
+  const gap = far - reach * (h.state === 'attack' ? RULES.aimStand : 0.78);
+  if (gap <= 0 || (f.x - h.x) * h.facing <= 0) return;
+  // Si ha apuntado a alguien, llega: el paso se alarga lo justo para que el filo lo alcance.
+  const left = h.state === 'attack' ? Math.max(1, timing(w, h, h.attack!).windup - h.t) : Infinity;
+  h.x += h.facing * Math.min(gap, Math.max(RULES.aimStep, Math.min(RULES.aimRush, (far - reach * 0.95) / left)));
 }
 
 /** De la voltereta se sale cortando o saltando. Se busca a quien esté más cerca, aunque se le haya pasado de largo. */
@@ -288,6 +293,12 @@ function spring(w: World, a: 'light' | 'heavy'): void {
   takeAim(w, a, NO_INPUT, a === 'heavy' ? RULES.leapReach : 0);
   startAttack(w, h, a === 'heavy' ? 'leap' : 'roll');
   if (a === 'heavy') { h.vx = 0; h.vz = 0; }
+}
+
+/** Al final de un golpe ya se puede cubrir o rodar; encadenar otro golpe pide acabarlo entero. */
+function recovers(w: World, h: Fighter, input: Input, done: number): boolean {
+  if (h.exhausted || done < (h.attack === 'light' || h.attack === 'bash' ? w.tuning.cancelLight : w.tuning.cancelHeavy)) return false;
+  return w.buffer ? w.buffer.action === 'dodge' : input.block;
 }
 
 function heroAct(w: World, input: Input): void {
@@ -305,8 +316,8 @@ function heroAct(w: World, input: Input): void {
       if (h.attack === 'leap') { if (h.t < windup) fly(w); else h.lift = 0; } else if (h.t < windup) closeIn(w);
       if (h.attack === 'cry' && h.t === windup) cry(w);
       if (h.t >= windup && h.t < windup + active) h.x += h.facing * specOf(w, h, h.attack!).lunge;
-      if (h.t >= total) setState(h, 'idle');
-      else return;
+      if (h.t < total && !recovers(w, h, input, (h.t - windup - active) / (total - windup - active))) return;
+      setState(h, 'idle');
       break;
     }
     case 'dodge':
@@ -360,7 +371,7 @@ function heroAct(w: World, input: Input): void {
       const foe = heldFoe(w);
       if (h.t === RULES.finishImpact && foe) {
         w.events.push({ type: 'finisher', id: foe.id, x: foe.x, z: foe.z });
-        impact(w, 18, 16);
+        impact(w, IMPACT.finisher.stop, IMPACT.finisher.shake);
         w.stats.finished++;
         stoke(w, RULES.furyFinish);
         h.partner = null;
@@ -630,7 +641,7 @@ export function step(w: World, input: Input): void {
   const turn = input.item && input.block && w.bag.length > 1;
   if (turn) swap(w);
   const pressed: Action | null = input.dodge ? 'dodge' : input.grab ? 'grab' : input.cry && w.setup.king ? 'cry' : input.item && !turn ? 'item' : input.drink ? 'drink' : input.heavy ? 'heavy' : input.light ? 'light' : null;
-  if (pressed) w.buffer = { action: pressed, ttl: pressed === 'grab' ? RULES.grabBuffer : pressed === 'drink' ? RULES.drinkBuffer : RULES.bufferFrames };
+  if (pressed) w.buffer = { action: pressed, ttl: pressed === 'grab' ? RULES.grabBuffer : pressed === 'drink' ? RULES.drinkBuffer : w.tuning.buffer };
   w.shake = w.shake > 0.2 ? w.shake * 0.88 : 0;
 
   // La pausa de impacto congela a todos, pero recuerda lo que se pulse.

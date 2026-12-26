@@ -1,4 +1,4 @@
-import { ATTACKS, KINDS, RULES, WEAPONS, type AttackSpec } from './tuning';
+import { ATTACKS, IMPACT, KINDS, RULES, WEAPONS, type AttackSpec } from './tuning';
 import type { AttackId, Fighter, Kind, State, World } from './types';
 import { scare, scareNearby } from './morale';
 import { outlives } from './severed';
@@ -226,7 +226,7 @@ export function hurt(w: World, victim: Fighter, blow: Blow): void {
   // El fuego verde tumba; el hierro del demonio lo nota como un mazazo.
   const a = blow.mine ? { ...own, topples: id === 'eruption' || isPlated(victim), shieldDamage: 50 } : own;
   const dir: 1 | -1 = victim.x >= fromX ? 1 : -1;
-  const at = { id: victim.id, x: (fromX + victim.x * 2) / 3, z: victim.z, dir };
+  const at = { id: victim.id, x: (fromX + victim.x * 2) / 3, z: victim.z, dir, from: attacker?.id };
   if (Math.abs(fromX - victim.x) > 200) at.x = victim.x;
   const push = a.knockback * w.tuning.knockback;
   let damage =
@@ -248,11 +248,11 @@ export function hurt(w: World, victim: Fighter, blow: Blow): void {
     if (victim.exhausted || id === 'bash') {
       setState(victim, 'stagger', 46);
       w.events.push({ type: 'guardBreak', ...at });
-      jolt(a.hitstop + 4, 9);
+      jolt(a.hitstop + IMPACT.guardBreak.stop, IMPACT.guardBreak.shake);
     } else {
       victim.t = 0;
-      w.events.push({ type: 'block', ...at });
-      jolt(Math.ceil(a.hitstop * 0.6), 3);
+      w.events.push({ type: 'block', ...at, heavy: a.topples });
+      jolt(Math.ceil(a.hitstop * IMPACT.block.share), IMPACT.block.shake);
     }
     return;
   }
@@ -269,7 +269,7 @@ export function hurt(w: World, victim: Fighter, blow: Blow): void {
       setState(victim, 'stagger', 78);
       victim.vx = dir * push;
       w.events.push({ type: 'shieldBreak', ...at });
-      jolt(14, 14);
+      jolt(IMPACT.shieldBreak.stop, IMPACT.shieldBreak.shake);
       scare(w, victim, 25);
       if (attacker?.kind === 'hero') {
         attacker.stamina = Math.min(RULES.stamina, attacker.stamina + RULES.shieldBreath);
@@ -277,8 +277,9 @@ export function hurt(w: World, victim: Fighter, blow: Blow): void {
       }
     } else {
       victim.vx = dir * push * 0.35;
-      w.events.push({ type: 'clang', ...at });
-      jolt(a.topples ? 7 : 4, a.topples ? 6 : 2);
+      w.events.push({ type: 'clang', ...at, heavy: a.topples });
+      const felt = a.topples ? IMPACT.clangHeavy : IMPACT.clang;
+      jolt(felt.stop, felt.shake);
       // El molinete no se para en el primer escudo.
       if (!a.topples && attacker && id !== 'whirl') {
         // El acero rebota: castiga insistir con golpes ligeros.
@@ -293,7 +294,7 @@ export function hurt(w: World, victim: Fighter, blow: Blow): void {
   if (victim.exhausted) damage *= RULES.exhaustedDamage;
   victim.hp -= damage;
   w.events.push({ type: 'hit', ...at, damage, heavy: a.topples, by: attacker?.kind });
-  jolt(a.hitstop, a.topples ? 11 : 4);
+  jolt(a.hitstop + (victim.hp <= 0 ? IMPACT.kill.stop : 0), (a.topples ? IMPACT.heavy : IMPACT.light).shake);
   if (victim.kind === 'hero') w.stats.hitsTaken++;
   if (attacker?.kind === 'hero' && id !== 'bash') {
     stoke(w, a.topples ? RULES.furyHeavy : RULES.furyLight);
@@ -361,7 +362,9 @@ export function resolveAttack(w: World, f: Fighter, targets: Fighter[]): void {
   const id = f.attack;
   if (ATTACKS[id].ranged) return;
   const { windup, active } = timing(w, f, id);
-  if (f.t === windup) w.events.push({ type: 'swing', id: f.id, attack: id, x: f.x, z: f.z });
+  // Lo que da contra el suelo suena al dar; lo demás silba justo antes.
+  const lead = id === 'drop' || id === 'hammer' ? 0 : Math.min(RULES.swingLead, windup - 1);
+  if (f.t === windup - lead) w.events.push({ type: 'swing', id: f.id, attack: id, x: f.x, z: f.z });
   if (f.t < windup || f.t >= windup + active) return;
   for (const v of targets) {
     if (f.hitIds.includes(v.id) || isGone(v) || v.safe > 0) continue;
