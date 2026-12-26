@@ -91,7 +91,16 @@ export function accompany(w: World, f: Fighter, i: number): void {
     walk(f, to - f.x, dz, spec.speed * rush * (f.cooldown > 0 ? 0.8 : 1));
     return;
   }
-  if (w.phase === 'choice' || w.phase === 'end') { if (f.state === 'walk') setState(f, 'idle'); return; }
+  if (w.phase === 'choice' || w.phase === 'end') {
+    // Hacen sitio, detrás de ti: lo que toca decidir tiene que verse.
+    const boss = w.foes.find((o) => o.state === 'kneel' || o.state === 'finished' && KINDS[o.kind].boss);
+    const side = boss && w.hero.x > boss.x ? 1 : -1;
+    const gap = boss ? boss.x + side * (Math.max(190, Math.abs(w.hero.x - boss.x) + 80) + i * 46) - f.x : 0;
+    if (gap * side > 6) { walk(f, gap, 0, spec.speed * 1.2); return; }
+    if (f.state === 'walk') setState(f, 'idle');
+    if (boss) f.facing = boss.x >= f.x ? 1 : -1;
+    return;
+  }
   const h = w.hero;
   const tx = holds ? w.rally + (i % 2 ? -1 : 1) * (70 + (i >> 1) * 24) : h.x - 90 - i * 52;
   const tz = 20 + ((i * 47 + 15) % 80);

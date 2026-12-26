@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { kingCampaign, newCampaign, setupRaid } from '../src/campaign/campaign';
+import { recruit } from '../src/sim/allies';
 import { isSpent, ROOF } from '../src/sim/beasts';
 import { hurt, isFighting, kill, startAttack, timing } from '../src/sim/fighter';
 import { LEVELS } from '../src/sim/levels';
@@ -235,5 +236,19 @@ describe('la araña de la torre', () => {
     expect([w.wine, w.hero.hp]).toEqual([wine + 1, 40 + RULES.respite]);
     run(w, 60);
     expect([f.state, w.phase]).toEqual(['dead', 'walk']);
+  });
+});
+
+describe('la decisión', () => {
+  it('tus soldados se apartan del jefe vencido, estén al lado que estén', () => {
+    for (const dx of [200, -200]) {
+      const w = arena([{ kind: 'captain', dx }]);
+      const boss = w.foes[0]!;
+      const men = [-60, 0, 70].map((at, i) => recruit(w, 'soldier', boss.x + at, 30 + i * 20, false));
+      kill(w, boss, 'blade');
+      run(w, 220);
+      expect(w.phase).toBe('choice');
+      for (const m of men) expect((w.hero.x - boss.x) * (m.x - boss.x) > 0 && Math.abs(m.x - boss.x) > Math.abs(w.hero.x - boss.x) + 60).toBe(true);
+    }
   });
 });
