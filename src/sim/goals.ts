@@ -1,5 +1,6 @@
 import type { Fighter, GoalId, GoalState, World } from './types';
 import { isGone } from './fighter';
+import { KINDS, RULES } from './tuning';
 
 /**
  * Lo que se ha venido a hacer, además de quedar en pie. Cada incursión dice cuáles son sus objetivos en `levels.ts`; aquí se mira cómo van.
@@ -28,7 +29,10 @@ export const marked = (w: World, what: string, at?: number): boolean => w.marks.
 export const marksBefore = (marks: readonly string[], at: number): string[] => marks.filter((m) => Number(m.split('@')[1]) < at);
 
 /** Con el campamento sin avisar, los siguientes ni se han levantado. */
-export const isAsleep = (w: World, i = w.encounter): boolean => w.level.encounters[i]?.asleep !== undefined && marked(w, 'calma', i - 1);
+export const isAsleep = (w: World, i = w.encounter): boolean => {
+  const e = w.level.encounters[i];
+  return e?.asleep !== undefined && (e.unless ? !marked(w, e.unless) : marked(w, 'calma', i - 1));
+};
 /** Se empieza sin que te hayan visto. */
 export const isSly = (w: World, i = w.encounter): boolean => w.level.encounters[i]?.stealth === true || isAsleep(w, i);
 
@@ -41,6 +45,18 @@ export const isStashed = (w: World): boolean => {
   const spot = w.level.spots?.find((s) => s.id === 'paga');
   return spot !== undefined && !marked(w, 'paga') && (w.encounter > spot.of + 1 || w.encounter >= last(w) && w.phase !== 'walk' || w.encounter >= spot.of && !marked(w, 'calma', spot.of - 1));
 };
+
+/** Está de espaldas y lleva la bolsa que has venido a buscar. */
+export const hasPurse = (w: World, f: Fighter): boolean =>
+  KINDS[f.kind].boss === true && !f.aware && !marked(w, 'bolsa') && w.level.goals?.some((g) => g.id === 'bolsa') === true;
+
+/** Cuántos han acabado en el río, y cuántos de los tuyos no se levantan. */
+const tally = (w: World, what: string): number => w.marks.filter((m) => m.startsWith(what)).length;
+export const tossed = (w: World): number => tally(w, 'rio');
+export const losses = (w: World): number => tally(w, 'baja');
+/** Cuántos hay que tirar, y cuántas bajas se te perdonan. */
+export const TOSS = 3;
+export const SPARE_MEN = 2;
 
 const last = (w: World): number => w.level.encounters.length - 1;
 const over = (w: World): boolean => w.phase === 'choice' || w.phase === 'end';
@@ -58,7 +74,7 @@ function look(w: World, id: GoalId): Omit<GoalNow, 'id' | 'main'> | null {
       const all = w.spots.filter((s) => s.gold).length;
       if (!all) return null;
       const now = w.spots.filter((s) => s.gold && marked(w, s.id)).length;
-      return { state: now === all ? 'done' : w.encounter >= last(w) ? 'lost' : 'open', count: [now, all] };
+      return { state: now === all ? 'done' : w.encounter >= last(w) && w.phase !== 'walk' && w.phase !== 'prowl' ? 'lost' : 'open', count: [now, all] };
     }
     case 'sigilo': {
       const past = Math.min(w.encounter, last(w));
@@ -70,6 +86,32 @@ function look(w: World, id: GoalId): Omit<GoalNow, 'id' | 'main'> | null {
     case 'estandarte': {
       const f = bearerOf(w);
       return { state: marked(w, 'caido') ? 'lost' : isPlanted(w) ? 'done' : 'open', ...(f && { bar: f.hp / f.maxHp }), at: { x: level.escort!.x, z: 20 } };
+    }
+    // Se le quita por la espalda si no te espera o, al final, por las malas.
+    case 'bolsa': return { state: marked(w, 'bolsa') || over(w) ? 'done' : 'open', late: marked(w, 'paso') || w.encounter >= last(w) && w.phase === 'fight' };
+    case 'aviso': return { state: marked(w, 'paso') ? 'lost' : w.encounter >= last(w) ? 'done' : 'open' };
+    case 'orilla': return { state: w.encounter >= last(w) && w.phase !== 'walk' ? 'done' : 'open', at: { x: level.encounters[last(w)]!.x - 460, z: 50 } };
+    case 'cuerno': {
+      const of = level.encounters.findIndex((e) => e.foes.some((s) => s.calls));
+      return w.encounter < of ? null : { state: marked(w, 'cuerno') ? 'done' : tally(w, 'toque') >= RULES.hornCalls ? 'lost' : 'open', count: [tally(w, 'toque'), RULES.hornCalls] };
+    }
+    case 'rio': {
+      const all = level.gaps!.at(-1)![1];
+      const now = Math.min(TOSS, tossed(w));
+      // Pasado el último boquete, ya no hay por dónde.
+      return { state: now === TOSS ? 'done' : (level.encounters[w.encounter]?.x ?? Infinity) > all + 480 ? 'lost' : 'open', count: [now, TOSS] };
+    }
+    case 'hombres': {
+      if (!w.setup.squad) return null;
+      const gone = losses(w);
+      return { state: gone > SPARE_MEN ? 'lost' : over(w) ? 'done' : 'open', count: [gone, SPARE_MEN] };
+    }
+    case 'rondas': return { state: w.encounter >= last(w) ? 'done' : 'open', count: [Math.min(w.encounter + 1, last(w) + 1), last(w) + 1] };
+    case 'publico': return { state: marked(w, 'regalo3') ? 'done' : over(w) ? 'lost' : 'open', bar: w.crowd / 100 };
+    case 'cautivo': {
+      // Hasta que se rinde no hay nada que decidir.
+      const of = level.encounters.findIndex((e) => e.foes.some((s) => s.captive));
+      return w.encounter < of || (w.encounter === of && !marked(w, 'sangre') && !w.foes.some((f) => f.captive && f.state === 'surrender')) ? null : { state: marked(w, 'sangre') ? 'lost' : w.encounter >= last(w) && w.phase !== 'walk' ? 'done' : 'open' };
     }
     case 'jefe': return w.encounter < last(w) ? null : { state: over(w) ? 'done' : 'open' };
   }
@@ -91,12 +133,13 @@ export function pursue(w: World): void {
 }
 
 /** Lo que da para presumir, y para cobrar algo más. */
-export type Feat = 'paga' | 'sigilo' | 'granero' | 'antorchas' | 'puerta' | 'estandarte';
+export type Feat = typeof FEAT_IDS[number];
+const FEAT_IDS = ['paga', 'sigilo', 'granero', 'antorchas', 'puerta', 'estandarte', 'bolsa', 'aviso', 'cuerno', 'rio', 'hombres', 'publico', 'cautivo'] as const;
 export function featsOf(w: World): Feat[] {
   const done = goalsOf(w).filter((g) => g.state === 'done');
   const has = (id: GoalId): boolean => done.some((g) => g.id === id);
-  // La paga cuenta si se robó del carro; lo que se defiende, si queda casi entero.
-  return (['paga', 'sigilo', 'granero', 'antorchas', 'puerta', 'estandarte'] as const).filter((id) => has(id) && (id !== 'paga' || marked(w, 'paga')) && ((id !== 'granero' && id !== 'puerta') || w.ward!.hp >= w.ward!.maxHp * WHOLE));
+  // La paga y la bolsa cuentan si se robaron sin pelear; lo que se defiende, si queda casi entero.
+  return FEAT_IDS.filter((id) => has(id) && ((id !== 'paga' && id !== 'bolsa') || marked(w, id)) && ((id !== 'granero' && id !== 'puerta') || w.ward!.hp >= w.ward!.maxHp * WHOLE));
 }
 /** Desde qué parte de su vida se da por entero lo que se defiende. */
 export const WHOLE = 0.7;

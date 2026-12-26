@@ -29,7 +29,8 @@ export type State =
 export type Order = 'follow' | 'charge' | 'hold';
 
 /** Lo que se viene a hacer en una incursión. */
-export type GoalId = 'paga' | 'sacos' | 'sigilo' | 'granero' | 'antorchas' | 'puerta' | 'estandarte' | 'jefe';
+export type GoalId = 'paga' | 'sacos' | 'sigilo' | 'granero' | 'antorchas' | 'puerta' | 'estandarte' | 'jefe'
+  | 'bolsa' | 'aviso' | 'orilla' | 'cuerno' | 'rio' | 'hombres' | 'rondas' | 'publico' | 'cautivo';
 export type GoalState = 'open' | 'done' | 'lost';
 
 /** Algo que se hace con las manos y cuántos fotogramas pide. */
@@ -127,8 +128,14 @@ export interface Fighter {
   heard: { x: number; z: number } | null;
   /** Ya le has vaciado la bolsa. */
   robbed?: boolean;
-  /** Va a lo suyo carretera adelante: no se para a pelear si no le obligan. */
+  /** Corre a lo suyo, con la antorcha o con el aviso: no se para a pelear si no le obligan. */
   runs?: boolean;
+  /** Toca el cuerno: mientras lo haga, caen flechas. */
+  calls?: boolean;
+  /** Pelea porque le obligan: vencido, se rinde, y lo que sea de él lo decides tú. */
+  captive?: boolean;
+  /** Ha caído al río: ni cuerpo ni bolsa. */
+  overboard?: boolean;
   /** Viene a tirar el estandarte, no a por ti. */
   hunts?: boolean;
   /** Se ha dormido en la guardia: no ve, pero oye. */
@@ -239,6 +246,10 @@ export type SimEvent =
   | { type: 'took'; id: number; spot: string; gold: number } & At
   /** `doused`: menos fuego. `slipped`: uno de las antorchas ha pasado. `wall`: tiran desde la muralla. */
   | { type: 'doused' | 'slipped' | 'wall'; id: number } & At
+  /** `warns`: uno echa a correr con el aviso. `splash`: al río. `freed`: el gladiador se pone a tu lado. `bored`: el público pide otro lobo. */
+  | { type: 'warns' | 'splash' | 'freed' | 'bored'; id: number } & At
+  /** El público te tira algo: vino, lo que haya a mano y, al final, oro. */
+  | { type: 'gift'; id: number; gift: 1 | 2 | 3 } & At
   | { type: 'learnt'; step: LessonId }
   | { type: 'schooled' }
   | { type: 'encounter'; index: number }
@@ -366,6 +377,9 @@ export interface World {
   /** La última orden del rey, y dónde se planta quien aguanta. */
   order: Order;
   rally: number;
+  /** Lo contento que está el público de la arena, de 0 a 100, y lo último que ha visto. */
+  crowd: number;
+  tricks: string[];
   /** Hombres que quedan por entrar. */
   reserve: number;
   ward: Ward | null;
@@ -390,7 +404,7 @@ export interface World {
   events: SimEvent[];
   nextId: number;
   /** Lo que se llevaba al empezar el encuentro, para reintentarlo igual. */
-  checkpoint: { weapon: WeaponId; uses: number; wine: number; ward: number; reserve: number; lost: number; bag: ItemId[]; venom: number; scar: number; fury: number; spells: number; drops: Drop[] };
+  checkpoint: { weapon: WeaponId; uses: number; wine: number; ward: number; reserve: number; lost: number; bag: ItemId[]; venom: number; scar: number; fury: number; spells: number; crowd: number; drops: Drop[] };
   stats: Stats;
   /** Lo que se está enseñando, si es que se enseña. */
   lesson: Lesson | null;

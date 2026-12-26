@@ -18,7 +18,7 @@ import { isFighting } from './sim/fighter';
 import { canFinish, canSpare, createWorld, grabTarget, isDrunk, NO_INPUT, retry, sparedCount, step } from './sim/world';
 import { itemIcon, MapScreen, showSpoils } from './ui/campaign';
 import { headOf } from './sim/severed';
-import { DOZING, fireHint, FIEND, HURTS, REDTIP, SKIPPED, lessonText, praise, tipList, tipText, type TipId, furyHint, HEADLESS, UNMASKED, hintFor, itemHint, kneeling, lessonFor, moveList, shieldHint, wineHint, spiltHint, DRUNK, RINGS, stance } from './ui/hints';
+import { CAPTIVE, DOZING, fireHint, FIEND, HURTS, REDTIP, SKIPPED, lessonText, praise, tipList, tipText, type TipId, furyHint, HEADLESS, UNMASKED, hintFor, itemHint, kneeling, lessonFor, moveList, shieldHint, wineHint, spiltHint, DRUNK, RINGS, stance } from './ui/hints';
 import { goalNews, linesOf, resultsOf, startNotice, wallWord } from './ui/goals';
 import { isAsleep } from './sim/goals';
 import { Turns } from './turns';
@@ -217,6 +217,8 @@ function showTips(on = $('tips').hidden): void {
 /** Un consejo que se da una sola vez en la partida, cuando hace falta. */
 function tip(id: TipId): void {
   if (!campaign || world.lesson || campaign.told.includes(id)) return;
+  // Lo que pasa con el objetivo se lee primero; el consejo ya volverá a venir a cuento.
+  if (Object.values(settled).some((at) => world.frame >= at && world.frame - at < 260)) return;
   campaign.told = [...campaign.told, id];
   say(tipText(id, touching), 420);
 }
@@ -275,6 +277,7 @@ function advance(): void {
     if (e.type === 'spilt') say(spiltHint(touching), 200);
     if (e.type === 'drunk' && !drunkTold) { drunkTold = true; say(DRUNK, 360); }
     if (e.type === 'furious' && !furyTold) { furyTold = true; say(furyHint(touching), 360); }
+    if (e.type === 'surrender' && world.foes.some((f) => f.id === e.id && f.captive)) say(CAPTIVE, 480);
     if (e.type === 'behead') say(HEADLESS, 420);
     if (e.type === 'fiend') say(FIEND, 420);
     if (e.type === 'unmask') say(UNMASKED, 420);
@@ -285,7 +288,7 @@ function advance(): void {
   }
   if (!dozeTold && world.phase === 'prowl' && world.foes.some((f) => f.dozes && f.state === 'idle' && f.x < world.camX + 900)) { dozeTold = true; say(DOZING[touching ? 1 : 0], 420); }
   const weak = world.phase === 'fight' && world.hero.t % 12 === 0 ? grabTarget(world) : null;
-  if (weak && canFinish(world, weak)) tip('rematar');
+  if (weak && !weak.captive && canFinish(world, weak)) tip('rematar');
   if (!wineTold && !world.lesson && world.wine > 0 && world.phase === 'fight' && world.hero.hp < world.hero.maxHp * 0.45) {
     wineTold = true;
     say(wineHint(touching), 260);

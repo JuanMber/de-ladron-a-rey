@@ -21,7 +21,7 @@ Tres etapas, cada una con su mapa de cuatro nodos y su manera de pelear.
 
 | Nodo | Controla | Jefe | Lo propio |
 |---|---|---|---|
-| El callejón de la torre | La Guardia | Capitán de la guardia | Asalto directo |
+| El callejón de la torre | La Guardia | Capitán de la guardia | Róbale la bolsa antes de que le avisen |
 | La caravana | Los Cuervos | El Tuerto | Robar la paga sin que nadie dé la voz |
 | Las mazmorras | El culto de Set | Sacerdote de Set | Entras sin armas; muertos que se levantan |
 | La Torre del Elefante | Yara | Yara | Se abre tras dos incursiones; cierra la etapa |
@@ -31,8 +31,8 @@ Tres etapas, cada una con su mapa de cuatro nodos y su manera de pelear.
 | Nodo | Tipo | Jefe | Lo propio |
 |---|---|---|---|
 | La aldea | Defensa | Brenna la Loba | Parar las antorchas y apagar el fuego; si arde el granero, pierdes |
-| El puente | Batalla | El campeón del otro bando | Eliges para qué reino luchas |
-| El foso | Arena | El simio gris | Lobos y fieras; se entra solo |
+| El puente | Batalla | El campeón del otro bando | Eliges para qué reino luchas; por los boquetes se cae al río |
+| El foso | Arena | El simio gris | Cuatro rondas, un público que paga y un cautivo; se entra solo |
 | La fortaleza | Asalto | El general Ulmar | Derribas la puerta bajo las flechas; cierra la etapa |
 
 **Rey, en Aquilonia, años después.** Mandas: tu tropa pelea contigo y quien cae no vuelve.
@@ -132,8 +132,13 @@ Lo que un nivel puede pedir, y ya funciona:
 - `asleep` en una pelea: cómo están si nadie ha dado la voz antes. Con `dozes` duermen: no ven, pero oyen.
 - `ward`: lo que se defiende. Arde (`fire`) hasta que se apaga. Con `road`, las peleas del camino, y `runs`, los que corren con la antorcha.
 - `escort`: el estandarte, adónde va y en qué pelea se clava. Con `hunts`, los que van a por él.
+- `runs` sin `ward`: el que echa a correr a dar el aviso. Con `unless` en una pelea, `asleep` no vale si ese aviso llegó.
+- `gaps`: boquetes por los que se cae al río ([`river.ts`](src/sim/river.ts)). Quien cae se lleva sus monedas; los jefes, tú y los tuyos no caéis.
+- `calls`: el que pide flechas con el cuerno. Al tercer toque, además, llega ayuda.
+- el objetivo `publico`: la grada, que premia la variedad y tira regalos ([`arena.ts`](src/sim/arena.ts)). `captive`: quien pelea a la fuerza y, si vive, vuelve a tu lado.
 
-Los números están en `RULES`: `wardBurn` a `menDouse` para el fuego, `shadeDepth` para la sombra, y `wallEvery` a `bearerHp` para la muralla y el estandarte.
+Los números están en `RULES`: `wardBurn` a `menDouse` para el fuego, `shadeDepth` para la sombra, `wallEvery` a `bearerHp` para la muralla y el estandarte,
+`gapDepth` a `hornCalls` para el puente, y `crowdHits` a `captiveHp` para la arena.
 
 ## Código
 

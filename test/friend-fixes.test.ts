@@ -17,18 +17,18 @@ describe('lo que pidió quien lo probó', () => {
   });
 
   it('el escudo roto sigue roto al levantarse', () => {
-    const w = at(2);
+    const w = at(3);
     run(w, 200, { x: 1 });
     const brute = w.foes.find((f) => f.kind === 'brute')!;
     brute.shield = 0;
     w.hero.hp = 0; run(w, 5); retry(w);
-    const again = w.foes.filter((f) => f.encounter === 2);
-    expect(again.length).toBe(2);
+    const again = w.foes.filter((f) => f.encounter === 3);
+    expect(again.length).toBe(4);
     expect(again.find((f) => f.kind === 'brute')!.shield).toBe(0);
     // Y si no lo rompiste, entero.
-    const o = at(2);
+    const o = at(3);
     run(o, 200, { x: 1 }); o.hero.hp = 0; run(o, 5); retry(o);
-    expect(o.foes.find((f) => f.kind === 'brute' && f.encounter === 2)!.shield).toBeGreaterThan(0);
+    expect(o.foes.find((f) => f.kind === 'brute' && f.encounter === 3)!.shield).toBeGreaterThan(0);
   });
 
   it('romper un escudo devuelve aliento', () => {

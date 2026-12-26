@@ -14,8 +14,12 @@ export interface Spawn {
   looks?: 1 | -1;
   patrols?: boolean;
   dozes?: boolean;
-  /** No viene a pelear: cruza de lado a lado con la antorcha. */
+  /** No viene a pelear: corre de lado a lado con la antorcha o, si te han visto, a dar aviso. */
   runs?: boolean;
+  /** Lleva el cuerno: con él llama a las flechas. */
+  calls?: boolean;
+  /** Pelea a la fuerza. */
+  captive?: boolean;
   /** Va derecho a por quien lleva el estandarte. */
   hunts?: boolean;
   /** Se cae de la lista si el mapa ha debilitado al enemigo. */
@@ -30,6 +34,8 @@ export interface Encounter {
   stealth?: boolean;
   /** Quiénes hay, y dónde, si a la pelea anterior no la oyó nadie: tampoco te esperan. */
   asleep?: readonly Spawn[];
+  /** Lo de `asleep` no depende de la pelea anterior, sino de que esto no haya pasado. */
+  unless?: string;
   /** Oleada: empieza sola en el mismo sitio, pasados estos fotogramas. */
   wait?: number;
   /** Caen flechas mientras dura. */
@@ -55,12 +61,23 @@ export interface Level {
   road?: number;
   /** Dónde se clava el estandarte, y en qué pelea ya está clavado. */
   escort?: { x: number; until: number };
+  /** Boquetes del pretil: por ahí se cae al río. */
+  gaps?: readonly (readonly [number, number])[];
   encounters: readonly Encounter[];
 }
 
 export const LEVELS: Readonly<Record<LevelId, Level>> = {
   callejon: {
     id: 'callejon', name: 'El callejón de la torre', width: 5000, boss: 'captain',
+    goals: [{ id: 'bolsa', main: true }, { id: 'jefe', main: true }, { id: 'aviso' }, { id: 'sacos' }],
+    spots: [
+      { id: 'saco1', x: 1312, z: 8, need: 40, of: 0, gold: 3 },
+      { id: 'saco2', x: 1984, z: 8, need: 50, of: 1, gold: 4 },
+      { id: 'saco3', x: 2848, z: 8, need: 55, of: 2, gold: 7 },
+      { id: 'saco4', x: 3690, z: 8, need: 55, of: 3, gold: 8 },
+    ],
+    // Portales, arcos y puestos cerrados.
+    shade: [1984, 2443, 2848, 3042, 3262, 3480, 3700, 3945, 4142].map((x) => [x - 105, x + 105] as const),
     encounters: [
       { x: 800, foes: [
         { kind: 'guard', from: 'right', z: 40 },
@@ -71,19 +88,30 @@ export const LEVELS: Readonly<Record<LevelId, Level>> = {
         { kind: 'bandit', from: 'left', z: 80 },
         { kind: 'guard', from: 'right', z: 70, far: 180, spare: true },
       ] },
-      { x: 2500, foes: [
-        { kind: 'brute', from: 'right', z: 55 },
-        { kind: 'bandit', from: 'left', z: 25, far: 120 },
+      // La patrulla: si te ven, el más cercano corre a avisar al capitán.
+      { x: 2500, stealth: true, foes: [
+        { kind: 'guard', from: 'right', z: 30, at: 60, looks: 1, runs: true },
+        { kind: 'guard', from: 'right', z: 85, at: 290, looks: 1, patrols: true, spare: true },
+        { kind: 'brute', from: 'right', z: 50, at: 430, looks: 1 },
       ] },
       { x: 3350, foes: [
         { kind: 'guard', from: 'right', z: 20 },
         { kind: 'brute', from: 'right', z: 75, far: 120 },
         { kind: 'bandit', from: 'left', z: 45 },
-        { kind: 'guard', from: 'left', z: 95, far: 160, spare: true },
+        { kind: 'guard', from: 'left', z: 95, far: 160, spare: true, runs: true },
+      ], asleep: [
+        { kind: 'bandit', from: 'right', z: 35, at: 110, looks: -1, dozes: true },
+        { kind: 'guard', from: 'right', z: 80, at: 260, looks: 1, patrols: true, runs: true },
+        { kind: 'brute', from: 'right', z: 95, at: 410, looks: 1, dozes: true },
       ] },
-      { x: 4300, foes: [
+      // Sin aviso, el capitán cuenta lo suyo de espaldas a la calle.
+      { x: 4300, unless: 'paso', foes: [
         { kind: 'captain', from: 'right', z: 55 },
         { kind: 'guard', from: 'right', z: 95, far: 140 },
+        { kind: 'guard', from: 'left', z: 25, far: 260, spare: true },
+      ], asleep: [
+        { kind: 'guard', from: 'right', z: 90, at: 90, looks: 1, patrols: true },
+        { kind: 'captain', from: 'right', z: 40, at: 330, looks: 1 },
       ] },
     ],
   },
@@ -231,6 +259,8 @@ export const LEVELS: Readonly<Record<LevelId, Level>> = {
   },
   puente: {
     id: 'puente', name: 'El puente', width: 4300, boss: 'knight',
+    goals: [{ id: 'orilla', main: true }, { id: 'jefe', main: true }, { id: 'cuerno' }, { id: 'rio' }, { id: 'hombres' }],
+    gaps: [[1614, 1812], [2664, 2862]],
     encounters: [
       { x: 800, foes: [
         { kind: 'soldier', from: 'right', z: 30 },
@@ -243,9 +273,11 @@ export const LEVELS: Readonly<Record<LevelId, Level>> = {
         { kind: 'soldier', from: 'right', z: 95, far: 160 },
         { kind: 'wolf', from: 'left', z: 45, far: 40 },
       ] },
-      { x: 2650, volley: true, foes: [
+      // El del cuerno, detrás de los escudos: o vas a por él, o peleas bajo las flechas.
+      { x: 2650, foes: [
         { kind: 'soldier', from: 'right', z: 35 },
         { kind: 'brute', from: 'right', z: 75, far: 90 },
+        { kind: 'archer', from: 'right', z: 50, far: 150, calls: true },
         { kind: 'merc', from: 'right', z: 20, far: 210, spare: true },
       ] },
       { x: 3600, foes: [
@@ -257,6 +289,7 @@ export const LEVELS: Readonly<Record<LevelId, Level>> = {
   },
   foso: {
     id: 'foso', name: 'El foso', width: 960, boss: 'ape',
+    goals: [{ id: 'rondas', main: true }, { id: 'jefe', main: true }, { id: 'publico' }, { id: 'cautivo' }],
     encounters: [
       { x: 400, foes: [
         { kind: 'wolf', from: 'right', z: 25 },
@@ -264,7 +297,7 @@ export const LEVELS: Readonly<Record<LevelId, Level>> = {
         { kind: 'wolf', from: 'right', z: 60, far: 200 },
       ] },
       { x: 400, wait: 170, foes: [
-        { kind: 'clansman', from: 'right', z: 55 },
+        { kind: 'clansman', from: 'right', z: 55, captive: true },
         { kind: 'merc', from: 'left', z: 40, far: 80, carries: 'veneno' },
         { kind: 'wolf', from: 'left', z: 85, far: 220 },
       ] },

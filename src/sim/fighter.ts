@@ -5,7 +5,8 @@ import { outlives } from './severed';
 import { hide, isPlated, rebound, yields, rouse } from './beasts';
 import { stoke } from './moves';
 import { envenom } from './items';
-import { mark } from './goals';
+import { losses, mark } from './goals';
+import { plunge, tips } from './river';
 
 export const DEPTH = 110;
 
@@ -140,7 +141,7 @@ export function kill(w: World, f: Fighter, by: 'blade' | 'finisher', heavy = fal
   if (f.ally) {
     f.hp = 0;
     f.engaged = 0;
-    if (!f.companion) w.stats.lost++;
+    if (!f.companion) { w.stats.lost++; if (!f.bearer && w.level.goals?.some((g) => g.id === 'hombres')) mark(w, `baja${losses(w) + 1}`); }
     if (f.bearer) mark(w, 'caido');
     setState(f, f.companion ? 'out' : 'dead');
     w.events.push({ type: f.companion ? 'fallen' : 'death', id: f.id, x: f.x, z: f.z });
@@ -155,6 +156,16 @@ export function kill(w: World, f: Fighter, by: 'blade' | 'finisher', heavy = fal
     w.events.push({ type: 'collapse', id: f.id, x: f.x, z: f.z });
     return;
   }
+  // Vencido, el que pelea a la fuerza tira el arma: lo que sea de él ya es cosa tuya.
+  if (f.captive && by === 'blade' && f.mood !== 'surrender' && w.phase === 'fight') {
+    f.hp = 1;
+    f.engaged = 0;
+    f.mood = 'surrender';
+    setState(f, 'surrender');
+    w.events.push({ type: 'surrender', id: f.id, x: f.x, z: f.z });
+    return;
+  }
+  if (f.captive) mark(w, 'sangre');
   f.hp = 0;
   if (KINDS[f.kind].boss && !KINDS[f.kind].passing && by === 'blade') {
     setState(f, 'kneel');
@@ -320,6 +331,7 @@ export function hurt(w: World, victim: Fighter, blow: Blow): void {
     envenom(w, victim);
   }
 
+  if ((a.topples || id === 'bash') && (attacker?.kind === 'hero' || blow.mine) && tips(w, victim)) { plunge(w, victim); return; }
   if (victim.hp <= 0) {
     victim.vx = dir * push * 1.3;
     kill(w, victim, 'blade', a.topples);

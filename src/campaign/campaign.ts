@@ -421,6 +421,9 @@ const FEATS: Readonly<Record<Feat, { label: string; gold: number }>> = {
   paga: { label: 'El cofre, sin abrir', gold: 20 }, sigilo: { label: 'Nadie dio la voz', gold: 15 },
   granero: { label: 'El granero, casi entero', gold: 20 }, antorchas: { label: 'Ninguna antorcha pasó', gold: 10 },
   puerta: { label: 'La puerta, casi entera', gold: 20 }, estandarte: { label: 'El estandarte en la puerta', gold: 15 },
+  bolsa: { label: 'La bolsa, sin que se enterara', gold: 20 }, aviso: { label: 'Nadie avisó al capitán', gold: 10 },
+  cuerno: { label: 'El cuerno, callado a tiempo', gold: 15 }, rio: { label: 'Al río con ellos', gold: 15 }, hombres: { label: 'Tu gente, de vuelta', gold: 15 },
+  publico: { label: 'La bolsa de las apuestas', gold: 30 }, cautivo: { label: '', gold: 0 },
 };
 
 const clamp = (v: number, min: number, max: number): number => Math.min(max, Math.max(min, v));
@@ -535,7 +538,7 @@ export function settle(before: Campaign, o: Outcome): Report {
   const pay = [{ label: first ? 'Botín' : 'Botín de repaso', gold: first ? node.gold : Math.round(node.gold / 2) }];
   if (o.purse) pay.push({ label: 'Monedas del camino', gold: o.purse });
   if (o.robbed) pay.push({ label: `Bolsas robadas (${o.robbed})`, gold: Math.min(o.robbed, FULL_PURSES) * LOOT_PER_ROBBERY + Math.max(0, o.robbed - FULL_PURSES) * 2 });
-  for (const f of o.feats ?? []) pay.push({ label: FEATS[f].label, gold: first ? FEATS[f].gold : Math.round(FEATS[f].gold / 2) });
+  for (const f of o.feats ?? []) if (FEATS[f].gold) pay.push({ label: FEATS[f].label, gold: first ? FEATS[f].gold : Math.round(FEATS[f].gold / 2) });
   const payer = employer(c, o.level);
   if (payer) pay.push({ label: `Contrato de ${FACTIONS[payer].theirs}`, gold: CONTRACT });
   const bid = o.realm ? bidsAt(c, o.level).find((b) => b.realm === o.realm) : undefined;
@@ -584,6 +587,10 @@ export function settle(before: Campaign, o: Outcome): Report {
     for (const f of factionsOf(c)) shift(c, f, 1, 0);
   }
 
+  if (first && o.feats?.includes('cautivo')) {
+    shift(c, 'clanes', 1, 0);
+    news.push('El cimmerio al que no mataste ha vuelto a su aldea. Allí se dice tu nombre.');
+  }
   const crown = c.stage === 'rey';
   if (crown && o.spells) {
     shift(c, 'pueblo', -Math.min(3, o.spells * 2), 0);

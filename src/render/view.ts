@@ -20,7 +20,8 @@ import { drawBehind, drawRings, drawSting, drawWound, covered, drawYou, maskedTh
 import { drawAims, drawHazards, drawShots } from './hazards';
 import { drawTurn, drawWatch } from './watch';
 import { choreAt, inShade } from '../sim/chores';
-import { choreWord, drawBanner, drawPointer, drawSpots, drawToil, drawTorchMark } from './chores';
+import { tips } from '../sim/river';
+import { choreWord, drawBanner, drawErrand, drawGaps, drawPointer, drawSpots, drawToil, drawTorchMark } from './chores';
 import { drawDrop } from './items';
 import { drawGate, drawGatePost } from './siege';
 import { gateKeep } from './crown';
@@ -239,20 +240,21 @@ export class View {
 
     const camX = w.camX;
     this.heart = w.heart;
-    this.scene.draw(ctx, camX, this.time, this.flash);
+    this.scene.draw(ctx, camX, this.time, this.flash, w.crowd / 100);
     this.fx.drawGround(ctx, camX);
     if (w.ward) drawKeep(ctx, w.level.id === 'shamar' ? gateKeep() : barnKeep(), w.ward, camX, this.opts.calm ? 0 : this.time, w.phase === 'fight' && !choreAt(w));
     for (const d of w.drops) if (d.x > camX - 60 && d.x < camX + VIEW_W + 60) drawDrop(ctx, d.item, d.x - camX, GROUND + d.z, d.t, this.time);
     drawSpots(ctx, w, this.time);
     if (w.phase === 'prowl') drawWatch(ctx, w, this.time);
     drawBanner(ctx, w, this.opts.calm ? 0 : this.time);
+    drawGaps(ctx, w, this.time);
     drawHazards(ctx, w, this.time);
     const gate = w.foes.find((f) => f.kind === 'gate');
     const gated = w.level.id === 'fortaleza';
     if (gated) drawGate(ctx, gate, camX);
 
     const all = everyone(w)
-      .filter((f) => f.kind !== 'gate' && f.state !== 'gone' && f.x > camX - 160 && f.x < camX + VIEW_W + 160)
+      .filter((f) => f.kind !== 'gate' && f.state !== 'gone' && !f.overboard && f.x > camX - 160 && f.x < camX + VIEW_W + 160)
       .sort((a, b) => layer(a) + over(w, a) - layer(b) - over(w, b));
     for (const f of all) this.shadow(f, camX);
     drawRings(ctx, w);
@@ -396,14 +398,19 @@ export class View {
     if (!f.aware && !isGone(f)) { if (f.dozes) this.snore(x + f.facing * 16, top + 34, f.id); this.eye(x, top - 6, f.suspicion); drawTurn(ctx, f, x, top - 30); }
     if (w.ward && KINDS[f.kind].arson && w.phase === 'fight' && isFighting(f) && !isGone(f)) drawTorchMark(ctx, x, top - 4, this.time + f.id);
     const word = this.fx.words.find((q) => q.id === f.id);
+    if (!word && w.phase === 'fight' && isFighting(f) && !isGone(f) && (f.calls || (f.runs && !w.ward))) drawErrand(ctx, x, top - 6, f.calls ? 'cuerno' : 'aviso', this.time);
     if (word) {
       ctx.globalAlpha = Math.min(1, word.life / 25);
       this.label(word.text, x, top - 12 - (95 - word.life) * 0.12, word.color, word.size ?? 21);
       ctx.globalAlpha = 1;
     }
     const held = heldFoe(w);
-    if (held === f && w.hero.state === 'grab') this.label(`${this.opts.grabLabel}  ${canFinish(w, f) ? 'Rematar' : 'Lanzar'}`, x, top - 34, '#ffd79a', 22);
-    else if (!held && !f.aware && grabTarget(w) === f) this.label(`${this.opts.grabLabel}  Robar`, x, top - 34, '#ffd79a', 22);
+    if (held === f && w.hero.state === 'grab') this.label(`${this.opts.grabLabel}  ${tips(w, f) ? 'Al río' : canFinish(w, f) ? 'Rematar' : 'Lanzar'}`, x, top - 34, '#ffd79a', 22);
+    // El jefe es más alto y el consejo le queda encima: su rótulo va sobre quien roba.
+    else if (!held && !f.aware && grabTarget(w) === f) {
+      if (KINDS[f.kind].boss) this.label(`${this.opts.grabLabel}  Quitarle la bolsa`, w.hero.x - w.camX - 70, this.top(w.hero) - 12, '#ffd79a', 22);
+      else this.label(`${this.opts.grabLabel}  Robar`, x, top - 34, '#ffd79a', 22);
+    }
     // Al jefe que se tambalea también se le echa mano: dura un instante, así que se avisa.
     else if (!held && w.phase === 'fight' && grabTarget(w) === f && (canFinish(w, f) || KINDS[f.kind].boss)) this.label(`${this.opts.grabLabel}  Agarrar`, x, top - 34, '#ffd79a', 22);
   }

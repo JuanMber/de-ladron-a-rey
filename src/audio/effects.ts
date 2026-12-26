@@ -169,7 +169,13 @@ export class Effects {
         case 'coins': some('monedas', 0.3); break;
         case 'took': some('bolsa', 0.4); some('monedas', e.gold ? 0.35 : 0.6, { delay: 0.1 }); break;
         case 'doused': some('esfumo', 0.35, { rate: 1.2 }); break;
-        case 'slipped': some('llamarada', 0.4, { wet: 0.6 }); break;
+        case 'slipped': if (w.ward) some('llamarada', 0.4, { wet: 0.6 }); else some('campana', 0.4, { rate: 0.8, wet: 0.9 }); break;
+        case 'warns': this.cry(w, f, 'roar'); break;
+        // Un cuerpo contra el agua: la caída, más grave, y lo que salpica.
+        case 'splash': this.cry(w, f, 'death'); some('caida-cuerpo', 0.7, { rate: 0.7, delay: 0.3, wet: 0.8 }); some('esfumo', 0.55, { rate: 0.75, delay: 0.32, wet: 0.6 }); break;
+        case 'gift': m.play('publico', { vol: 0.9, wet: 0.4 }); some(e.gift === 3 ? 'monedas' : 'bolsa', 0.5, { delay: 0.3 }); break;
+        case 'bored': some('risa', 0.35, { wet: 1 }); break;
+        case 'freed': some('escudo', 0.5, { delay: 0.2 }); this.cry(w, f, 'roar'); break;
         case 'wall': for (const d of [0, 0.07, 0.16]) some('arco', 0.35, { delay: d, wet: 0.5 }); break;
         case 'robbed': some('bolsa', 0.4); some('monedas', 0.35, { delay: 0.12 }); break;
         case 'alarm':
@@ -185,7 +191,7 @@ export class Effects {
         // Tu voz manda, y ellos contestan.
         case 'order': this.cry(w, f, 'roar'); if (w.allies.length) some('tropa', 0.45, { delay: 0.5, wet: 0.4 }); break;
         case 'reinforced': m.play('cuerno', { vol: 0.5, wet: 0.7 }); break;
-        case 'signal': this.cry(w, f, 'roar'); break;
+        case 'signal': if (f?.calls) m.play('cuerno', { vol: 0.55, wet: 0.7 }); else this.cry(w, f, 'roar'); break;
         case 'thud': some('ariete', 0.8, { wet: 0.4 }); break;
         case 'gateBreak': some('puerta-rota', 0.95, { wet: 0.5 }); m.duck(0.1, 2); break;
         case 'wardHit': some('llamarada', 0.45, { wet: 0.3 }); some('ariete', 0.35, { rate: 1.3 }); break;

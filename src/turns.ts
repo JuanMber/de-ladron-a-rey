@@ -6,6 +6,7 @@ import { ATTACKS, ITEMS, KINDS, RULES, WEAPONS } from './sim/tuning';
 import type { Fighter, Hazard, World } from './sim/types';
 import { canFinish, grabTarget, heldFoe } from './sim/world';
 import { inShade } from './sim/chores';
+import { tips } from './sim/river';
 import { choreWord } from './render/chores';
 import { linesOf, wallWord } from './ui/goals';
 import { marked, isStashed } from './sim/goals';
@@ -83,14 +84,15 @@ export function describe(w: World): string {
     + ` | ${h.state}, miras a la ${h.facing > 0 ? 'derecha' : 'izquierda'}, profundidad ${Math.round(h.z)}/110`];
   for (const g of linesOf(w)) lines.push(`  objetivo${g.main ? '' : ' secundario'}: ${g.text}${g.state === 'open' ? '' : g.state === 'done' ? ' (cumplido)' : ' (perdido)'}`);
   if (wallWord(w)) lines.push(`  ${wallWord(w)}`);
-  for (const s of w.spots) if (!marked(w, s.id) && !(s.id === 'paga' && isStashed(w)) && s.x > w.camX && s.x < w.camX + 960) lines.push(`  brilla un carro: dx ${Math.round(s.x - h.x)}, dz ${Math.round(s.z - h.z)}`);
+  for (const [a, b] of w.level.gaps ?? []) if (b > w.camX && a < w.camX + 960) lines.push(`  boquete en el pretil: de dx ${Math.round(a - h.x)} a ${Math.round(b - h.x)}, al fondo (profundidad hasta ${RULES.gapDepth})`);
+  for (const s of w.spots) if (!marked(w, s.id) && !(s.id === 'paga' && isStashed(w)) && s.x > w.camX && s.x < w.camX + 960) lines.push(`  brilla algo que registrar: dx ${Math.round(s.x - h.x)}, dz ${Math.round(s.z - h.z)}`);
   for (const f of [...w.foes, ...w.allies]) {
     const off = f.x - w.camX;
     if (isGone(f) || f.hidden || off < -60 || off > 1020) continue;
     // La vida del jefe va en su barra; la de los demás, sobre su cabeza un rato después de cada golpe.
     const seen = !KINDS[f.kind].boss && f.sinceHit < 150;
     const notes = [
-      f.ally ? 'de los tuyos' : '', f.bearer ? 'lleva el estandarte' : '', f.runs ? 'corre con la antorcha' : '', f.dozes && !f.aware ? 'dormido' : '', f.aware ? '' : `no te ha visto (ojo ${Math.round(f.suspicion * 100)} %), mira a la ${f.facing > 0 ? 'derecha' : 'izquierda'}`,
+      f.ally ? 'de los tuyos' : '', f.bearer ? 'lleva el estandarte' : '', f.runs ? (w.ward ? 'corre con la antorcha' : f.aware ? 'corre a dar el aviso' : '') : '', f.calls ? 'lleva el cuerno' : '', f.captive ? 'pelea a la fuerza' : '', tips(w, f) ? 'al borde del río' : '', f.dozes && !f.aware ? 'dormido' : '', f.aware ? '' : `no te ha visto (ojo ${Math.round(f.suspicion * 100)} %), mira a la ${f.facing > 0 ? 'derecha' : 'izquierda'}`,
       f.illusion ? 'se transparenta' : '', seen ? `vida ${Math.round(100 * f.hp / f.maxHp)} %` : '', f.shield > 0 ? 'con escudo' : '', STATES[f.state] ?? '',
       comingAt(f) && f.state !== 'attack' ? 'va a por ti' : '', f.mood === 'flee' ? 'huye' : f.mood === 'doubt' ? 'duda' : '', f.lift > RULES.overhead ? 'en lo alto' : '', !f.ally && f.sinceHit < 150 && isFighting(f) && canFinish(w, f) ? 'rematable' : '',
     ].filter(Boolean);
@@ -103,7 +105,7 @@ export function describe(w: World): string {
   for (const d of w.drops) lines.push(`  en el suelo: ${ITEMS[d.item].name}, dx ${Math.round(d.x - h.x)}, dz ${Math.round(d.z - h.z)}`);
   const held = heldFoe(w);
   const at = grabTarget(w);
-  if (held) lines.push(`  tienes agarrado a ${held.id}: agarrar ${canFinish(w, held) ? 'remata' : 'lanza'}`);
+  if (held) lines.push(`  tienes agarrado a ${held.id}: agarrar ${tips(w, held) ? 'lo tira al río' : canFinish(w, held) ? 'remata' : 'lanza'}`);
   else if (at) lines.push(`  puedes agarrar a ${at.id}${at.aware ? '' : ' y robarle'}`);
   if (w.phase === 'prowl' && inShade(w)) lines.push('  estás en la sombra: agachado no te ven');
   if (choreWord(w)) lines.push(`  con agarrar: ${choreWord(w).toLowerCase()}`);

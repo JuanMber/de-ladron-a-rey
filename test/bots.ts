@@ -2,9 +2,10 @@ import { ATTACKS, KINDS, RULES, WEAPONS } from '../src/sim/tuning';
 import { isFighting, isGone, timing } from '../src/sim/fighter';
 import type { Fighter, Input, World } from '../src/sim/types';
 import { canFinish, canSpare, grabTarget, heldFoe, retry, step } from '../src/sim/world';
-import { isStashed, marked } from '../src/sim/goals';
+import { hasPurse, isStashed, marked } from '../src/sim/goals';
 import { choreAt } from '../src/sim/chores';
 import { turnsIn } from '../src/sim/stealth';
+import { tips } from '../src/sim/river';
 import { input } from './helpers';
 
 export type Bot = (w: World) => Input;
@@ -113,7 +114,8 @@ export const ghost: Bot = (w) => {
   const wary = posts.filter((f) => !f.dozes && Math.abs(f.x - h.x) < 470 && ((h.x - f.x) * f.facing > 0 || turnsIn(f) < 95));
   const back = shades.filter(([a]) => a < h.x).at(-1);
   if (wary.length) {
-    if (inside || !back) return input({ block: true, z: h.z > 6 ? -1 : 0 });
+    // Ante quien no se mueve no vale esperar: se sigue, pegado a la sombra.
+    if (inside || !back) return input({ block: true, x: inside && h.z <= 8 && wary.every((f) => !f.patrols) ? 1 : 0, z: h.z > 6 ? -1 : 0 });
     // A media carrera entre dos sombras: a la que quede más cerca.
     const next = shades.find(([a]) => a > h.x);
     const to = next && next[0] - h.x < h.x - back[1] ? next[0] + 20 : back[1] - 20;
@@ -122,7 +124,7 @@ export const ghost: Bot = (w) => {
   if (h.state === 'toil') return input();
   const spot = w.spots.find((s) => !marked(w, s.id) && s.of === w.encounter && Math.abs(s.x - h.x) < 60);
   if (spot && choreAt(w)) return input({ grab: w.frame % 8 === 0 });
-  const f = posts.filter((o) => o.x > h.x - 20 && o.kind !== 'brute' && !KINDS[o.kind].boss).sort((a, b) => a.x - b.x)[0];
+  const f = posts.filter((o) => o.x > h.x - 20 && o.kind !== 'brute' && (!KINDS[o.kind].boss || hasPurse(w, o))).sort((a, b) => a.x - b.x)[0];
   if (!f) return input({ block: true, x: 1 });
   if (grabTarget(w) === f) return input({ block: true, grab: w.frame % 8 === 0 });
   const near = f.x - h.x < 130;
@@ -150,6 +152,29 @@ export const dutiful = (by: Bot): Bot => (w) => {
     return input({ x: Math.abs(dx) >= RULES.douseReach - 30 ? Math.sign(dx) : 0, z: h.z >= RULES.douseDepth - 8 ? -1 : 0 });
   }
   return by(w);
+};
+
+/** En el puente: primero, el del cuerno; a los demás, golpe pesado cuando están junto a un boquete. Lo demás, como `reader`. */
+export const bridger: Bot = (w) => {
+  const base = reader(w);
+  const h = w.hero;
+  if (w.phase !== 'fight' || base.block || base.dodge || base.drink || heldFoe(w) || h.exhausted || h.stamina < 40) return base;
+  const horn = w.foes.find((f) => f.calls && isFighting(f));
+  if (horn && !marked(w, 'toque3')) {
+    const close = Math.abs(horn.x - h.x) < 95 && Math.abs(horn.z - h.z) < 16;
+    return close ? input({ light: w.frame % 10 === 0, x: Math.sign(horn.x - h.x) * 0.3 }) : input(approach(w, horn, 80));
+  }
+  // Se planta en el boquete y deja que vengan.
+  const gap = w.level.gaps?.find(([a, b]) => a > w.camX + 60 && b < w.camX + 900);
+  if (gap && w.encounter < 3) {
+    const [x, z] = [(gap[0] + gap[1]) / 2 - 30, 12];
+    const near = w.foes.some((f) => isFighting(f) && Math.abs(f.x - h.x) < 130 && Math.abs(f.z - h.z) < 24 && f.state !== 'down');
+    if (!near && (Math.abs(h.x - x) > 30 || h.z > z + 6)) return input({ x: Math.abs(h.x - x) > 30 ? Math.sign(x - h.x) : 0, z: h.z > z + 6 ? -1 : 0 });
+    if (!near) return input({ x: 0 });
+  }
+  const edge = w.foes.find((f) => isFighting(f) && tips(w, f) && Math.abs(f.x - h.x) < 105 && Math.abs(f.z - h.z) < 18 && f.state !== 'down');
+  if (edge && Math.sign(edge.x - h.x) === h.facing) return input({ heavy: w.frame % 10 === 0 });
+  return base;
 };
 
 /**

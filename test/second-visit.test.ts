@@ -74,7 +74,8 @@ describe('la segunda visita de quien lo probó', () => {
     const { searched, ...old } = { ...newCampaign(), gold: 5, halfway: { id: 'callejon' as const, at: 3 } };
     expect(searched).toEqual({});
     const c = sanitizeCampaign(old)!;
-    expect(c.gold).toBeGreaterThanOrEqual(20);
+    // Solo cuentan las peleas: por la tercera ya se puede pasar sin pelear.
+    expect(c.gold).toBeGreaterThanOrEqual(15);
     expect(c.searched).toEqual({ callejon: 3 });
     // Y solo una vez.
     expect(sanitizeCampaign(JSON.parse(JSON.stringify(c)))!.gold).toBe(c.gold);

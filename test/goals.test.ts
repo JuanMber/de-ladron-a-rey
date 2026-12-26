@@ -285,7 +285,7 @@ describe('objetivos y partida guardada', () => {
   });
 
   it('las incursiones sin objetivos propios siguen igual', () => {
-    const w = createWorld(5, { ...DEFAULT_TUNING }, LEVELS.puente, setupRaid(veteranCampaign(), 'puente'));
+    const w = createWorld(5, { ...DEFAULT_TUNING }, LEVELS.mazmorras, setupRaid(newCampaign(), 'mazmorras'));
     expect(goalsOf(w)).toEqual([]);
     expect(linesOf(w)).toEqual([]);
     expect(featsOf(w)).toEqual([]);

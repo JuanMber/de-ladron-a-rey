@@ -530,6 +530,25 @@ export const RULES = {
   wallArrows: 2,
   wallDamage: 15,
   bearerHp: 80,
+  /** Lo que tarda en reaccionar aquel a quien le quitas la bolsa. */
+  purseStun: 70,
+  /** El puente: lo cerca del pretil que hay que estar para caer por un boquete, y lo que asusta verlo. */
+  gapDepth: 44,
+  gapFear: 22,
+  /** El cuerno: descanso entre toque y toque, y con cuántos llega ayuda. */
+  hornEvery: [210, 250],
+  hornCalls: 3,
+  /** La arena: lo que gusta cada golpe, lo que vale repetirlo (por veces entre lo último visto), y lo que quitan un golpe y una caída. */
+  crowdHits: { light: 1.5, heavy: 4, roll: 5, leap: 7, whirl: 5, bash: 3 } as Partial<Record<AttackId, number>>,
+  crowdStale: [1, 0.6, 0.3, 0.1],
+  crowdRecalls: 7,
+  crowdHurt: 2,
+  crowdFall: 4,
+  crowdBlood: 30,
+  /** Con cuánto tira algo, y lo menos que espera ver en una ronda. */
+  crowdGifts: [30, 65, 100],
+  crowdBored: 10,
+  captiveHp: 110,
   wardRam: 11,
   /** Vida que recobras al vencer a una criatura de paso; además, deja un trago de vino. */
   respite: 40,

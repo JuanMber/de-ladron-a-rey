@@ -26,6 +26,7 @@ export function walk(f: Fighter, dx: number, dz: number, speed: number): void {
 
 function chooseAttack(w: World, f: Fighter, dist: number): AttackId {
   const roll = random(w);
+  if (f.calls) return 'signal';
   switch (f.kind) {
     // Los jefes arriesgan más con el golpe grande cuando van perdiendo.
     case 'captain': case 'outlaw': case 'usurper': return roll < (f.hp < f.maxHp * 0.5 ? 0.45 : 0.3) ? 'execute' : 'cut';
@@ -42,7 +43,7 @@ function chooseAttack(w: World, f: Fighter, dist: number): AttackId {
 }
 
 function newCooldown(w: World, f: Fighter): number {
-  const [min, max] = KINDS[f.kind].cooldown;
+  const [min, max] = f.calls ? RULES.hornEvery : KINDS[f.kind].cooldown;
   const pace = f.illusion ? 1.8 : f.mood === 'doubt' ? 1.7 : KINDS[f.kind].boss && f.hp < f.maxHp * 0.5 ? 0.65 : 1;
   // El sacerdote deja respirar mientras los suyos te tienen ocupado.
   const helped = f.kind === 'priest' && w.foes.some((o) => o !== f && isFighting(o));
@@ -236,9 +237,11 @@ export function scorch(w: World, f: Fighter, by: number = RULES.wardBurn): void 
   w.events.push({ type: ward.hp > 0 ? 'wardHit' : 'wardLost', id: f.id, x: ward.x, z: ward.z });
 }
 
-/** Carretera adelante con la antorcha. Solo se para si le pegas, y si sale por el otro lado llega antes que tú. Devuelve si corre. */
+/** Carretera adelante con la antorcha, o calle arriba con el aviso. Solo se para si le pegas, y si sale por el otro lado llega antes que tú. Devuelve si corre. */
 function dash(w: World, f: Fighter): boolean {
   if (!f.runs || w.phase !== 'fight' || f.sinceHit < 70) return false;
+  // Con el aviso en la boca: se le oye al echar a correr.
+  if (!w.ward && f.stage === 0) { f.stage = 1; w.events.push({ type: 'warns', id: f.id, x: f.x, z: f.z }); }
   f.facing = 1;
   walk(f, 200, 0, KINDS[f.kind].speed * 1.1);
   if (f.x < w.lockX + 985) return true;
@@ -401,7 +404,7 @@ function fightFromAfar(w: World, f: Fighter, dz: number, dist: number, side: 1 |
   const inside = Math.min(w.lockX + 900, Math.max(w.lockX + 60, f.x));
   if (f.engaged > 0) {
     f.engaged++;
-    const ready = f.kind === 'archer' ? Math.abs(dz) < 14 && dist > 150 : true;
+    const ready = f.kind === 'archer' && !f.calls ? Math.abs(dz) < 14 && dist > 150 : true;
     // Con más holgura que al andar: si no, se planta a un paso de su sitio y no ataca nunca.
     if (Math.abs(f.x - inside) < 6 && (ready || f.engaged > 120)) {
       startAttack(w, f, chooseAttack(w, f, dist));

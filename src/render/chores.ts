@@ -1,5 +1,7 @@
 import { RULES } from '../sim/tuning';
 import { choreAt } from '../sim/chores';
+import { isFighting } from '../sim/fighter';
+import { tips } from '../sim/river';
 import { holdsLine, isPlanted, isStashed, LINE, marked } from '../sim/goals';
 import type { World } from '../sim/types';
 import { VIEW_W } from '../sim/world';
@@ -127,5 +129,41 @@ export function drawPointer(ctx: Ctx, w: World, name: string, time: number): voi
   ctx.strokeText(text, x - side * 20, y + 6);
   ctx.fillText(text, x - side * 20, y + 6);
   if (lit) blaze(ctx, x - side * (34 + ctx.measureText(text).width), y + 8, time, 0.6, 'fire', 10);
+  ctx.restore();
+}
+
+/** Por dónde se cae al río: el borde del boquete, marcado en el suelo mientras se pelea al lado. Brilla cuando hay alguien a punto de caer. */
+export function drawGaps(ctx: Ctx, w: World, time: number): void {
+  if (w.phase !== 'fight') return;
+  for (const [a, b] of w.level.gaps ?? []) {
+    if (b < w.camX || a > w.camX + VIEW_W) continue;
+    const near = w.foes.some((f) => isFighting(f) && f.x > a && f.x < b && tips(w, f));
+    const [x, wide, deep] = [a - w.camX, b - a, GROUND + RULES.gapDepth];
+    const k = near ? 0.75 + 0.25 * Math.sin(time * 8) : 0.4;
+    const g = ctx.createLinearGradient(0, GROUND - 6, 0, deep);
+    g.addColorStop(0, `rgba(150,196,224,${0.34 * k})`); g.addColorStop(1, 'rgba(150,196,224,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x, GROUND - 6, wide, RULES.gapDepth + 6);
+    ctx.save();
+    ctx.strokeStyle = `rgba(190,224,244,${k})`;
+    ctx.lineWidth = near ? 3.5 : 2;
+    ctx.setLineDash([12, 9]);
+    ctx.beginPath(); ctx.moveTo(x, GROUND); ctx.lineTo(x + 8, deep); ctx.lineTo(x + wide - 8, deep); ctx.lineTo(x + wide, GROUND); ctx.stroke();
+    ctx.restore();
+  }
+}
+
+/** Sobre quien no viene a pelear: lleva el aviso, calle arriba, o el cuerno que pide flechas. */
+export function drawErrand(ctx: Ctx, x: number, y: number, what: 'aviso' | 'cuerno', time: number): void {
+  const beat = 0.5 + 0.5 * Math.sin(time * 7);
+  ctx.save();
+  ctx.translate(x, y - 14 - beat * 3);
+  ctx.lineJoin = ctx.lineCap = 'round';
+  const path = (): void => {
+    ctx.beginPath();
+    if (what === 'aviso') { for (const d of [-9, 3]) { ctx.moveTo(d - 4, -9); ctx.lineTo(d + 6, 0); ctx.lineTo(d - 4, 9); } } else { ctx.moveTo(-13, -5); ctx.quadraticCurveTo(-4, 14, 13, -9); ctx.moveTo(-13, -5); ctx.quadraticCurveTo(-3, 5, 6, -13); ctx.lineTo(13, -9); }
+  };
+  path(); ctx.strokeStyle = 'rgba(12,8,10,.9)'; ctx.lineWidth = 9; ctx.stroke();
+  path(); ctx.strokeStyle = `rgb(255,${Math.round(150 + beat * 60)},90)`; ctx.lineWidth = 4; ctx.stroke();
   ctx.restore();
 }

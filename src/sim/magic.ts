@@ -2,6 +2,7 @@ import { ATTACKS, RULES } from './tuning';
 import type { AttackId, Fighter, Hazard, Projectile, World } from './types';
 import { DEPTH, hurt, isFighting, isGone, random, shielded } from './fighter';
 import { mine } from './items';
+import { blow } from './river';
 
 function shoot(w: World, f: Fighter, h: Fighter, kind: Projectile['kind'], speed: number, damage: number, spread = 0): void {
   const flight = Math.max(20, Math.abs(h.x - f.x) / speed);
@@ -51,7 +52,7 @@ export function unleash(w: World, f: Fighter, h: Fighter = w.hero): void {
       // El suelo se abre en línea delante del simio.
       for (let i = 0; i < 4; i++) sprout(w, 'quake', f.x + f.facing * (90 + i * 88), f.z, i * 9);
       break;
-    case 'signal': volley(w, f.stage >= 3 ? 6 : 4); w.events.push({ type: 'signal', id: f.id, x: f.x, z: f.z }); break;
+    case 'signal': if (f.calls) blow(w, f); volley(w, f.stage >= 3 ? 6 : 4); w.events.push({ type: 'signal', id: f.id, x: f.x, z: f.z }); break;
     default: break;
   }
   if (id === 'bolt' || id === 'serpents' || id === 'eruption') w.events.push({ type: 'cast', id: f.id, x: f.x, z: f.z });

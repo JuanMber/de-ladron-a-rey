@@ -11,7 +11,7 @@ export interface Torch { x: number; y: number }
 export interface Scene {
   /** Con relámpagos y truenos. */
   stormy: boolean;
-  draw(ctx: CanvasRenderingContext2D, camX: number, time: number, flash: number): void;
+  draw(ctx: CanvasRenderingContext2D, camX: number, time: number, flash: number, cheer?: number): void;
   /** Lluvia, polvo y viñeta: por encima de los personajes. */
   front(ctx: CanvasRenderingContext2D, camX: number, time: number): void;
 }

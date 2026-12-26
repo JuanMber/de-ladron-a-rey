@@ -17,6 +17,8 @@ interface Word { id: number; text: string; life: number; color: string; size?: n
 
 const rand = (a: number, b: number): number => a + Math.random() * (b - a);
 
+/** Lo que cae de la grada. */
+const GIFTS = { 1: 'La grada te tira vino. +1 trago', 2: 'La grada te tira algo', 3: '¡La grada, en pie!' } as const;
 const CALLS: Partial<Record<Kind, string>> = { chief: '¡A mí los Cuervos!', knight: '¡Lanceros!', warlord: '¡Hermanos!', general: '¡Compañía, a mí!', outlaw: '¡Ahora, todos!', overlord: '¡Quemadla!', usurper: '¡Guardias!' };
 /** A qué altura se golpea a quien va a ras de suelo. */
 const LOW: Partial<Record<Kind, number>> = { wolf: 58, spider: 78 };
@@ -233,6 +235,15 @@ if (kind === 'undead') { this.spray('smoke', 16, e.x, e.z, chest - 26, 0, 1, 'as
           break;
         case 'doused': this.spray('smoke', 9, w.hero.x + w.hero.facing * 50, e.z, 60, 0, 1, 'ash'); if ((w.ward?.fire ?? 0) <= 0) this.say(0, 'Fuego apagado', '#cfe0ee'); break;
         case 'slipped': case 'wall': break;
+        case 'warns': this.say(e.id, w.level.id === 'callejon' ? '¡Al capitán!' : '¡A mí!', '#ff9a6a'); break;
+        case 'splash':
+          // Desde el borde, hacia abajo: el agua asoma por detrás del pretil.
+          this.spray('spark', 26, e.x, 0, 14, 0, 1.7, '#cfe6f2'); this.spray('smoke', 10, e.x, 0, 8, 0, 1.2, 'ash');
+          this.say(0, '¡Al río!', '#cfe6f2');
+          break;
+        case 'gift': this.spray('spark', 26, e.x, e.z, 150, 0, 1.3, '#ffd76a'); this.say(0, GIFTS[e.gift], '#ffd76a'); break;
+        case 'freed': this.say(e.id, 'Contigo, cimmerio', '#ffd76a'); break;
+        case 'bored': this.say(0, 'La grada se aburre: otro lobo', '#ff9a6a'); break;
         case 'found': this.spray('spark', 12, e.x, e.z, 14, 0, 0.9, '#ffd76a'); this.say(0, `Encuentras: ${ITEMS[e.item].name}`, '#ffd76a'); break;
         case 'spill': this.spray('spark', 6, e.x, e.z, 30, 0, 0.7, '#ffd76a'); break;
         case 'full': this.say(0, 'No te cabe más', '#c5a988'); break;

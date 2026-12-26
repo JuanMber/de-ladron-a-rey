@@ -42,7 +42,7 @@ function gloom(img: HTMLImageElement): HTMLCanvasElement {
 }
 
 /** Tres gradas que botan en ola, cada una a su aire, detrás de sus barandillas. */
-function drawCrowd(ctx: Ctx, img: HTMLCanvasElement, camX: number, time: number): void {
+function drawCrowd(ctx: Ctx, img: HTMLCanvasElement, camX: number, time: number, cheer: number): void {
   const k = CROWD_W / img.width;
   const wide = SLICE / k;
   const strip = ([y0, y1]: readonly [number, number], x: number, sx: number, sw: number, dy: number): void =>
@@ -54,7 +54,7 @@ function drawCrowd(ctx: Ctx, img: HTMLCanvasElement, camX: number, time: number)
         const at = x + i * SLICE;
         if (at < -SLICE - 10 || at > VIEW_W + 10) continue;
         const beat = 0.5 + 0.5 * Math.sin(time * 5 + at * 0.021 + row * 2.1) * Math.sin(time * 0.9 + row + at * 0.004);
-        strip(people, at, i * wide, Math.min(wide, img.width - i * wide), -beat * (2.4 + row));
+        strip(people, at, i * wide, Math.min(wide, img.width - i * wide), -beat * (2.4 + row) * (0.5 + cheer * 1.7));
       }
       strip(rail, x, 0, img.width, 0);
     }
@@ -87,9 +87,9 @@ export function paintPit(density: number): Scene {
   });
   return {
     stormy: false,
-    draw(ctx, camX, time) {
+    draw(ctx, camX, time, _flash, cheer = 0.3) {
       ctx.drawImage(sky, 200, 60, 960, 220, 0, 0, VIEW_W, 220);
-      drawCrowd(ctx, crowd, camX, time);
+      drawCrowd(ctx, crowd, camX, time, cheer);
       for (const [i, bx] of BASKETS.entries()) glow(ctx, FENCE_X + bx * k - camX, fenceY + 10, 360, 260, 0.3 * flicker(time + i * 3));
       near(ctx, camX);
       for (const [i, bx] of BASKETS.entries()) {

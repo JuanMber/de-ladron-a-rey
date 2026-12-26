@@ -12,8 +12,8 @@ const HINTS: Record<LevelId, readonly (Hint | null)[]> = {
   callejon: [
     ['Cuando el arma brille, bloquea con L o esquiva con Espacio', 'Cuando el arma brille, bloquea o esquiva'],
     ['Los de la daga buscan tu espalda. Muévete para tenerlos a todos del mismo lado', 'Los de la daga buscan tu espalda. Muévete para tenerlos a todos del mismo lado'],
+    ['Están de espaldas. Agachado, con L, no te oyen: róbales con I o pasa pegado a los portales, a oscuras', 'Están de espaldas. Agachado, con Bloquear, no te oyen: róbales con Agarrar o pasa pegado a los portales, a oscuras'],
     ['El acero ligero rebota en el escudo. Rómpelo con K, o de un salto: Espacio y enseguida K', 'El acero ligero rebota en el escudo. Rómpelo con Pesado, o de un salto: Esquivar y enseguida Pesado'],
-    ['Vigila tu aliento: quien se agota, cae', 'Vigila tu aliento: quien se agota, cae'],
     ['Brillo rojo: no lo pares, esquívalo', 'Brillo rojo: no lo pares, esquívalo'],
   ],
   caravana: [
@@ -46,13 +46,13 @@ const HINTS: Record<LevelId, readonly (Hint | null)[]> = {
   ],
   puente: [
     ['El empellón abre a los que se cubren: L y J', 'El empellón abre a los que se cubren: Bloquear y Ligero'],
-    null,
-    ['Lluvia de flechas: sal del círculo o levanta el escudo', 'Lluvia de flechas: sal del círculo o levanta el escudo'],
+    ['El pretil está roto: junto al boquete, un golpe pesado, un empellón o un lanzamiento los manda al río', 'El pretil está roto: junto al boquete, Pesado, un empellón o un lanzamiento los manda al río'],
+    ['El de atrás pide flechas con el cuerno. Ve a por él: un golpe a tiempo le corta el toque', 'El de atrás pide flechas con el cuerno. Ve a por él: un golpe a tiempo le corta el toque'],
     ['Brillo rojo: no lo pares, esquívalo', 'Brillo rojo: no lo pares, esquívalo'],
   ],
   foso: [
     ['Los lobos saltan. Páralos con el escudo y pega después', 'Los lobos saltan. Páralos con el escudo y pega después'],
-    null,
+    ['El del hacha es un cautivo: pelea porque le obligan. Vencido, tú decides', 'El del hacha es un cautivo: pelea porque le obligan. Vencido, tú decides'],
     null,
     ['El simio carga de lejos y rompe el suelo. No te quedes delante', 'El simio carga de lejos y rompe el suelo. No te quedes delante'],
   ],
@@ -92,6 +92,13 @@ const HINTS: Record<LevelId, readonly (Hint | null)[]> = {
 
 /** Con el campamento sin avisar, lo que conviene es otra cosa. Del primer grupo dormido ya avisa `DOZING`. */
 const ASLEEP: Partial<Record<LevelId, readonly (Hint | null)[]>> = {
+  callejon: [
+    null,
+    null,
+    null,
+    ['Dos duermen y uno ronda. Si se da la vuelta, métete en un portal, agachado, y espera', 'Dos duermen y uno ronda. Si se da la vuelta, métete en un portal, agachado, y espera'],
+    ['El capitán está de espaldas. Llega agachado y quítale la bolsa con I, o empieza tú la pelea', 'El capitán está de espaldas. Llega agachado y quítale la bolsa con Agarrar, o empieza tú la pelea'],
+  ],
   caravana: [
     null,
     null,
@@ -190,6 +197,7 @@ export function moveList(w: World, touch: boolean): string {
   return rows.map(([name, keys, pads]) => `<div><dt>${name}</dt><dd>${touch ? pads : keys}</dd></div>`).join('');
 }
 /** Cuando Tsotha-lanti pierde la cabeza. */
+export const CAPTIVE = 'El cautivo se rinde. Si lo dejas en paz, peleará a tu lado en la última ronda. Si lo rematas, la grada rugirá';
 export const HEADLESS = 'La cabeza manda: pégale cuando baje. Si tumbas el cuerpo, bajará a levantarlo';
 /** Cuando cae Ascalante y llega lo que Toth-Amón mandó. */
 export const FIEND = 'Algo corre por las sombras. No le pegas hasta que salta y aterriza';

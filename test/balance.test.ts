@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_TUNING } from '../src/sim/tuning';
 import { newCampaign, setupRaid } from '../src/campaign/campaign';
 import { LEVELS, type LevelId } from '../src/sim/levels';
@@ -7,6 +7,9 @@ import { masher, play, reader, roller, thief } from './bots';
 
 const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8].map((s) => s * 99);
 const fresh = (seed: number) => createWorld(seed, { ...DEFAULT_TUNING });
+
+// Son decenas de partidas enteras: con la máquina ocupada, cinco segundos no bastan.
+vi.setConfig({ testTimeout: 30000 });
 
 describe('equilibrio (partidas automáticas)', () => {
   // Con el escudo roto que sigue roto se llega siempre al capitán, y con once vidas alguna vez suena la flauta: 1 de 60 partidas.

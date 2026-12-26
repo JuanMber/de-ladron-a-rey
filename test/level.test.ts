@@ -65,8 +65,8 @@ describe('nivel', () => {
 
   it('caer reinicia solo el encuentro actual', () => {
     const w = createWorld(1, { ...DEFAULT_TUNING });
-    w.encounter = 2;
-    w.hero.x = ENCOUNTERS[2]!.x;
+    w.encounter = 3;
+    w.hero.x = ENCOUNTERS[3]!.x;
     run(w, 2);
     expect(w.phase).toBe('fight');
     w.hero.hp = 0;
@@ -75,9 +75,9 @@ describe('nivel', () => {
     expect(w.phase).toBe('dead');
     retry(w);
     expect(w.phase).toBe('fight');
-    expect(w.encounter).toBe(2);
+    expect(w.encounter).toBe(3);
     expect(w.hero.hp).toBe(100);
-    expect(w.foes).toHaveLength(ENCOUNTERS[2]!.foes.length);
+    expect(w.foes).toHaveLength(ENCOUNTERS[3]!.foes.length);
     expect(w.stats.deaths).toBe(1);
   });
 

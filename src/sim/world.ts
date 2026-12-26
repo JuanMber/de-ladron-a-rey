@@ -15,7 +15,9 @@ import { cry, fly, stoke } from './moves';
 import { enrol, firstLesson, teach } from './lessons';
 import { alarm, behind } from './stealth';
 import { choreAt, pocket, rampart, smoulder, spotsOf, toil } from './chores';
-import { isAsleep, isSly, mark, marked, marksBefore, pursue } from './goals';
+import { hasPurse, isAsleep, isSly, mark, marked, marksBefore, pursue } from './goals';
+import { openGate, please, weigh } from './arena';
+import { hush, plunge, tips } from './river';
 
 export const VIEW_W = 960;
 /** Dónde queda el héroe en pantalla. */
@@ -52,10 +54,10 @@ export function createWorld(seed: number, tuning: Tuning, level: Level = LEVELS.
     hero: createHero(260, setup), weapon, uses, wine, drunk: 0, webbed: 0, guard: 99, rolled: 99,
     bag, using: null, drops: [], venom: 0, scar: 0, falls: 0, fury: 0, heart: 0,
     foes: [], allies: [], shots: [],
-    order: 'follow', rally: 260, reserve: setup.reserve,
+    crowd: 0, tricks: [], order: 'follow', rally: 260, reserve: setup.reserve,
     ward: level.ward === undefined ? null : { x: level.ward, z: 8, hp: RULES.wardHp, maxHp: RULES.wardHp, fire: 0 },
     hazards: [], encounter: 0, phase: 'walk', phaseT: 0, ending: null,
-    buffer: null, blockHeld: false, aim: null, events: [], nextId: 1, checkpoint: { weapon, uses, wine, ward: RULES.wardHp, reserve: setup.reserve, lost: 0, bag: [...bag], venom: 0, scar: 0, fury: 0, spells: 0, drops: [] },
+    buffer: null, blockHeld: false, aim: null, events: [], nextId: 1, checkpoint: { weapon, uses, wine, ward: RULES.wardHp, reserve: setup.reserve, lost: 0, bag: [...bag], venom: 0, scar: 0, fury: 0, spells: 0, drops: [], crowd: 0 },
     stats: { frames: 0, deaths: 0, finished: 0, killed: 0, fled: 0, hitsTaken: 0, robbed: 0, unseen: 0, lost: 0, spells: 0, purse: 0 },
     lesson: null,
     spots: spotsOf({ level, setup }), marks: [], goals: {}, effort: {},
@@ -104,7 +106,7 @@ function startEncounter(w: World): void {
   const base = e.x - LEAD;
   // Una oleada que llega sin moverse del sitio empieza donde haya acabado la cámara.
   const cam = e.wait && Math.abs(w.lockX - base) <= SLIDE ? w.lockX : base;
-  w.checkpoint = { weapon: w.weapon, uses: w.uses, wine: w.wine, ward: w.ward?.hp ?? 0, reserve: w.reserve + troop(w).length, lost: w.stats.lost, bag: [...w.bag], venom: w.venom, scar: w.scar, fury: w.fury, spells: w.stats.spells, drops: w.drops.map((d) => ({ ...d })) };
+  w.checkpoint = { weapon: w.weapon, uses: w.uses, wine: w.wine, ward: w.ward?.hp ?? 0, reserve: w.reserve + troop(w).length, lost: w.stats.lost, bag: [...w.bag], venom: w.venom, scar: w.scar, fury: w.fury, spells: w.stats.spells, drops: w.drops.map((d) => ({ ...d })), crowd: w.crowd };
   w.lockX = cam;
   w.arena = base;
   w.rally = w.hero.x;
@@ -121,7 +123,10 @@ function startEncounter(w: World): void {
     f.cooldown = 40 + far / 3;
     if (w.setup.finds && s.carries) f.carries = s.carries;
     if (still) { f.x = e.x + (s.at ?? 0); f.hp = f.maxHp = f.maxHp * w.setup.gate; }
-    if (s.runs) f.runs = true;
+    // Con el aviso ya dado, nadie corre a darlo otra vez.
+    if (s.runs && (w.ward || !marked(w, 'paso'))) f.runs = true;
+    if (s.calls) f.calls = true;
+    if (s.captive) f.captive = true;
     if (s.hunts) f.hunts = true;
     if (sly) {
       f.aware = false;
@@ -132,6 +137,7 @@ function startEncounter(w: World): void {
     if (schooling) enrol(f);
     w.foes.push(f);
   }
+  openGate(w);
   const { kept } = w.setup;
   if (kept?.at === w.encounter) {
     unshield(w, kept.broken);
@@ -179,6 +185,8 @@ export function retry(w: World): void {
   w.fury = w.checkpoint.fury;
   w.stats.spells = w.checkpoint.spells;
   w.drops = w.checkpoint.drops.map((d) => ({ ...d }));
+  w.crowd = w.checkpoint.crowd;
+  w.tricks = [];
   w.using = null;
   w.heart = 0;
   w.rolled = 99;
@@ -221,7 +229,7 @@ export function grabTarget(w: World): Fighter | null {
     if (KINDS[f.kind].beast || KINDS[f.kind].still) continue;
     if (isGone(f) || f.state === 'kneel' || f.state === 'down' || f.state === 'held' || f.safe > 0) continue;
     if (f.shield > 0 && f.state !== 'surrender') continue;
-    if (KINDS[f.kind].boss && (f.illusion || f.state !== 'stagger')) continue;
+    if (KINDS[f.kind].boss && (f.illusion || f.state !== 'stagger') && !hasPurse(w, f)) continue;
     // A quien no te ha visto, solo por la espalda.
     if (!f.aware && !behind(w, f)) continue;
     const ahead = (f.x - h.x) * h.facing;
@@ -264,6 +272,7 @@ function throwFoe(w: World, foe: Fighter): void {
   foe.vx = h.facing * 15 * Math.max(0.4, w.tuning.knockback);
   w.events.push({ type: 'throw', id: foe.id, x: foe.x, z: foe.z });
   impact(w, IMPACT.throw.stop, IMPACT.throw.shake);
+  if (tips(w, foe)) { plunge(w, foe); return; }
   if (foe.hp <= 0) { kill(w, foe, 'blade'); return; }
   setState(foe, 'down', RULES.downFrames);
   foe.thrown = true;
@@ -356,7 +365,13 @@ function heroAct(w: World, input: Input): void {
       if (h.t < RULES.grabWindup) closeIn(w);
       if (h.t === RULES.grabWindup) {
         const foe = grabTarget(w);
-        if (foe && !foe.aware) {
+        if (foe && hasPurse(w, foe)) {
+          // La bolsa ya es tuya, pero este lo nota: el primer golpe es para ti.
+          mark(w, 'bolsa');
+          w.events.push({ type: 'robbed', id: foe.id, x: foe.x, z: foe.z });
+          setState(foe, 'stagger', RULES.purseStun);
+          alarm(w, foe);
+        } else if (foe && !foe.aware) {
           // Una mano en la boca y otra en la bolsa.
           setState(foe, 'out');
           foe.robbed = true;
@@ -385,7 +400,7 @@ function heroAct(w: World, input: Input): void {
       const foe = heldFoe(w);
       if (!foe) { h.partner = null; setState(h, 'idle'); return; }
       const a = take('grab', 'heavy', 'light');
-      if (a && canFinish(w, foe)) startFinish(w, foe);
+      if (a && canFinish(w, foe) && !tips(w, foe)) startFinish(w, foe);
       else if (a) throwFoe(w, foe);
       else if (h.t >= h.duration) { release(w, h); setState(h, 'idle'); }
       return;
@@ -526,6 +541,7 @@ function plough(w: World): void {
       o.hp -= 6;
       w.events.push({ type: 'hit', id: o.id, x: o.x, z: o.z, dir: f.vx > 0 ? 1 : -1, damage: 6, heavy: false });
       impact(w, 4, 5);
+      if (tips(w, o)) { plunge(w, o); continue; }
       if (o.hp <= 0) { kill(w, o, 'blade'); continue; }
       o.vx = f.vx * 0.5;
       setState(o, 'stagger', 34);
@@ -601,7 +617,7 @@ function collect(w: World): void {
   if (w.encounter < w.setup.searched) return;
   let gold = 0;
   for (const f of w.foes) {
-    if (f.encounter !== w.encounter || f.robbed || f.state === 'gone' || (f.mood === 'flee' && !isGone(f))) continue;
+    if (f.encounter !== w.encounter || f.robbed || f.overboard || f.state === 'gone' || (f.mood === 'flee' && !isGone(f))) continue;
     gold += (KINDS[f.kind].coins ?? 0) * (f.state === 'surrender' ? 2 : 1);
   }
   if (!gold) return;
@@ -612,6 +628,7 @@ function collect(w: World): void {
 function clearEncounter(w: World, unseen: boolean): void {
   if (unseen) { w.stats.unseen++; mark(w, 'calma'); } else collect(w);
   pocket(w);
+  weigh(w);
   w.events.push({ type: 'clear', index: w.encounter, unseen });
   w.hero.hp = Math.min(w.hero.maxHp, w.hero.hp + RULES.breather);
   regroup(w);
@@ -769,6 +786,8 @@ export function step(w: World, input: Input): void {
   rampart(w);
   fester(w);
   gather(w);
+  hush(w);
+  please(w);
 
   if (w.phase === 'fight') {
     ambush(w);
