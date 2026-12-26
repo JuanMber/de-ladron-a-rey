@@ -3,12 +3,19 @@
 El combate va a 60 fotogramas por segundo y pide reaccionar en décimas. Una IA que mira la pantalla y decide tarda
 segundos. En este modo el juego espera: solo avanza cuando le das una orden, y se para en cuanto pasa algo que pide decidir.
 
-```bash
-npm run dev
-```
+Se abre en https://juanmber.github.io/de-ladron-a-rey/?turnos, sin instalar nada. El mapa, la taberna y los botones se usan con el
+ratón, como siempre. Dentro de una incursión, debajo de la escena salen:
 
-Abre `http://localhost:5173/?turnos`. El mapa, la taberna y los botones se usan con el ratón, como siempre. Dentro de una
-incursión, en la consola del navegador:
+- lo que ves, en palabras, y qué ha pasado con tu última orden;
+- un cuadro para escribir la siguiente: Intro o «Jugar»;
+- botones con las más usadas, entre ellas «Salto con mazazo», que rompe escudos.
+
+Una orden que acaba en `!` se juega entera, sin pararse en los avisos: `esquivar derecha 12, pesado 45!`
+
+La partida se guarda en cada navegador y en cada dirección. Para seguir en otro por donde ibas, añade la pelea del callejón:
+`?turnos&pelea=4`. Da las monedas de las anteriores y no hace retroceder a nadie.
+
+Quien pueda ejecutar código en la página tiene lo mismo en la consola:
 
 ```js
 turnos.mirar()                              // lo que se ve, en palabras
@@ -54,10 +61,10 @@ cada golpe.
 
 ## Para que juegue una IA sola
 
-Sirve cualquiera que maneje un navegador y ejecute código en la página: Claude Code con Playwright, por ejemplo. Un encargo
+Sirve cualquiera que maneje un navegador, aunque solo pueda pulsar y escribir. Un encargo
 que funciona:
 
-> Abre `http://localhost:5173/?turnos`, lee `docs/jugar-por-turnos.md` y juega la etapa del ladrón. No mires el código ni toques
+> Abre `https://juanmber.github.io/de-ladron-a-rey/?turnos`, lee `docs/jugar-por-turnos.md` y juega la etapa del ladrón. No mires el código ni toques
 > `window.juego`. Haz una captura en cada tramo y cada vez que caigas. Al acabar, di por nivel dónde has muerto y por qué,
 > qué no has entendido y qué sobra.
 

@@ -745,6 +745,18 @@ const OLD_NAMES: readonly (readonly [string, string])[] = [
 const rename = (t: string): string => OLD_NAMES.reduce((s, [from, to]) => s.replaceAll(from, to), t);
 
 /** Lo guardado puede venir roto o de otra versión: se queda lo que se entienda, o `null`. */
+/** Lo que llevan encima los de esas peleas. */
+const coinsIn = (id: LevelId, from: number, to: number): number =>
+  LEVELS[id].encounters.slice(from, to).filter((e) => !e.stealth).flatMap((e) => e.foes).reduce((n, f) => n + (KINDS[f.kind].coins ?? 0), 0);
+
+/** Para quien prueba el juego: el callejón, desde la pelea `n`, con las monedas de las anteriores. No hace retroceder a nadie. */
+export function skipTo(c: Campaign, n: number): Campaign {
+  const at = Math.min(Math.floor(n) - 1, LEVELS.callejon.encounters.length - 1);
+  if (!(at > 0) || c.stage !== 'ladron' || c.done.callejon || (c.halfway && (c.halfway.id !== 'callejon' || c.halfway.at >= at))) return c;
+  const paid = c.searched.callejon ?? 0;
+  return { ...c, gold: c.gold + coinsIn('callejon', paid, at), halfway: { id: 'callejon', at }, searched: { ...c.searched, callejon: Math.max(paid, at) } };
+}
+
 export function sanitizeCampaign(raw: unknown): Campaign | null {
   const r = rec(raw);
   if (r.version !== 1) return null;
@@ -772,9 +784,9 @@ export function sanitizeCampaign(raw: unknown): Campaign | null {
   // Partidas de antes de que las peleas pagaran: se abona lo ya peleado.
   let owed = 0;
   if (lost && r.searched === undefined && r.stage !== 'rey' && !done[lost.id]) {
-    const past = LEVELS[lost.id].encounters.slice(0, num(left.at, 0, 9, 0));
-    for (const e of past) if (!e.stealth) for (const f of e.foes) owed += KINDS[f.kind].coins ?? 0;
-    if (past.length) searched[lost.id] = past.length;
+    const past = Math.min(num(left.at, 0, 9, 0), LEVELS[lost.id].encounters.length);
+    owed = coinsIn(lost.id, 0, past);
+    if (past) searched[lost.id] = past;
   }
   return {
     version: 1,

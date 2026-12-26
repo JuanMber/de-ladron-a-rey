@@ -3,7 +3,7 @@ import '@fontsource/grenze/latin-700.css';
 import '@fontsource/grenze/latin-400.css';
 import './style.css';
 import { Sound } from './audio';
-import { flee, kingCampaign, newCampaign, nextStage, nodeOf, outcomeOf, settle, setupRaid, stakes, startOf, take, veteranCampaign, type Campaign, type Realm, type Report, type TroopId } from './campaign/campaign';
+import { flee, kingCampaign, newCampaign, nextStage, nodeOf, outcomeOf, settle, setupRaid, skipTo, stakes, startOf, take, veteranCampaign, type Campaign, type Realm, type Report, type TroopId } from './campaign/campaign';
 import { loadCampaign, saveCampaign } from './campaign/save';
 import { Controls } from './input';
 import { loadArt } from './render/art';
@@ -19,6 +19,7 @@ import { itemIcon, MapScreen, showSpoils } from './ui/campaign';
 import { headOf } from './sim/severed';
 import { FIEND, furyHint, HEADLESS, UNMASKED, hintFor, itemHint, kneeling, lessonFor, moveList, shieldHint, wineHint, spiltHint, DRUNK, RINGS, stance } from './ui/hints';
 import { Turns } from './turns';
+import { KILL, SPARE, TurnPanel } from './ui/turnPanel';
 import { buildPanel, loadTuning } from './ui/panel';
 import { bindTouch } from './ui/touch';
 
@@ -35,10 +36,14 @@ const tinkering = import.meta.env.DEV || new URLSearchParams(location.search).ha
 const tuning = loadTuning(tinkering);
 /** Con `?turnos` en la dirección, el combate espera a que le digan qué hacer. */
 const byTurns = new URLSearchParams(location.search).has('turnos');
+let turnPanel: TurnPanel | null = null;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const viewOpts = { calm, grabLabel: '[I]' };
 
 let campaign: Campaign | null = loadCampaign();
+/** Con `?pelea=4`, quien prueba el juego en otro navegador sigue por donde iba. */
+const from = Number(new URLSearchParams(location.search).get('pelea'));
+if (from > 1) campaign = skipTo(campaign ?? newCampaign(), from);
 let world: World = createWorld(1, tuning);
 world.hero.x = 640; // En el título, el héroe posa a la derecha del texto.
 let mode: Mode = 'title';
@@ -64,7 +69,7 @@ function useTouch(): void {
   touching = true;
   viewOpts.grabLabel = '';
   document.body.classList.add('touching');
-  $('touch').hidden = !inRaid();
+  $('touch').hidden = !inRaid() || byTurns;
 }
 
 const inRaid = (): boolean => mode === 'play' || mode === 'paused';
@@ -83,12 +88,16 @@ function setMode(next: Mode): void {
   $('tools').hidden = next === 'title' || next === 'loading' || next === 'spoils';
   $('btn-pause').hidden = !inRaid();
   $('btn-tune').hidden = !inRaid() || !tinkering;
-  $('touch').hidden = !touching || !inRaid();
+  $('touch').hidden = !touching || !inRaid() || byTurns;
   if (!inRaid()) { $('fallen').hidden = true; $('choice').hidden = true; $('tune').hidden = true; }
   sound.pause(next === 'paused');
   if (next === 'paused') { $('moves').innerHTML = moveList(world, touching); $('rings').textContent = `${RINGS}.`; }
   if (next === 'paused') $('btn-resume').focus({ preventScroll: true });
   else if (next === 'play') (document.activeElement as HTMLElement | null)?.blur();
+  if (turnPanel) {
+    turnPanel.hidden = next !== 'play';
+    if (next === 'play') { turnPanel.refresh(); turnPanel.focus(); }
+  }
 }
 
 function store(c: Campaign): void {
@@ -333,6 +342,7 @@ function frame(now: number): void {
     if (mode === 'spoils' && world.phase !== 'end') view.drawMap(campaign!.stage);
     else view.draw(world);
     refreshHud();
+    if (mode === 'play') turnPanel?.refresh();
   }
   requestAnimationFrame(frame);
 }
@@ -352,6 +362,8 @@ function confirmFirst(id: string, ask: string, act: () => void): void {
 function bind(): void {
   addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    // Escribiendo una orden, las teclas son letras.
+    if (e.target instanceof HTMLInputElement && e.target.type === 'text') return;
     if (e.code === 'Escape' || e.code === 'KeyP') {
       if (!$('tune').hidden && e.code === 'Escape') togglePanel(false);
       else if (mode === 'play' && !over()) setMode('paused');
@@ -373,7 +385,8 @@ function bind(): void {
     controls.keyUp(e.code);
   });
   addEventListener('touchstart', useTouch, { passive: true });
-  const leave = (): void => { controls.releaseAll(); if (mode === 'play' && !over()) setMode('paused'); };
+  // Por turnos no hay prisa: el juego ya espera.
+  const leave = (): void => { controls.releaseAll(); if (byTurns) return; if (mode === 'play' && !over()) setMode('paused'); };
   addEventListener('blur', leave);
   addEventListener('pagehide', keep);
   // Un clic en cualquier botón suena, y despierta el sonido si el navegador lo había dormido.
@@ -399,6 +412,7 @@ function bind(): void {
     view.reset();
     controls.releaseAll();
     $('btn-retry').blur();
+    turnPanel?.focus();
     if (world.phase === 'prowl') sneakTold = false; else say(hintFor(world.level.id, world.encounter, touching));
   });
   $('btn-pause').addEventListener('click', () => { if (!over()) setMode(mode === 'paused' ? 'play' : 'paused'); });
@@ -408,9 +422,10 @@ function bind(): void {
     $('btn-sound').setAttribute('aria-pressed', String(!sound.muted));
     $('btn-sound').blur();
   });
-  $('btn-kill').addEventListener('click', () => { $('btn-kill').blur(); controls.touchDown('grab'); });
+  $('btn-kill').addEventListener('click', () => { $('btn-kill').blur(); if (turnPanel) turnPanel.play(KILL); else controls.touchDown('grab'); });
   $('btn-spare').addEventListener('click', () => {
     $('btn-spare').blur();
+    if (turnPanel) { turnPanel.play(SPARE); return; }
     controls.touchDown('block');
     setTimeout(() => controls.touchUp('block'), 120);
   });
@@ -439,15 +454,18 @@ function boot(): void {
 
 if (byTurns) {
   const turns = new Turns(() => world, controls, advance, () => (hintLeft > 0 ? $('hint').textContent! : ''));
-  Object.assign(window, {
-    turnos: {
-      mirar: () => (mode === 'play' ? turns.look() : `Estás en: ${mode}`),
-      jugar: (orders: string, options?: object) => {
-        if (mode !== 'play') throw new Error(`Solo se juega por turnos dentro de una incursión. Estás en: ${mode}`);
-        return turns.act(orders, options);
-      },
-    },
-  });
+  const play = (orders: string, options?: object): ReturnType<Turns['act']> => {
+    if (mode !== 'play') throw new Error(`Solo se juega por turnos dentro de una incursión. Estás en: ${mode}`);
+    const turn = turns.act(orders, options);
+    // Con el jefe de rodillas, un respiro para que salga la pregunta.
+    while (world.phase === 'choice' && !world.ending && world.phaseT <= 45) advance();
+    // Decidido el destino del jefe, no queda nada que mandar: la escena termina sola.
+    for (let i = 0; i < 400 && world.ending && world.phase === 'choice'; i++) advance();
+    return turn;
+  };
+  document.body.classList.add('by-turns');
+  turnPanel = new TurnPanel($('turns'), { world: () => world, look: () => turns.look(), play });
+  Object.assign(window, { turnos: { mirar: () => (mode === 'play' ? turns.look() : `Estás en: ${mode}`), jugar: play } });
 }
 
 if (import.meta.env.DEV) {
