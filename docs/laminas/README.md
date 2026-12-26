@@ -5,6 +5,50 @@ Las referencias están en [`referencias/`](referencias). El fondo magenta lo qui
 
 Al guardar, el nombre del archivo es el que va entre paréntesis en cada título.
 
+# El bruto, vestido
+
+### El bruto vestido (`bruto`)
+
+Sustituye al bruto en las tres etapas, porque se confundía con el héroe. La imagen 1 es él mismo, tal como está ahora: sirve para que cada pieza caiga en su sitio.
+
+Referencias:
+
+1. [`ref-26-bruto-actual`](referencias/ref-26-bruto-actual.jpg)
+2. [`ref-9-juego`](referencias/ref-9-juego.jpg)
+
+Formato 1:1. Comprobar: Nada de piel desnuda salvo la cara y las manos. Lana clara, casi crema, que se lea de lejos. Barba pelirroja. Nueve piezas sueltas, con el escudo redondo en su sitio. Sin pelos finos flotando sobre el magenta.
+
+```text
+Create a square 1:1 image: a cut-out puppet parts sheet for a 2D game character.
+
+IMAGE 1 IS THE TEMPLATE. Keep its layout exactly: 9 separate pieces, each one in the same position, at the same height, at the same angle and seen from the same side as in image 1. The new sheet will be animated with the same skeleton, so the pieces must line up. Take ONLY the layout from it. In image 1 this man is half naked; in the new sheet he is a DIFFERENT man, FULLY DRESSED in thick shaggy sheepskin. No bare chest, no bare stomach, no bare arms: skin is visible only on his face and his hands.
+
+IMAGE 2 IS THE FINISHED GAME. Match its painting style only (dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush). Do not copy its people or its scenery.
+
+NEW CHARACTER: a BRUTE for hire in an ancient age of swords, a giant hill shepherd who found out that breaking men pays better than sheep: about forty, enormous, heavy, round-shouldered, thick rather than muscular, slow and unstoppable. He fights against a bare-chested, black-haired, brown-skinned hero in dark streets, and must never be mistaken for him, not even as a silhouette: he is PALE, ROUND and WOOLLY, almost the shape of a bear.
+
+TOP ROW, left to right:
+1. HEAD with neck, face in profile looking RIGHT: broad heavy face, small eyes under a thick brow, a flat nose broken more than once, a big bushy dark-red beard that covers the jaw and the front of the neck, no hair on the temples; a plain dented iron skullcap with a rim of pale sheepskin. The neck is wrapped in pale wool.
+2. TORSO only, from the base of the neck to the waist, NO arms, NO head: a huge barrel-shaped sleeveless coat of dirty cream-coloured sheepskin with the wool on the outside, in thick heavy matted locks, closed in front from the neck to the waist, tied by two wide dark leather straps that cross on a battered iron plate. The armhole is lined with wool, no skin.
+3. HIPS and skirt only, NO legs, dressed up to its top edge, no bare skin at the waist, no thighs showing below: a very wide dark leather belt with an iron buckle over the same cream sheepskin, which hangs in heavy uneven points to mid-thigh.
+4. SHIELD alone: the same tall oval view of a round wooden shield with an iron rim and an iron boss as in image 1, same place, same size, same angle.
+
+BOTTOM ROW, left to right, each limb hanging straight down, rounded at both ends:
+5. UPPER ARM, shoulder to elbow: a very thick sleeve of the same cream sheepskin, wool on the outside, tied with one leather cord. No bare skin.
+6. FOREARM with a CLOSED FIST, holding nothing: a sleeve of dark brown hide bound with leather cords and two iron bands, a cuff of cream wool, a huge bare weathered fist.
+7. FOREARM with an OPEN hand: the same sleeve, bands and cuff, a huge bare weathered hand.
+8. THIGH, hip to knee: very thick, loose trousers of dark brown wool, patched with a piece of cream sheepskin at the knee.
+9. LOWER LEG with the foot pointing RIGHT: a short heavy leather boot wrapped up to the knee in cream sheepskin, bound with crossed leather cords.
+
+WOOL: paint it as big, heavy, solid clumps with deep umber shadows between them, never as fine loose hairs. The outline of each piece is short and clean, with nothing thin floating over the background. It is dirty, smoke-stained cream, never pure white.
+
+LIGHT: soft even light from above, seen as through a long 100 mm lens at f/11 with everything sharp, thin warm torch edge light (about 2500 K). The wool is clearly the lightest thing on him, so that he reads at a glance against a dark street. PALETTE: #B9A98A cream wool, #7A6A52 wool in shadow, #4A3426 leather and hide, #6B6E72 iron, #8A3F22 beard, #A9744E skin.
+
+BACKGROUND: one flat, uniform, solid magenta, exactly #FF00FF, from edge to edge, like a chroma-key screen: no texture, no gradient, no shadow, no glow, no halo. A clear strip of magenta separates every piece from the next one. Never use magenta, pink or purple inside the painting itself.
+
+AVOID: assembled full figure, extra, missing or duplicated pieces, pieces touching each other or cut by the edge, bare torso, bare shoulders, bare arms, visible abdominal muscles, black hair, black beard, weapons, text, letters, numbers, arrows, boxes, grid lines, cast shadows, blood, likeness of any real actor, wolf pelt, animal head, horns, cape, cloak, Viking costume, Santa Claus, cute or comic look, white wool, modern or fantasy-game armour, giant shoulder pads, glowing eyes.
+```
+
 # Las tres etapas
 
 ## La magia robada
