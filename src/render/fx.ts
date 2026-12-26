@@ -1,4 +1,4 @@
-import type { Kind, Order, Refusal, SimEvent, World } from '../sim/types';
+import type { Hurt, Kind, Order, Refusal, SimEvent, World } from '../sim/types';
 import { FEEL, ITEMS, KINDS, RULES } from '../sim/tuning';
 import { VIEW_W } from '../sim/world';
 import { glow, type Hue } from './blaze';
@@ -13,13 +13,15 @@ interface Bit {
 interface Stain { x: number; y: number; w: number; life: number; form: number; grow: number }
 /** Hilo de sangre: puntos que vuelan a la vez y se pintan como un solo trazo. */
 interface Strand { pts: { x: number; y: number; vx: number; vy: number }[]; life: number; size: number; floor: number }
-interface Word { id: number; text: string; life: number; color: string }
+interface Word { id: number; text: string; life: number; color: string; size?: number }
 
 const rand = (a: number, b: number): number => a + Math.random() * (b - a);
 
 const CALLS: Partial<Record<Kind, string>> = { chief: '¡A mí los Cuervos!', knight: '¡Lanceros!', warlord: '¡Hermanos!', general: '¡Compañía, a mí!', outlaw: '¡Ahora, todos!', overlord: '¡Quemadla!', usurper: '¡Guardias!' };
 /** A qué altura se golpea a quien va a ras de suelo. */
 const LOW: Partial<Record<Kind, number>> = { wolf: 58, spider: 78 };
+/** Por qué te ha entrado, en dos palabras. */
+const WHY: Record<Hurt, string> = { front: 'Sin guardia', back: 'Por la espalda', open: 'A medio golpe', spent: 'Sin aliento', magic: 'No se para' };
 const REFUSALS: Record<Refusal, string> = { shield: 'Rompe antes su escudo', boss: 'Solo cuando se tambalee', beast: 'No hay por dónde agarrar' };
 const ORDERS: Record<Order, string> = { follow: '¡Conmigo!', charge: '¡Cargad!', hold: '¡Aguantad!' };
 
@@ -82,10 +84,10 @@ export class Effects {
     this.stains.push({ x, y: GROUND + z + 2, w, life: 1500, form: Math.floor(rand(0, SPLATS)), grow: 0.25 });
   }
 
-  private say(id: number, text: string, color = '#f0dcb8'): void {
+  private say(id: number, text: string, color = '#f0dcb8', size?: number): void {
     const old = this.words.findIndex((w) => w.id === id);
     if (old >= 0) this.words.splice(old, 1);
-    this.words.push({ id, text, life: 95, color });
+    this.words.push({ id, text, life: size ? 70 : 95, color, size });
   }
 
   handle(w: World, events: readonly SimEvent[]): void {
@@ -107,7 +109,7 @@ export class Effects {
       switch (e.type) {
         case 'hit': {
           this.flashes.set(e.id, Math.min(1, (e.heavy ? 1 : 0.8) * this.bright));
-          if (e.id === 0) { this.sting.side = e.dir > 0 ? -1 : 1; this.sting.k = 1; }
+          if (e.id === 0) { this.sting.side = e.dir > 0 ? -1 : 1; this.sting.k = 1; if (e.how && w.hero.hp > 0) this.say(0, WHY[e.how], '#e0b49c', 17); }
           // Donde el filo toca el cuerpo, no a medio camino: así no tapa a quien pega.
           const edge = (who?.x ?? e.x) - e.dir * 12 * KINDS[kind].scale;
           this.burst('steel', edge, e.z, chest, e.dir, e.heavy ? FEEL.burst.heavy : FEEL.burst.light, tilt(w, e.from));

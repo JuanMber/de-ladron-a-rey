@@ -1,6 +1,6 @@
 import type { LevelId } from '../sim/levels';
 import { ITEMS } from '../sim/tuning';
-import type { ItemId, World } from '../sim/types';
+import type { Hurt, ItemId, Lesson, LessonId, World } from '../sim/types';
 
 /** Un consejo por encuentro: [con teclado, con pantalla táctil]. */
 type Hint = readonly [keys: string, touch: string];
@@ -10,7 +10,7 @@ const SNEAK: Hint = ['La luz del suelo es lo que ven. Mantén L para ir agachado
 const HINTS: Record<LevelId, readonly (Hint | null)[]> = {
   callejon: [
     ['Cuando el arma brille, bloquea con L o esquiva con Espacio', 'Cuando el arma brille, bloquea o esquiva'],
-    ['A los heridos, agárralos con I y remátalos: los demás lo verán', 'A los heridos, agárralos y remátalos: los demás lo verán'],
+    ['Los de la daga buscan tu espalda. Muévete para tenerlos a todos del mismo lado', 'Los de la daga buscan tu espalda. Muévete para tenerlos a todos del mismo lado'],
     ['El acero ligero rebota en el escudo. Rómpelo con K, o de un salto: Espacio y enseguida K', 'El acero ligero rebota en el escudo. Rómpelo con Pesado, o de un salto: Esquivar y enseguida Pesado'],
     ['Vigila tu aliento: quien se agota, cae', 'Vigila tu aliento: quien se agota, cae'],
     ['Brillo rojo: no lo pares, esquívalo', 'Brillo rojo: no lo pares, esquívalo'],
@@ -90,6 +90,62 @@ const HINTS: Record<LevelId, readonly (Hint | null)[]> = {
 };
 
 export const hintFor = (id: LevelId, encounter: number, touch: boolean): string => HINTS[id][encounter]?.[touch ? 1 : 0] ?? '';
+
+/** La primera pelea, lección a lección: qué hacer, qué cambiar si no sale y qué se dice cuando sale. */
+const SCHOOL: Record<LessonId, { ask: Hint; again?: Hint; good: string }> = {
+  move: { ask: ['Un guardia corta el paso. Ve hacia él con W A S D', 'Un guardia corta el paso. Ve hacia él con la palanca'], good: '' },
+  light: { ask: ['Golpe ligero, rápido: J. Dale dos veces', 'Golpe ligero, rápido. Dale dos veces'], good: 'Eso es' },
+  heavy: { ask: ['Golpe pesado: K. Tarda más, pero tumba', 'Golpe pesado. Tarda más, pero tumba'], good: 'Al suelo' },
+  block: {
+    ask: ['Ahora pega él. Cuando su aro arda, mantén L de cara a él', 'Ahora pega él. Cuando su aro arda, mantén Bloquear de cara a él'],
+    again: ['Antes: L en cuanto levante el arma, y no la sueltes hasta que dé', 'Antes: Bloquear en cuanto levante el arma, y sin soltar hasta que dé'], good: '',
+  },
+  counter: {
+    ask: ['Parado. Se ha quedado abierto: contesta ya con J', 'Parado. Se ha quedado abierto: contesta ya con Ligero'],
+    again: ['Para con L, suelta y pega enseguida con J', 'Para, suelta y pega enseguida con Ligero'], good: 'Buena réplica',
+  },
+  dodge: {
+    ask: ['Aro rojo: ese golpe tumba. No lo pares, rueda con Espacio', 'Aro rojo: ese golpe tumba. No lo pares, dale a Esquivar'],
+    again: ['Rueda cuando el arma brille, ni antes ni después: Espacio', 'Rueda cuando el arma brille, ni antes ni después'], good: 'Ni te roza',
+  },
+  roll: { ask: ['De la voltereta se sale cortando: Espacio y enseguida J', 'De la voltereta se sale cortando: Esquivar y enseguida Ligero'], good: 'Así pelea un cimmerio' },
+  two: { ask: ['Llega otro. Que no te rodeen: ponlos a los dos del mismo lado', 'Llega otro. Que no te rodeen: ponlos a los dos del mismo lado'], good: 'Ahora solo puede llegarte uno' },
+};
+export const lessonText = (l: Lesson, touch: boolean): string => { const s = SCHOOL[l.step]; return (l.misses >= 2 && s.again ? s.again : s.ask)[touch ? 1 : 0]; };
+export const praise = (step: LessonId): string => SCHOOL[step].good;
+export const SKIPPED = 'Los consejos quedan en la pausa, por si acaso';
+
+/** Lo que se cuenta la primera vez que hace falta, y nunca más. */
+export type TipId = 'aliento' | 'rematar' | 'espalda' | 'rojo';
+const TIPS: Record<TipId, Hint> = {
+  aliento: ['Sin aliento ni pegas ni te cubres, y todo duele más. Apártate y respira', 'Sin aliento ni pegas ni te cubres, y todo duele más. Apártate y respira'],
+  rematar: ['Apenas se tiene en pie. I lo agarra y otra vez I lo remata: los demás lo verán', 'Apenas se tiene en pie. Agárralo y dale otra vez para rematarlo: los demás lo verán'],
+  espalda: ['La guardia solo cubre de frente. Una punta a tu lado avisa del que pega por detrás', 'La guardia solo cubre de frente. Una punta a tu lado avisa del que pega por detrás'],
+  rojo: ['El aro rojo tumba. No lo pares: rueda con Espacio', 'El aro rojo tumba. No lo pares: Esquivar'],
+};
+export const tipText = (id: TipId, touch: boolean): string => TIPS[id][touch ? 1 : 0];
+
+/** Todo lo enseñado, para releerlo en pausa. */
+export function tipList(w: World, touch: boolean): string {
+  const at = touch ? 1 : 0;
+  const rows: string[] = [
+    ['Con su aro ardiendo, mantén L de cara a él. Al parar, contesta con J', 'Con su aro ardiendo, mantén Bloquear de cara a él. Al parar, contesta con Ligero'][at]!,
+    TIPS.rojo[at], TIPS.espalda[at], 'Si te rodean, muévete hasta tenerlos a todos del mismo lado',
+    ['De la voltereta se sale cortando, con J, o de un salto, con K', 'De la voltereta se sale cortando, con Ligero, o de un salto, con Pesado'][at]!,
+    TIPS.aliento[at], TIPS.rematar[at], `${wineHint(touch)}${w.wine ? '' : ' (no te queda)'}`,
+  ];
+  return rows.map((t) => `<li>${t}</li>`).join('');
+}
+
+/** Cómo te ha entrado el golpe: en dos palabras, sobre la cabeza y al caer; y qué habría hecho falta. */
+export const HURTS: Record<Hurt, { fell: string; tip: Hint }> = {
+  front: { fell: 'de frente y sin guardia', tip: ['Cuando el aro arde, el golpe llega: mantén L de cara a él', 'Cuando el aro arde, el golpe llega: mantén Bloquear de cara a él'] },
+  back: { fell: 'por la espalda', tip: ['La guardia no cubre la espalda. Muévete hasta tenerlos a todos del mismo lado, o rueda', 'La guardia no cubre la espalda. Muévete hasta tenerlos a todos del mismo lado, o rueda'] },
+  open: { fell: 'a medio golpe tuyo', tip: ['Ya tenía el arma en alto. Si ves arder un aro, guarda tu golpe para después', 'Ya tenía el arma en alto. Si ves arder un aro, guarda tu golpe para después'] },
+  spent: { fell: 'sin aliento', tip: ['Sin aliento no hay guardia y duele la mitad más. Deja siempre algo en la barra para cubrirte', 'Sin aliento no hay guardia y duele la mitad más. Deja siempre algo en la barra para cubrirte'] },
+  magic: { fell: 'con magia', tip: ['La magia no se para con acero: apártate o rueda', 'La magia no se para con acero: apártate o rueda'] },
+};
+export const REDTIP: Hint = TIPS.rojo;
 
 /** Al despejar un encuentro, un movimiento nuevo: hay sitio para probarlo antes del siguiente. */
 const LESSONS: Partial<Record<LevelId, Partial<Record<number, Hint>>>> = {

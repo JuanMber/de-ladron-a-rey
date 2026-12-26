@@ -17,6 +17,7 @@ describe('golpes', () => {
 
   it('golpea una vez a cada enemigo por ataque', () => {
     const w = arena([{ kind: 'guard', dx: 60 }, { kind: 'guard', dx: 90, z: 60 }]);
+    for (const f of w.foes) setState(f, 'stagger', 40); // sin sitio que buscar
     press(w, { light: true }, 27);
     expect(w.foes.map((f) => f.maxHp - f.hp)).toEqual([10, 10]);
   });

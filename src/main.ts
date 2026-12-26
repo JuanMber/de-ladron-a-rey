@@ -11,13 +11,14 @@ import { FixedStep } from './loop';
 import { View } from './render/view';
 import { LEVELS, type LevelId } from './sim/levels';
 import { ITEMS, KINDS, RULES, WEAPONS } from './sim/tuning';
-import type { Order, World } from './sim/types';
+import type { Hurt, Order, World } from './sim/types';
+import { practising, showing, skipLessons } from './sim/lessons';
 import { troop } from './sim/allies';
 import { isFighting } from './sim/fighter';
-import { canSpare, createWorld, isDrunk, NO_INPUT, retry, sparedCount, step } from './sim/world';
+import { canFinish, canSpare, createWorld, grabTarget, isDrunk, NO_INPUT, retry, sparedCount, step } from './sim/world';
 import { itemIcon, MapScreen, showSpoils } from './ui/campaign';
 import { headOf } from './sim/severed';
-import { FIEND, furyHint, HEADLESS, UNMASKED, hintFor, itemHint, kneeling, lessonFor, moveList, shieldHint, wineHint, spiltHint, DRUNK, RINGS, stance } from './ui/hints';
+import { FIEND, HURTS, REDTIP, SKIPPED, lessonText, praise, tipList, tipText, type TipId, furyHint, HEADLESS, UNMASKED, hintFor, itemHint, kneeling, lessonFor, moveList, shieldHint, wineHint, spiltHint, DRUNK, RINGS, stance } from './ui/hints';
 import { Turns } from './turns';
 import { KILL, SPARE, TurnPanel } from './ui/turnPanel';
 import { buildPanel, loadTuning } from './ui/panel';
@@ -59,8 +60,12 @@ let fellAt = Infinity;
 let bagShown = '';
 /** Golpes ligeros rebotados en un escudo sin romperlo. */
 let clangs = 0;
-/** Quién dio el último golpe y por dónde: se lee al caer. */
-let lastBlow = '';
+/** Quién dio el último golpe, cómo entró y si tumbaba: se lee al caer. */
+let lastBlow: { who: string; how: Hurt; red: boolean } | null = null;
+/** En esta incursión ya se ha dado la clase entera. */
+let schooled = false;
+/** Golpes que han entrado por la espalda. */
+let backs = 0;
 let view: View;
 let map: MapScreen;
 
@@ -91,7 +96,7 @@ function setMode(next: Mode): void {
   $('touch').hidden = !touching || !inRaid() || byTurns;
   if (!inRaid()) { $('fallen').hidden = true; $('choice').hidden = true; $('tune').hidden = true; }
   sound.pause(next === 'paused');
-  if (next === 'paused') { $('moves').innerHTML = moveList(world, touching); $('rings').textContent = `${RINGS}.`; }
+  if (next === 'paused') { $('moves').innerHTML = moveList(world, touching); $('rings').textContent = `${RINGS}.`; $('tips').innerHTML = tipList(world, touching); showTips(false); $('btn-skip2').hidden = !world.lesson; }
   if (next === 'paused') $('btn-resume').focus({ preventScroll: true });
   else if (next === 'play') (document.activeElement as HTMLElement | null)?.blur();
   if (turnPanel) {
@@ -128,7 +133,9 @@ function enter(id: LevelId, realm: Realm | null = null, troop: TroopId = 'dragon
   requestAnimationFrame(() => setTimeout(() => {
     world = createWorld((Math.random() * 1e9) | 0, tuning, LEVELS[id], setupRaid(c, id, realm, troop), startOf(c, id));
     clangs = 0;
-    lastBlow = '';
+    lastBlow = null;
+    schooled = false;
+    backs = 0;
     $('pads').classList.toggle('king', world.setup.king);
     view.load(id);
     hintLeft = 0;
@@ -146,6 +153,7 @@ function enter(id: LevelId, realm: Realm | null = null, troop: TroopId = 'dragon
     $('spare-word').textContent = kneel.spare;
     $('spare-why').textContent = why.spared;
     setMode('play');
+    coach();
   }, 40));
 }
 
@@ -186,8 +194,41 @@ function togglePanel(open = $('tune').hidden): void {
   if (!open) (document.activeElement as HTMLElement | null)?.blur();
 }
 
-function say(text: string, frames = 330): void {
+/** En pausa, los movimientos o los consejos: los dos a la vez no caben. */
+function showTips(on = $('tips').hidden): void {
+  $('tips').hidden = !on;
+  $('moves').hidden = on;
+  $('rings').hidden = on;
+  $('btn-tips').textContent = on ? 'Movimientos' : 'Consejos';
+}
+
+/** Un consejo que se da una sola vez en la partida, cuando hace falta. */
+function tip(id: TipId): void {
+  if (!campaign || world.lesson || campaign.told.includes(id)) return;
+  campaign.told = [...campaign.told, id];
+  say(tipText(id, touching), 420);
+}
+
+function graduated(): void { schooled = true; if (campaign && !campaign.taught) { campaign.taught = true; keep(); } }
+
+function skipSchool(): void {
+  if (!world.lesson) return;
+  skipLessons(world);
+  graduated();
+  say(SKIPPED, 200);
+}
+
+/** La clase de la primera pelea: el consejo está a la vista hasta que sale, y entonces se retira. */
+function coach(): void {
+  const l = world.lesson;
+  $('btn-skip').hidden = !(l && l.step !== 'two' && mode === 'play');
+  if (!l || l.done || !showing(world) || (l.step === 'two' && l.t > 480)) return;
+  say(lessonText(l, touching), 12);
+}
+
+function say(text: string, frames = 330, good = false): void {
   if (!text) return;
+  $('hint').classList.toggle('good', good);
   $('hint').textContent = text;
   hintLeft = frames;
 }
@@ -199,12 +240,19 @@ function advance(): void {
   for (const e of world.events) {
     // Sin nadie a la vista, el consejo de sigilo no dice nada: espera a que asome el primero.
     if (e.type === 'encounter' && world.phase === 'prowl') sneakTold = false;
-    else if (e.type === 'encounter') say(hintFor(world.level.id, e.index, touching));
+    else if (e.type === 'encounter' && !world.lesson) say(hintFor(world.level.id, e.index, touching));
     if (e.type === 'clear' || (e.type === 'shieldBreak' && e.id !== 0)) keep();
-    if (e.type === 'clear') say(lessonFor(world.level.id, e.index, touching), 420);
+    if (e.type === 'clear' && !(schooled && e.index === 0)) say(lessonFor(world.level.id, e.index, touching), 420);
+    if (e.type === 'learnt') { say(praise(e.step), 48, true); if (e.step === 'roll') graduated(); }
+    if (e.type === 'schooled') graduated();
+    if (e.type === 'exhausted' && e.id === 0) tip('aliento');
     if (e.type === 'clang' && e.id !== 0 && world.hero.state === 'stagger' && ++clangs % 4 === 0) say(shieldHint(touching), 360);
     if (e.type === 'shieldBreak' && e.id !== 0) clangs = 0;
-    if (e.type === 'hit' && e.id === 0) lastBlow = e.by ? `${KINDS[e.by].name}${e.dir === world.hero.facing ? ', por la espalda' : ', de frente'}` : '';
+    if (e.type === 'hit' && e.id === 0) {
+      lastBlow = { who: e.by ? KINDS[e.by].name : '', how: e.how ?? 'front', red: e.heavy };
+      if (e.how === 'back' && ++backs === 2) tip('espalda');
+      else if (e.heavy && e.how !== 'back') tip('rojo');
+    }
     if (e.type === 'found') say(itemHint(e.item, touching), 360);
     // Lo que pasa con el vino se dice con todas las letras: en el barullo, el rótulo se pierde.
     if (e.type === 'spilt') say(spiltHint(touching), 200);
@@ -218,12 +266,15 @@ function advance(): void {
     sneakTold = true;
     say(hintFor(world.level.id, world.encounter, touching), 540);
   }
-  if (!wineTold && world.wine > 0 && world.phase === 'fight' && world.hero.hp < world.hero.maxHp * 0.45) {
+  const weak = world.phase === 'fight' && world.hero.t % 12 === 0 ? grabTarget(world) : null;
+  if (weak && canFinish(world, weak)) tip('rematar');
+  if (!wineTold && !world.lesson && world.wine > 0 && world.phase === 'fight' && world.hero.hp < world.hero.maxHp * 0.45) {
     wineTold = true;
     say(wineHint(touching), 260);
   }
   if (world.phase !== 'dead') fellAt = Infinity;
   else if (fellAt === Infinity) { fellAt = performance.now(); keep(); setTimeout(refreshHud, FALL_WAIT + 20); }
+  coach();
   view.step(world, world.events);
   if (hintLeft > 0) hintLeft--;
 }
@@ -237,10 +288,11 @@ const over = (): boolean => world.hero.hp <= 0 || world.phase === 'dead' || worl
 
 function fallenTip(): string {
   const boss = world.foes.some((f) => KINDS[f.kind].boss && isFighting(f));
+  const why = lastBlow ? (lastBlow.red && lastBlow.how === 'front' ? REDTIP : HURTS[lastBlow.how].tip)[touching ? 1 : 0] : '';
   return [
+    why && world.ward?.hp !== 0 ? `${why}.` : '',
     world.foes.some((f) => f.encounter === world.encounter && KINDS[f.kind].shield > 0 && f.shield <= 0) ? 'El escudo que has roto seguirá roto, también si huyes.' : '',
     world.falls + 1 >= RULES.mercyAt && !boss ? 'Ya te conocen: vendrán de uno en uno.' : '',
-    / la espalda/.test(lastBlow) ? `${RINGS}.` : '',
     world.encounter > 0 ? `Si huyes, al volver sigues por esta pelea${purse() >= 15 && !world.setup.king ? `, y con ${purse()} de oro algo te venderán en la taberna` : ''}.` : '',
   ].filter(Boolean).join(' ');
 }
@@ -320,7 +372,7 @@ function refreshHud(): void {
       const burnt = world.ward?.hp === 0;
       const gates = world.level.id === 'shamar';
       setText('fallen-title', burnt ? (gates ? 'La puerta ha ardido' : 'El granero ha ardido') : 'Has caído');
-      setText('fallen-text', burnt ? (gates ? 'Koth entra en Shamar antes que tú.' : 'Sin grano no hay invierno que aguante. Ni paga.') : lastBlow ? `Crom no ayuda a nadie. El último golpe: ${lastBlow}.` : 'Crom no ayuda a nadie.');
+      setText('fallen-text', burnt ? (gates ? 'Koth entra en Shamar antes que tú.' : 'Sin grano no hay invierno que aguante. Ni paga.') : lastBlow ? `Crom no ayuda a nadie. El último golpe: ${lastBlow.who ? `${lastBlow.who}, ` : ''}${HURTS[lastBlow.how].fell}.` : 'Crom no ayuda a nadie.');
       setText('fallen-tip', fallenTip());
       setText('retry-word', burnt ? 'Intentarlo otra vez' : 'Levantarse');
       $('btn-retry').focus({ preventScroll: true });
@@ -370,6 +422,8 @@ function bind(): void {
       else if (mode === 'paused') setMode('play');
       return;
     }
+    // Quien ya sabe pelear se salta la clase.
+    if (e.code === 'Enter' && !e.repeat && mode === 'play' && practising(world) && !byTurns && !(document.activeElement instanceof HTMLButtonElement)) { skipSchool(); return; }
     if (e.code === 'KeyT' && inRaid() && tinkering) { togglePanel(); return; }
     const on = document.activeElement;
     // Quien cae suele seguir machacando la esquiva: Espacio no levanta a nadie sin querer. Se levanta uno con Intro o pulsando el botón.
@@ -405,6 +459,9 @@ function bind(): void {
     else $(id).addEventListener('click', skip);
   }
   $('btn-resume').addEventListener('click', () => { sound.unlock(); setMode('play'); });
+  $('btn-tips').addEventListener('click', () => showTips());
+  $('btn-skip').addEventListener('click', () => { $('btn-skip').blur(); skipSchool(); turnPanel?.refresh(); });
+  $('btn-skip2').addEventListener('click', () => { setMode('play'); skipSchool(); });
   confirmFirst('btn-flee', 'Pierdes el botín. ¿Huir?', leaveRaid);
   $('btn-giveup').addEventListener('click', leaveRaid);
   $('btn-retry').addEventListener('click', () => {
@@ -413,7 +470,7 @@ function bind(): void {
     controls.releaseAll();
     $('btn-retry').blur();
     turnPanel?.focus();
-    if (world.phase === 'prowl') sneakTold = false; else say(hintFor(world.level.id, world.encounter, touching));
+    if (world.phase === 'prowl') sneakTold = false; else if (!world.lesson) say(hintFor(world.level.id, world.encounter, touching));
   });
   $('btn-pause').addEventListener('click', () => { if (!over()) setMode(mode === 'paused' ? 'play' : 'paused'); });
   $('btn-tune').addEventListener('click', () => { togglePanel(); $('btn-tune').blur(); });

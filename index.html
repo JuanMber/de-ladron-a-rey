@@ -28,6 +28,7 @@
         <div class="bar life" role="meter" aria-label="Vida del jefe" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div>
       </div>
       <p id="hint" aria-live="polite"></p>
+      <button id="btn-skip" type="button" hidden>Ya sé pelear <kbd>Intro</kbd></button>
     </div>
 
     <section id="title" class="sheet">
@@ -51,10 +52,11 @@
 
     <section id="paused" class="sheet" hidden>
       <h2>En pausa</h2>
-      <div class="row"><button id="btn-resume" class="go" type="button">Seguir</button><button id="btn-flee" type="button">Huir al mapa</button></div>
+      <div class="row"><button id="btn-resume" class="go" type="button">Seguir</button><button id="btn-tips" type="button">Consejos</button><button id="btn-skip2" type="button" hidden>Saltar la lección</button><button id="btn-flee" type="button">Huir al mapa</button></div>
       <p class="small">Si huyes, pierdes el botín del final. Lo peleado y las monedas son tuyos: al volver sigues por esta pelea.</p>
       <dl id="moves" class="moves"></dl>
       <p id="rings" class="small"></p>
+      <ul id="tips" class="tips" hidden></ul>
     </section>
 
     <section id="fallen" class="sheet" hidden>

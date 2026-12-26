@@ -87,6 +87,7 @@ export class Effects {
         if (boss) this.cry(w, w.foes.find((f) => f.kind === w.level.boss) ?? w.foes[0], 'roar');
         continue;
       }
+      if (e.type === 'schooled' || e.type === 'learnt') continue;
       if (e.type === 'clear') { m.play('tambor', { vol: 0.5, rate: 0.85, wet: 0.8 }); continue; }
       if (e.type === 'erupt') {
         if (e.kind === 'lotus') m.play('esfumo', this.at(w, e.x, { vol: 0.45, rate: 0.7, wet: 0.6 }));

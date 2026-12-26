@@ -9,7 +9,7 @@ import { createWorld } from '../src/sim/world';
 import type { Campaign } from '../src/campaign/campaign';
 import { arena, press, run } from './helpers';
 
-const enter = (c: Campaign): World => createWorld(3, { ...DEFAULT_TUNING }, LEVELS.callejon, setupRaid(c, 'callejon'), startOf(c, 'callejon'));
+const enter = (c: Campaign): World => createWorld(3, { ...DEFAULT_TUNING }, LEVELS.callejon, setupRaid({ ...c, taught: true }, 'callejon'), startOf(c, 'callejon'));
 /** Entra en la pelea que toca y la gana: los `yield` primeros se rinden. */
 function win(w: World, yields = 0): number {
   for (let i = 0; i < 900 && w.phase !== 'fight'; i++) run(w, 1, { x: 1 });

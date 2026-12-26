@@ -4,7 +4,9 @@ import { createFighter, DEPTH, isFighting, isFree, isGone, random, setState, sta
 import { unleash, volley } from './magic';
 import { drift, grope, isHeadless } from './severed';
 import { unmask, WAYS } from './beasts';
+import { drill } from './lessons';
 import { watch } from './stealth';
+import { laneOpen, moveOn, post, waits, wayOf } from './tactics';
 
 export function walk(f: Fighter, dx: number, dz: number, speed: number): void {
   const len = Math.hypot(dx, dz);
@@ -36,17 +38,6 @@ function chooseAttack(w: World, f: Fighter, dist: number): AttackId {
     case 'warlock': return roll < 0.4 ? 'bolt' : roll < 0.72 ? 'serpents' : 'eruption';
     default: return KINDS[f.kind].attacks[0]!;
   }
-}
-
-/**
- * Sin escudo propio, dos aceros a la vez son un muro: quien está a tu alcance espera su compás.
- * No arma el golpe si acabas de encajar otro o si un compañero lo ha armado hace un instante.
- */
-function waits(w: World, f: Fighter): boolean {
-  if (w.setup.veteran || KINDS[f.kind].boss || f.prey !== 0) return false;
-  if (w.hero.sinceHit < RULES.beat) return true;
-  return w.foes.some((o) => o !== f && o.state === 'attack' && o.attack !== null && KINDS[o.kind].keeps === undefined && isFighting(o)
-    && o.t < timing(w, o, o.attack).windup + RULES.beat - timing(w, f, KINDS[f.kind].attacks[0]!).windup);
 }
 
 function newCooldown(w: World, f: Fighter): number {
@@ -226,6 +217,7 @@ export function carryOn(w: World, f: Fighter, h: Fighter): boolean {
   f.engaged = 0;
   f.cooldown = newCooldown(w, f);
   setState(f, 'idle');
+  moveOn(w, f, h);
   return true;
 }
 
@@ -312,6 +304,8 @@ export function think(w: World, f: Fighter): void {
 
   f.facing = side;
   if (f.cooldown > 0) f.cooldown--;
+  // La daga huele la sangre: si bebes o te falta el aliento, se decide antes.
+  if (f.cooldown > 0 && f.prey === 0 && wayOf(f.kind) === 'flank' && (h.exhausted || h.state === 'drink')) f.cooldown--;
   // Acorralado, el sacerdote muerde: no se le puede machacar en un rincón.
   if (f.kind === 'priest' && dist < 135) f.cooldown = Math.max(0, f.cooldown - 3);
   if (w.phase !== 'fight') {
@@ -329,6 +323,7 @@ export function think(w: World, f: Fighter): void {
     bossTurn(w, f);
     if (f.x !== before || !isFree(f)) return;
   }
+  if (drill(w, f, h)) return;
   if (torchWard(w, f, spec)) return;
   if (guards(w, f)) {
     setState(f, 'block');
@@ -341,7 +336,7 @@ export function think(w: World, f: Fighter): void {
   // Ni con un jefe delante: a ese hay que aprendérselo.
   const limit = w.falls >= RULES.mercyAt && !w.foes.some((o) => KINDS[o.kind].boss && isFighting(o)) ? 1 : far ? Math.min(2, w.tuning.maxAttackers) : w.tuning.maxAttackers;
   const reachable = !['down', 'finish'].includes(h.state) && h.safe < 10;
-  if (f.engaged === 0 && f.cooldown <= 0 && busy < limit && reachable) f.engaged = 1;
+  if (f.engaged === 0 && f.cooldown <= 0 && busy < limit && reachable && (far || laneOpen(w, f, h, limit))) f.engaged = 1;
 
   if (far) {
     fightFromAfar(w, f, dz, dist, side);
@@ -374,12 +369,9 @@ export function think(w: World, f: Fighter): void {
     return;
   }
 
-  // Acecho: mantiene distancia y se mueve en profundidad para no hacer cola.
-  if (random(w) < 0.012) f.drift = -f.drift;
-  const hover = spec.hover * (f.mood === 'doubt' ? 1.4 : 1);
-  const lane = Math.min(DEPTH, Math.max(0, h.z + f.drift * (30 + (f.id % 3) * 16)));
-  const tx = h.x - side * hover;
-  if (Math.abs(tx - f.x) > 26 || Math.abs(lane - f.z) > 14) walk(f, tx - f.x, lane - f.z, spec.speed * 0.75);
+  // Acecho: cada uno en su sitio del corro, sin hacer cola ni taparse.
+  const at = post(w, f, h);
+  if (Math.abs(at.x - f.x) > 22 || Math.abs(at.z - f.z) > 9) walk(f, at.x - f.x, at.z - f.z, spec.speed * at.pace);
   else if (f.state === 'walk') setState(f, 'idle');
 }
 
@@ -404,26 +396,4 @@ function fightFromAfar(w: World, f: Fighter, dz: number, dist: number, side: 1 |
   const tz = f.kind === 'archer' ? dz : dz * 0.4;
   if (Math.abs(tx - f.x) > 4 || Math.abs(tz) > 10) walk(f, tx - f.x, tz, spec.speed * (dist < 140 ? 1 : 0.75));
   else if (f.state === 'walk') setState(f, 'idle');
-}
-
-/** Evita que los cuerpos se amontonen en el mismo sitio. */
-export function separate(foes: Fighter[]): void {
-  for (let i = 0; i < foes.length; i++) {
-    const a = foes[i]!;
-    if (!isFree(a) || a.mood === 'flee' || !a.aware || a.lift || a.hidden) continue;
-    for (let j = i + 1; j < foes.length; j++) {
-      const b = foes[j]!;
-      if (!isFree(b) || b.mood === 'flee' || !b.aware || b.lift || b.hidden) continue;
-      const dx = b.x - a.x;
-      const dz = b.z - a.z;
-      if (Math.abs(dx) > 58 || Math.abs(dz) > 26) continue;
-      const push = (58 - Math.abs(dx)) * 0.03;
-      const s = dx >= 0 ? 1 : -1;
-      a.x -= s * push;
-      b.x += s * push;
-      const sz = dz >= 0 ? 1 : -1;
-      a.z = Math.max(0, a.z - sz * 0.4);
-      b.z = Math.min(DEPTH, b.z + sz * 0.4);
-    }
-  }
 }

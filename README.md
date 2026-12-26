@@ -107,10 +107,23 @@ Lo que hace que un golpe pese está en ese mismo archivo, en cuatro sitios:
 - `FEEL`: cómo se dobla el cuerpo, cuándo empieza a caer el arma, el tamaño de los destellos y el giro. Solo lo lee el dibujo.
 - `ATTACKS`: los tiempos de cada golpe. `windup` es la carga, `active` el contacto y `recovery` la recuperación, en fotogramas.
 
+Cómo se reparten, cómo avisan y cómo enseñan los enemigos está en el mismo archivo, en otros cuatro:
+
+- `TACTICS`: la manera de cada cual. `front` espera de frente, `flank` busca la espalda, `pack` muerde y cambia de lado,
+  `press` no devuelve el terreno y `wall` nunca rodea.
+- `CROWD`: el sitio de cada cuerpo (`room`, `spread`, `shove`), las filas y calles donde esperan (`file`, `lane`, `next`), cuándo
+  rodean (`crossAt`, `needs`) y los fotogramas entre dos golpes de enemigos distintos con escudo (`gap`, `gapSides`). Sin escudo manda `RULES.beat`.
+- `TELL`: lo que delata al que viene, al que espera y al que ya se puede rematar. Solo lo lee el dibujo.
+- `LEARNING`: la primera pelea, que enseña (`read`, `windup`, `damage`, `floor`, `patience`), y el tiempo de más con que avisan
+  las tres primeras peleas de la primera incursión (`novice`). No toca nada más del juego.
+
+Los textos de las lecciones, los consejos y las causas de cada golpe están en [`src/ui/hints.ts`](src/ui/hints.ts).
+
 ## Código
 
 - `src/campaign`: las reglas del mapa: reputación, botín, precios y consecuencias.
 - `src/sim`: las reglas del combate, sin nada de pantalla. Los niveles son datos en [`levels.ts`](src/sim/levels.ts).
+- `src/sim/tactics.ts`, `lessons.ts`: el reparto de los enemigos alrededor del héroe, y la primera pelea, que enseña a pelear.
 - `src/render`, `src/ui`: lo que se ve y se toca. Las tres etapas están pintadas al óleo; lo propio de la de rey está en `crown.ts`. Quién va vestido de qué en cada nivel lo decide `rigOf`, en `rigs.ts`.
 - `src/render/pose.ts`, `body.ts`: la postura de cada momento, y lo que el cuerpo le añade: la sacudida, los pies que no patinan y el giro.
 - `src/render/art`: las láminas pintadas. Cada personaje es una lámina con sus piezas sueltas (`rigs.ts` dice dónde está

@@ -1,5 +1,5 @@
-import { ATTACKS, IMPACT, KINDS, RULES, WEAPONS, type AttackSpec } from './tuning';
-import type { AttackId, Fighter, Kind, State, World } from './types';
+import { ATTACKS, IMPACT, KINDS, LEARNING, RULES, WEAPONS, type AttackSpec } from './tuning';
+import type { AttackId, Fighter, Hurt, Kind, State, World } from './types';
 import { scare, scareNearby } from './morale';
 import { outlives } from './severed';
 import { hide, isPlated, rebound, yields, rouse } from './beasts';
@@ -21,7 +21,7 @@ export function createFighter(id: number, kind: Kind, x: number, z: number, enco
     hitsTaken: 0, sinceHit: 999, armor: 0, safe: 0,
     thrown: false, partner: null,
     morale: k.morale, baseMorale: k.morale, mood: 'firm',
-    cooldown: 0, engaged: 0, drift: 1, walked: 0,
+    cooldown: 0, engaged: 0, drift: 1, flank: 0, stand: 0, lane: z, walked: 0,
     aware: true, suspicion: 0, post: x, patrols: false, round: id * 47,
     risen: false, illusion: false, stage: 0,
     ally: false, companion: false, prey: 0, lift: 0, hidden: false, poison: 0, carries: null, heard: null,
@@ -66,12 +66,24 @@ export function specOf(w: World, f: Fighter, id: AttackId): AttackSpec {
 /** El héroe lleva escudo y le queda una mano para él. */
 export const shielded = (w: World): boolean => w.setup.veteran && !w.setup.bare && !WEAPONS[w.weapon].twoHands;
 
+/** En clase, y en las primeras peleas de la primera incursión, se avisa con más tiempo. */
+const patience = (w: World): number => (inClass(w) ? LEARNING.windup : w.setup.novice ? LEARNING.novice[w.encounter] ?? 1 : 1);
+const inClass = (w: World): boolean => w.lesson !== null && w.lesson.step !== 'two';
+
+/** Cómo le ha entrado al héroe, para poder contárselo. */
+function howHurt(h: Fighter, { fromX, magic }: Blow): Hurt {
+  if (!isFront(fromX, h)) return 'back';
+  if (h.exhausted) return 'spent';
+  if (magic) return 'magic';
+  return ['attack', 'drink', 'use', 'reach', 'grab'].includes(h.state) ? 'open' : 'front';
+}
+
 /** Fotogramas reales de un golpe con los ajustes actuales. */
 export function timing(w: World, f: Fighter, id: AttackId): { windup: number; active: number; total: number } {
   const a = specOf(w, f, id);
   // Quien duda, tarda más en decidirse a golpear.
   const nerve = f.mood === 'doubt' ? 1.25 : 1;
-  const windup = Math.max(1, Math.round(a.windup * (f.kind === 'hero' ? w.tuning.heroWindup : w.tuning.foeWindup * nerve)));
+  const windup = Math.max(1, Math.round(a.windup * (f.kind === 'hero' ? w.tuning.heroWindup : w.tuning.foeWindup * nerve * (f.ally ? 1 : patience(w)))));
   return { windup, active: a.active, total: windup + a.active + a.recovery };
 }
 
@@ -292,8 +304,13 @@ export function hurt(w: World, victim: Fighter, blow: Blow): void {
 
   damage *= hide(w, victim);
   if (victim.exhausted) damage *= RULES.exhaustedDamage;
+  // En clase nadie cae: ni tú ni el maestro.
+  if (inClass(w) && w.phase === 'fight') {
+    const hero = victim.kind === 'hero';
+    damage = Math.max(0, Math.min(damage * (hero ? LEARNING.damage : 1), victim.hp - victim.maxHp * (hero ? LEARNING.floor : LEARNING.foeFloor)));
+  }
   victim.hp -= damage;
-  w.events.push({ type: 'hit', ...at, damage, heavy: a.topples, by: attacker?.kind });
+  w.events.push({ type: 'hit', ...at, damage, heavy: a.topples, by: attacker?.kind, ...(victim.kind === 'hero' && { how: howHurt(victim, blow) }) });
   jolt(a.hitstop + (victim.hp <= 0 ? IMPACT.kill.stop : 0), (a.topples ? IMPACT.heavy : IMPACT.light).shake);
   if (victim.kind === 'hero') w.stats.hitsTaken++;
   if (attacker?.kind === 'hero' && id !== 'bash') {

@@ -103,6 +103,11 @@ h2 { font-weight: 700; font-size: clamp(28px, 8cqh, 64px); line-height: 1; }
   opacity: 0; transition: opacity .35s;
 }
 #hint.on { opacity: 1; }
+#hint.good { color: #ffd79a; }
+#btn-skip { position: absolute; right: 18px; top: 62px; font-size: 15px; padding: 0 12px; opacity: .85; pointer-events: auto; }
+.touching #btn-skip kbd { display: none; }
+[data-mode=paused] #btn-skip { visibility: hidden; }
+.tips { margin: 0; padding: 0 0 0 1.1em; display: grid; gap: .7cqh; max-width: 66cqw; font-size: clamp(14px, 3.1cqh, 21px); line-height: 1.2; }
 #tools { position: absolute; right: 18px; top: 14px; display: flex; gap: 6px; }
 #tools button { font-size: 15px; padding: 0 12px; }
 #btn-sound[aria-pressed=false] { color: #97806a; text-decoration: line-through; }
@@ -252,7 +257,10 @@ h2 { font-weight: 700; font-size: clamp(28px, 8cqh, 64px); line-height: 1; }
   #title .keys { display: none; }
   /* La lista de movimientos no cabe sobre la escena: va debajo de los botones. */
   [data-mode=paused] #stage { overflow: visible; }
-  .moves { position: absolute; left: 0; right: 0; top: calc(100% + 78px); padding: 0 18px; gap: 7px 18px; font-size: 17px; }
+  .moves, .tips { position: absolute; left: 0; right: 0; top: calc(100% + 78px); padding: 0 18px; gap: 7px 18px; font-size: 17px; }
+  .tips { max-width: none; padding-left: 36px; }
+  #paused button { min-width: 0; padding: 0 12px; font-size: 16px; }
+  #btn-skip { top: 10px; }
   .touching .turn { display: block; }
   #tools { top: calc(56.25vw + 12px); right: 16px; left: 16px; }
   #tools button { flex: 1; }

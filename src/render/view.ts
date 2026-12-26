@@ -1,5 +1,5 @@
 import type { LevelId } from '../sim/levels';
-import { ATTACKS, FEEL, RULES, KINDS } from '../sim/tuning';
+import { ATTACKS, FEEL, RULES, KINDS, TELL } from '../sim/tuning';
 import { isFighting, isGone, shielded, timing } from '../sim/fighter';
 import type { Fighter, Kind, SimEvent, World } from '../sim/types';
 import { canFinish, grabTarget, heldFoe, isDrunk, VIEW_W } from '../sim/world';
@@ -16,7 +16,7 @@ import type { Look } from './limbs';
 import { rigOf } from './rigs';
 import { glow } from './blaze';
 import { sweep } from './brush';
-import { drawBehind, drawRings, drawSting, covered, drawYou } from './crowd';
+import { drawBehind, drawRings, drawSting, drawWound, covered, drawYou, maskedThreat } from './crowd';
 import { drawAims, drawHazards, drawShots } from './hazards';
 import { drawTurn, drawWatch } from './watch';
 import { drawDrop } from './items';
@@ -253,16 +253,20 @@ export class View {
     for (const f of all) this.shadow(f, camX);
     drawRings(ctx, w);
     for (const f of all) this.figure(w, f);
+    // Quien va a pegar no se esconde detrás de otro.
+    if (w.phase === 'fight') for (const f of all) { const k = f.kind === 'hero' ? 0 : maskedThreat(w, f); if (k > 0) this.figure(w, f, TELL.ghost * k); }
     // Tapado por otros cuerpos, el héroe se trasluce: se ve si paras, ruedas o estás en el suelo.
     const hid = w.phase === 'fight' || w.phase === 'dead' ? covered(w) : 0;
     if (hid > 0) this.figure(w, w.hero, 0.7 * hid);
     drawYou(ctx, w, hid);
+    drawWound(ctx, w, this.fx.sting.side, this.fx.sting.k);
     drawAims(ctx, w);
     drawBehind(ctx, w);
     drawShots(ctx, w, this.time);
     if (tipsy > 0.02) this.seeDouble(tipsy);
     this.fx.drawAir(ctx, camX);
     this.taken.length = 0;
+    this.bars(w, all);
     for (const f of all) this.marker(w, f);
     if (gated) drawGatePost(ctx, camX);
     this.scene.front(ctx, camX, this.time);
@@ -354,28 +358,43 @@ export class View {
     ctx.restore();
   }
 
+  private top(f: Fighter): number { return GROUND + f.z - (CREATURES[f.kind]?.tall ?? 186) * scaleOf(f) - f.lift; }
+
+  /** Las barras de vida, sin pisarse: la que caería sobre otra sube un renglón. Los rótulos las esquivan después. */
+  private bars(w: World, all: readonly Fighter[]): void {
+    const { ctx } = this;
+    const put: { x: number; y: number }[] = [];
+    for (const f of [...all].reverse()) {
+      if (f.kind === 'hero' || (!f.ally && KINDS[f.kind].boss) || !isFighting(f) || isGone(f) || f.sinceHit >= 150) continue;
+      const x = f.x - w.camX;
+      let y = this.top(f);
+      while (put.some((q) => Math.abs(q.x - x) < 58 && Math.abs(q.y - y) < 10)) y -= 10;
+      put.push({ x, y });
+      ctx.fillStyle = 'rgba(10,7,10,.8)';
+      ctx.fillRect(x - 27, y - 2, 54, 7);
+      ctx.fillStyle = f.ally ? '#d9b25a' : canFinish(w, f) && !KINDS[f.kind].beast ? '#e8a24e' : '#a3231b';
+      ctx.fillRect(x - 25, y, 50 * Math.max(0, f.hp / f.maxHp), 3);
+      this.taken.push({ x, y: y + 4, half: 27 });
+    }
+  }
+
   private marker(w: World, f: Fighter): void {
     const { ctx } = this;
     const x = f.x - w.camX;
-    const top = GROUND + f.z - (CREATURES[f.kind]?.tall ?? 186) * scaleOf(f) - f.lift;
+    const top = this.top(f);
     ctx.textAlign = 'center';
     if (!f.aware && !isGone(f)) { this.eye(x, top - 6, f.suspicion); drawTurn(ctx, f, x, top - 30); }
-    if (f.kind !== 'hero' && (f.ally || !KINDS[f.kind].boss) && isFighting(f) && !isGone(f) && f.sinceHit < 150) {
-      ctx.fillStyle = 'rgba(10,7,10,.8)';
-      ctx.fillRect(x - 27, top - 2, 54, 7);
-      ctx.fillStyle = f.ally ? '#d9b25a' : canFinish(w, f) && !KINDS[f.kind].beast ? '#e8a24e' : '#a3231b';
-      ctx.fillRect(x - 25, top, 50 * Math.max(0, f.hp / f.maxHp), 3);
-    }
     const word = this.fx.words.find((q) => q.id === f.id);
     if (word) {
       ctx.globalAlpha = Math.min(1, word.life / 25);
-      this.label(word.text, x, top - 12 - (95 - word.life) * 0.12, word.color, 21);
+      this.label(word.text, x, top - 12 - (95 - word.life) * 0.12, word.color, word.size ?? 21);
       ctx.globalAlpha = 1;
     }
     const held = heldFoe(w);
     if (held === f && w.hero.state === 'grab') this.label(`${this.opts.grabLabel}  ${canFinish(w, f) ? 'Rematar' : 'Lanzar'}`, x, top - 34, '#ffd79a', 22);
     else if (!held && !f.aware && grabTarget(w) === f) this.label(`${this.opts.grabLabel}  Robar`, x, top - 34, '#ffd79a', 22);
-    else if (!held && w.phase === 'fight' && grabTarget(w) === f && canFinish(w, f)) this.label(`${this.opts.grabLabel}  Agarrar`, x, top - 34, '#ffd79a', 22);
+    // Al jefe que se tambalea también se le echa mano: dura un instante, así que se avisa.
+    else if (!held && w.phase === 'fight' && grabTarget(w) === f && (canFinish(w, f) || KINDS[f.kind].boss)) this.label(`${this.opts.grabLabel}  Agarrar`, x, top - 34, '#ffd79a', 22);
   }
 
   private label(text: string, x: number, y: number, color: string, size: number): void {

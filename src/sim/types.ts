@@ -75,6 +75,10 @@ export interface Fighter {
   cooldown: number;
   engaged: number;
   drift: number;
+  /** Su sitio en el corro: por qué lado de su presa (0, aún sin sitio), a qué distancia y por qué calle. */
+  flank: 1 | -1 | 0;
+  stand: number;
+  lane: number;
   /** Distancia caminada, para animar los pasos. */
   walked: number;
   /** Ya sabe que estás ahí. */
@@ -171,13 +175,33 @@ export interface Drop {
   told: boolean;
 }
 
+/** Lo que enseña la primera pelea, por orden. */
+export type LessonId = 'move' | 'light' | 'heavy' | 'block' | 'counter' | 'dodge' | 'roll' | 'two';
+export interface Lesson {
+  step: LessonId;
+  /** Fotogramas con el consejo a la vista. */
+  t: number;
+  /** 0 hasta que sale; luego, cuánto hace. */
+  done: number;
+  count: number;
+  mark: number;
+  /** Veces que le han dado mientras lo intentaba, y rato que lleva haciendo otra cosa. */
+  misses: number;
+  stray: number;
+  /** Lecciones que ha dejado pasar. */
+  lapses: number;
+}
+
+/** Cómo te ha entrado un golpe: de frente, por la espalda, a medio gesto tuyo, sin aliento o con magia, que no se para. */
+export type Hurt = 'front' | 'back' | 'open' | 'spent' | 'magic';
+
 /** Por qué no se deja agarrar: lleva escudo, es un jefe entero o no hay por dónde. */
 export type Refusal = 'shield' | 'boss' | 'beast';
 
 type At = { x: number; z: number };
 export type SimEvent =
   | { type: 'swing'; id: number; attack: AttackId } & At
-  | { type: 'hit'; id: number; dir: 1 | -1; damage: number; heavy: boolean; by?: Kind; from?: number } & At
+  | { type: 'hit'; id: number; dir: 1 | -1; damage: number; heavy: boolean; by?: Kind; from?: number; how?: Hurt } & At
   | { type: 'block' | 'clang' | 'guardBreak' | 'shieldBreak'; id: number; dir: 1 | -1; from?: number; heavy?: boolean } & At
   | {
     type: 'finisher' | 'death' | 'surrender' | 'flee' | 'doubt' | 'grab' | 'throw' | 'fall' | 'dodge' | 'exhausted' | 'kneel' | 'mercy'
@@ -191,6 +215,8 @@ export type SimEvent =
   | { type: 'refused'; id: number; why: Refusal } & At
   | { type: 'coins'; id: number; gold: number } & At
   | { type: 'erupt'; kind: Hazard['kind'] } & At
+  | { type: 'learnt'; step: LessonId }
+  | { type: 'schooled' }
   | { type: 'encounter'; index: number }
   | { type: 'clear'; index: number; unseen: boolean };
 
@@ -247,6 +273,10 @@ export interface Setup {
   searched: number;
   /** Lo que ya habías hecho en la pelea por la que se retoma. */
   kept: { at: number } & Begun | null;
+  /** La primera pelea enseña a pelear. */
+  tutorial: boolean;
+  /** Primera incursión: los enemigos avisan con más tiempo en las primeras peleas. */
+  novice: boolean;
 }
 
 /** Lo que hay que defender. */
@@ -327,4 +357,6 @@ export interface World {
   /** Lo que se llevaba al empezar el encuentro, para reintentarlo igual. */
   checkpoint: { weapon: WeaponId; uses: number; wine: number; ward: number; reserve: number; lost: number; bag: ItemId[]; venom: number; scar: number; fury: number; spells: number; drops: Drop[] };
   stats: Stats;
+  /** Lo que se está enseñando, si es que se enseña. */
+  lesson: Lesson | null;
 }

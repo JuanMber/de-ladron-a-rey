@@ -154,6 +154,23 @@ export const FEEL = {
   elbowRoom: 108,
 } as const;
 
+/** Lo que delata a un enemigo antes de pegar. Solo lo lee el dibujo. */
+export const TELL = {
+  /** Va a por ti: cuánto adelanta ya la postura del golpe, y lo que se agacha y se inclina. */
+  intent: 0.3,
+  crouch: 6,
+  lean: 0.1,
+  /** Espera su turno: el arma baja y el cuerpo atrás. */
+  ease: 0.35,
+  /** Al armar el golpe se pasa de la postura, para que se lea de lejos; los que tumban, más. */
+  over: 1.08,
+  overRed: 1.18,
+  /** Lo hundido que va quien ya se puede rematar. */
+  spent: 0.55,
+  /** Cuánto se trasluce quien arma el golpe tapado por otro. */
+  ghost: 0.5,
+} as const;
+
 /** El daño del héroe viene de `Tuning`; aquí vale 0. */
 export const ATTACKS: Readonly<Record<AttackId, AttackSpec>> = {
   light:   { windup: 9,  active: 4, recovery: 14, damage: 0,  reach: 112, stamina: 16, knockback: 4,  shieldDamage: 4,  hitstop: 5,  topples: false, lunge: 3 },
@@ -250,7 +267,7 @@ export const DEFAULT_SETUP: Readonly<Setup> = {
   morale: {}, hunter: false, fewerFoes: false, bossHp: 1,
   veteran: false, companion: null, squad: null, against: 'clanes', gate: 1,
   king: false, bare: false, squadSize: 2, reserve: Infinity, squadHp: 1, sorcery: false,
-  bag: [], finds: false, searched: Infinity, kept: null,
+  bag: [], finds: false, searched: Infinity, kept: null, tutorial: false, novice: false,
 };
 
 export type Side = 'guardia' | 'cuervos' | 'culto' | 'corona' | 'clanes' | 'lobo' | 'fieras' | 'traidores' | 'koth';
@@ -291,6 +308,72 @@ export interface KindSpec {
   /** Monedas que lleva encima. Quien se rinde entrega el doble; quien huye se las lleva. */
   coins?: number;
 }
+
+/** Cómo busca cada cual su sitio: de frente, por la espalda, en manada, apretando o cubriendo tras el escudo. */
+export type Way = 'front' | 'flank' | 'pack' | 'press' | 'wall';
+/** Quien no sale aquí, de frente. */
+export const TACTICS: Readonly<Partial<Record<Kind, Way>>> = {
+  bandit: 'flank', hunter: 'flank', wolf: 'pack',
+  cultist: 'press', undead: 'press', clansman: 'press',
+  brute: 'wall', soldier: 'wall',
+};
+
+/** La primera pelea, que enseña, y la primera incursión, que avisa con más tiempo. */
+export const LEARNING = {
+  /** Fotogramas que el maestro deja para leer antes de pegar, y los que dura el «bien». */
+  read: 100,
+  praise: 50,
+  /** Mientras se practica: cuánto tarda en pegar, lo que duele, y la parte de vida de la que no se baja (tú y él). */
+  windup: 1.5,
+  damage: 0.35,
+  floor: 0.5,
+  foeFloor: 0.45,
+  /** Rato haciendo otra cosa (parado no cuenta) tras el que se pasa a lo siguiente, y a cuántas se da la clase por acabada. */
+  patience: 840,
+  lapses: 2,
+  /** El aguante del maestro. */
+  grit: 3,
+  /** Lo que hay que andar, y el rato que vale contestar tras un bloqueo. */
+  stroll: 130,
+  counter: 80,
+  /** En la primera incursión, cuánto más tardan en pegar en cada pelea. Después, lo normal. */
+  novice: [1.3, 1.25, 1.12],
+} as const;
+
+/** El corro: el sitio de cada cuerpo, cómo se reparten y cuánto se separan sus golpes. */
+export const CROWD = {
+  /** Media anchura que ocupa un cuerpo (por su escala) y a qué profundidad deja de estorbar. */
+  room: 36,
+  depth: 42,
+  /** Con qué fuerza se apartan, y lo más que ceden por fotograma. */
+  spread: 0.09,
+  shove: 2.2,
+  /** Lo que se le respeta al héroe. */
+  heroRoom: 44,
+  /** Entre quienes esperan a un mismo lado: hacia atrás y en profundidad. */
+  file: 72,
+  lane: 34,
+  /** Nadie espera más cerca que esto. */
+  near: 125,
+  /** Donde se planta el siguiente en atacar, si aún no tiene hueco. */
+  next: 165,
+  /** Cada cuántos fotogramas se reparten, y cuánto tantean. */
+  rethink: 20,
+  sway: 16,
+  /** Cuántos más tiene que haber a tu lado que al otro para que uno de estos lo rodee. */
+  crossAt: { flank: 2, pack: 2, front: 3, press: 3, wall: 99 } satisfies Record<Way, number>,
+  /** Hueco que piden al otro lado, distancia en profundidad con que pasan y margen con el borde. */
+  needs: 130,
+  berth: 40,
+  edge: 40,
+  /** A qué paso se aparta quien ya ha picado. */
+  dart: 1.15,
+  /** Con escudo: fotogramas entre dos golpes por el mismo lado, y por lados distintos (hay que girarse). Sin él manda `RULES.beat`. */
+  gap: 12,
+  gapSides: 24,
+  /** Lo que corre una flecha, para calcular cuándo llega. */
+  shotSpeed: 9,
+} as const;
 
 export const KINDS: Readonly<Record<Kind, KindSpec>> = {
   hero:    { name: 'Conan', side: null, hp: 100, speed: 3.3, shield: 0,  morale: Infinity, sturdy: false, attacks: [], cooldown: [0, 0], hover: 0, scale: 1.08 },

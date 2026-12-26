@@ -47,6 +47,10 @@ export interface Campaign {
   searched: Partial<Record<LevelId, number>>;
   /** Lo que el mapa recuerda, de lo último a lo primero. */
   log: string[];
+  /** Ya sabe pelear: la primera pelea no enseña otra vez. */
+  taught: boolean;
+  /** Consejos que ya se le han dado. */
+  told: string[];
 }
 
 export const FACTIONS: Readonly<Record<FactionId, { name: string; theirs: string }>> = {
@@ -125,7 +129,7 @@ const MAX_LOG = 12;
 export const newCampaign = (): Campaign => ({
   version: 1, stage: 'ladron', gold: 20, wine: 2, weapon: 'sword', uses: null, gear: [], bag: [], companion: null, sworn: [],
   standing: Object.fromEntries(FACTION_IDS.map((f) => [f, { favor: 0, fear: 0 }])) as Record<FactionId, Standing>,
-  done: {}, raids: 0, broken: null, taxed: false, pending: null, halfway: null, searched: {}, log: [],
+  done: {}, raids: 0, broken: null, taxed: false, pending: null, halfway: null, searched: {}, log: [], taught: false, told: [],
 });
 
 export function attitudes(c: Campaign, f: FactionId): Attitude[] {
@@ -230,7 +234,7 @@ export const kingCampaign = (): Campaign => {
 
 /** Para probar la segunda etapa sin jugar la primera: un ladrón que perdonó a los dos jefes. */
 export const veteranCampaign = (): Campaign => comeOfAge({
-  ...newCampaign(), gold: 90, wine: 3, gear: ['jubon'], raids: 3, done: { callejon: 'spared', caravana: 'spared', torre: 'killed' },
+  ...newCampaign(), taught: true, gold: 90, wine: 3, gear: ['jubon'], raids: 3, done: { callejon: 'spared', caravana: 'spared', torre: 'killed' },
 });
 
 /** En las mazmorras te quitan lo que llevas, salvo que alguien te deba un favor. */
@@ -238,7 +242,7 @@ export const disarmed = (c: Campaign, id: LevelId): boolean => id === 'mazmorras
 
 export function setupRaid(c: Campaign, id: LevelId, realm: Realm | null = null, troop: TroopId = 'dragones'): Setup {
   // Lo que hay escondido en cada sitio se encuentra una vez.
-  return { ...raidAt(c, id, realm, troop), bag: disarmed(c, id) ? [] : [...c.bag], finds: c.done[id] === undefined, searched: c.stage === 'rey' || c.done[id] !== undefined ? Infinity : c.searched[id] ?? 0,
+  return { ...raidAt(c, id, realm, troop), bag: disarmed(c, id) ? [] : [...c.bag], finds: c.done[id] === undefined, tutorial: id === 'callejon' && !c.taught, novice: c.stage === 'ladron' && c.raids === 0, searched: c.stage === 'rey' || c.done[id] !== undefined ? Infinity : c.searched[id] ?? 0,
     kept: c.halfway?.id === id ? { at: c.halfway.at, broken: c.halfway.broken ?? [], falls: c.halfway.falls ?? 0 } : null };
 }
 
@@ -807,5 +811,8 @@ export function sanitizeCampaign(raw: unknown): Campaign | null {
     taxed: r.taxed === true,
     pending: NODES.find((n) => n.id === r.pending && done[n.id] && OFFERS[n.id].length)?.id ?? null,
     log: Array.isArray(r.log) ? r.log.filter((t): t is string => typeof t === 'string').map((t) => rename(t).slice(0, 200)).slice(0, MAX_LOG) : [],
+    // Quien ya venía jugando no vuelve a la escuela.
+    taught: typeof r.taught === 'boolean' ? r.taught : r.stage === 'rey' || r.stage === 'mercenario' || num(r.raids, 0, 9999, 0) > 0 || Object.keys(done).length > 0 || Object.keys(searched).length > 0,
+    told: (Array.isArray(r.told) ? r.told : []).filter((t): t is string => typeof t === 'string').map((t) => t.slice(0, 20)).slice(0, 20),
   };
 }

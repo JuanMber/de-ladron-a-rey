@@ -27,6 +27,24 @@ export function covered(w: World): number {
   return Math.min(1, k);
 }
 
+/** Está armando el golpe y otro cuerpo lo tapa: cuánto, de 0 a 1. */
+export function maskedThreat(w: World, f: Fighter): number {
+  if (!windingUp(w, f)) return 0;
+  let k = 0;
+  for (const o of [...w.foes, ...w.allies]) if (o !== f && !isGone(o) && !o.hidden && o.lift < 60 && o.state !== 'down' && o.z >= f.z) k = Math.max(k, 1 - Math.max(0, Math.abs(o.x - f.x) - 22) / 34);
+  return Math.min(1, k);
+}
+
+/** Lo que lleva cargado el golpe, dando la vuelta al aro: cuando se cierra, cae. */
+function fuse(ctx: Ctx, x: number, z: number, r: number, color: string, wide: number, k: number, facing: number): void {
+  const back = facing > 0 ? Math.PI : 0;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = wide;
+  ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.ellipse(x, GROUND + z + 2, r, r * 0.21, 0, back - Math.PI * k, back + Math.PI * k); ctx.stroke();
+  ctx.lineCap = 'butt';
+}
+
 function ring(ctx: Ctx, x: number, z: number, r: number, color: string, wide: number): void {
   for (const [c, l] of [['rgba(10,6,9,.7)', wide + 3], [color, wide]] as const) {
     ctx.strokeStyle = c;
@@ -77,7 +95,9 @@ export function drawRings(ctx: Ctx, w: World): void {
       if (comingAt(f)) ring(ctx, f.x - w.camX, f.z, 46 * KINDS[f.kind].scale, 'rgba(214,160,96,.6)', 1.5);
       continue;
     }
-    ring(ctx, f.x - w.camX, f.z, 50 * KINDS[f.kind].scale, `rgba(${up.red ? '255,66,40' : '255,176,72'},${0.5 + up.k * 0.5})`, 2 + up.k * 2.5);
+    const [r, tint] = [50 * KINDS[f.kind].scale, up.red ? '255,66,40' : '255,176,72'];
+    ring(ctx, f.x - w.camX, f.z, r, `rgba(${tint},.42)`, 2);
+    fuse(ctx, f.x - w.camX, f.z, r, `rgba(${tint},${0.7 + up.k * 0.3})`, 3 + up.k * 2, up.k, f.facing);
   }
 }
 
@@ -101,6 +121,22 @@ export function drawBehind(ctx: Ctx, w: World): void {
     ctx.strokeStyle = c;
     ctx.lineWidth = l;
     ctx.beginPath(); ctx.moveTo(-9, -20); ctx.lineTo(9, 0); ctx.lineTo(-9, 20); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** Y junto al cuerpo, del lado por el que ha entrado, un corte de sangre oscura que se apaga. */
+export function drawWound(ctx: Ctx, w: World, side: 1 | -1, k: number): void {
+  if (k <= 0.05) return;
+  const h = w.hero;
+  ctx.save();
+  ctx.translate(h.x - w.camX + side * (50 + (1 - k) * 10), GROUND + h.z - 104 - h.lift);
+  ctx.scale(side, 1);
+  ctx.globalAlpha = Math.min(1, k * 1.5);
+  // Una hoz: ancha en medio y afilada en las puntas.
+  for (const [c, fat] of [['rgba(12,6,8,.7)', 13], ['#8c1f17', 7]] as const) {
+    ctx.fillStyle = c;
+    ctx.beginPath(); ctx.moveTo(-10, -46); ctx.quadraticCurveTo(22 + fat, 0, -10, 46); ctx.quadraticCurveTo(22 - fat * 0.6, 0, -10, -46); ctx.fill();
   }
   ctx.restore();
 }

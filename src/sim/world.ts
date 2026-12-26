@@ -6,11 +6,13 @@ import {
   resolveAttack, setState, shielded, specOf, spend, startAttack, tick, timing, vanish,
 } from './fighter';
 import { recoverMorale, scare } from './morale';
-import { walk, join, separate, think } from './ai';
+import { walk, join, think } from './ai';
+import { deploy, separate } from './tactics';
 import { LEVELS, type Encounter, type Level, type Spawn } from './levels';
 import { stepMagic, volley } from './magic';
 import { apply, fester, gather, reach, swap } from './items';
 import { cry, fly, stoke } from './moves';
+import { enrol, firstLesson, teach } from './lessons';
 import { alarm, behind } from './stealth';
 
 export const VIEW_W = 960;
@@ -53,8 +55,10 @@ export function createWorld(seed: number, tuning: Tuning, level: Level = LEVELS.
     hazards: [], encounter: 0, phase: 'walk', phaseT: 0, ending: null,
     buffer: null, blockHeld: false, aim: null, events: [], nextId: 1, checkpoint: { weapon, uses, wine, ward: RULES.wardHp, reserve: setup.reserve, lost: 0, bag: [...bag], venom: 0, scar: 0, fury: 0, spells: 0, drops: [] },
     stats: { frames: 0, deaths: 0, finished: 0, killed: 0, fled: 0, hitsTaken: 0, robbed: 0, unseen: 0, lost: 0, spells: 0, purse: 0 },
+    lesson: null,
   };
   const from = resumeAt(level, at);
+  if (setup.tutorial && from === 0) w.lesson = firstLesson();
   if (from > 0) {
     const e = level.encounters[from]!;
     w.encounter = from;
@@ -96,7 +100,9 @@ function startEncounter(w: World): void {
   w.arena = base;
   w.rally = w.hero.x;
   muster(w);
-  for (const s of lineup(w, e)) {
+  // En clase entra uno solo; el otro, cuando toque.
+  const schooling = w.lesson !== null && w.lesson.step !== 'two';
+  for (const s of lineup(w, e).slice(0, schooling ? 1 : undefined)) {
     const far = s.far ?? 0;
     const x = e.stealth ? e.x + (s.at ?? 0) : s.from === 'right' ? cam + VIEW_W + 60 + far : cam - 60 - far;
     const f = createFighter(w.nextId++, s.kind, x, s.z, w.encounter);
@@ -111,6 +117,7 @@ function startEncounter(w: World): void {
       f.facing = s.looks ?? 1;
       f.patrols = s.patrols ?? false;
     }
+    if (schooling) enrol(f);
     w.foes.push(f);
   }
   const { kept } = w.setup;
@@ -679,6 +686,7 @@ export function step(w: World, input: Input): void {
   recoverStamina(w, h);
   tick(h);
 
+  deploy(w);
   for (const f of w.foes) {
     if (isGone(f)) { tick(f); continue; }
     recoverMorale(f);
@@ -696,7 +704,7 @@ export function step(w: World, input: Input): void {
       if (h.partner !== f.id) { f.partner = null; setState(f, 'idle'); }
     }
   }
-  separate(w.foes);
+  separate(w.foes, h);
   plough(w);
   stepMagic(w);
   for (const [i, f] of w.allies.entries()) {
@@ -764,6 +772,7 @@ export function step(w: World, input: Input): void {
   // Caído también se le ve entero.
   if (w.phase === 'dead') h.x = Math.min(w.camX + VIEW_W - EDGE, Math.max(w.camX + EDGE, h.x));
   moveCamera(w);
+  teach(w);
 }
 
 /** Enemigos que se rindieron y siguen vivos, más el jefe si se le perdonó. */

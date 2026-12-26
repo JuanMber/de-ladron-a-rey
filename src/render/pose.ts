@@ -1,4 +1,5 @@
-import { ATTACKS, FEEL, RULES } from '../sim/tuning';
+import { ATTACKS, FEEL, KINDS, RULES, TELL } from '../sim/tuning';
+import { canFinish } from '../sim/world';
 import { timing } from '../sim/fighter';
 import type { AttackId, Fighter, World } from '../sim/types';
 import { isHeadless } from '../sim/severed';
@@ -163,6 +164,22 @@ function past({ back, hit }: Swing): Pose {
   return out;
 }
 
+/** Lo que se le ve venir antes de que alce el arma: quien va a por ti se encoge y la adelanta; quien espera la baja; a quien le queda un golpe se le doblan las piernas. */
+function intent(w: World, f: Fighter, pose: Pose): Pose {
+  if (f.kind === 'hero' || f.ally || w.phase !== 'fight' || !f.aware || f.mood !== 'firm' && f.mood !== 'doubt') return pose;
+  const { attacks, boss, keeps } = KINDS[f.kind];
+  if (!boss && !KINDS[f.kind].beast && canFinish(w, f)) return droop(pose, TELL.spent);
+  if (f.engaged > 0 && f.prey === 0) {
+    const { back } = swings[attacks[0]!];
+    const k = TELL.intent;
+    return { ...pose, s1: lerp(pose.s1, back.s1, k), e1: lerp(pose.e1, back.e1, k), w: lerp(pose.w, back.w, k), s2: lerp(pose.s2, back.s2, k), e2: lerp(pose.e2, back.e2, k), hip: pose.hip - TELL.crouch, lean: pose.lean + TELL.lean, head: pose.head - TELL.lean };
+  }
+  if (boss || keeps !== undefined || f.shield > 0) return pose;
+  const k = TELL.ease;
+  return { ...pose, s1: lerp(pose.s1, 0.2, k), e1: lerp(pose.e1, 0.75, k), w: lerp(pose.w, 1.05, k), lean: pose.lean - 0.05, hip: pose.hip + 1.5 };
+}
+const droop = (pose: Pose, k: number): Pose => ({ ...pose, hip: pose.hip - 11 * k, lean: pose.lean + 0.34 * k, head: pose.head + 0.45 * k, s1: lerp(pose.s1, 0.1, k), e1: lerp(pose.e1, 0.3, k), w: lerp(pose.w, 0.5, k), s2: lerp(pose.s2, 0.9, k), e2: lerp(pose.e2, 2.1, k) });
+
 /** Postura objetivo y cuánto se acerca a ella por fotograma. */
 export function poseFor(w: World, f: Fighter, time: number, extra: Extra = {}): { pose: Pose; rate: number } {
   const breathe = Math.sin(time * 2.4 + f.id * 1.7) * 1.6;
@@ -182,6 +199,7 @@ export function poseFor(w: World, f: Fighter, time: number, extra: Extra = {}): 
       if (f.attack === 'leap' && f.t < windup) return { pose: f.t < 4 ? p({ hip: 50, lean: 0.5, s1: 1.6, e1: 2.6, w: 3.2 }) : s.back, rate: 0.42 };
       if (f.t < windup) {
         const k = f.t / windup;
+        if (f.kind !== 'hero') s.back = blend(rest, s.back, ATTACKS[f.attack!].topples ? TELL.overRed : TELL.over);
         // Carga rápido y luego aguanta: ese instante quieto es el que se lee.
         return { pose: blend(rest, blend(s.back, p({ ...s.back, hx: s.back.hx - 5, lean: s.back.lean - 0.08 }), k), easeOut(Math.min(1, k * 1.7))), rate: 0.6 };
       }
@@ -197,7 +215,7 @@ export function poseFor(w: World, f: Fighter, time: number, extra: Extra = {}): 
       if (f.mood === 'flee') return { pose: stride(f, p({ lean: 0.5, head: -0.3, s1: -0.6, e1: 0.4, w: -0.9 })), rate: 0.6 };
       if (f.exhausted) return { pose: stride(f, p({ hip: 72, lean: 0.5, head: 0.3, s1: 0.1, e1: 0.3, w: 0.5 })), rate: 0.35 };
       if (f.mood === 'doubt') return { pose: stride(f, p({ lean: -0.12, s1: 0.8, e1: 1.7, w: 1.9 })), rate: 0.4 };
-      return { pose: gait(f, stance), rate: stance.limp || stance.roll ? 0.4 : 0.55 };
+      return { pose: intent(w, f, gait(f, stance)), rate: stance.limp || stance.roll ? 0.4 : 0.55 };
     }
     case 'sneak': {
       const low = p({ hip: 54, lean: 0.72, head: -0.5, s1: -0.3, e1: 0.9, w: 1.3, s2: 0.7, e2: 1.5 });
@@ -286,6 +304,6 @@ export function poseFor(w: World, f: Fighter, time: number, extra: Extra = {}): 
       }
       // Respira, y va cambiando el peso de una pierna a otra.
       const shift = Math.sin(time * 1.15 + f.id * 2.3);
-      return { pose: { ...rest, hip: rest.hip + breathe - Math.abs(shift) * 1.2, hx: rest.hx + shift * 2.6, lean: rest.lean + breathe * 0.008 - shift * 0.02, head: rest.head + shift * 0.03 - breathe * 0.006, s1: rest.s1 + breathe * 0.018, e1: rest.e1 + breathe * 0.026, e2: rest.e2 - breathe * 0.02, w: rest.w + breathe * 0.02 }, rate: 0.28 };
+      return { pose: intent(w, f, { ...rest, hip: rest.hip + breathe - Math.abs(shift) * 1.2, hx: rest.hx + shift * 2.6, lean: rest.lean + breathe * 0.008 - shift * 0.02, head: rest.head + shift * 0.03 - breathe * 0.006, s1: rest.s1 + breathe * 0.018, e1: rest.e1 + breathe * 0.026, e2: rest.e2 - breathe * 0.02, w: rest.w + breathe * 0.02 }), rate: 0.28 };
   }
 }
