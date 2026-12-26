@@ -189,7 +189,7 @@ export const DEFAULT_SETUP: Readonly<Setup> = {
   morale: {}, hunter: false, fewerFoes: false, bossHp: 1,
   veteran: false, companion: null, squad: null, against: 'clanes', gate: 1,
   king: false, bare: false, squadSize: 2, reserve: Infinity, squadHp: 1, sorcery: false,
-  bag: [], finds: false, searched: Infinity,
+  bag: [], finds: false, searched: Infinity, kept: null,
 };
 
 export type Side = 'guardia' | 'cuervos' | 'culto' | 'corona' | 'clanes' | 'lobo' | 'fieras' | 'traidores' | 'koth';

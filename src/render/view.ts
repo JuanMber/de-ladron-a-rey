@@ -2,7 +2,7 @@ import type { LevelId } from '../sim/levels';
 import { ATTACKS, KINDS, RULES } from '../sim/tuning';
 import { isFighting, isGone, shielded, timing } from '../sim/fighter';
 import type { Fighter, Kind, SimEvent, World } from '../sim/types';
-import { canFinish, grabTarget, heldFoe, VIEW_W } from '../sim/world';
+import { canFinish, grabTarget, heldFoe, isDrunk, VIEW_W } from '../sim/world';
 import { Effects } from './fx';
 import { drawWolf } from './wolf';
 import { joints, weaponLength, type FigureState } from './figure';
@@ -16,7 +16,7 @@ import type { Look } from './limbs';
 import { rigOf } from './rigs';
 import { glow } from './blaze';
 import { sweep } from './brush';
-import { drawBehind, drawRings, drawSting, covered } from './crowd';
+import { drawBehind, drawRings, drawSting, covered, drawYou } from './crowd';
 import { drawAims, drawHazards, drawShots } from './hazards';
 import { drawTurn, drawWatch } from './watch';
 import { drawDrop } from './items';
@@ -53,6 +53,8 @@ export class View {
   private readonly anims = new Map<Fighter, Anim>();
   readonly fx = new Effects();
   private time = 0;
+  /** Cuánto se nota la borrachera, de 0 a 1. */
+  private tipsy = 0;
   /** Lo que les queda a los tuyos del grito. */
   private heart = 0;
   private flash = 0;
@@ -88,6 +90,8 @@ export class View {
   /** Un paso de animación por cada paso de simulación. */
   step(w: World, events: readonly SimEvent[]): void {
     this.time += 1 / 60;
+    this.tipsy += ((isDrunk(w) ? 1 : 0) - this.tipsy) * 0.03;
+    if (!isDrunk(w) && this.tipsy < 0.02) this.tipsy = 0;
     if (!this.opts.calm && this.scene.stormy) {
       this.nextFlash -= 1 / 60;
       if (this.nextFlash <= 0) { this.flash = 1; this.nextFlash = 7 + Math.random() * 9; this.onLightning(); }
@@ -162,9 +166,12 @@ export class View {
     const sx = Math.sin(w.shake * 7.3 + w.hitstop * 2.1) * shake * 0.7;
     const sy = Math.cos(w.shake * 5.1 + w.hitstop * 2.9) * shake * 0.45;
     // Margen para que la sacudida no enseñe los bordes.
-    const zoom = 1 + shake * 0.0022;
+    // Borracho, el mundo se mece.
+    const tipsy = this.opts.calm ? 0 : this.tipsy;
+    const zoom = 1 + shake * 0.0022 + tipsy * 0.045;
     ctx.translate(VIEW_W / 2 + sx, VIEW_H / 2 + sy);
     ctx.scale(zoom, zoom);
+    if (tipsy > 0) ctx.rotate(Math.sin(this.time * 1.7) * 0.02 * tipsy);
     ctx.translate(-VIEW_W / 2, -VIEW_H / 2);
 
     const camX = w.camX;
@@ -187,10 +194,12 @@ export class View {
     for (const f of all) this.figure(w, f);
     // Tapado por otros cuerpos, el héroe se trasluce: se ve si paras, ruedas o estás en el suelo.
     const hid = w.phase === 'fight' || w.phase === 'dead' ? covered(w) : 0;
-    if (hid > 0) this.figure(w, w.hero, 0.5 * hid);
+    if (hid > 0) this.figure(w, w.hero, 0.7 * hid);
+    drawYou(ctx, w, hid);
     drawAims(ctx, w);
     drawBehind(ctx, w);
     drawShots(ctx, w, this.time);
+    if (tipsy > 0.02) this.seeDouble(tipsy);
     this.fx.drawAir(ctx, camX);
     this.taken.length = 0;
     for (const f of all) this.marker(w, f);
@@ -198,6 +207,16 @@ export class View {
     this.scene.front(ctx, camX, this.time);
     if (w.phase === 'fight' || w.phase === 'dead') drawSting(ctx, this.fx.sting.side, this.fx.sting.k, VIEW_H);
     if (w.phase === 'walk' && !w.level.encounters[w.encounter]?.wait && w.encounter > 0 && w.phaseT > 60) this.goArrow();
+  }
+
+  /** Se ve doble: la propia imagen, encima y corrida. */
+  private seeDouble(k: number): void {
+    const { ctx, canvas } = this;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 0.32 * k;
+    ctx.drawImage(canvas, Math.sin(this.time * 1.1) * canvas.width * 0.014, Math.sin(this.time * 0.8 + 1) * canvas.width * 0.004);
+    ctx.restore();
   }
 
   private shadow(f: Fighter, camX: number): void {
@@ -254,6 +273,8 @@ export class View {
     const jolt = w.hitstop > 0 && flash > 0.2 && !this.opts.calm ? (w.hitstop % 2 ? 4 : -4) : 0;
     ctx.save();
     ctx.translate(f.x - w.camX + jolt, GROUND + f.z - (f.kind === 'hero' ? f.lift : 0));
+    // Borracho, se bambolea sobre los pies.
+    if (f.kind === 'hero' && this.tipsy > 0 && !isLying(f) && f.state !== 'down') ctx.rotate(Math.sin(this.time * 2.6) * 0.075 * this.tipsy);
     ctx.scale(s * f.facing * spin(w, f), s);
     // Invulnerable tras un golpe: parpadeo suave.
     if (f.kind === 'hero' && f.safe > 0 && f.state !== 'dodge' && f.state !== 'finish' && Math.floor(this.time * 14) % 2) ctx.globalAlpha = 0.6;

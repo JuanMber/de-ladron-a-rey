@@ -140,6 +140,11 @@ function enter(id: LevelId, realm: Realm | null = null, troop: TroopId = 'dragon
   }, 40));
 }
 
+/** Guarda lo hecho hasta aquí sin salir: si se cierra la página, es como haber huido. */
+function keep(): void {
+  if (inRaid() && campaign && !world.ending && world.phase !== 'end') saveCampaign(flee(campaign, world));
+}
+
 function leaveRaid(): void {
   store(flee(campaign!, world));
   toMap();
@@ -186,6 +191,7 @@ function advance(): void {
     // Sin nadie a la vista, el consejo de sigilo no dice nada: espera a que asome el primero.
     if (e.type === 'encounter' && world.phase === 'prowl') sneakTold = false;
     else if (e.type === 'encounter') say(hintFor(world.level.id, e.index, touching));
+    if (e.type === 'clear' || (e.type === 'shieldBreak' && e.id !== 0)) keep();
     if (e.type === 'clear') say(lessonFor(world.level.id, e.index, touching), 420);
     if (e.type === 'clang' && e.id !== 0 && world.hero.state === 'stagger' && ++clangs % 4 === 0) say(shieldHint(touching), 360);
     if (e.type === 'shieldBreak' && e.id !== 0) clangs = 0;
@@ -208,22 +214,22 @@ function advance(): void {
     say(wineHint(touching), 260);
   }
   if (world.phase !== 'dead') fellAt = Infinity;
-  else if (fellAt === Infinity) { fellAt = performance.now(); setTimeout(refreshHud, FALL_WAIT + 20); }
+  else if (fellAt === Infinity) { fellAt = performance.now(); keep(); setTimeout(refreshHud, FALL_WAIT + 20); }
   view.step(world, world.events);
   if (hintLeft > 0) hintLeft--;
 }
 
 /** Con el navegador a tirones, los pasos de juego tardan mucho más que el reloj: la pantalla de caída sale con lo primero que llegue. */
-const FALL_WAIT = 1100;
-const fallShown = (): boolean => world.phaseT > 50 || performance.now() - fellAt > FALL_WAIT;
+const FALL_WAIT = 400;
+const fallShown = (): boolean => world.phaseT > 22 || performance.now() - fellAt > FALL_WAIT;
 
 /** Caído o con la incursión acabada no hay nada que pausar: la pausa taparía lo que toca leer. */
-const over = (): boolean => world.phase === 'dead' || world.phase === 'end';
+const over = (): boolean => world.hero.hp <= 0 || world.phase === 'dead' || world.phase === 'end';
 
 function fallenTip(): string {
   const boss = world.foes.some((f) => KINDS[f.kind].boss && isFighting(f));
   return [
-    world.foes.some((f) => f.encounter === world.encounter && KINDS[f.kind].shield > 0 && f.shield <= 0) ? 'El escudo que has roto seguirá roto.' : '',
+    world.foes.some((f) => f.encounter === world.encounter && KINDS[f.kind].shield > 0 && f.shield <= 0) ? 'El escudo que has roto seguirá roto, también si huyes.' : '',
     world.falls + 1 >= RULES.mercyAt && !boss ? 'Ya te conocen: vendrán de uno en uno.' : '',
     / la espalda/.test(lastBlow) ? `${RINGS}.` : '',
     world.encounter > 0 ? `Si huyes, al volver sigues por esta pelea${purse() >= 15 && !world.setup.king ? `, y con ${purse()} de oro algo te venderán en la taberna` : ''}.` : '',
@@ -271,6 +277,7 @@ function refreshHud(): void {
   heroBreath.classList.toggle('out', h.exhausted);
   setText('arm', WEAPONS[world.weapon].name + (Number.isFinite(world.uses) ? ` (${world.uses})` : ''));
   setText('wine', `Vino ${world.wine}${isDrunk(world) ? `, borracho (${Math.ceil((world.drunk - RULES.drunkAt) / 60)} s)` : ''}`);
+  $('wine').classList.toggle('drunk', isDrunk(world));
   setText('stance', stance(world));
   $('gold').hidden = world.setup.king || !campaign;
   if (campaign) setText('gold', `Oro ${purse()}`);
@@ -368,13 +375,14 @@ function bind(): void {
   addEventListener('touchstart', useTouch, { passive: true });
   const leave = (): void => { controls.releaseAll(); if (mode === 'play' && !over()) setMode('paused'); };
   addEventListener('blur', leave);
+  addEventListener('pagehide', keep);
   // Un clic en cualquier botón suena, y despierta el sonido si el navegador lo había dormido.
   document.addEventListener('click', (e) => {
     if (!(e.target as HTMLElement).closest?.('button')) return;
     sound.unlock();
     if (!inRaid()) sound.click();
   }, true);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { leave(); keep(); } });
 
   $('btn-start').addEventListener('click', () => { sound.unlock(); toMap(); });
   confirmFirst('btn-new', 'Se borrará la partida. ¿Seguro?', () => { sound.unlock(); campaign = null; toMap(); });

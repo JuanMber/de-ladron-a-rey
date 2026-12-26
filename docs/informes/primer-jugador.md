@@ -48,6 +48,20 @@ Otros 17 minutos, siguiendo su partida. Pasó las peleas 1 a 3 y rompió el escu
 
 Medido con los jugadores automáticos, 60 intentos por pelea y tres maneras de jugar: el porcentaje de victorias es el mismo que antes en las cinco peleas.
 
+## Tercera sesión
+
+Otros 14 minutos, otra vez hasta la pelea 4. Da por resueltos el vino, los aros y la taberna. Lo que le frena es su latencia entre Espacio y K, no el juego.
+
+| Lo que contó | Lo que pasaba | Qué se ha hecho |
+|---|---|---|
+| El bruto volvió a tener el escudo que ya le había roto | Error: solo se recordaba dentro de la misma visita. Al huir se guardaba la pelea, pero no el escudo | Se guardan los escudos rotos y las caídas de la pelea a medias. Siguen ahí al huir, al cerrar la página y al volver |
+| (Visto al buscar lo anterior) | Cerrar la página a media incursión perdía todo lo hecho desde que entraste | Se guarda al ganar una pelea, al romper un escudo, al caer y al cerrar. Cuenta como haber huido |
+| «Has caído» no se ve aunque los botones existen | Llegaba siempre, pero tarde: de 0,9 a 1,6 segundos después de caer. Los botones ya estaban en la página, ocultos. Y si pulsabas pausa justo al recibir el golpe mortal, la tapaba la pausa | Sale en unos 0,4 segundos y oscurece toda la escena. Con el golpe mortal dado ya no se puede pausar |
+| El montón pegado al borde, con cuerpos cortados y sin saber dónde estoy | La cámara solo hacía sitio al héroe | Con alguien encima se abre más, y caben también los que te rodean. Tapado, llevas una punta blanca encima y tu aro se pinta por delante de todos |
+| No noto la borrachera | Solo desviaba un poco los pies al andar | La escena se mece y se ve doble, el héroe se bambolea y el rótulo del vino también. Quien pide menos movimiento en su sistema solo ve el rótulo |
+
+La dificultad sigue sin tocarse.
+
 ## Lo que queda
 
 - Espacio + K sigue siendo difícil enviando pulsaciones en tandas. Lo considera cosa suya, y con un teclado delante la ventana es la misma de siempre.

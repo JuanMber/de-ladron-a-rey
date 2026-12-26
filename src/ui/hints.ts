@@ -132,7 +132,7 @@ export const wineHint = (touch: boolean): string => (touch ? 'Un trago de vino c
 
 /** Cuando te cortan el trago: qué ha pasado y qué hacer. */
 export const spiltHint = (touch: boolean): string => `Te han cortado el trago. No se ha gastado: apártate y ${touch ? 'vuelve a beber' : 'pulsa Q otra vez'}`;
-export const DRUNK = 'Borracho: al andar te vas de lado. Pegar, bloquear y rodar, como siempre. Se pasa solo';
+export const DRUNK = 'Borracho: todo se mece y al andar te vas de lado. Pegar, bloquear y rodar, como siempre. Se pasa solo';
 /** Qué dicen los aros del suelo. */
 export const RINGS = 'Sin aro, espera su turno, y le puede llegar en cualquier momento. Con aro fino, viene a por ti. Cuando el aro arde, pega';
 /** En qué está el héroe, para leerlo cuando no se le ve. */

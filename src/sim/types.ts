@@ -195,6 +195,9 @@ export type SimEvent =
 /** `prowl`: hay enemigos delante que aún no te han visto. */
 export type Phase = 'walk' | 'prowl' | 'fight' | 'choice' | 'dead' | 'end';
 
+/** Una pelea a medias: a quién le rompiste el escudo, por orden de entrada, y cuántas veces has caído. */
+export interface Begun { broken: readonly number[]; falls: number }
+
 /** Lo que llevas puesto y lo que el mapa ha cambiado antes de entrar. */
 export interface Setup {
   weapon: WeaponId;
@@ -240,6 +243,8 @@ export interface Setup {
   finds: boolean;
   /** Peleas de esta incursión cuyas monedas ya se cobraron. */
   searched: number;
+  /** Lo que ya habías hecho en la pelea por la que se retoma. */
+  kept: { at: number } & Begun | null;
 }
 
 /** Lo que hay que defender. */

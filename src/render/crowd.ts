@@ -35,12 +35,31 @@ function ring(ctx: Ctx, x: number, z: number, r: number, color: string, wide: nu
   }
 }
 
+const heroRing = (ctx: Ctx, w: World, alpha: number): void => ring(ctx, w.hero.x - w.camX, w.hero.z, 52, `rgba(236,240,232,${alpha})`, 2.5);
+
+/** En el montón, dónde estás: una punta blanca encima de ti y tu aro, por delante de todos los cuerpos. */
+export function drawYou(ctx: Ctx, w: World, hid: number): void {
+  const h = w.hero;
+  if (hid <= 0 || h.hp <= 0) return;
+  heroRing(ctx, w, 0.8 * hid);
+  const lying = h.state === 'down';
+  ctx.save();
+  ctx.translate(h.x - w.camX - (lying ? 60 * h.facing : 0), GROUND + h.z - (lying ? 84 : 232) - h.lift);
+  ctx.globalAlpha = hid;
+  ctx.fillStyle = '#f4f6ee';
+  ctx.strokeStyle = 'rgba(12,8,10,.9)';
+  ctx.lineWidth = 5;
+  ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(-13, -16); ctx.lineTo(13, -16); ctx.lineTo(0, 4); ctx.closePath(); ctx.stroke(); ctx.fill();
+  ctx.restore();
+}
+
 /** A los pies, donde los cuerpos no se tapan: claro el tuyo, fino el de quien ya viene a por ti, de brasa el de quien arma el golpe. Sin aro, espera su turno. */
 export function drawRings(ctx: Ctx, w: World): void {
   if (w.phase !== 'fight') return;
   const h = w.hero;
   const near = w.foes.filter((f) => isFighting(f) && !isGone(f) && !f.hidden && Math.abs(f.x - h.x) < 260).length;
-  if (h.hp > 0 && near && h.lift < 20) ring(ctx, h.x - w.camX, h.z, 52, `rgba(236,240,232,${near > 1 ? 0.85 : 0.5})`, 2.5);
+  if (h.hp > 0 && near && h.lift < 20) heroRing(ctx, w, near > 1 ? 0.85 : 0.5);
   // En guardia, el lado que cubres se ve grueso.
   if (h.state === 'block') {
     const mid = h.facing > 0 ? 0 : Math.PI;

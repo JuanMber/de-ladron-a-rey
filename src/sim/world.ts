@@ -1,5 +1,5 @@
 import { ATTACKS, DEFAULT_SETUP, KINDS, RULES, WEAPONS, type Tuning } from './tuning';
-import type { Action, Fighter, Input, Kind, Order, Refusal, Setup, World } from './types';
+import type { Begun, Action, Fighter, Input, Kind, Order, Refusal, Setup, World } from './types';
 import { accompany, muster, recruit, regroup, reinforce, troop } from './allies';
 import {
   createFighter, DEPTH, impact, isFighting, isFree, isGone, kill, recoverStamina, release,
@@ -113,16 +113,37 @@ function startEncounter(w: World): void {
     }
     w.foes.push(f);
   }
+  const { kept } = w.setup;
+  if (kept?.at === w.encounter) {
+    unshield(w, kept.broken);
+    w.falls = Math.max(w.falls, kept.falls);
+  }
   w.stalked = w.setup.hunter && e === w.level.encounters.filter((o) => !o.stealth)[1];
   setPhase(w, e.stealth ? 'prowl' : 'fight');
   w.events.push({ type: 'encounter', index: w.encounter });
 }
 
 /** Vuelve a empezar el encuentro en el que se cayó. */
+/** Los de la alineación entran siempre en el mismo orden; quien vino de refuerzo va detrás. */
+const brokenIn = (w: World): number[] =>
+  w.foes.filter((f) => f.encounter === w.encounter).flatMap((f, i) => (KINDS[f.kind].shield > 0 && f.shield <= 0 ? [i] : []));
+
+/** El escudo que rompiste, roto se queda. */
+function unshield(w: World, broken: readonly number[]): void {
+  const foes = w.foes.filter((f) => f.encounter === w.encounter);
+  for (const i of broken) if (foes[i] && KINDS[foes[i].kind].shield > 0) foes[i].shield = 0;
+}
+
+/** Lo hecho en la pelea actual, para seguirla otro día. */
+export function begun(w: World): Begun {
+  // Se va antes de que empiece: vale lo que ya traía.
+  if (w.setup.kept?.at === w.encounter && !w.foes.some((f) => f.encounter === w.encounter)) return w.setup.kept;
+  return { broken: brokenIn(w), falls: w.falls + (w.phase === 'dead' ? 1 : 0) };
+}
+
 export function retry(w: World): void {
   if (w.phase !== 'dead') return;
-  // Los de la alineación entran siempre en el mismo orden; quien vino de refuerzo va detrás.
-  const broken = w.foes.filter((f) => f.encounter === w.encounter).map((f) => KINDS[f.kind].shield > 0 && f.shield <= 0);
+  const broken = brokenIn(w);
   w.foes = w.foes.filter((f) => f.encounter !== w.encounter);
   w.shots = [];
   w.hazards = [];
@@ -157,8 +178,7 @@ export function retry(w: World): void {
   for (const f of w.allies) { f.hp = f.maxHp; f.x = x - 80; f.engaged = 0; setState(f, 'idle'); }
   w.falls++;
   startEncounter(w);
-  // El escudo que rompiste, roto se queda.
-  for (const [i, f] of w.foes.filter((o) => o.encounter === w.encounter).entries()) if (broken[i]) f.shield = 0;
+  unshield(w, broken);
 }
 
 export function heldFoe(w: World): Fighter | null {
@@ -561,8 +581,10 @@ function lean(w: World): number {
   const h = w.hero;
   const lying = h.state === 'down' || h.hp <= 0;
   const at = h.x - w.lockX;
-  const left = at - (lying && h.facing > 0 ? ROOM_LYING : ROOM);
-  const right = at - VIEW_W + (lying && h.facing < 0 ? ROOM_LYING : ROOM);
+  // Con alguien encima en el rincón se abre más: caben los dos, también quien te gana la espalda.
+  const mobbed = w.foes.some((f) => isFighting(f) && !f.hidden && Math.abs(f.x - h.x) < 170);
+  const left = at - (mobbed || (lying && h.facing > 0) ? ROOM_LYING : ROOM);
+  const right = at - VIEW_W + (mobbed || (lying && h.facing < 0) ? ROOM_LYING : ROOM);
   return left < 0 ? Math.max(-w.lockX, left) : right > 0 ? Math.min(w.level.width - VIEW_W - w.lockX, right) : 0;
 }
 

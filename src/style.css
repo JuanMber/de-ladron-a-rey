@@ -85,6 +85,11 @@ h2 { font-weight: 700; font-size: clamp(28px, 8cqh, 64px); line-height: 1; }
 /* A la derecha de la vida, fuera de las filas: al salir y entrar no mueve nada. */
 #stance { position: absolute; left: calc(100% + 12px); top: 0; white-space: nowrap; font-weight: 600; font-size: clamp(14px, 3.4cqh, 24px); line-height: 1; color: #dfe9f2; text-shadow: 0 1px 4px #000, 0 0 6px #000; }
 #gold { color: #f0cf86; }
+/* Borracho: el propio rótulo se tambalea. */
+#wine.drunk { color: #ff9a6a; animation: tipsy 2.4s ease-in-out infinite; }
+@keyframes tipsy { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg) translateY(1px); } }
+/* Caído, se apaga toda la escena: no hay duda de que toca leer. */
+#fallen { background: linear-gradient(90deg, rgba(14, 9, 12, .95) 0, rgba(14, 9, 12, .84) 38%, rgba(14, 9, 12, .5) 78%); }
 #bag span { display: inline-flex; align-items: center; gap: 5px; }
 #bag img { flex: none; width: clamp(20px, 4.4cqh, 30px); height: auto; }
 #bag span + span { opacity: .62; }
@@ -311,4 +316,4 @@ h2 { font-weight: 700; font-size: clamp(28px, 8cqh, 64px); line-height: 1; }
 [data-mode=paused] #hint, [data-mode=paused] .hero, #game:has(#choice:not([hidden]), #fallen:not([hidden])) .hero { visibility: hidden; }
 .touching .keys, .touching #choice kbd, .touching #btn-retry kbd { display: none; }
 @media (max-aspect-ratio: 1/1) and (max-width: 760px) { .tally { gap: 0 14px; font-size: 14px; } .sheet > p { font-size: 15px; line-height: 1.2; } }
-@media (prefers-reduced-motion: reduce) { .bar i, #hint { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .bar i, #hint { transition: none; } #wine.drunk { animation: none; } }
