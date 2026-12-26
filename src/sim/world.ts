@@ -1,5 +1,5 @@
 import { ATTACKS, DEFAULT_SETUP, KINDS, RULES, WEAPONS, type Tuning } from './tuning';
-import type { Action, Fighter, Input, Kind, Order, Setup, World } from './types';
+import type { Action, Fighter, Input, Kind, Order, Refusal, Setup, World } from './types';
 import { accompany, muster, recruit, regroup, reinforce, troop } from './allies';
 import {
   createFighter, DEPTH, impact, isFighting, isFree, isGone, kill, recoverStamina, release,
@@ -163,6 +163,20 @@ export function grabTarget(w: World): Fighter | null {
   return best;
 }
 
+/** Por qué no se deja agarrar quien está al alcance de la mano; `null` si no hay nadie. */
+function refusal(w: World): { foe: Fighter; why: Refusal } | null {
+  const h = w.hero;
+  const foe = w.foes.find((f) => {
+    const ahead = (f.x - h.x) * h.facing;
+    return !isGone(f) && f.aware && f.state !== 'down' && f.state !== 'kneel' && ahead > -10 && ahead < RULES.grabReach && Math.abs(f.z - h.z) <= RULES.heroDepth;
+  });
+  if (!foe) return null;
+  const { beast, still, boss } = KINDS[foe.kind];
+  if (beast || still) return { foe, why: 'beast' };
+  if (foe.shield > 0) return { foe, why: 'shield' };
+  return boss ? { foe, why: 'boss' } : null;
+}
+
 function startFinish(w: World, foe: Fighter): void {
   const h = w.hero;
   h.partner = foe.id;
@@ -277,6 +291,9 @@ function heroAct(w: World, input: Input): void {
           setState(h, 'grab', RULES.holdFrames);
           w.events.push({ type: 'grab', id: foe.id, x: foe.x, z: foe.z });
           impact(w, 3, 2);
+        } else {
+          const why = refusal(w);
+          if (why) w.events.push({ type: 'refused', id: why.foe.id, why: why.why, x: why.foe.x, z: why.foe.z });
         }
         return;
       }
@@ -430,6 +447,8 @@ export const canSpare = (w: World): boolean => w.level.boss !== 'sorcerer' && w.
 
 function choose(w: World, input: Input, blockPressed: boolean): void {
   const boss = w.foes.find((f) => f.state === 'kneel');
+  // Lo que se pulsó antes de que se arrodillara no decide por ti.
+  if (w.phaseT < 45) w.buffer = null;
   if (!boss || w.ending || w.phaseT < 45) return;
   if (w.buffer?.action === 'grab') {
     const h = w.hero;
@@ -518,7 +537,7 @@ export function step(w: World, input: Input): void {
   const turn = input.item && input.block && w.bag.length > 1;
   if (turn) swap(w);
   const pressed: Action | null = input.dodge ? 'dodge' : input.grab ? 'grab' : input.cry && w.setup.king ? 'cry' : input.item && !turn ? 'item' : input.drink ? 'drink' : input.heavy ? 'heavy' : input.light ? 'light' : null;
-  if (pressed) w.buffer = { action: pressed, ttl: RULES.bufferFrames };
+  if (pressed) w.buffer = { action: pressed, ttl: pressed === 'grab' ? RULES.grabBuffer : RULES.bufferFrames };
   w.shake = w.shake > 0.2 ? w.shake * 0.88 : 0;
 
   // La pausa de impacto congela a todos, pero recuerda lo que se pulse.

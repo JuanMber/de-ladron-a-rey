@@ -304,6 +304,10 @@ export const RULES = {
   breather: 25,
   fearRadius: 460,
   bufferFrames: 10,
+  /** Agarrar espera más: casi siempre se pulsa mientras acaba un golpe. */
+  grabBuffer: 26,
+  /** Fotogramas que brilla el arma antes de dar. */
+  glint: 30,
   wineHeal: 45,
   drinkFrames: 44,
   drinkAt: 28,
@@ -312,7 +316,11 @@ export const RULES = {
   drunkAt: 1100,
   sneakSpeed: 1.5,
   sight: 330,
+  /** Cuánto se abre la vista hacia arriba y hacia abajo. */
+  sightDepth: 78,
   hearing: 180,
+  /** Con cuánto tiempo se avisa de que un centinela va a darse la vuelta. */
+  turnWarn: 60,
   ambush: 2,
   undeadRest: 230,
   /** Lo que tarda en levantarse un cuerpo sin cabeza, y la vida que le queda de la que tenía. */

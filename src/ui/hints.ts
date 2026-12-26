@@ -5,7 +5,7 @@ import type { ItemId, World } from '../sim/types';
 /** Un consejo por encuentro: [con teclado, con pantalla táctil]. */
 type Hint = readonly [keys: string, touch: string];
 
-const SNEAK: Hint = ['Mantén L para ir agachado. Por la espalda, I les roba la bolsa', 'Mantén Bloquear para ir agachado. Por la espalda, Agarrar les roba la bolsa'];
+const SNEAK: Hint = ['La luz del suelo es lo que ven. Mantén L para ir agachado y, por la espalda, róbales con I', 'La luz del suelo es lo que ven. Mantén Bloquear para ir agachado y, por la espalda, róbales con Agarrar'];
 
 const HINTS: Record<LevelId, readonly (Hint | null)[]> = {
   callejon: [
@@ -18,9 +18,9 @@ const HINTS: Record<LevelId, readonly (Hint | null)[]> = {
   caravana: [
     SNEAK,
     ['Las flechas se paran de frente. Ve a por el arquero', 'Las flechas se paran de frente. Ve a por el arquero'],
-    ['El ojo sobre su cabeza dice cuánto les falta para verte', 'El ojo sobre su cabeza dice cuánto les falta para verte'],
+    ['El ojo dice cuánto les falta para verte; la flecha, que van a darse la vuelta', 'El ojo dice cuánto les falta para verte; la flecha, que van a darse la vuelta'],
     null,
-    ['El Tuerto lanza cuchillos de lejos y llama a los suyos', 'El Tuerto lanza cuchillos de lejos y llama a los suyos'],
+    ['Primero su arquero. Si no, te tendrán a tiro los dos', 'Primero su arquero. Si no, te tendrán a tiro los dos'],
   ],
   mazmorras: [
     SNEAK,

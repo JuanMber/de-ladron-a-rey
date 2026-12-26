@@ -16,7 +16,8 @@ import type { Look } from './limbs';
 import { rigOf } from './rigs';
 import { glow } from './blaze';
 import { sweep } from './brush';
-import { drawHazards, drawShots } from './hazards';
+import { drawAims, drawHazards, drawShots } from './hazards';
+import { drawTurn, drawWatch } from './watch';
 import { drawDrop } from './items';
 import { drawGate, drawGatePost } from './siege';
 import { gateKeep } from './crown';
@@ -171,6 +172,7 @@ export class View {
     this.fx.drawGround(ctx, camX);
     if (w.ward) drawKeep(ctx, w.level.id === 'shamar' ? gateKeep() : barnKeep(), w.ward, camX, this.opts.calm ? 0 : this.time, w.phase === 'fight');
     for (const d of w.drops) if (d.x > camX - 60 && d.x < camX + VIEW_W + 60) drawDrop(ctx, d.item, d.x - camX, GROUND + d.z, d.t, this.time);
+    if (w.phase === 'prowl') drawWatch(ctx, w, this.time);
     drawHazards(ctx, w, this.time);
     const gate = w.foes.find((f) => f.kind === 'gate');
     const gated = w.level.id === 'fortaleza';
@@ -181,6 +183,7 @@ export class View {
       .sort((a, b) => layer(a) - layer(b));
     for (const f of all) this.shadow(f, camX);
     for (const f of all) this.figure(w, f);
+    drawAims(ctx, w);
     drawShots(ctx, w, this.time);
     this.fx.drawAir(ctx, camX);
     this.taken.length = 0;
@@ -235,7 +238,8 @@ export class View {
       const { windup } = timing(w, f, f.attack);
       danger = ATTACKS[f.attack].topples;
       const left = windup - f.t;
-      if (left > 0 && left < 18) tell = 1 - left / 18;
+      // Asoma ya visible y crece hasta el golpe.
+      if (left > 0 && left < RULES.glint) tell = 1 - (left / RULES.glint) * 0.7;
     }
     // Quien recibe el golpe tiembla mientras dura la pausa.
     const flash = this.fx.flashes.get(f.id) ?? 0;
@@ -259,7 +263,7 @@ export class View {
     const x = f.x - w.camX;
     const top = GROUND + f.z - (CREATURES[f.kind]?.tall ?? 186) * this.scaleOf(f) - f.lift;
     ctx.textAlign = 'center';
-    if (!f.aware && !isGone(f)) this.eye(x, top - 6, f.suspicion);
+    if (!f.aware && !isGone(f)) { this.eye(x, top - 6, f.suspicion); drawTurn(ctx, f, x, top - 30); }
     if (f.kind !== 'hero' && (f.ally || !KINDS[f.kind].boss) && isFighting(f) && !isGone(f) && f.sinceHit < 150) {
       ctx.fillStyle = 'rgba(10,7,10,.8)';
       ctx.fillRect(x - 27, top - 2, 54, 7);

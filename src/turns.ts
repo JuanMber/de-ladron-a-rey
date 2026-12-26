@@ -17,7 +17,7 @@ const KEYS: Record<string, string> = {
 /** Lo que tarda una persona en darse cuenta de algo, en fotogramas. */
 const REFLEXES = 14;
 /** El brillo del arma sale este rato antes del golpe: lo pinta `View`. */
-const GLINT = 18;
+const GLINT = RULES.glint;
 const HAZARDS: Record<Hazard['kind'], string> = { serpent: 'serpientes en el suelo', fire: 'fuego en el suelo', arrows: 'círculo de flechas', quake: 'el suelo se agrieta', lotus: 'nube de loto' };
 
 export interface Warning {

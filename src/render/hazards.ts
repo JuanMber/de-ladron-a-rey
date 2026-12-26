@@ -1,4 +1,5 @@
 import { RULES } from '../sim/tuning';
+import { isGone, timing } from '../sim/fighter';
 import type { World } from '../sim/types';
 import { art } from './art';
 import { blaze, ember, glow } from './blaze';
@@ -142,6 +143,24 @@ function serpent(ctx: Ctx, id: number, x: number, y: number, up: number, time: n
 }
 
 /** Lo que va por el aire. */
+/** Cuándo tensa el arco y hacia dónde: una línea que se enciende hasta que suelta. */
+export function drawAims(ctx: Ctx, w: World): void {
+  for (const f of w.foes) {
+    if (f.state !== 'attack' || f.attack !== 'shoot' || isGone(f)) continue;
+    const { windup } = timing(w, f, 'shoot');
+    const k = 1 - (windup - f.t) / 34;
+    if (k <= 0 || f.t >= windup) continue;
+    const [x, y] = [f.x - w.camX + f.facing * 46, GROUND + f.z - 104];
+    const prey = w.allies.find((a) => a.id === f.prey) ?? w.hero;
+    const to = { x: prey.x - w.camX, y: GROUND + prey.z - 104 };
+    const g = ctx.createLinearGradient(x, y, to.x, to.y);
+    g.addColorStop(0, `rgba(255,214,150,${0.75 * k})`); g.addColorStop(1, `rgba(255,170,90,${0.12 * k})`);
+    ctx.strokeStyle = g;
+    ctx.lineWidth = 1 + k * 1.6;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(to.x, to.y); ctx.stroke();
+  }
+}
+
 export function drawShots(ctx: Ctx, w: World, time: number): void {
   for (const s of w.shots) {
     const x = s.x - w.camX;
@@ -149,15 +168,21 @@ export function drawShots(ctx: Ctx, w: World, time: number): void {
     const dir = Math.sign(s.vx);
     if (s.kind === 'silk') { silk(ctx, x, y + 34, dir, time * 9 + s.id); continue; }
     if (s.kind === 'bolt') { bolt(ctx, x, y, GROUND + s.z, dir, time + s.x * 0.01); continue; }
-    ctx.fillStyle = 'rgba(6,4,7,.4)';
-    ctx.beginPath(); ctx.ellipse(x, GROUND + s.z, 18, 4, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(6,4,7,.5)';
+    ctx.beginPath(); ctx.ellipse(x, GROUND + s.z, s.kind === 'arrow' ? 32 : 20, 4.5, 0, 0, 7); ctx.fill();
+    // Estela y brillo en la punta: contra un fondo oscuro, el asta sola no se ve venir.
+    const tail = ctx.createLinearGradient(x, y, x - dir * 150, y);
+    tail.addColorStop(0, 'rgba(255,232,196,.75)'); tail.addColorStop(1, 'rgba(255,200,140,0)');
+    ctx.fillStyle = tail;
+    ctx.beginPath(); ctx.moveTo(x, y - 3.5); ctx.lineTo(x - dir * 150, y - (s.vz / s.vx) * dir * 150); ctx.lineTo(x, y + 3.5); ctx.fill();
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(dir, 1);
     if (s.kind === 'knife') ctx.rotate(time * 24);
     else ctx.translate(-33, 0);
-    drawShot(ctx, s.kind, s.kind === 'arrow' ? 66 : 20);
+    drawShot(ctx, s.kind, s.kind === 'arrow' ? 78 : 24);
     ctx.restore();
+    glow(ctx, x, y, 44, 30, 0.6);
   }
 }
 

@@ -43,7 +43,9 @@ function newCooldown(w: World, f: Fighter): number {
   const pace = f.illusion ? 1.8 : f.mood === 'doubt' ? 1.7 : KINDS[f.kind].boss && f.hp < f.maxHp * 0.5 ? 0.65 : 1;
   // El sacerdote deja respirar mientras los suyos te tienen ocupado.
   const helped = f.kind === 'priest' && w.foes.some((o) => o !== f && isFighting(o));
-  return Math.round((min + random(w) * (max - min)) * pace * (helped ? 1.7 : 1));
+  // Sin escudo, las flechas pesan más: el arquero tira menos mientras otros te tienen ocupado.
+  const crossfire = f.kind === 'archer' && !f.ally && !w.setup.veteran && w.foes.some((o) => KINDS[o.kind].keeps === undefined && o.aware && isFighting(o) && !isGone(o));
+  return Math.round((min + random(w) * (max - min)) * pace * (helped ? 1.7 : crossfire ? 1.5 : 1));
 }
 
 /** Los buenos esgrimistas leen al héroe y levantan la espada ante golpes ligeros. */

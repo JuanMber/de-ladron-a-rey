@@ -109,3 +109,18 @@ ayudaba menos de lo que me pareció en una sola pelea.
 
 Queda por ver: El Tuerto con su arquero es ahora lo más duro de la etapa para quien no lea el consejo del segundo tramo («Ve a por el arquero»).
 Lo de «Lo que cuesta entender» sigue igual, salvo el borde.
+
+## Tercera tanda: lo que costaba entender
+
+Cambios hechos después de la segunda partida. Vistos en pantalla y probados con partidas automáticas; la etapa no se ha vuelto a jugar entera.
+
+- **Brillo del arma:** dura medio segundo en vez de 0,3 y se ve desde el principio.
+- **Flechas:** más grandes, con estela y brillo en la punta. Una línea avisa de hacia dónde apunta el arquero. En la etapa de ladrón, sin escudo, tira menos
+  mientras otros te tienen ocupado.
+- **Agarrar:** si lo pulsas mientras acaba un golpe, agarra al terminar. Si no se puede, dice por qué: «Rompe antes su escudo».
+- **Sigilo:** una luz en el suelo enseña lo que ve cada centinela, unas ondas a tus pies dicen hasta dónde se te oye y una flecha avisa de que va a darse la
+  vuelta. El consejo sale cuando aparece el primero.
+- **Rematar o perdonar:** cada botón da una pista de lo que cambia, también con los jefes de las otras dos etapas.
+- **El Tuerto:** su consejo es ahora «Primero su arquero. Si no, te tendrán a tiro los dos».
+
+Siguen pendientes «El culto: te quiere muerto» y los controles de otras etapas en el título.

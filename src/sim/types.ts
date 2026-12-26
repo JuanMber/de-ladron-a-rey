@@ -167,6 +167,9 @@ export interface Drop {
   told: boolean;
 }
 
+/** Por qué no se deja agarrar: lleva escudo, es un jefe entero o no hay por dónde. */
+export type Refusal = 'shield' | 'boss' | 'beast';
+
 type At = { x: number; z: number };
 export type SimEvent =
   | { type: 'swing'; id: number; attack: AttackId } & At
@@ -181,6 +184,7 @@ export type SimEvent =
     id: number;
   } & At
   | { type: 'found' | 'spill' | 'full' | 'swap' | 'use'; id: number; item: ItemId } & At
+  | { type: 'refused'; id: number; why: Refusal } & At
   | { type: 'erupt'; kind: Hazard['kind'] } & At
   | { type: 'encounter'; index: number }
   | { type: 'clear'; index: number; unseen: boolean };

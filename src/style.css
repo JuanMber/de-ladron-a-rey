@@ -98,7 +98,11 @@ h2 { font-weight: 700; font-size: clamp(28px, 8cqh, 64px); line-height: 1; }
 #choice p { color: var(--ink); font-size: clamp(16px, 3.6cqh, 24px); text-shadow: 0 0 8px #0c080a; }
 #choice p:empty { display: none; }
 #choice div { display: flex; gap: 14px; }
-#choice button { font-size: clamp(16px, 3.6cqh, 24px); }
+#choice div { align-items: stretch; justify-content: center; max-width: 86cqw; }
+#choice button { font-size: clamp(16px, 3.6cqh, 24px); display: grid; gap: 4px; align-content: start; justify-items: center; padding: 10px 16px; width: 34cqw; height: auto; }
+#choice b { font-weight: inherit; }
+#choice small { font-size: clamp(13px, 2.7cqh, 18px); line-height: 1.2; color: #d8c4a6; text-wrap: balance; }
+#choice small:empty { display: none; }
 
 /* Mapa: los nodos van sobre la pintura; el panel, al lado o debajo. */
 #deck {

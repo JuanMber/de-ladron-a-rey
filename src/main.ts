@@ -3,7 +3,7 @@ import '@fontsource/grenze/latin-700.css';
 import '@fontsource/grenze/latin-400.css';
 import './style.css';
 import { Sound } from './audio';
-import { flee, kingCampaign, newCampaign, nextStage, nodeOf, outcomeOf, settle, setupRaid, take, veteranCampaign, type Campaign, type Realm, type Report, type TroopId } from './campaign/campaign';
+import { flee, kingCampaign, newCampaign, nextStage, nodeOf, outcomeOf, settle, setupRaid, stakes, take, veteranCampaign, type Campaign, type Realm, type Report, type TroopId } from './campaign/campaign';
 import { loadCampaign, saveCampaign } from './campaign/save';
 import { Controls } from './input';
 import { loadArt } from './render/art';
@@ -42,6 +42,8 @@ world.hero.x = 640; // En el título, el héroe posa a la derecha del texto.
 let mode: Mode = 'title';
 let touching = false;
 let hintLeft = 0;
+/** Ya se ha dado el consejo del tramo de sigilo. */
+let sneakTold = true;
 let wineTold = false;
 let furyTold = false;
 let bagShown = '';
@@ -110,14 +112,18 @@ function enter(id: LevelId, realm: Realm | null = null, troop: TroopId = 'dragon
     $('pads').classList.toggle('king', world.setup.king);
     view.load(id);
     hintLeft = 0;
+    sneakTold = true;
     wineTold = false;
     furyTold = false;
     $('btn-spare').hidden = !canSpare(world);
     const kneel = kneeling(world);
     $('choice-title').textContent = kneel.title;
     $('choice-text').textContent = kneel.text;
-    $('btn-kill').lastChild!.textContent = ` ${kneel.kill}`;
-    $('btn-spare').lastChild!.textContent = ` ${kneel.spare}`;
+    const why = stakes(c, id);
+    $('kill-word').textContent = kneel.kill;
+    $('kill-why').textContent = why.killed;
+    $('spare-word').textContent = kneel.spare;
+    $('spare-why').textContent = why.spared;
     setMode('play');
   }, 40));
 }
@@ -165,13 +171,19 @@ function advance(): void {
   if (mode === 'title') world.camX = 0;
   sound.play(world.events, world);
   for (const e of world.events) {
-    if (e.type === 'encounter') say(hintFor(world.level.id, e.index, touching));
+    // Sin nadie a la vista, el consejo de sigilo no dice nada: espera a que asome el primero.
+    if (e.type === 'encounter' && world.phase === 'prowl') sneakTold = false;
+    else if (e.type === 'encounter') say(hintFor(world.level.id, e.index, touching));
     if (e.type === 'clear') say(lessonFor(world.level.id, e.index, touching), 420);
     if (e.type === 'found') say(itemHint(e.item, touching), 360);
     if (e.type === 'furious' && !furyTold) { furyTold = true; say(furyHint(touching), 360); }
     if (e.type === 'behead') say(HEADLESS, 420);
     if (e.type === 'fiend') say(FIEND, 420);
     if (e.type === 'unmask') say(UNMASKED, 420);
+  }
+  if (!sneakTold && world.foes.some((f) => !f.aware && f.x < world.camX + 900)) {
+    sneakTold = true;
+    say(hintFor(world.level.id, world.encounter, touching), 540);
   }
   if (!wineTold && world.wine > 0 && world.phase === 'fight' && world.hero.hp < world.hero.maxHp * 0.45) {
     wineTold = true;
@@ -328,7 +340,7 @@ function bind(): void {
     view.reset();
     controls.releaseAll();
     $('btn-retry').blur();
-    say(hintFor(world.level.id, world.encounter, touching));
+    if (world.phase === 'prowl') sneakTold = false; else say(hintFor(world.level.id, world.encounter, touching));
   });
   $('btn-pause').addEventListener('click', () => { if (world.phase !== 'end') setMode(mode === 'paused' ? 'play' : 'paused'); });
   $('btn-tune').addEventListener('click', () => { togglePanel(); $('btn-tune').blur(); });

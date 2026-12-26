@@ -563,6 +563,25 @@ export function settle(before: Campaign, o: Outcome): Report {
   return { campaign: c, first, pay, news };
 }
 
+/** Qué se juega con el jefe de rodillas: una pista por cada botón. Lo cumplen `settle`, `setupRaid` y `COMPANIONS`. */
+const STAKES: Partial<Record<LevelId, Record<Fate, string>>> = {
+  callejon: { killed: 'La Guardia peleará con menos ganas, pero irá a por ti', spared: 'Te deberá un favor, y es hombre de palabra' },
+  caravana: { killed: 'Los Cuervos, sin jefe, se quebrarán antes. Irán a por ti', spared: 'Los Cuervos pagan sus deudas' },
+  mazmorras: { killed: 'Menos muertos se levantarán en la torre', spared: 'Sabe cómo cansar a Yara' },
+  aldea: { killed: 'La Compañía del Lobo peleará con menos ganas', spared: 'Dejará al general. Quizá luche por ti' },
+  puente: { killed: 'Los suyos se quebrarán antes, y no lo olvidarán', spared: 'Pagará su deuda en la fortaleza' },
+  foso: { killed: 'Tu espada se pagará más cara', spared: 'Irá derecho a la fortaleza' },
+  fortaleza: { killed: 'La Compañía del Lobo se acaba con él', spared: 'La Compañía será tuya, y él también' },
+  alcoba: { killed: 'Los conjurados pelearán con menos ganas. Los nobles te temerán', spared: 'Dará nombres: menos traidores en palacio' },
+  shamar: { killed: 'Koth, sin rey, se quebrará antes', spared: 'Un rescate, y parte de Koth vuelve a casa' },
+  trono: { killed: 'Los nobles te temerán', spared: 'Vivirá encerrado, y firmando como rey' },
+};
+export function stakes(c: Campaign, id: LevelId): Record<Fate, string> {
+  if (c.done[id] === undefined) return STAKES[id] ?? { killed: '', spared: '' };
+  // Lo que cambia el mapa se decidió la primera vez; el trato con su bando, cada vez.
+  return nodeOf(id).owner || nodeOf(id).bids ? { killed: 'Te odiarán más', spared: 'Te mirarán mejor' } : { killed: '', spared: '' };
+}
+
 /** A los hechiceros no se les perdona, así que rematarlos no es crueldad. */
 const canPardon = (id: LevelId): boolean => id !== 'torre' && id !== 'shamu';
 
