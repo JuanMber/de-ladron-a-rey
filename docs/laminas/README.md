@@ -5,7 +5,7 @@ Las referencias están en [`referencias/`](referencias). El fondo magenta lo qui
 
 Al guardar, el nombre del archivo es el que va entre paréntesis en cada título.
 
-# El bruto, vestido
+# El bruto y los clanes, vestidos
 
 ### El bruto vestido (`bruto`)
 
@@ -47,6 +47,48 @@ LIGHT: soft even light from above, seen as through a long 100 mm lens at f/11 wi
 BACKGROUND: one flat, uniform, solid magenta, exactly #FF00FF, from edge to edge, like a chroma-key screen: no texture, no gradient, no shadow, no glow, no halo. A clear strip of magenta separates every piece from the next one. Never use magenta, pink or purple inside the painting itself.
 
 AVOID: assembled full figure, extra, missing or duplicated pieces, pieces touching each other or cut by the edge, bare torso, bare shoulders, bare arms, visible abdominal muscles, black hair, black beard, weapons, text, letters, numbers, arrows, boxes, grid lines, cast shadows, blood, likeness of any real actor, wolf pelt, animal head, horns, cape, cloak, Viking costume, Santa Claus, cute or comic look, white wool, modern or fantasy-game armour, giant shoulder pads, glowing eyes.
+```
+
+### Hombre de los clanes, vestido (`clan-vestido`)
+
+Sustituye al de ahora en el puente y en el foso, porque se confundía con el Conan mercenario. La imagen 1 es él mismo, tal como está: sirve para que cada pieza caiga en su sitio.
+
+Referencias:
+
+1. [`ref-27-clan-actual`](referencias/ref-27-clan-actual.jpg)
+2. [`ref-9-juego`](referencias/ref-9-juego.jpg)
+
+Formato 1:1. Comprobar: Nada de piel desnuda salvo la cara y las manos. El verde musgo manda sobre todo lo demás. Bigote largo y mentón afeitado, sin barba. El pelo, endurecido con arcilla gris clara. Nueve piezas sueltas.
+
+```text
+Create a square 1:1 image: a cut-out puppet parts sheet for a 2D game character.
+
+IMAGE 1 IS THE TEMPLATE. Keep its layout exactly: 9 separate pieces, each one in the same position, at the same height, at the same angle and seen from the same side as in image 1. The new sheet will be animated with the same skeleton, so the pieces must line up. Take ONLY the layout from it. In image 1 this man is half naked, with a black beard and a brown kilt; in the new sheet he is a DIFFERENT man, FULLY DRESSED in thick green wool. No bare chest, no bare stomach, no bare arms, no bare legs: skin is visible only on his face and his hands.
+
+IMAGE 2 IS THE FINISHED GAME. Match its painting style only (dark classical oil technique: visible loaded brushwork, umber shadows, muted earthy colour, like a 1970s pulp paperback cover. Not photographic, not 3D, not smooth digital airbrush). Do not copy its people or its scenery.
+
+NEW CHARACTER: a WARRIOR of the wild northern hill clans, in an ancient age of swords: tall, rangy, sombre, silent, about thirty, painted for war, wrapped in the heavy checked wool of his people. He fights beside and against a hero of his own blood who is bare-chested, black-bearded and dressed in dark red, and must never be mistaken for him, not even as a silhouette: he is GREEN, WRAPPED and PAINTED, like something that has just walked out of a wet forest.
+
+TOP ROW, left to right:
+1. HEAD with neck, face in profile looking RIGHT: long bony face, hollow cheeks, pale grey eyes, a long drooping dark moustache and a clean-shaven chin, NO beard; the whole upper half of the face, from the brow to the cheekbones, painted with dull grey-blue clay; the hair stiffened with pale grey clay and swept straight back in thick hard locks like the quills of a boar, dark only at the roots. Bare-headed. The neck is wrapped in a roll of green checked wool.
+2. TORSO only, from the base of the neck to the waist, NO arms, NO head: a thick moss-green wool tunic, closed up to the neck, and over it a long heavy plaid of moss green with thin rust-orange lines, wound across the chest from the shoulder to the opposite hip and held by one large plain round bronze brooch. The armhole is filled with green cloth, no skin.
+3. HIPS and skirt only, NO legs, dressed up to its top edge, no bare skin at the waist, no thighs showing below: a wide hide belt with a rough iron buckle over the same moss-green checked wool, which hangs in heavy folds to mid-thigh, with a frayed edge.
+4. BACK PIECE alone: the loose end of the same plaid worn as a cloak, moss green with thin rust-orange lines, with a strip of brown bear fur at the shoulder, damp and frayed at the hem, hanging straight down.
+
+BOTTOM ROW, left to right, each limb hanging straight down, rounded at both ends:
+5. UPPER ARM, shoulder to elbow: a thick loose moss-green wool sleeve with one plain bronze arm-ring over the cloth. No bare skin.
+6. FOREARM with a CLOSED FIST, holding nothing: the same green sleeve bound from elbow to wrist with crossed strips of brown hide, a big bare fist with a smear of grey-blue clay on the knuckles.
+7. FOREARM with an OPEN hand: the same sleeve and strips, a big bare hand.
+8. THIGH, hip to knee: loose trousers of dark grey-green checked wool. No bare skin.
+9. LOWER LEG with the foot pointing RIGHT: the same trousers tucked into a shin wrap of brown fur and cord, over a soft hide shoe. The knee is covered.
+
+CLOTH: heavy, coarse, hand-woven, with big simple folds. The checks are large and faded, and they read as one single green mass from far away. Moss green covers at least two thirds of him; rust orange appears only as thin lines.
+
+LIGHT: soft even light from above, seen as through a long 100 mm lens at f/11 with everything sharp, thin cool edge light of a misty morning (about 6000 K). The green wool stays clearly lighter than pure black, so that he reads against dark pines and brown timber. PALETTE: #6E7A48 moss green, #434B30 green in shadow, #A3562A rust lines, #A9A595 clay hair, #6F8494 face clay, #5A4230 hide and fur, #A9744E skin.
+
+BACKGROUND: one flat, uniform, solid magenta, exactly #FF00FF, from edge to edge, like a chroma-key screen: no texture, no gradient, no shadow, no glow, no halo. A clear strip of magenta separates every piece from the next one. The outline of each piece is short and clean, with no thin hairs or threads floating over the background. Never use magenta, pink or purple inside the painting itself.
+
+AVOID: assembled full figure, extra, missing or duplicated pieces, pieces touching each other or cut by the edge, bare torso, bare shoulders, bare arms, bare thighs, bare knees, visible abdominal muscles, full beard, loose black hair, red clothes, blue clothes, hood, helmet, horned helmet, Viking costume, bagpipes, modern Scottish costume, mohawk, weapons, text, letters, numbers, arrows, boxes, grid lines, cast shadows, blood, likeness of any real actor, neon green, giant shoulder pads, glowing eyes.
 ```
 
 # Las tres etapas
@@ -1289,6 +1331,8 @@ AVOID: assembled full figure, extra, missing or duplicated pieces, pieces touchi
 ### Hombre de los clanes (`clan`)
 
 El otro bando del puente, y luchador del foso.
+
+La sustituye `clan-vestido`, al principio de esta página.
 
 Referencias:
 
