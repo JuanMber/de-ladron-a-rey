@@ -6,7 +6,7 @@ import {
   resolveAttack, setState, shielded, specOf, spend, startAttack, tick, timing, vanish,
 } from './fighter';
 import { recoverMorale, scare } from './morale';
-import { join, separate, think } from './ai';
+import { walk, join, separate, think } from './ai';
 import { LEVELS, type Encounter, type Level, type Spawn } from './levels';
 import { stepMagic, volley } from './magic';
 import { apply, fester, gather, reach, swap } from './items';
@@ -489,6 +489,22 @@ function plough(w: World): void {
   }
 }
 
+/** Si el jefe cae a tus pies, das unos pasos atrás: hay que ver a quién perdonas. Devuelve si aún andas. */
+function giveRoom(w: World): boolean {
+  const h = w.hero;
+  const boss = w.foes.find((f) => f.state === 'kneel');
+  if (!boss || w.ending) return false;
+  const mine = h.x >= boss.x ? 1 : -1;
+  // Las criaturas asoman más por delante que un hombre de rodillas.
+  const room = RULES.pardonRoom + (KINDS[boss.kind].beast ? 45 : 0);
+  const fits = (side: number): boolean => Math.abs(boss.x + side * room - w.camX - VIEW_W / 2) < VIEW_W / 2 - EDGE;
+  const side = fits(mine) ? mine : -mine;
+  if (side === mine && Math.abs(h.x - boss.x) >= room - 3) return false;
+  h.facing = h.x >= boss.x ? -1 : 1;
+  walk(h, boss.x + side * room - h.x, 0, KINDS.hero.speed);
+  return true;
+}
+
 /** Al hechicero no se le perdona: mientras viva, su magia sigue. */
 export const canSpare = (w: World): boolean => w.level.boss !== 'sorcerer' && w.level.boss !== 'warlock';
 
@@ -639,7 +655,7 @@ export function step(w: World, input: Input): void {
   if (w.phase === 'choice') {
     choose(w, input, blockPressed);
     if (h.state === 'finish' || h.state === 'attack' || h.state === 'dodge') heroAct(w, NO_INPUT);
-    else if (isFree(h) && h.state !== 'idle') setState(h, 'idle');
+    else if (isFree(h) && !giveRoom(w) && h.state !== 'idle') setState(h, 'idle');
   } else if (w.phase !== 'end' && h.hp > 0) heroAct(w, input);
   else if (isFree(h) && h.state !== 'idle') setState(h, 'idle');
 

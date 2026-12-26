@@ -303,6 +303,8 @@ export const RULES = {
   grabMiss: 30,
   holdFrames: 90,
   holdDistance: 50,
+  /** Lo que te separas de un jefe de rodillas mientras decides. */
+  pardonRoom: 140,
   finishFrames: 62,
   finishImpact: 32,
   throwDamage: 12,

@@ -240,6 +240,22 @@ describe('la araña de la torre', () => {
 });
 
 describe('la decisión', () => {
+  it('si el jefe cae a tus pies, te separas de él sin salir de la pantalla', () => {
+    for (const dx of [12, -12]) for (const at of [0, -900, 900]) {
+      const w = arena([{ kind: 'captain', dx }]);
+      const boss = w.foes[0]!;
+      if (at) { w.hero.x = w.lockX + (at < 0 ? 50 : 910); boss.x = w.hero.x + dx; }
+      kill(w, boss, 'blade');
+      run(w, 100);
+      expect([w.phase, w.hero.state, Math.abs(w.hero.x - boss.x) > 95]).toEqual(['choice', 'idle', true]);
+      expect(w.hero.x > w.camX + 20 && w.hero.x < w.camX + 940).toBe(true);
+      expect(w.hero.facing).toBe(Math.sign(boss.x - w.hero.x));
+      press(w, { grab: true });
+      run(w, 250);
+      expect(w.ending).toBe('killed');
+    }
+  });
+
   it('tus soldados se apartan del jefe vencido, estén al lado que estén', () => {
     for (const dx of [200, -200]) {
       const w = arena([{ kind: 'captain', dx }]);
