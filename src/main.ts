@@ -18,6 +18,7 @@ import { canSpare, createWorld, isDrunk, NO_INPUT, retry, sparedCount, step } fr
 import { itemIcon, MapScreen, showSpoils } from './ui/campaign';
 import { headOf } from './sim/severed';
 import { FIEND, furyHint, HEADLESS, UNMASKED, hintFor, itemHint, kneeling, lessonFor, moveList, wineHint } from './ui/hints';
+import { Turns } from './turns';
 import { buildPanel, loadTuning } from './ui/panel';
 import { bindTouch } from './ui/touch';
 
@@ -30,6 +31,8 @@ const tuning = loadTuning();
 const controls = new Controls();
 const sound = new Sound();
 const clock = new FixedStep();
+/** Con `?turnos` en la dirección, el combate espera a que le digan qué hacer. */
+const byTurns = new URLSearchParams(location.search).has('turnos');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const viewOpts = { calm, grabLabel: '[I]' };
 
@@ -261,7 +264,7 @@ function frame(now: number): void {
   if (mode !== 'loading') sound.update({ stage: campaign?.stage ?? 'ladron', world: inRaid() ? world : null });
   if (mode === 'map') view.drawMap(campaign!.stage);
   else if (mode !== 'loading') {
-    if (mode !== 'paused') for (let n = clock.advance(ms); n > 0; n--) advance();
+    if (mode !== 'paused' && !(byTurns && mode === 'play')) for (let n = clock.advance(ms); n > 0; n--) advance();
     // Quien vuelve con botín pendiente no viene de ninguna incursión: se queda el mapa detrás.
     if (mode === 'spoils' && world.phase !== 'end') view.drawMap(campaign!.stage);
     else view.draw(world);
@@ -361,6 +364,19 @@ function boot(): void {
   $('btn-war').hidden = campaign?.stage === 'mercenario';
   $('btn-king').hidden = campaign?.stage === 'rey';
   requestAnimationFrame(frame);
+}
+
+if (byTurns) {
+  const turns = new Turns(() => world, controls, advance, () => (hintLeft > 0 ? $('hint').textContent! : ''));
+  Object.assign(window, {
+    turnos: {
+      mirar: () => (mode === 'play' ? turns.look() : `Estás en: ${mode}`),
+      jugar: (orders: string, options?: object) => {
+        if (mode !== 'play') throw new Error(`Solo se juega por turnos dentro de una incursión. Estás en: ${mode}`);
+        return turns.act(orders, options);
+      },
+    },
+  });
 }
 
 if (import.meta.env.DEV) {

@@ -86,6 +86,11 @@ npm run dev
 
 En el móvil aparecen mandos táctiles.
 
+## Que juegue una IA
+
+Con `?turnos` en la dirección, el combate espera a que le digas qué hacer. Cómo se usa: [`docs/jugar-por-turnos.md`](docs/jugar-por-turnos.md).
+Primer informe hecho así: [la etapa de ladrón](docs/informes/etapa-de-ladron.md).
+
 ## Ajustar el combate
 
 Con el juego en marcha, pulsa T y mueve los deslizadores: los cambios se notan al
