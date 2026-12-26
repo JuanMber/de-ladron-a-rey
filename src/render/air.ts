@@ -130,36 +130,37 @@ export function shaft(ctx: Ctx, x: number, time: number, color: Rgb, alpha: numb
   ctx.globalCompositeOperation = 'source-over';
 }
 
-/** Primer plano: bultos casi negros a los pies de la pantalla, por debajo de donde se pelea. Pasan más deprisa que el suelo. */
-export type Clutter = 'jar' | 'barrel' | 'grass';
-const bulks = new Map<Clutter, HTMLCanvasElement>();
-function bulk(kind: Clutter): HTMLCanvasElement {
-  const old = bulks.get(kind);
-  if (old) return old;
+let tuft: HTMLCanvasElement | null = null;
+/** Una mata de hierba seca, casi a contraluz. */
+function grass(): HTMLCanvasElement {
+  if (tuft) return tuft;
   // Pequeño a propósito: al agrandarlo sale desenfocado, como lo que está pegado a la cámara.
   const [c, ctx] = makeCanvas(64, 48);
-  ctx.fillStyle = '#0b080c';
-  if (kind === 'jar') { ctx.beginPath(); ctx.moveTo(25, 10); ctx.quadraticCurveTo(31, 6, 38, 10); ctx.quadraticCurveTo(37, 15, 38, 17); ctx.bezierCurveTo(56, 22, 54, 42, 44, 48); ctx.lineTo(20, 48); ctx.bezierCurveTo(9, 42, 8, 22, 26, 17); ctx.quadraticCurveTo(26, 14, 25, 10); ctx.fill(); }
-  if (kind === 'barrel') { ctx.beginPath(); ctx.moveTo(14, 8); ctx.quadraticCurveTo(32, 4, 50, 8); ctx.quadraticCurveTo(58, 28, 52, 48); ctx.lineTo(12, 48); ctx.quadraticCurveTo(6, 28, 14, 8); ctx.fill(); }
-  if (kind === 'grass') { ctx.strokeStyle = '#120b0a'; for (let i = 0; i < 26; i++) { const x = 3 + dice(i) * 58; const h = 12 + dice(i + 0.3) * 28; const lean = (dice(i + 0.7) - 0.35) * 16; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x, 48); ctx.quadraticCurveTo(x, 48 - h * 0.6, x + lean, 48 - h); ctx.stroke(); ctx.beginPath(); ctx.ellipse(x + lean, 48 - h, 1.8, 4.2, lean * 0.04, 0, 7); ctx.fill(); } }
+  ctx.strokeStyle = ctx.fillStyle = '#120b0a';
+  ctx.lineWidth = 1.6;
+  for (let i = 0; i < 26; i++) {
+    const [x, h, lean] = [3 + dice(i) * 58, 12 + dice(i + 0.3) * 28, (dice(i + 0.7) - 0.35) * 16];
+    ctx.beginPath(); ctx.moveTo(x, 48); ctx.quadraticCurveTo(x, 48 - h * 0.6, x + lean, 48 - h); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(x + lean, 48 - h, 1.8, 4.2, lean * 0.04, 0, 7); ctx.fill();
+  }
   ctx.globalCompositeOperation = 'source-atop';
   const lit = ctx.createLinearGradient(0, 4, 0, 26);
-  lit.addColorStop(0, kind === 'grass' ? 'rgba(190,96,44,.5)' : 'rgba(96,120,150,.42)'); lit.addColorStop(1, 'rgba(0,0,0,0)');
+  lit.addColorStop(0, 'rgba(190,96,44,.5)'); lit.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = lit; ctx.fillRect(0, 0, 64, 48);
-  bulks.set(kind, c);
-  return c;
+  return tuft = c;
 }
-/** `at`: a cuánto del principio del nivel aparece cada uno, y su tamaño. */
-export function clutter(ctx: Ctx, camX: number, time: number, all: readonly (readonly [Clutter, number, number])[], depth = 1.35): void {
-  for (const [kind, at, size] of all) {
-    const w = 128 * size;
+/**
+ * Primer plano: hierba a los pies de la pantalla, por debajo de donde se pelea. Pasa más deprisa que el suelo.
+ * De cada mata, a cuánto del principio del nivel aparece y su tamaño.
+ */
+export function foreground(ctx: Ctx, camX: number, time: number, all: readonly (readonly [at: number, size: number])[], depth = 1.3): void {
+  for (const [at, size] of all) {
+    const [w, h] = [128 * size, 96 * size];
     const x = at - camX * depth;
     if (x < -w || x > VIEW_W) continue;
-    const h = 96 * size;
     // Nunca sube de la última fila en la que se pisa.
     const y = Math.max(GROUND + 118, VIEW_H - h * 0.62);
-    if (kind !== 'grass') { ctx.drawImage(bulk(kind), x, y, w, h); continue; }
     const lean = Math.sin(time * 1.2 + at) * 0.07;
-    ctx.save(); ctx.transform(1, 0, lean, 1, x - lean * (y + h), 0); ctx.drawImage(bulk(kind), 0, y, w, h); ctx.restore();
+    ctx.save(); ctx.transform(1, 0, lean, 1, x - lean * (y + h), 0); ctx.drawImage(grass(), 0, y, w, h); ctx.restore();
   }
 }

@@ -16,7 +16,10 @@ import { practising, showing, skipLessons } from './sim/lessons';
 import { troop } from './sim/allies';
 import { isFighting } from './sim/fighter';
 import { canFinish, canSpare, createWorld, grabTarget, isDrunk, NO_INPUT, retry, sparedCount, step } from './sim/world';
-import { itemIcon, MapScreen, showSpoils } from './ui/campaign';
+import { coinThumb, faceOf, heroFace, itemThumb, weaponThumb, wineThumb } from './render/thumbs';
+import { MapScreen, showSpoils } from './ui/campaign';
+import { pic } from './ui/cards';
+import { tan } from './ui/leather';
 import { headOf } from './sim/severed';
 import { CAPTIVE, PARTING, RIOT, DOZING, fireHint, FIEND, HURTS, REDTIP, SKIPPED, lessonText, praise, tipList, tipText, type TipId, furyHint, HEADLESS, QUIET, TURNED, BATTERED, CLEMENT, UNMASKED, hasDream, hintFor, itemHint, kneeling, lessonFor, moveList, shieldHint, wineHint, spiltHint, DRUNK, RINGS, stance } from './ui/hints';
 import { goalNews, linesOf, resultsOf, startNotice, wallWord } from './ui/goals';
@@ -24,7 +27,7 @@ import { isAsleep } from './sim/goals';
 import { Turns } from './turns';
 import { KILL, SPARE, TurnPanel } from './ui/turnPanel';
 import { buildPanel, loadTuning } from './ui/panel';
-import { loadScreen } from './ui/screen';
+import { buildScreen, loadScreen } from './ui/screen';
 import { bindTouch } from './ui/touch';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
@@ -99,6 +102,7 @@ function setMode(next: Mode): void {
   $('loading').hidden = next !== 'loading';
   $('nodes').hidden = next !== 'map';
   $('panel').hidden = next !== 'map';
+  $('look').hidden = true;
   $('hud').hidden = !inRaid();
   $('tools').hidden = next === 'title' || next === 'loading' || next === 'spoils';
   $('btn-pause').hidden = !inRaid();
@@ -225,6 +229,12 @@ function tip(id: TipId): void {
   say(tipText(id, touching), 420);
 }
 
+/** Los ajustes de pantalla, desde el título o desde la pausa. */
+function showLook(on: boolean): void {
+  $('look').hidden = !on;
+  $(on ? 'btn-look-ok' : mode === 'paused' ? 'btn-look2' : 'btn-look').focus({ preventScroll: true });
+}
+
 function graduated(): void { schooled = true; if (campaign && !campaign.taught) { campaign.taught = true; keep(); } }
 
 function skipSchool(): void {
@@ -333,10 +343,16 @@ const setBar = (bar: Element, k: number): void => {
   bar.setAttribute('aria-valuenow', String(Math.round(v * 100)));
 };
 
+const shown = new Map<string, string>();
+/** Cambia un hueco del marcador solo cuando cambia lo que enseña. */
+const setSlot = (id: string, key: string, html: () => string): void => { if (shown.get(id) !== key) { shown.set(id, key); $(id).innerHTML = html(); } };
+
 const setText = (id: string, text: string): void => { const el = $(id); if (el.textContent !== text) el.textContent = text; };
 
 const ORDERS: Record<Order, string> = { follow: 'Conmigo', charge: 'Cargad', hold: 'Aguantad' };
 
+/** Jefes con rostro en su lámina. */
+const FACED = new Set(Object.values(LEVELS).map((l) => l.boss));
 const heroLife = document.querySelector('.hero .life')!;
 const heroBreath = document.querySelector('.hero .breath')!;
 const boss = document.querySelector<HTMLElement>('.boss')!;
@@ -351,11 +367,11 @@ function refreshBag(): void {
   bagShown = now;
   const [first, second] = world.bag;
   $('bag').hidden = !first && !world.venom;
-  $('bag').innerHTML = (first ? `<span>${itemIcon(first)}${ITEMS[first].name}<kbd>E</kbd></span>` : '')
-    + (second ? `<span>${itemIcon(second)}${ITEMS[second].short}</span>` : '')
-    + (world.venom ? `<span>Hoja envenenada (${world.venom})</span>` : '');
+  $('bag').innerHTML = (first ? `<span class="slot">${pic(itemThumb(first))}<span>${ITEMS[first].short}</span><kbd>E</kbd></span>` : '')
+    + (second ? `<span class="slot next">${pic(itemThumb(second))}<span class="sr">${ITEMS[second].short}</span></span>` : '')
+    + (world.venom ? `<span class="slot venom"><span>Hoja envenenada: ${world.venom}</span></span>` : '');
   itemPad.hidden = !first;
-  if (first) itemPad.textContent = ITEMS[first].short;
+  if (first) itemPad.innerHTML = `${pic(itemThumb(first))}<span>${ITEMS[first].short}</span>`;
 }
 
 /** Los objetivos en marcha y, durante un rato, los que acaban de cambiar. En pausa, todos. */
@@ -372,12 +388,17 @@ function refreshHud(): void {
   setBar(heroLife, h.hp / h.maxHp);
   setBar(heroBreath, h.stamina / 100);
   heroBreath.classList.toggle('out', h.exhausted);
-  setText('arm', WEAPONS[world.weapon].name + (Number.isFinite(world.uses) ? ` (${world.uses})` : ''));
-  setText('wine', `Vino ${world.wine}${isDrunk(world) ? `, borracho (${Math.ceil((world.drunk - RULES.drunkAt) / 60)} s)` : ''}`);
+  setText('life-n', String(Math.max(0, Math.ceil(h.hp))));
+  heroLife.classList.toggle('low', h.hp > 0 && h.hp < h.maxHp * 0.3);
+  setSlot('face', nodeOf(world.level.id).stage, () => pic(heroFace(nodeOf(world.level.id).stage), 'face'));
+  const uses = Number.isFinite(world.uses) ? world.uses : null;
+  setSlot('arm', `${world.weapon}/${uses}`, () => `${pic(weaponThumb(world.weapon))}<span>${WEAPONS[world.weapon].name}</span>${uses === null ? '' : `<b class="${uses <= 12 ? 'few' : ''}">${uses}</b>`}`);
+  const tipsy = isDrunk(world) ? Math.ceil((world.drunk - RULES.drunkAt) / 60) : 0;
+  setSlot('wine', `${world.wine}/${tipsy}`, () => `${pic(wineThumb())}<span class="sr">Vino</span><b class="${world.wine ? '' : 'few'}">${world.wine}</b>${tipsy ? `<span>Borracho, ${tipsy} s</span>` : ''}`);
   $('wine').classList.toggle('drunk', isDrunk(world));
   setText('stance', stance(world));
   $('gold').hidden = world.setup.king || !campaign;
-  if (campaign) setText('gold', `Oro ${purse()}`);
+  if (campaign) setSlot('gold', String(purse()), () => `${pic(coinThumb())}<span class="sr">Oro</span><b>${purse()}</b>`);
   const [at, all] = [Math.min(world.encounter + 1, world.level.encounters.length), world.level.encounters.length];
   setText('way', at === all ? `Pelea ${at} de ${all}: la última` : `Pelea ${at} de ${all}`);
   const { king } = world.setup;
@@ -397,6 +418,7 @@ function refreshHud(): void {
   const chief = headOf(world) ?? world.foes.find((f) => KINDS[f.kind].boss && !f.illusion && isFighting(f));
   boss.hidden = !chief || world.phase !== 'fight';
   if (chief) {
+    setSlot('boss-face', chief.kind, () => (FACED.has(chief.kind) ? pic(faceOf(chief.kind), 'face') : ''));
     setText('boss-name', KINDS[chief.kind].name);
     setBar(boss.querySelector('.bar')!, chief.hp / chief.maxHp);
   }
@@ -455,7 +477,8 @@ function bind(): void {
     // Escribiendo una orden, las teclas son letras.
     if (e.target instanceof HTMLInputElement && e.target.type === 'text') return;
     if (e.code === 'Escape' || e.code === 'KeyP') {
-      if (!$('tune').hidden && e.code === 'Escape') togglePanel(false);
+      if (!$('look').hidden) showLook(false);
+      else if (!$('tune').hidden && e.code === 'Escape') togglePanel(false);
       else if (mode === 'play' && !over()) setMode('paused');
       else if (mode === 'paused') setMode('play');
       return;
@@ -498,6 +521,10 @@ function bind(): void {
   }
   $('btn-resume').addEventListener('click', () => { sound.unlock(); setMode('play'); });
   $('btn-tips').addEventListener('click', () => showTips());
+  $('btn-look').addEventListener('click', () => showLook(true));
+  $('btn-look2').addEventListener('click', () => showLook(true));
+  $('btn-look-ok').addEventListener('click', () => showLook(false));
+  buildScreen($('look-options'), viewOpts.screen);
   $('btn-skip').addEventListener('click', () => { $('btn-skip').blur(); skipSchool(); turnPanel?.refresh(); });
   $('btn-skip2').addEventListener('click', () => { setMode('play'); skipSchool(); });
   confirmFirst('btn-flee', 'Pierdes el botín. ¿Huir?', leaveRaid);
@@ -530,6 +557,7 @@ function bind(): void {
 }
 
 function boot(): void {
+  tan(document.documentElement);
   view = new View($<HTMLCanvasElement>('screen'), viewOpts);
   view.load('callejon');
   view.onLightning = () => { if (inRaid()) sound.thunder(); };

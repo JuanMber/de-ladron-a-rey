@@ -1,7 +1,7 @@
 import { LEVELS } from '../sim/levels';
 import { VIEW_W } from '../sim/world';
 import { art } from './art';
-import { clutter, mist, splashes, swaying, type Clutter, type Sway } from './air';
+import { mist, splashes, swaying, type Sway } from './air';
 import { flicker, glow, lamp } from './blaze';
 import { detail } from './look';
 import { warmPuppets } from './puppet';
@@ -23,9 +23,6 @@ const CLOTH: readonly Sway[] = [
   { x: 1207, y: 206, w: 232, h: 86, held: 'top', reach: 3 }, { x: 1846, y: 92, w: 108, h: 146, held: 'top', reach: 6 },
   { x: EAST + 950, y: 222, w: 254, h: 68, held: 'top', reach: 3 }, { x: EAST + 1294, y: 172, w: 66, h: 82, held: 'top', reach: 3 },
   { x: EAST + 1430, y: 62, w: 300, h: 178, held: 'bottom', reach: 3 }, { x: EAST + 1728, y: 66, w: 136, h: 164, held: 'bottom', reach: 6, pace: 1.7 },
-];
-const CLUTTER: readonly (readonly [Clutter, number, number])[] = [
-  ['barrel', 140, 0.8], ['jar', 236, 0.62], ['jar', 1420, 0.74], ['barrel', 2380, 0.86], ['jar', 2482, 0.6], ['jar', 3560, 0.7], ['barrel', 4700, 0.8], ['jar', 5600, 0.72], ['jar', 5690, 0.56],
 ];
 
 export function paintAlley(density: number): Scene {
@@ -51,7 +48,6 @@ export function paintAlley(density: number): Scene {
   return {
     stormy: true,
     front(ctx, camX, time) {
-      if (detail.fine) clutter(ctx, camX, time, CLUTTER);
       rain(ctx, camX, time);
       vignette(ctx);
     },

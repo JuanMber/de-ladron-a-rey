@@ -430,7 +430,7 @@ export class View {
     const flash = this.fx.flashes.get(f.id) ?? 0;
     const reaction = w.tuning.reaction;
     const shiver = a.jolt && a.jolt.how !== 'stopped' ? (a.jolt.heavy ? FEEL.tremble.heavy : FEEL.tremble.light) * reaction * Math.min(1, w.hitstop / 5) : 0;
-    const jolt = this.opts.calm ? 0 : w.hitstop % 2 ? shiver : -shiver;
+    const jolt = !this.opts.screen.intense ? 0 : w.hitstop % 2 ? shiver : -shiver;
     ctx.save();
     ctx.translate(f.x - w.camX + jolt, GROUND + f.z - (f.kind === 'hero' ? f.lift : 0));
     // Borracho, se bambolea sobre los pies.

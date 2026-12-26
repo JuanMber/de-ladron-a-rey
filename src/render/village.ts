@@ -4,7 +4,7 @@ import { VIEW_W } from '../sim/world';
 import { art } from './art';
 import { blaze, flicker, glow, lamp } from './blaze';
 import { puff, PUFFS, stampAt } from './brush';
-import { clutter, mist, swaying, type Clutter, type Sway } from './air';
+import { foreground, mist, swaying, type Sway } from './air';
 import { detail } from './look';
 import { dusk, hearth, paintTrail, prop, shadow, type Box } from './outdoor';
 import { makeCanvas } from './paint';
@@ -42,7 +42,7 @@ const village = (): HTMLCanvasElement => pieces ??= dusk(art('aldea'), [[76, 486
 
 /** Las espigas, que el viento peina. Donde hay valla delante, solo lo que asoma por encima. */
 const EARS: readonly Sway[] = PLACES.filter(([name]) => name === 'wheat').map(([, x]) => ({ x, y: GROUND - 108, w: 226, h: x === 320 ? 92 : 34, held: 'bottom', reach: 6, pace: 1.6 }));
-const GRASS: readonly (readonly [Clutter, number, number])[] = [40, 150, 900, 1010, 1130, 2200, 2310, 3300, 3420, 4300, 4420, 5100].map((x, i) => ['grass', x, 0.8 + (i % 3) * 0.16]);
+const GRASS: readonly (readonly [number, number])[] = [40, 150, 900, 1010, 1130, 2200, 2310, 3300, 3420, 4300, 4420, 5100].map((x, i) => [x, 0.8 + (i % 3) * 0.16]);
 
 export function paintVillage(density: number): Scene {
   warmPuppets('aldea');
@@ -75,7 +75,7 @@ export function paintVillage(density: number): Scene {
       for (const x of HEARTHS) hearth(ctx, x - camX, time + x);
     },
     front(ctx, camX, time) {
-      if (detail.fine) clutter(ctx, camX, time, GRASS, 1.3);
+      if (detail.fine) foreground(ctx, camX, time, GRASS);
       motes(ctx, camX, time, '#f0b878', 34, 14);
       vignette(ctx);
     },

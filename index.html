@@ -14,17 +14,18 @@
 
     <div id="hud" hidden>
       <div class="hero">
-        <div class="bar life" role="meter" aria-label="Vida" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div>
+        <span id="face" class="medal"></span>
+        <div class="bar life" role="meter" aria-label="Vida" aria-valuemin="0" aria-valuemax="100"><i></i><b></b><span id="life-n"></span></div>
         <div class="bar breath" role="meter" aria-label="Estamina" aria-valuemin="0" aria-valuemax="100"><b></b></div>
         <div class="bar breath fury" role="meter" aria-label="Furia" aria-valuemin="0" aria-valuemax="100" hidden><b></b></div>
         <span id="stance"></span>
-        <p class="kit"><span id="arm"></span><span id="wine"></span><span id="gold" hidden></span></p>
-        <p id="bag" class="kit" hidden></p>
+        <div class="kit"><span id="arm" class="slot"></span><span id="wine" class="slot"></span><span id="bag" class="slots" hidden></span><span id="gold" class="slot" hidden></span></div>
         <p id="order" class="kit" hidden></p>
         <p id="way" class="kit"></p>
         <ul id="goals" aria-label="Objetivos"></ul>
       </div>
       <div class="boss" hidden>
+        <span id="boss-face" class="medal"></span>
         <span id="boss-name"></span>
         <div class="bar life" role="meter" aria-label="Vida del jefe" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div>
       </div>
@@ -35,7 +36,7 @@
     <section id="title" class="sheet">
       <h1>De ladrón a rey</h1>
       <p class="sub">Conan, de los tejados de Zamora al trono de Aquilonia</p>
-      <div class="row"><button id="btn-start" class="go" type="button" disabled>Pintando el cielo</button><button id="btn-new" type="button" hidden>Nueva partida</button><button id="btn-war" type="button">Empezar de mercenario</button><button id="btn-king" type="button">Empezar de rey</button></div>
+      <div class="row"><button id="btn-start" class="go" type="button" disabled>Pintando el cielo</button><button id="btn-new" type="button" hidden>Nueva partida</button><button id="btn-war" type="button">Empezar de mercenario</button><button id="btn-king" type="button">Empezar de rey</button><button id="btn-look" type="button">Pantalla</button></div>
       <p class="turn">Gira el móvil para verlo más grande.</p>
       <dl class="keys">
         <div><dt>Moverse</dt><dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dd></div>
@@ -53,12 +54,18 @@
 
     <section id="paused" class="sheet" hidden>
       <h2>En pausa</h2>
-      <div class="row"><button id="btn-resume" class="go" type="button">Seguir</button><button id="btn-tips" type="button">Consejos</button><button id="btn-skip2" type="button" hidden>Saltar la lección</button><button id="btn-flee" type="button">Huir al mapa</button></div>
+      <div class="row"><button id="btn-resume" class="go" type="button">Seguir</button><button id="btn-tips" type="button">Consejos</button><button id="btn-look2" type="button">Pantalla</button><button id="btn-skip2" type="button" hidden>Saltar la lección</button><button id="btn-flee" type="button">Huir al mapa</button></div>
       <p class="small">Si huyes, pierdes el botín del final. Lo peleado y las monedas son tuyos: al volver sigues por esta pelea.</p>
       <ul id="aims" class="aims" aria-label="Objetivos"></ul>
       <dl id="moves" class="moves"></dl>
       <p id="rings" class="small"></p>
       <ul id="tips" class="tips" hidden></ul>
+    </section>
+
+    <section id="look" class="sheet" hidden>
+      <h2>Pantalla</h2>
+      <div id="look-options"></div>
+      <button id="btn-look-ok" class="go" type="button">Volver</button>
     </section>
 
     <section id="fallen" class="sheet" hidden>
