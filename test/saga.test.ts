@@ -49,7 +49,7 @@ describe('tu historia', () => {
     for (const c of [newCampaign(), veteranCampaign(), kingCampaign(), nextStage(live(newCampaign(), 'killed').stage === 'rey' ? { ...newCampaign(), done: { torre: 'killed' } } : newCampaign())]) {
       for (const s of [...opening(c), ...ending(c)]) {
         expect(s.lines.join('').length, s.title).toBeGreaterThan(20);
-        if (s.at.startsWith('mapa-')) continue;
+        if (s.at.startsWith('mapa-') || s.at.startsWith('cuadro-')) continue;
         expect(s.x!, s.at).toBeLessThan(LEVELS[s.at as LevelId].encounters[0]!.x - 100);
       }
     }

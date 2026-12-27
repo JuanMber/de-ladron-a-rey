@@ -7,7 +7,7 @@ import { Desk } from './beta/desk';
 import { TRIAL } from './beta/profile';
 import { changesOf, variantsFrom } from './beta/variants';
 import { flee, kingCampaign, newCampaign, nextStage, nodeOf, outcomeOf, settle, setupRaid, skipTo, stakes, startOf, take, veteranCampaign, type Campaign, type Realm, type Report, type StageId, type TroopId } from './campaign/campaign';
-import { ending, opening, type Slide } from './campaign/saga';
+import { ending, opening, type Painting, type Slide } from './campaign/saga';
 import { loadCampaign, saveCampaign } from './campaign/save';
 import { Controls } from './input';
 import { forPad, namesOf, PadReader, type Nav } from './pad';
@@ -20,7 +20,7 @@ import type { GoalId, Hurt, LessonId, Order, World } from './sim/types';
 import { practising, showing, skipLessons } from './sim/lessons';
 import { forces } from './sim/allies';
 import { isFighting } from './sim/fighter';
-import { canFinish, canSpare, createWorld, grabTarget, isDrunk, NEXT_ORDER, NO_INPUT, retry, step, VIEW_W } from './sim/world';
+import { canFinish, canSpare, CLAN, createWorld, grabTarget, isDrunk, NEXT_ORDER, NO_INPUT, retry, step, VIEW_W } from './sim/world';
 import { faceOf, heroFace, iconThumb, itemThumb, weaponThumb } from './render/thumbs';
 import { MapScreen, showSpoils } from './ui/campaign';
 import { pic } from './ui/cards';
@@ -60,6 +60,7 @@ const viewOpts: ViewOptions = { calm, grabLabel: 'I', screen: loadScreen(calm), 
 /** La estampa que se está contando, y si detrás va un mapa o un decorado. */
 let story: Story | null = null;
 let storyMap: StageId | null = null;
+let painting: Painting | null = null;
 
 let campaign: Campaign | null = loadCampaign();
 /** Con `?pelea=4`, quien prueba el juego en otro navegador sigue por donde iba. */
@@ -204,7 +205,7 @@ function setMode(next: Mode): void {
   controls.releaseAll();
   clock.reset();
   $('title').hidden = next !== 'title';
-  if (next !== 'story') { story = null; storyMap = null; $('story').hidden = true; }
+  if (next !== 'story') { story = null; storyMap = null; painting = null; $('story').hidden = true; }
   $('paused').hidden = next !== 'paused';
   $('loading').hidden = next !== 'loading';
   $('nodes').hidden = next !== 'map';
@@ -255,7 +256,8 @@ function tell(slides: readonly Slide[], close: string, then: () => void, other?:
   setMode('story');
   story = tellStory($('story'), slides, close, (s) => {
     storyMap = s.at.startsWith('mapa-') ? s.at.slice(5) as StageId : null;
-    if (storyMap) return;
+    painting = s.at.startsWith('cuadro-') ? s.at as Painting : null;
+    if (storyMap || painting) return;
     const id = s.at as LevelId;
     world = createWorld(1, tuning, LEVELS[id], setupRaid(campaign!, id));
     world.hero.x = s.x ?? 420;
@@ -551,7 +553,7 @@ const setText = (id: string, text: string): void => { const el = $(id); if (el.t
 const ORDERS: Record<Order, string> = { follow: 'Conmigo', charge: 'Cargad', hold: 'Aguantad' };
 
 /** Jefes con rostro en su lámina. */
-const FACED = new Set(Object.values(LEVELS).map((l) => l.boss));
+const FACED = new Set(Object.values(LEVELS).flatMap((l) => [l.boss, CLAN[l.boss]]));
 const heroLife = document.querySelector('.hero .life')!;
 const heroBreath = document.querySelector('.hero .breath')!;
 const boss = document.querySelector<HTMLElement>('.boss')!;
@@ -573,9 +575,14 @@ function refreshBag(): void {
   if (first) itemPad.innerHTML = `${pic(itemThumb(first))}<span>${ITEMS[first].short}</span>`;
 }
 
+/** De rey hay mucho que contar a la izquierda. Ya metidos en la pelea, sobre la escena queda solo lo que manda; lo demás, en pausa. */
+const upright = matchMedia('(max-aspect-ratio: 1/1)');
+const crowded = (): boolean => world.setup.king && world.phase === 'fight' && world.phaseT > 300 && !upright.matches;
+
 /** Los objetivos en marcha y, durante un rato, los que acaban de cambiar. En pausa, todos. */
 function goalList(all = false): string {
-  const rows = linesOf(world).filter((g) => all || g.state === 'open' || (settled[g.id] !== undefined && world.frame - settled[g.id]! < 360)).map((g) =>
+  const calm = !all && crowded();
+  const rows = linesOf(world).filter((g) => all || ((!(calm && !g.main && !g.hot && g.state === 'open')) && (g.state === 'open' || (settled[g.id] !== undefined && world.frame - settled[g.id]! < 360)))).map((g) =>
     `<li class="${g.state}${g.main ? ' main' : ''}${g.hot ? ' hot' : ''}">${g.text}${g.bar === undefined ? '' : `<i class="gauge"><b style="width:${Math.ceil(g.bar * 100)}%"></b></i>`}</li>`);
   const wall = all ? '' : wallWord(world);
   return rows.join('') + (wall ? `<li>${wall}</li>` : '');
@@ -599,7 +606,9 @@ function refreshHud(): void {
   $('gold').hidden = world.setup.king || !campaign;
   if (campaign) setSlot('gold', String(purse()), () => `${pic(iconThumb('monedas'))}<span class="sr">Oro</span><b>${purse()}</b>`);
   const [at, all] = [Math.min(world.encounter + 1, world.level.encounters.length), world.level.encounters.length];
-  setText('way', at === all ? `Pelea ${at} de ${all}: la última` : `Pelea ${at} de ${all}`);
+  // Con el móvil de pie, al lado van las órdenes: no cabe nada más.
+  setText('way', at === all && !(world.setup.king && upright.matches) ? `Pelea ${at} de ${all}: la última` : `Pelea ${at} de ${all}`);
+  $('way').hidden = crowded();
   const { king } = world.setup;
   refreshBag();
   heroFury.hidden = !king;
@@ -658,13 +667,13 @@ function frame(now: number): void {
   if (mode === 'map') view.drawMap(campaign!.stage);
   else if (mode === 'story') {
     for (let n = clock.advance(ms); n > 0; n--) step(world, NO_INPUT);
-    if (storyMap) view.drawMap(storyMap); else view.draw(world);
+    if (storyMap) view.drawMap(storyMap); else if (painting) view.drawPicture(painting); else view.draw(world);
   }
   else if (mode !== 'loading') {
     if (mode !== 'paused' && !(byTurns && mode === 'play')) for (let n = clock.advance(ms); n > 0; n--) advance();
     // Quien vuelve con botín pendiente no viene de ninguna incursión: se queda el mapa detrás.
     if (mode === 'spoils' && world.phase !== 'end') view.drawMap(campaign!.stage);
-    else { if (mode === 'play') view.pace.tick(ms); view.draw(world); }
+    else { if (mode === 'play') view.pace.tick(ms); if (mode === 'title') view.drawPicture('portada'); else view.draw(world); }
     refreshHud();
     if (mode === 'play') turnPanel?.refresh();
   }

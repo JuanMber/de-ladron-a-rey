@@ -1467,7 +1467,7 @@ AVOID: assembled full figure, extra, missing or duplicated pieces, pieces touchi
 
 ### Murtagh, caudillo de los clanes (`murtagh`)
 
-Jefe del puente cuando luchas por la Corona.
+Jefe del puente cuando luchas por la Corona. La del juego es una edición de esta: «Murtagh, de claro», al final.
 
 Referencias:
 
@@ -2653,4 +2653,149 @@ Keep the lower right corner and the sky quiet and dark: buttons go there.
 LIGHT: night, cold blue-grey from above, small warm 2200 K lights below. Lens feel 50 mm, f/11, everything sharp. PALETTE: #12141C, #3A2C2E, #6A4A3A, #C9883E, jewels in small touches.
 
 AVOID: European castle, crenellations, pointed roofs, people, text, labels, place names, compass, parchment, borders, frame, bright neon green.
+```
+
+## Segunda tanda: caras, cuadros y cielos
+
+Hechas como ediciones de láminas del juego, a 2K.
+
+### Murtagh, de claro (`murtagh`)
+
+Con pieles oscuras y melena negra se confundía con el héroe. Sustituye a la lámina de arriba.
+
+Referencias: la propia lámina de Murtagh.
+
+Formato 1:1. Comprobar: que cada pieza siga en su sitio.
+
+```text
+Edit this cut-out puppet parts sheet. Keep the exact layout: the same 9 separate pieces, each at the same position, size, angle and outline, same dark classical oil painting style with visible brushwork, same flat magenta #FF00FF background. Only recolour and re-dress the character, a huge old war chief of the northern hill clans:
+- HEAD: long mane and big braided beard become faded copper red streaked with grey, bone beads instead of cords. Two broad diagonal stripes of pale blue woad war paint across the cheek and brow. Same face, same headband.
+- TORSO: the dark leather breastplate becomes a thick sleeveless vest of pale cream and light grey wolf fur, with the same diagonal leather strap across it and the same bronze torque.
+- HIPS: same belt and disc, the kilt becomes pale grey-green wool trimmed with light fur.
+- CLOAK: pale cream and light grey wolf fur, long and thick.
+- UPPER ARM: same bare arm and bronze rings, with two bands of blue woad paint on the shoulder.
+- FOREARMS and hands: same bracers but light tan hide with pale fur cuffs.
+- THIGH: same bare thigh, unchanged.
+- LOWER LEG: same boot, with pale cream fur legging.
+No weapons, no text, no extra pieces, no pink or purple in the painting, no shadows on the background.
+```
+
+### Caras de dolor y de furia (`caras-1` a `caras-5`)
+
+Cada cabeza del juego, dos veces: arriba con dolor, abajo con furia. `tools/arte.py` las reúne en `caras`. Este es el texto común; en cada hoja cambia el número de cabezas y la línea de las rarezas (la máscara, la cobra, las pieles de lobo y el simio no cambian; el muerto no tiene párpados).
+
+Referencias: una hoja con las cabezas de siempre, cada una repetida arriba y abajo sobre magenta.
+
+Formato 16:9. Comprobar: que la silueta no se mueva y que la cara se lea en pequeño.
+
+```text
+Edit this sheet of 10 character heads: 5 characters, each shown twice (top row and bottom row). Keep every head at exactly the same position, size, angle and outline, the same helmet, plume, headband, hair, beards, scars, clothes and colours, the same oil painting style and the same flat magenta #FF00FF background. Change ONLY the facial expression.
+- TOP ROW, all 5: PAIN. Just struck hard: eyes squeezed shut, brow crumpled, teeth clenched and bared in a grimace.
+- BOTTOM ROW, all 5: FURY. Roaring battle cry: mouth wide open showing teeth, eyes wide and blazing, brows pulled down hard, nose wrinkled.
+The withered undead in the second column has no eyelids: in the top row its green eyes go dim and its jaw is twisted to one side, in the bottom row its jaw hangs wide open and its green eyes burn bright.
+The expressions must be strong and readable at small size. No blood, no text, no extra heads.
+```
+
+### Llegada a Zamora (`cuadro-llegada`)
+
+Abre la etapa de ladrón.
+
+Referencias: las tres edades del héroe y el mapa de Zamora.
+
+Formato 16:9. Comprobar: que el tercio de abajo aguante el texto encima.
+
+```text
+Paint a wide story illustration for a sword-and-sorcery game, in the same dark classical oil technique as the images: visible loaded brushwork, deep umber shadows, like a 1970s pulp paperback cover. One single scene, no panels.
+SUBJECT: only the LEFTMOST young warrior of image 1 (black square-cut mane, bare torso with one diagonal strap, ragged brown loincloth, boots, old sword). He is seen from behind, three-quarter back view, standing on a rocky rise in the right third of the picture, a small bundle on his shoulder, sword at his side, looking at the city.
+PLACE: the walled desert city of image 2 below him at nightfall, hundreds of lit windows, and the tall pale cylindrical tower with a jewelled rim rising in the left-centre against a stormy blue sky with a last orange streak at the horizon.
+MOOD: arrival, ambition, a poor man before a rich city. Cold blue dusk, warm small lights.
+COMPOSITION: low horizon, everything important in the upper two thirds; the bottom third is dark empty rock and shadow. No text, no logo, no frame, no other people nearby, no likeness of any real actor.
+```
+
+### Mercenario (`cuadro-mercenario`)
+
+Abre la etapa de mercenario.
+
+Referencias: las tres edades del héroe y el cielo de la frontera.
+
+Formato 16:9. Comprobar: que el tercio de abajo aguante el texto encima.
+
+```text
+Paint a wide story illustration for a sword-and-sorcery game, in the same dark classical oil technique as the images: visible loaded brushwork, deep umber shadows, like a 1970s pulp paperback cover. One single scene, no panels.
+SUBJECT: only the MIDDLE warrior of image 1 (bearded, black hair tied back, leather harness with bronze disc, studded leather skirt, red cape, round red wooden shield with iron rim, sword). He walks toward the viewer in the right-centre, shield on his arm, sword resting on his shoulder, tired and hard, ahead of a long column of weary mercenaries with spears and plain torn banners that fades into the mist behind him.
+PLACE: a muddy frontier road through bare hills, crows, a burnt farm far away on the left with a thin line of smoke.
+MOOD: ten years of war sold by the day. Cold grey dawn, pale mist, one weak band of yellow light on the horizon.
+COMPOSITION: figures in the upper two thirds; the bottom third is dark mud and shadow. No text, no logo, no emblem on the banners, no frame, no likeness of any real actor.
+```
+
+### La corona (`cuadro-corona`)
+
+Abre la etapa de rey.
+
+Referencias: las tres edades del héroe y la sala del trono.
+
+Formato 16:9. Comprobar: que el tercio de abajo aguante el texto encima.
+
+```text
+Paint a wide story illustration for a sword-and-sorcery game, in the same dark classical oil technique as the images: visible loaded brushwork, deep umber shadows, like a 1970s pulp paperback cover. One single scene, no panels.
+SUBJECT: only the RIGHTMOST warrior of image 1 (bearded, black mane, thin gold band, steel breastplate with a gold lion disc, red cape, studded leather skirt). He stands on the steps before the throne in the right-centre, front three-quarter view, holding a heavy gold crown in both hands and looking down at it, wary, not triumphant. He has not put it on. His sword leans against the throne.
+PLACE: the throne room of image 2, seen wide: stone walls, tall bronze braziers, long banners with a gold lion. On the left, in shadow, a crowd of nobles and soldiers seen from behind, kneeling.
+MOOD: the weight of the crown. One shaft of golden light from a high window falls on him, the rest is deep red-brown gloom.
+COMPOSITION: important things in the upper two thirds; the bottom third is dark steps and shadow. No text, no logo, no frame, no likeness of any real actor.
+```
+
+### El final (`cuadro-final`)
+
+Cierra la historia.
+
+Referencias: las tres edades del héroe.
+
+Formato 16:9. Comprobar: que el tercio de abajo aguante el texto encima.
+
+```text
+Paint a wide story illustration for a sword-and-sorcery game, in the same dark classical oil technique as the image: visible loaded brushwork, deep umber shadows, like a 1970s pulp paperback cover. One single scene, no panels.
+SUBJECT: the RIGHTMOST warrior of image 1 grown old: grey in the black mane and beard, gold crown on his head, red cape over his shoulders. He stands alone at night on a high palace terrace in the right third, side view facing left, one hand on the stone balustrade, the other holding a notched old plain sword, looking at the horizon.
+PLACE: below, the sleeping towers and roofs of a great western city in blue moonlight; far away, bare mountains under a huge starry sky. Behind him, a doorway with warm candle light.
+MOOD: nostalgia, he would trade the crown for the open road. Cold blue night against a small warm light on his back.
+COMPOSITION: wide empty sky on the left; the bottom third is dark stone and shadow. No text, no logo, no frame, no other people, no likeness of any real actor.
+```
+
+### Portada (`portada`)
+
+Detrás del título: la mitad izquierda, oscura y vacía.
+
+Referencias: las tres edades del héroe y el mapa de Zamora.
+
+Formato 16:9. Comprobar: que el título se lea sobre la mitad izquierda.
+
+```text
+Paint the wide cover illustration of a sword-and-sorcery game, in the same dark classical oil technique as the images: visible loaded brushwork, deep umber shadows, like a 1970s pulp paperback cover. One single scene, no panels.
+SUBJECT: only the LEFTMOST young warrior of image 1 (black square-cut mane, bare torso with one diagonal strap, ragged brown loincloth, boots, long straight sword). He crouches on the edge of a clay rooftop in the right third of the picture, large, front three-quarter view, sword drawn low and ready, hair blown by the wind, staring down to the left like a hunting panther.
+PLACE: flat rooftops of the old desert city of image 2 in a night storm; behind him the immense pale cylindrical tower with a jewelled rim, glowing faintly, and a lightning bolt splitting blue-black clouds.
+MOOD: danger and appetite. Cold blue storm light, warm orange lamplight from below on his skin.
+COMPOSITION: the whole LEFT HALF is quiet and very dark, only dim rooftops and cloud, so that a title can go over it. No text, no letters, no logo, no frame, no other people, no likeness of any real actor.
+```
+
+### Cielo del alba (`cielo-alba`)
+
+El amanecer frío del puente; teñido de oro, también la tarde de la aldea.
+
+Referencias: `cielo-frontera`.
+
+Formato 16:9. Comprobar: que no haya tierra ni sol.
+
+```text
+Paint a new sky backdrop for a 2D game in exactly the same oil painting style and brushwork as this image. ONLY SKY, no land, no horizon line, no trees, no birds, no sun disc. A cold early dawn over a river: layered pale blue-grey and slate mist clouds, soft and horizontal, a faint silver and very pale yellow glow low in the picture, darker blue-grey at the top. No orange, no red, no brown. Even detail from edge to edge. No text, no frame.
+```
+
+### Cielo enfermo (`cielo-enfermo`)
+
+El de la llanura de Shamu.
+
+Referencias: `cielo-frontera`.
+
+Formato 16:9. Comprobar: que no haya tierra ni rayos.
+
+```text
+Paint a new sky backdrop for a 2D game in exactly the same oil painting style and brushwork as this image. ONLY SKY, no land, no horizon line, no trees, no birds, no sun disc. A sky sick with sorcery over a battlefield: heavy churning clouds in bruised olive green and dirty black-green, torn open in long gaps that glow a poisonous sulphur yellow-green, brightest low in the picture, darkest at the top. No orange, no red, no blue. Even detail from edge to edge. No text, no frame, no lightning.
 ```

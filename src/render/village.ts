@@ -3,13 +3,14 @@ import type { Ward } from '../sim/types';
 import { VIEW_W } from '../sim/world';
 import { art } from './art';
 import { blaze, flicker, glow, lamp } from './blaze';
+import { distant } from './fortress';
 import { puff, PUFFS, stampAt } from './brush';
 import { foreground, mist, swaying, type Sway } from './air';
 import { detail, FONT, INK } from './look';
 import { dusk, hearth, paintTrail, prop, shadow, type Box } from './outdoor';
 import { makeCanvas } from './paint';
 import { warmPuppets } from './puppet';
-import { GROUND, inChunks, motes, type Scene, vignette } from './scene';
+import { GROUND, inChunks, motes, regrade, type Scene, VIEW_H, vignette } from './scene';
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -46,8 +47,12 @@ const GRASS: readonly (readonly [number, number])[] = [40, 150, 900, 1010, 1130,
 
 export function paintVillage(density: number): Scene {
   warmPuppets('aldea');
-  const sky = art('cielo-frontera');
-  const fields = art('campos');
+  // Tarde dorada. Según arde el granero, el cielo y la aldea entera se vuelven rojos.
+  const sky = distant(art('cielo-alba'), 'rgba(150,92,34,.42)', 'rgba(255,196,96,.12)', 'rgba(232,166,74,.86)');
+  const fields = distant(art('campos'), 'rgba(226,164,74,.2)', 'rgba(70,40,14,.16)');
+  const blood = distant(art('cielo-frontera'), 'rgba(70,10,10,.35)', 'rgba(255,60,20,.16)');
+  let heat = 0;
+  let aim = 0;
   const ground = art('suelo-aldea');
   const fieldsH = 292;
   const fieldsW = (fields.width * fieldsH) / fields.height;
@@ -57,14 +62,18 @@ export function paintVillage(density: number): Scene {
     for (const x of HEARTHS) shadow(ctx, x - 80, 160);
     const w = BARN[2] * BARN_SIZE;
     shadow(ctx, LEVELS.aldea.ward! - w / 2 - 8, w + 16);
+    regrade(ctx, '#f2c987', 'soft-light', 0.62);
   });
   const ears = swaying(near, EARS);
   return {
     stormy: false,
+    heat(burnt) { aim = Math.min(1, burnt * 1.5); },
     draw(ctx, camX, time) {
       const p = Math.min(1, camX / (LEVEL_W - VIEW_W));
       // El resplandor del ocaso queda justo encima de las colinas.
       ctx.drawImage(sky, 20 + p * 230, 190, 1230, 370, 0, 0, VIEW_W, 232);
+      heat += (aim - heat) * 0.03;
+      if (heat > 0.01) { ctx.globalAlpha = heat; ctx.drawImage(blood, 20 + p * 230, 190, 1230, 370, 0, 0, VIEW_W, 232); ctx.globalAlpha = 1; }
       // El sol, ya detrás de las colinas: enciende el horizonte y tarda en irse.
       if (detail.fine) glow(ctx, 640 - p * 260, 206, 1150, 250, 0.2 + 0.02 * Math.sin(time * 0.4));
       const off = (camX * 0.3) % fieldsW;
@@ -76,7 +85,11 @@ export function paintVillage(density: number): Scene {
     },
     front(ctx, camX, time) {
       if (detail.fine) foreground(ctx, camX, time, GRASS);
-      motes(ctx, camX, time, '#f0b878', 34, 14);
+      if (heat > 0.01) {
+        ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = heat * 0.5; ctx.fillStyle = '#e8694a'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+        ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+      }
+      motes(ctx, camX, time, heat > 0.4 ? '#ff8a4a' : '#f6d08a', 34, 14 + heat * 30);
       vignette(ctx);
     },
   };

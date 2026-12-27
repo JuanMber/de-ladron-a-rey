@@ -14,6 +14,8 @@ export interface Scene {
   stormy: boolean;
   /** `done`: si ya se ha hecho lo que hubiera que hacer en ese sitio, por su nombre en `spots`. */
   draw(ctx: CanvasRenderingContext2D, camX: number, time: number, flash: number, cheer?: number, done?: (spot: string) => boolean): void;
+  /** Cuánto se ha quemado ya lo que hay que defender, de 0 a 1: se dice antes de pintar. */
+  heat?(burnt: number): void;
   /** Lluvia, polvo y viñeta: por encima de los personajes. */
   front(ctx: CanvasRenderingContext2D, camX: number, time: number): void;
 }
@@ -46,6 +48,24 @@ export function inChunks(width: number, density: number, paint: (ctx: CanvasRend
       return c;
     },
   });
+}
+
+/** Cambia el color de lo ya pintado en un tramo sin tocar lo transparente. */
+export function regrade(ctx: CanvasRenderingContext2D, color: string, mode: GlobalCompositeOperation, alpha = 1): void {
+  const { canvas } = ctx;
+  const [c, t] = makeCanvas(canvas.width, canvas.height);
+  t.drawImage(canvas, 0, 0);
+  t.globalCompositeOperation = mode;
+  t.fillStyle = color;
+  t.fillRect(0, 0, c.width, c.height);
+  t.globalCompositeOperation = 'destination-in';
+  t.drawImage(canvas, 0, 0);
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalCompositeOperation = 'source-atop';
+  ctx.globalAlpha = alpha;
+  ctx.drawImage(c, 0, 0);
+  ctx.restore();
 }
 
 let halo: HTMLCanvasElement | null = null;

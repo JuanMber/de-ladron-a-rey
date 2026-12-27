@@ -60,6 +60,23 @@ export interface Rig extends Build {
   stunts?: Stunts;
 }
 
+/** Las cabezas de `caras`, en su orden: cada una dos veces, primero con dolor y luego con furia. Las casillas son las de `tools/arte.py`. */
+const FACED: readonly SheetName[] = ['guardia', 'bandido', 'bruto', 'capitan', 'cazador', 'arquero', 'tuerto', 'cultista', 'sacerdote', 'yara', 'mercenario', 'incendiario', 'brenna', 'soldado', 'clan', 'ulmar', 'ascalante', 'strabonus', 'tsotha', 'arpello', 'dragon', 'koth', 'simio', 'murtagh', 'caballero', 'muerto', 'heroe', 'veterano', 'rey', 'rey-lecho'];
+const CELL = { w: 166, h: 222, row: 4 } as const;
+/** Todas se guardan a 640 puntos por lámina; `caras` es más ancha. */
+const FACE_UNIT = (640 / 1024) * (1024 / (CELL.w * CELL.row * 2));
+export type Mien = 'hurt' | 'fury';
+/** La misma cabeza con otra cara. Quien no la tiene se queda con la de siempre. */
+export function faceOn(rig: Rig, mien: Mien): Stunt | undefined {
+  const { box, at, size = 1, sheet = rig.sheet } = rig.head;
+  const n = FACED.indexOf(sheet);
+  if (n < 0) return undefined;
+  const cell = 1024 / (CELL.row * 2);
+  const x = ((n % CELL.row) * 2 + (mien === 'fury' ? 1 : 0)) * cell;
+  const y = Math.floor(n / CELL.row) * CELL.h * (cell / CELL.w);
+  return { sheet: 'caras', box: [x, y, box[2] * FACE_UNIT, box[3] * FACE_UNIT], at: [x + (at[0] - box[0]) * FACE_UNIT, y + (at[1] - box[1]) * FACE_UNIT], size: size / FACE_UNIT };
+}
+
 export const RIGS: Partial<Record<Kind, Rig>> = {
   hero: {
     sheet: 'heroe', size: 1, girth: 1.18, shoulders: 18, broad: { torso: 1.24, hips: 1.16, arms: 1.36 },
@@ -207,8 +224,8 @@ export const RIGS: Partial<Record<Kind, Rig>> = {
   warlord: {
     sheet: 'murtagh', size: 1.02, legs: 0.95, reach: 4, girth: 1.24, shoulders: 18, broad: { torso: 1.16, hips: 1.12, arms: 1.34 }, twin: true,
     head: { box: [55, 72, 226, 300], at: [160, 270], size: 0.96 },
-    torso: { box: [317, 69, 293, 385], at: [480, 535] },
-    hips: { box: [616, 129, 228, 295], at: [728, 258] },
+    torso: { box: [308, 69, 308, 400], at: [480, 535] },
+    hips: { box: [610, 129, 234, 298], at: [728, 258] },
     cape: { box: [847, 76, 142, 466], at: [890, 116], size: 1.35, flip: true },
   },
   outlaw: {

@@ -9,7 +9,7 @@ import { paintHall, type Fire, type Swap } from './hall';
 import { dusk, hearth, paintTrail, prop, shadow, type Box } from './outdoor';
 import { makeCanvas } from './paint';
 import { warmPuppets } from './puppet';
-import { CHUNK, GROUND, inChunks, motes, type Scene, vignette } from './scene';
+import { CHUNK, GROUND, inChunks, motes, regrade, type Scene, vignette } from './scene';
 import type { Keep } from './village';
 
 /** Los cuatro sitios de la etapa de rey: el palacio, la alcoba y el trono por dentro; Shamar y Shamu a cielo abierto. */
@@ -98,10 +98,10 @@ export const paintChamber = (density: number): Scene => paintHall(density, {
   floor: 'suelo-torre',
   gloom: 0.5,
   swaps: [barred('puerta1', 0), barred('puerta2', 1), undressed],
-  tint: veil('rgba(58,74,128,.3)', 'soft-light'),
+  tint(ctx, x0) { veil('rgba(74,100,150,.4)', 'color')(ctx, x0); veil('rgba(84,112,176,.3)', 'soft-light')(ctx, x0); },
   cloth: CLOTH,
-  alive: beams([112, 146, 226], 0.13, [240, 1060, 1720, 2480, 3300, 3860]),
-  front(ctx, camX, time) { motes(ctx, camX, time, '#a8b8e0', 18, 10); },
+  alive: beams([134, 172, 255], 0.24, [240, 1060, 1720, 2480, 3300, 3860]),
+  front(ctx, camX, time) { motes(ctx, camX, time, '#c2d2ff', 24, 10); },
 });
 
 /** La sala del trono: todo encendido. */
@@ -229,12 +229,12 @@ const COALS = [3130, 4010];
 const BOWL = { x: 3640 + 252 * 0.62, y: GROUND + 9 - 258 * 0.62 };
 /** La fosa: dónde está su boca. Tapada es otra pintura, `fosa`, con el mismo pie y a la misma escala. */
 const PIT = { x: 2390 + 262 * 0.54, y: GROUND + 9 - 118 * 0.54 };
-/** Una llanura abierta entre dos ejércitos, con el cielo ardiendo. */
+/** Una llanura abierta entre dos ejércitos, bajo un cielo enfermo. */
 export function paintPlain(density: number): Scene {
   warmPuppets('shamu');
   const { width } = LEVELS.shamu;
-  const sky = art('cielo-estepa');
-  const hills = distant(art('colinas'), 'rgba(40,18,24,.24)', 'rgba(20,12,16,.5)');
+  const sky = art('cielo-enfermo');
+  const hills = distant(art('colinas'), 'rgba(96,104,40,.22)', 'rgba(22,24,12,.5)', 'rgba(112,114,62,.5)');
   const ground = art('suelo-estepa');
   const own = dusk(art('ejercitos'), [[50, 496], [538, 962]], 0.8);
   const theirs = kothCamp();
@@ -248,12 +248,14 @@ export function paintPlain(density: number): Scene {
     place(ctx, dead, DEAD, [['mound', 1190, 0.56], ['cart', 1570, 0.6], ['tree', 2090, 0.74], ['grave', 2390, 0.54], ['mound', 2720, 0.56, true], ['stones', 3230, 0.7], ['altar', 3640, 0.62]]);
     place(ctx, theirs, KOTH, [['banner', 3085, 0.62], pan(COALS[0]!), ['tent', 3960, 0.62, true], ['banner', 3930, 0.62], pan(COALS[1]!)]);
     for (const x of PYRES) shadow(ctx, x - 80, 160);
+    regrade(ctx, '#8a8c48', 'color', 0.2);
+    regrade(ctx, '#c9d17c', 'soft-light', 0.3);
   });
   return {
     stormy: true,
     draw(ctx, camX, time, flash, _cheer, is = () => false) {
       const p = Math.min(1, camX / (width - VIEW_W));
-      ctx.drawImage(sky, 250 - p * 230, 60, 1230, sky.height - 60, 0, 0, VIEW_W, 268);
+      ctx.drawImage(sky, 250 - p * 230, 90, 1230, 480, 0, 0, VIEW_W, 268);
       if (flash > 0) { ctx.fillStyle = `rgba(200,230,190,${flash * 0.3})`; ctx.fillRect(0, 0, VIEW_W, 268); }
       const off = (camX * 0.3) % hillsW;
       for (let x = -off; x < VIEW_W; x += hillsW) ctx.drawImage(hills, x, GROUND + 34 - hillsH, hillsW + 0.5, hillsH);
@@ -273,8 +275,8 @@ export function paintPlain(density: number): Scene {
       }
     },
     front(ctx, camX, time) {
-      if (detail.fine) mist(ctx, camX, time, [104, 86, 110], GROUND + 128, 60, 0.2, 1.2, 12);
-      motes(ctx, camX, time, '#e8a070', 36, 40);
+      if (detail.fine) mist(ctx, camX, time, [150, 160, 78], GROUND + 128, 60, 0.2, 1.2, 12);
+      motes(ctx, camX, time, '#c8d470', 36, 30);
       vignette(ctx);
     },
   };

@@ -27,15 +27,15 @@ export const MOODS: Record<LevelId, Mood> = {
   caravana: { air: [66, 32, 30], veil: 0.16, rim: [255, 170, 98], edge: 0.55, from: 0.8, wet: 0 },
   mazmorras: { air: [16, 30, 26], veil: 0.2, rim: [150, 190, 150], edge: 0.42, from: -0.4, wet: 0.25 },
   torre: { air: [28, 26, 46], veil: 0.18, rim: [172, 208, 168], edge: 0.45, from: 0.4, wet: 0.35 },
-  // La etapa mercenaria: atardeceres largos, luz baja y dorada.
-  aldea: { air: [84, 34, 22], veil: 0.17, rim: [255, 168, 88], edge: 0.72, from: 0.9, wet: 0 },
-  puente: { air: [46, 48, 58], veil: 0.14, rim: [236, 222, 196], edge: 0.5, from: 0.6, wet: 0.2 },
+  // La etapa mercenaria: tarde dorada en la aldea, alba fría en el puente, teas en el foso y lluvia en la fortaleza.
+  aldea: { air: [98, 58, 22], veil: 0.15, rim: [255, 206, 120], edge: 0.78, from: 0.9, wet: 0 },
+  puente: { air: [66, 84, 112], veil: 0.18, rim: [216, 230, 250], edge: 0.58, from: 0.6, wet: 0.2 },
   foso: { air: [70, 34, 20], veil: 0.14, rim: [255, 190, 112], edge: 0.55, from: -0.6, wet: 0 },
   fortaleza: { air: [24, 32, 48], veil: 0.2, rim: [168, 184, 212], edge: 0.55, from: 0.6, wet: 0.6 },
   // Aquilonia: piedra noble, oro y azul de noche.
-  alcoba: { air: [20, 28, 66], veil: 0.22, rim: [146, 172, 236], edge: 0.6, from: -0.7, wet: 0.45 },
+  alcoba: { air: [18, 32, 88], veil: 0.25, rim: [160, 192, 255], edge: 0.76, from: -0.7, wet: 0.45 },
   shamar: { air: [80, 32, 26], veil: 0.16, rim: [255, 160, 96], edge: 0.62, from: 0.8, wet: 0 },
-  shamu: { air: [44, 30, 46], veil: 0.18, rim: [232, 160, 140], edge: 0.55, from: 0.7, wet: 0 },
+  shamu: { air: [50, 56, 24], veil: 0.2, rim: [214, 224, 126], edge: 0.6, from: 0.7, wet: 0 },
   trono: { air: [54, 30, 20], veil: 0.12, rim: [255, 214, 142], edge: 0.6, from: 0.5, wet: 0.5 },
 };
 

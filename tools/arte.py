@@ -4,6 +4,7 @@ Uso: python3 tools/arte.py <carpeta con los PNG originales>
 Las láminas pueden traer transparencia o un fondo liso magenta, que se quita aquí.
 Necesita Pillow y numpy.
 """
+import re
 import sys
 from pathlib import Path
 
@@ -178,7 +179,7 @@ for name in ['heroe', 'veterano', 'guardia', 'capitan', 'bandido', 'bruto', 'caz
         print('falta', name)
         continue
     img = cut(Image.open(SRC / f'{name}.png')).convert('RGBA')
-    if name in ('veterano', 'ascalante', 'strabonus', 'tsotha', 'arpello', 'rey', 'dragon', 'koth', 'bruto', 'clan'):
+    if name in ('veterano', 'ascalante', 'strabonus', 'tsotha', 'arpello', 'rey', 'dragon', 'koth', 'bruto', 'clan', 'murtagh'):
         img = unpink(img, 6)
     if name in ('demonio', 'hierro', 'serpiente', 'arana'):
         img = unpink(img, 12)
@@ -413,3 +414,46 @@ a = np.clip((a - 18) * 1.22, 0, 255).astype(np.uint8)
 snake = Image.fromarray(a, 'RGB').convert('RGBA')
 snake.putalpha(mask)
 save(snake.crop((240, 50, 620, 530)).resize((285, 360), Image.LANCZOS), 'sierpe', 82)
+
+# Las caras: de cada lámina, la misma cabeza con dolor y con furia. En `caras-1` a `caras-4` están todas en el mismo sitio que en la de siempre.
+# Hoja, x, y con dolor, y con furia, ancho y alto. El orden y las casillas son los de `FACED` en `rigs.ts`.
+FACES = {
+    'guardia': (1, 25, 118, 883, 403, 528), 'bandido': (1, 478, 161, 926, 403, 443), 'bruto': (1, 931, 162, 927, 403, 441), 'capitan': (1, 1384, 124, 889, 403, 517),
+    'cazador': (1, 1837, 130, 895, 403, 505), 'arquero': (1, 2290, 154, 919, 403, 457), 'tuerto': (2, 25, 132, 897, 403, 501), 'cultista': (2, 478, 152, 917, 403, 461),
+    'sacerdote': (2, 931, 84, 849, 403, 597), 'yara': (2, 1384, 119, 884, 403, 526), 'mercenario': (2, 1837, 154, 919, 403, 456), 'incendiario': (2, 2290, 157, 922, 403,
+    450), 'brenna': (3, 25, 114, 879, 403, 537), 'soldado': (3, 478, 128, 893, 403, 508), 'clan': (3, 931, 143, 908, 403, 478), 'ulmar': (3, 1384, 138, 903, 403, 489),
+    'ascalante': (3, 1837, 126, 891, 403, 512), 'strabonus': (3, 2290, 139, 904, 403, 486), 'tsotha': (4, 25, 163, 928, 403, 438), 'arpello': (4, 478, 126, 891, 403, 512),
+    'dragon': (4, 931, 130, 895, 403, 504), 'koth': (4, 1384, 107, 872, 403, 551), 'simio': (4, 2290, 171, 936, 403, 423), 'murtagh': (4, 1837, 115, 880, 403, 535),
+    'caballero': (5, 70, 88, 853, 403, 588), 'muerto': (5, 614, 139, 904, 403, 487), 'heroe': (5, 1158, 148, 913, 403, 468), 'veterano': (5, 1702, 140, 905, 403, 485),
+    'rey': (5, 2246, 140, 905, 403, 485), 'rey-lecho': (5, 2246, 140, 905, 403, 485),
+}
+CELL_W, CELL_H, PER_ROW = 166, 222, 4
+heads = Image.new('RGBA', (CELL_W * PER_ROW * 2, CELL_H * -(-len(FACES) // PER_ROW)))
+pages = {n: cut(Image.open(SRC / f'caras-{n}.png')).convert('RGBA') for n in {f[0] for f in FACES.values()}}
+rigs = (OUT.parent / 'rigs.ts').read_text()
+for i, (name, (page, x, hurt, fury, w, h)) in enumerate(FACES.items()):
+    # El ancho de la cabeza en su lámina manda el tamaño: así pesa y se ve igual que la de siempre.
+    rig = {'rey': 'veterano', 'rey-lecho': 'veterano'}.get(name, name)
+    box = [int(v) for v in re.search(rf"sheet: '{rig}'.*?head: {{ box: \[([\d, ]+)\]", rigs, re.S).group(1).split(',')]
+    size = (round(box[2] * SHEET / 1024), round(box[3] * SHEET / 1024))
+    for j, y in enumerate((hurt, fury)):
+        one = unpink(pages[page].crop((x, y, x + w, y + h)), 6)
+        if name == 'yara':
+            one = lift(one)
+        one = one.resize(size, Image.LANCZOS)
+        if name == 'rey-lecho':
+            # Sin el cuello de lana: se recorta por donde la cabeza de `in_bed`.
+            at = [round(v * SHEET / 1024) for v in box[:2]]
+            bare = Image.open(OUT / 'rey-lecho.webp').convert('RGBA').crop((*at, at[0] + size[0], at[1] + size[1]))
+            one.putalpha(ImageChops.darker(one.getchannel('A'), bare.getchannel('A')))
+        heads.paste(one, ((i % PER_ROW * 2 + j) * CELL_W, i // PER_ROW * CELL_H))
+save(heads, 'caras', 84)
+
+# Los cuadros de la historia y la portada.
+for name in ['cuadro-llegada', 'cuadro-mercenario', 'cuadro-corona', 'cuadro-final', 'portada']:
+    save(Image.open(SRC / f'{name}.png').convert('RGB').resize((1600, 900), Image.LANCZOS), name, 80)
+
+# Dos cielos más: el alba del puente y el enfermo de Shamu.
+for name in ['cielo-alba', 'cielo-enfermo']:
+    sky = Image.open(SRC / f'{name}.png').convert('RGB')
+    save(sky.crop((20, 330, 2700, 1413)).resize((1500, 606), Image.LANCZOS), name, 78)

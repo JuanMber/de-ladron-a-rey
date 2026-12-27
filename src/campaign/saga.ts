@@ -67,9 +67,11 @@ export function otherwise(c: Campaign): string[] {
   return out.slice(0, 3);
 }
 
-/** De dónde sale la imagen: un decorado del juego o el mapa de una etapa. */
+/** Los cuadros pintados para la historia. */
+export type Painting = 'cuadro-llegada' | 'cuadro-mercenario' | 'cuadro-corona' | 'cuadro-final';
+/** De dónde sale la imagen: un decorado del juego, el mapa de una etapa o un cuadro. */
 export interface Slide {
-  at: LevelId | `mapa-${StageId}`;
+  at: LevelId | `mapa-${StageId}` | Painting;
   /** Dónde está el héroe en ese decorado. */
   x?: number;
   title?: string;
@@ -83,7 +85,7 @@ const given = (at: Slide['at'], x: number, text: string): Slide => ({ at, x, tit
 export function opening(c: Campaign): Slide[] {
   const { done } = c;
   if (c.stage === 'ladron') return [
-    { at: 'callejon', x: 420, title: 'Zamora, la ciudad de los ladrones', lines: ['Vienes del norte con una espada vieja y casi sin monedas. Aquí se roba de noche y se cobra de día.'] },
+    { at: 'cuadro-llegada', title: 'Zamora, la ciudad de los ladrones', lines: ['Vienes del norte con una espada vieja y casi sin monedas. Aquí se roba de noche y se cobra de día.'] },
     { at: 'mapa-ladron', lines: ['Dicen que en la Torre del Elefante duerme una joya de la que sale toda la magia de Yara. También dicen que nadie ha vuelto.', 'Empieza por algo más pequeño.'] },
   ];
   if (c.stage === 'mercenario') return [
@@ -92,8 +94,8 @@ export function opening(c: Campaign): Slide[] {
         done.callejon ? (done.callejon === 'killed' ? 'Hay una patrulla sin capitán que te busca.' : 'Hay un capitán que te debe la vida.') : '',
         done.caravana ? (done.caravana === 'killed' ? 'Los Cuervos entierran al suyo y afilan los cuchillos.' : 'El Tuerto brinda por ti cuando cree que nadie mira.') : ''].filter(Boolean).join(' ')] }
       : given('torre', 560, 'En Zamora robaste a un capitán y a los Cuervos, y los dejaste vivos. En la Torre del Elefante mataste a un hechicero.'),
-    { at: 'mapa-mercenario', title: 'Diez años después', lines: ['Has servido en ejércitos que ya no existen y a reyes que no pagaban. Ahora llevas escudo, y cobras por adelantado.'] },
-    { at: 'aldea', x: 460, lines: ['Aquilonia y Cimmeria se disputan la frontera, y los dos reinos buscan espadas. La tuya todavía no es de nadie.'] },
+    { at: 'cuadro-mercenario', title: 'Diez años después', lines: ['Has servido en ejércitos que ya no existen y a reyes que no pagaban. Ahora llevas escudo, y cobras por adelantado.'] },
+    { at: 'mapa-mercenario', lines: ['Aquilonia y Cimmeria se disputan la frontera, y los dos reinos buscan espadas. La tuya todavía no es de nadie.'] },
   ];
   return [
     isLived(c, 'mercenario')
@@ -103,7 +105,7 @@ export function opening(c: Campaign): Slide[] {
         done.puente ? (done.puente === 'spared' ? 'El campeón al que dejaste cruzar no lo ha olvidado.' : 'Al campeón del puente lo encontraron río abajo.') : ''].filter(Boolean).join(' ')] }
       : given('fortaleza', 620, 'Dicen que en la frontera salvaste una aldea, tomaste un puente sin matar a su campeón y te quedaste con la fortaleza y con el general que la guardaba.'),
     { at: 'mapa-rey', title: 'Años después', lines: ['En Tarantia reinaba Numedides, y no lo quería nadie. Murió en su trono, con tus manos en el cuello.'] },
-    { at: 'trono', x: 520, title: 'La corona', lines: ['Pesa más que un escudo y no para ningún golpe. Koth junta tropas en el sur, y en palacio se habla bajo.'] },
+    { at: 'cuadro-corona', title: 'La corona', lines: ['Pesa más que un escudo y no para ningún golpe. Koth junta tropas en el sur, y en palacio se habla bajo.'] },
   ];
 }
 
@@ -112,7 +114,7 @@ export function ending(c: Campaign): Slide[] {
   const at: Record<StageId, Pick<Slide, 'at' | 'x'>> = { ladron: { at: 'mapa-ladron' }, mercenario: { at: 'mapa-mercenario' }, rey: { at: 'mapa-rey' } };
   return [
     ...saga(c).map((s) => ({ ...at[s.stage], title: s.lived ? s.title : `${s.title}, según dicen`, lines: s.lines })),
-    { at: 'trono', x: 520, title: `Te llaman «${legend(c)}»`, lines: [LAST_WORD] },
+    { at: 'cuadro-final', title: `Te llaman «${legend(c)}»`, lines: [LAST_WORD] },
     { at: 'callejon', x: 420, title: 'En otra vida', lines: otherwise(c) },
   ].filter((s) => s.lines.length) as Slide[];
 }

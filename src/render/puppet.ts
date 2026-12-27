@@ -9,7 +9,7 @@ import { isHeadless } from '../sim/severed';
 import { blaze, flicker, glow } from './blaze';
 import { drawItem } from './items';
 import { makeCanvas } from './paint';
-import { ARMS, BOW, BUCKLER, FOOT, LIMBS, rigOf, SHOTS, type Bone, type Plate, type Rig, type Shield, type Stunt } from './rigs';
+import { ARMS, BOW, BUCKLER, faceOn, FOOT, LIMBS, rigOf, SHOTS, type Bone, type Plate, type Rig, type Shield, type Stunt } from './rigs';
 
 /** Figuras pintadas: piezas recortadas de una lámina y montadas sobre el esqueleto de siempre. */
 
@@ -41,7 +41,7 @@ const BEASTS: Partial<Record<Kind, SheetName>> = { wolf: 'lobo', fiend: 'demonio
 const TURNS: Partial<Record<Kind, Kind>> = { outlaw: 'fiend', usurper: 'naga' };
 
 export function warmPuppets(id: LevelId): void {
-  const cast = new Set<SheetName>(['armas', 'armas2', 'escudos']);
+  const cast = new Set<SheetName>(['armas', 'armas2', 'escudos', 'caras']);
   const add = (kind: Kind, ally = false, armed = false): void => {
     const beast = BEASTS[kind];
     if (beast) { cast.add(beast); return; }
@@ -170,6 +170,7 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, rig: Rig, 
   const bawling = f.attack === 'cry' && s.shout;
   const show = (p: Stunt): void => plate(p, neck, pose.lean * 0.8 + pose.head, unit * p.size, 'plain', 1, p.sheet);
   if (face) { if (!bawling) show(face); }
+  else if (!isHeadless(f) && s.mien && faceOn(rig, s.mien)) show(faceOn(rig, s.mien)!);
   else if (!isHeadless(f)) plate(rig.head, neck, pose.lean * 0.8 + pose.head, unit * (rig.head.size ?? 1), 'plain', 1, rig.head.sheet);
   else if (f.state !== 'finished' && f.state !== 'dead') { blaze(ctx, neck.x, neck.y + 2, s.time, 0.6, 'witch', 18); ctx.globalAlpha = base; }
 

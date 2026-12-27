@@ -141,7 +141,7 @@ h2 { font-weight: 700; font-size: clamp(28px, 8cqh, 64px); line-height: 1; }
 #order kbd { line-height: 17px; font-size: 13px; min-width: 20px; padding: 0 5px; }
 .touching #order kbd { display: none; }
 .touching #order .next::before { content: 'Luego:'; font-weight: 400; }
-#order .men { flex-basis: 100%; display: flex; gap: max(1cqw, 9px); color: #dcc4a0; }
+#order .men { display: flex; gap: max(1cqw, 9px); color: #dcc4a0; }
 #order .men b { font-weight: 700; color: #fff1d8; }
 #way, #order { font-weight: 600; font-size: clamp(13px, 2.7cqh, 18px); line-height: 1.1; text-shadow: 0 1px 4px #000, 0 0 3px #000; }
 #way { color: #dcc4a0; }
@@ -173,10 +173,13 @@ h2 { font-weight: 700; font-size: clamp(28px, 8cqh, 64px); line-height: 1; }
 /* Caído, se apaga toda la escena: no hay duda de que toca leer. */
 #fallen { background: linear-gradient(90deg, rgba(14, 9, 12, .95) 0, rgba(14, 9, 12, .84) 38%, rgba(14, 9, 12, .5) 78%); }
 .boss {
-  position: absolute; left: 50%; bottom: 3cqh; width: 54cqw; transform: translateX(-50%); display: grid; grid-template-columns: max(9cqh, 36px) minmax(0, 1fr); gap: .4cqh 1cqw; align-items: end;
-  font-weight: 700; font-size: clamp(14px, 3.6cqh, 26px); line-height: 1; text-shadow: 0 1px 4px #000, 0 0 6px #000;
+  position: absolute; left: 50%; bottom: 1.2cqh; width: 54cqw; transform: translateX(-50%); display: grid; grid-template-columns: max(7cqh, 32px) minmax(0, 1fr); gap: 0 .7cqw; align-items: center;
+  font-weight: 700; font-size: clamp(13px, 3cqh, 22px); line-height: 1; text-shadow: 0 1px 4px #000, 0 0 6px #000;
 }
-#boss-face { grid-row: 1 / span 2; align-self: center; border-color: #c2563c; }
+/* El nombre va dentro de la barra: así no pisa a nadie. */
+#boss-face { grid-area: 1 / 1; width: 100%; border-color: #c2563c; }
+.boss > .bar { grid-area: 1 / 2; height: max(4.4cqh, 19px); }
+#boss-name { grid-area: 1 / 2; z-index: 1; padding-left: .55em; color: #fff1d8; text-shadow: 0 0 3px #2a0806, 0 1px 2px #2a0806, 0 0 6px #2a0806; }
 #boss-face:empty { visibility: hidden; }
 #hint {
   position: absolute; left: 50%; top: 25cqh; transform: translateX(-50%); width: max-content; max-width: 80cqw; text-align: center; text-wrap: balance;
@@ -508,6 +511,7 @@ details > div { display: grid; gap: 10px; padding: 4px 0 8px; }
   #way, #order { position: absolute; top: calc(56.25vw + 104px); font-size: 15px; }
   #way { left: 18px; }
   #order { left: 118px; width: calc(100vw - 136px); }
+  #order .men { flex-basis: 100%; }
   #order:not([hidden]) ~ #goals { top: calc(56.25vw + 150px); }
   #goals { position: absolute; left: 18px; top: calc(56.25vw + 126px); width: calc(100vw - 36px); font-size: 15px; gap: 3px; }
   .touching .turn { display: block; }

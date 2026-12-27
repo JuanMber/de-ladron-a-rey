@@ -1,6 +1,7 @@
 import type { Fighter, Kind, WeaponId, ItemId } from '../sim/types';
 import type { Pose } from './pose';
 import { emit } from './blaze';
+import type { Mien } from './rigs';
 
 type Arm = WeaponId | 'club' | 'greatsword' | 'bow' | 'staff' | 'claw' | 'torch';
 
@@ -49,6 +50,8 @@ export interface FigureState {
   behind?: boolean;
   /** Con la boca abierta. */
   shout?: boolean;
+  /** Lo que se le nota en la cara a quien no es el héroe: el golpe que acaba de llevarse o las ganas de darlo. */
+  mien?: Mien;
   /** Hecho un ovillo: lo que lleva girado, en radianes. */
   tuck?: number | null;
 }

@@ -13,7 +13,7 @@ import { drawIron } from './iron';
 import { drawNaga } from './naga';
 import { drawSpider, drawWeb } from './spider';
 import type { Look } from './limbs';
-import { rigOf } from './rigs';
+import { rigOf, type Mien } from './rigs';
 import { glow, lamp, lamps } from './blaze';
 import { Bench, castShade, type Cutout, litBy, smear, streak } from './light';
 import { Lens } from './lens';
@@ -33,7 +33,8 @@ import { barnKeep, drawKeep } from './village';
 import { blend, poseFor, type Extra, type Pose } from './pose';
 import { joltDecay, joltsOf, nudge, plant, shaken, stepUp, swapSides, type Jolt } from './body';
 import { scaleOf } from './stance';
-import { GROUND, VIEW_H, type Scene } from './scene';
+import { GROUND, rain, VIEW_H, vignette, type Scene } from './scene';
+import { art, type PictureName } from './art';
 import { paintAquilonia, paintFrontier, paintMap } from './map';
 import type { StageId } from '../campaign/campaign';
 import { paintLevel } from './backdrop';
@@ -41,7 +42,7 @@ import { paintLevel } from './backdrop';
 type Ctx = CanvasRenderingContext2D;
 /** Quien no es un muñeco de nueve piezas: cómo se pinta, su sombra (de pie y en el suelo) y lo alto que llega. */
 interface Creature { draw: (ctx: Ctx, f: Fighter, s: Look, scale: number) => void; shade: number; flat: number; tall: number }
-const CREATURES: Partial<Record<Kind, Creature>> = {
+export const CREATURES: Partial<Record<Kind, Creature>> = {
   wolf: { draw: drawWolf, shade: 56, flat: 82, tall: 104 },
   severed: { draw: (ctx, f, s, k) => drawSevered(ctx, f, f.lift / k, s), shade: 26, flat: 26, tall: 62 },
   fiend: { draw: drawFiend, shade: 78, flat: 90, tall: 168 },
@@ -101,6 +102,9 @@ export class View {
   private heart = 0;
   private war = false;
   private flash = 0;
+  /** El cuadro que se está viendo y desde cuándo. */
+  private shown: PictureName | null = null;
+  private shownAt = 0;
   /** Rótulos ya puestos en este fotograma. */
   private readonly taken: { x: number; y: number; half: number }[] = [];
   private nextFlash = 4;
@@ -247,6 +251,23 @@ export class View {
     map(this.ctx, this.opts.calm ? 0 : this.time);
   }
 
+  /** Un cuadro entero: la portada o uno de la historia. Se acerca muy despacio, y sobre la portada llueve. */
+  drawPicture(name: PictureName): void {
+    if (this.shown !== name) { this.shown = name; this.shownAt = this.time; }
+    this.time += 1 / 60;
+    const { ctx } = this;
+    const k = this.canvas.width / VIEW_W;
+    ctx.setTransform(k, 0, 0, k, 0, 0);
+    const still = this.opts.calm;
+    // En la portada va y viene; en la historia solo se acerca.
+    const near = still ? 0 : name === 'portada' ? 0.5 - 0.5 * Math.cos((this.time - this.shownAt) * 0.12) : 1 - Math.exp(-(this.time - this.shownAt) / 14);
+    const zoom = 1 + near * 0.045;
+    const [fx, fy] = [VIEW_W * 0.68, VIEW_H * 0.4];
+    ctx.drawImage(art(name), fx - fx * zoom, fy - fy * zoom, VIEW_W * zoom, VIEW_H * zoom);
+    if (name === 'portada' && !still) { rain(ctx, 0, this.time, false); rain(ctx, 0, this.time); }
+    vignette(ctx);
+  }
+
   draw(w: World): void {
     // Lo que se ve se aparta un poco de lo que manda el juego. Se presta solo mientras se pinta.
     const { camX } = w;
@@ -281,6 +302,7 @@ export class View {
     if (intense && near.k > 0.001) { ctx.translate(near.x, GROUND + 40); ctx.scale(1 + near.k, 1 + near.k); ctx.translate(-near.x, -GROUND - 40); }
     this.heart = w.heart;
     this.war = w.phase === 'fight';
+    this.scene.heat?.(w.ward ? 1 - w.ward.hp / w.ward.maxHp : 0);
     this.scene.draw(ctx, camX, this.time, this.flash, w.crowd / 100, (spot) => marked(w, spot));
     this.fx.drawGround(ctx, camX);
     if (w.ward) drawKeep(ctx, w.level.id === 'shamar' ? gateKeep() : barnKeep(), w.ward, camX, this.opts.calm ? 0 : this.time, w.phase === 'fight' && !choreAt(w));
@@ -476,7 +498,7 @@ export class View {
     ctx.scale(s * facing * spin(w, f), s);
     if (beast) { const n = nudge(a.jolt, f, reaction); ctx.translate(n.x, 0); ctx.rotate(n.turn); }
     if (beast) beast.draw(ctx, f, { flash, tell, danger, time: this.time + f.id * 0.7 }, s);
-    else drawPuppet(ctx, f, rigOf(f, w.level.id, marked(w, 'arnes'))!, { pose: shaken(a.pose, a.jolt, reaction), tell, danger, flash, time: this.time + f.id * 0.7, sway: a.sway, weapon: f.kind === 'hero' ? w.weapon : undefined, shield: f.kind === 'hero' && shielded(w), item: f.kind === 'hero' && f.t < RULES.useAt + (w.using === 'veneno' ? 14 : 0) ? w.using : null, venom: f.kind === 'hero' && w.venom > 0, ...stunt(w, f) });
+    else drawPuppet(ctx, f, rigOf(f, w.level.id, marked(w, 'arnes'))!, { pose: shaken(a.pose, a.jolt, reaction), tell, danger, flash, time: this.time + f.id * 0.7, sway: a.sway, weapon: f.kind === 'hero' ? w.weapon : undefined, shield: f.kind === 'hero' && shielded(w), item: f.kind === 'hero' && f.t < RULES.useAt + (w.using === 'veneno' ? 14 : 0) ? w.using : null, venom: f.kind === 'hero' && w.venom > 0, ...stunt(w, f), mien: mienOf(w, f, a.jolt !== null && a.jolt.how !== 'stopped') });
     if (f.kind === 'hero' && w.webbed > 0) drawWeb(ctx, w.webbed / RULES.webFor, this.time);
     ctx.restore();
   }
@@ -615,6 +637,17 @@ function turnAt(w: World, f: Fighter): number {
 function spin(w: World, f: Fighter): number {
   const c = Math.cos(turnAt(w, f));
   return (c < 0 ? -1 : 1) * Math.hypot(c, 0.5 * Math.sqrt(1 - c * c));
+}
+
+/** La cara que pone: dolor mientras acusa el golpe, furia mientras arma y suelta el suyo. */
+export function mienOf(w: World, f: Fighter, jolted: boolean): Mien | undefined {
+  if (CREATURES[f.kind]) return undefined;
+  if (jolted || f.state === 'stagger' || f.state === 'down' || f.state === 'held' || isLying(f)) return 'hurt';
+  if (f.state !== 'attack' || !f.attack) return undefined;
+  // El héroe no grita en cada tajo ligero: serían tres gritos por segundo.
+  if (f.kind === 'hero' && f.attack === 'light') return undefined;
+  const { windup, active } = timing(w, f, f.attack);
+  return f.t < windup + active + 8 ? 'fury' : undefined;
 }
 
 /** Qué piezas especiales tocan: el ovillo de la voltereta, la espalda del molinete o la boca abierta. */

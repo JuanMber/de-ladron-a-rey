@@ -1,9 +1,12 @@
 import { LEVELS } from '../sim/levels';
 import { VIEW_W } from '../sim/world';
+import { mist } from './air';
 import { art } from './art';
+import { distant } from './fortress';
+import { detail } from './look';
 import { dusk, hearth, paintTrail, prop, shadow, type Box } from './outdoor';
 import { warmPuppets } from './puppet';
-import { CHUNK, GROUND, inChunks, motes, type Scene, VIEW_H, vignette } from './scene';
+import { CHUNK, GROUND, inChunks, motes, regrade, type Scene, VIEW_H, vignette } from './scene';
 
 type Ctx = CanvasRenderingContext2D;
 const LEVEL_W = LEVELS.puente.width;
@@ -84,9 +87,8 @@ function deck(ctx: Ctx, stone: HTMLCanvasElement, x0: number): void {
   ctx.save();
   ctx.beginPath(); ctx.moveTo(a, top); ctx.lineTo(b, top); ctx.lineTo(b + SPLAY, VIEW_H); ctx.lineTo(a - SPLAY, VIEW_H); ctx.closePath(); ctx.clip();
   for (let i = Math.floor(x0 / w); i * w < x0 + CHUNK; i++) ctx.drawImage(flags, i * w, top, w + 0.5, h);
-  // La piedra del calabozo es fría: aquí le da el ocaso.
   ctx.globalCompositeOperation = 'soft-light';
-  ctx.fillStyle = 'rgba(232,170,108,.28)';
+  ctx.fillStyle = 'rgba(206,222,244,.34)';
   ctx.fillRect(x0, top, CHUNK, h);
   ctx.globalCompositeOperation = 'source-over';
   const shade = ctx.createLinearGradient(0, top, 0, VIEW_H);
@@ -109,8 +111,9 @@ function deck(ctx: Ctx, stone: HTMLCanvasElement, x0: number): void {
 
 export function paintBridge(density: number): Scene {
   warmPuppets('puente');
-  const sky = art('cielo-frontera');
-  const valley = art('valle');
+  const sky = art('cielo-alba');
+  // Amanece: lo de lejos, azul y lavado por la bruma.
+  const valley = distant(art('valle'), 'rgba(150,170,196,.34)', 'rgba(70,88,112,.2)', 'rgba(108,134,168,.62)');
   const trail = art('suelo-aldea');
   const camps = dusk(art('ejercitos'), [[50, 496], [538, 962]], 0.72);
   const stone = dusk(art('pretil'), [[88, 304], [382, 862]], 0.55);
@@ -123,12 +126,14 @@ export function paintBridge(density: number): Scene {
     for (const [name, x, flip] of CAMPS) prop(ctx, camps, PROPS[name], x, SIZE, flip);
     for (const x of HEARTHS) shadow(ctx, x - 80, 160);
     parapet(ctx, stone, x0);
+    regrade(ctx, '#7f9cc4', 'color', 0.34);
+    regrade(ctx, '#c4d4ea', 'soft-light', 0.5);
   });
   return {
     stormy: false,
     draw(ctx, camX, time) {
       const p = Math.min(1, camX / (LEVEL_W - VIEW_W));
-      ctx.drawImage(sky, 20 + p * 230, 176, 1230, 400, 0, 0, VIEW_W, 250);
+      ctx.drawImage(sky, 20 + p * 230, 150, 1230, 450, 0, 0, VIEW_W, 262);
       const off = (camX * 0.3) % valleyW;
       const drift = Math.sin(time * 0.6) * 5;
       for (let x = -off; x < VIEW_W; x += valleyW) {
@@ -139,9 +144,11 @@ export function paintBridge(density: number): Scene {
       ctx.globalAlpha = 0.4;
       for (let x = -off - valleyW; x < VIEW_W + 20; x += valleyW) ctx.drawImage(valley, 0, BANK + 14, valley.width, valley.height - BANK - 14, x + drift * 3, SHORE + 9, valleyW + 0.5, GROUND + 8 - SHORE);
       ctx.globalAlpha = 1;
+      if (detail.fine) mist(ctx, camX, time, [206, 218, 234], SHORE + 6, 130, 0.42, 0.4, 5);
       near(ctx, camX);
+      if (detail.fine) mist(ctx, camX, time, [190, 206, 226], GROUND + 4, 84, 0.2, 1, 12);
       for (const x of HEARTHS) hearth(ctx, x - camX, time + x);
     },
-    front(ctx, camX, time) { motes(ctx, camX, time, '#e6dcc8', 22, -6); vignette(ctx); },
+    front(ctx, camX, time) { motes(ctx, camX, time, '#dfe8f4', 20, -6); vignette(ctx); },
   };
 }
