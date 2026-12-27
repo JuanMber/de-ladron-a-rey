@@ -190,8 +190,12 @@ export function goalNews(w: World, id: GoalId, state: GoalState | 'late', touch:
 /** Lista para el mapa. */
 export const planOf = (level: Level): { main: boolean; text: string }[] => (level.goals ?? []).map((g) => ({ main: g.main === true, text: g.id === 'jefe' ? BOSS[level.id] ?? '' : wordsOf(level.id, g.id).plan })).filter((g) => g.text);
 
+/** De la gente se dice cuántos cayeron: «0 de 4» junto a «vuelve» parecería que no volvió nadie. */
+const menBack = (won: boolean, t: { won: string; failed: string }, gone: number): string =>
+  won && gone === 0 ? 'Tu gente vuelve entera' : `${won ? t.won : t.failed} (${gone} ${gone === 1 ? 'caído' : 'caídos'})`;
+
 /** Cómo quedó cada cosa, para la pantalla del botín. */
 export const resultsOf = (w: World): { state: GoalState; text: string }[] => goalsOf(w).filter((g) => g.id !== 'jefe').map((g) => ({
   state: g.state === 'done' ? 'done' : 'lost',
-  text: wordsOf(w.level.id, g.id)[g.state === 'done' ? 'won' : 'failed'] + (g.count && g.id !== 'rondas' && g.id !== 'cuerno' && g.id !== 'guardia' ? ` (${g.count[0]} de ${g.count[1]})` : g.bar !== undefined && (g.id === 'granero' || g.id === 'puerta') ? `, al ${Math.ceil(g.bar * 100)} %` : g.id === 'paga' && !marked(w, 'paga') ? '. Se la quitaste a El Tuerto' : g.id === 'corazon' && !marked(w, 'corazon') ? '. Lo cogiste al final' : g.id === 'altar' && !marked(w, 'altar') ? '. Se apagó con él' : ''),
+  text: g.id === 'hombres' && g.count ? menBack(g.state === 'done', wordsOf(w.level.id, g.id), g.count[0]) : wordsOf(w.level.id, g.id)[g.state === 'done' ? 'won' : 'failed'] + (g.count && g.id !== 'rondas' && g.id !== 'cuerno' && g.id !== 'guardia' ? ` (${g.count[0]} de ${g.count[1]})` : g.bar !== undefined && (g.id === 'granero' || g.id === 'puerta') ? `, al ${Math.ceil(g.bar * 100)} %` : g.id === 'paga' && !marked(w, 'paga') ? '. Se la quitaste a El Tuerto' : g.id === 'corazon' && !marked(w, 'corazon') ? '. Lo cogiste al final' : g.id === 'altar' && !marked(w, 'altar') ? '. Se apagó con él' : ''),
 }));

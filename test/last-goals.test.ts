@@ -284,6 +284,15 @@ describe('el trono: tu propia gente', () => {
 });
 
 describe('se entiende y se cobra', () => {
+  it('de tu gente se dice cuántos cayeron, sin que parezca que no volvió nadie', () => {
+    const w = raid('shamu');
+    w.phase = 'end';
+    const said = (): string => resultsOf(w).find((r) => /gente|tuyos/.test(r.text))!.text;
+    expect(said()).toBe('Tu gente vuelve entera');
+    w.marks.push('baja1@0');
+    expect(said()).toBe('Tu gente vuelve casi entera (1 caído)');
+  });
+
   it('cada sitio dice qué hay que hacer al entrar, durante y al acabar', () => {
     for (const id of LAST) {
       const w = raid(id);
