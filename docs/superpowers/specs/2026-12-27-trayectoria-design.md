@@ -6,7 +6,7 @@ reputación, tropas): no hay árbol de habilidades ni recursos nuevos.
 ## Reglas
 
 1. Lo que se anuncia es lo que pasa. Las tarjetas no llevan textos de consecuencias escritos a mano: `foresee` aplica la decisión a una copia y compara.
-2. Ninguna decisión deja sin salida. El oro nunca hace falta para entrar en una incursión y siempre quedan al menos cuatro hombres.
+2. Ninguna decisión deja sin salida. El oro nunca hace falta para entrar en una incursión y siempre quedan al menos cuatro hombres (en la alcoba, los tres del relevo).
 3. Un eco se lee en el mapa antes de entrar, se ve en la pelea y queda en la crónica. Se paga una sola vez.
 4. No hay buenos ni malos: matar y perdonar dan cosas distintas.
 
