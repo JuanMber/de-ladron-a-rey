@@ -6,6 +6,7 @@ import { hasPurse, marked } from '../src/sim/goals';
 import { choreAt, isLocked, isReady, shadesOf } from '../src/sim/chores';
 import { turnsIn } from '../src/sim/stealth';
 import { tips } from '../src/sim/river';
+import { isTaught } from '../src/sim/patterns';
 import { input } from './helpers';
 
 export type Bot = (w: World) => Input;
@@ -86,10 +87,24 @@ export const reader: Bot = (w) => {
   const close = Math.abs(f.x - h.x) < reach + 15 && Math.abs(f.z - h.z) < 16;
   if (!close) return input(approach(w, f, reach));
   // Contra un jefe, dos golpes y fuera.
-  if (KINDS[f.kind].boss && f.hitsTaken >= 2 && f.sinceHit < 50) return input({ x: -Math.sign(f.x - h.x) * 0.8 });
+  if (isTaught(f) && !KINDS[f.kind].beast && f.bare === 0 && f.state !== 'stagger') return input({ x: Math.abs(f.x - h.x) < 150 ? -Math.sign(f.x - h.x) * 0.6 : 0 });
+  if (KINDS[f.kind].boss && f.bare === 0 && f.hitsTaken >= 2 && f.sinceHit < 50) return input({ x: -Math.sign(f.x - h.x) * 0.8 });
   if (f.safe > 0 || f.state === 'down' || f.armor > 0) return input({ x: -Math.sign(f.x - h.x) * 0.5 });
   const heavy = f.shield > 0 || KINDS[f.kind].still || (f.kind === 'undead' && f.hp <= 28) || (f.state === 'stagger' && f.duration > 40);
   return input({ ...approach(w, f, reach), heavy: heavy && w.frame % 10 === 0, light: !heavy && h.stamina > 45 && w.frame % 10 === 0 });
+};
+
+/** Golpe ligero siempre, y rueda ante cualquier amago sin mirar cuál es: con eso solo no se debería ganar a quien pelea por series. */
+export const dodger: Bot = (w) => {
+  const h = w.hero;
+  if (w.phase === 'choice') return input({ grab: w.phaseT % 60 === 50 });
+  const near = (x: number, z: number, r: number): boolean => Math.abs(x - h.x) < r && Math.abs(z - h.z) < 36;
+  const from = w.foes.find((o) => o.state === 'attack' && o.attack && !ATTACKS[o.attack].ranged && o.t >= 15 && o.t < timing(w, o, o.attack).windup + 3 && near(o.x, o.z, ATTACKS[o.attack].reach + 45))
+    ?? w.shots.find((q) => near(q.x, q.z, 110)) ?? w.hazards.find((q) => q.t > 25 && q.t < 60 && near(q.x, q.z, 60));
+  if (from) return input({ dodge: w.frame % 5 === 0, x: h.x < w.camX + 140 ? 1 : h.x > w.camX + 820 ? -1 : -Math.sign(from.x - h.x) || 1 });
+  if (h.hp < h.maxHp * 0.4 && w.wine > 0) return input({ drink: w.frame % 30 === 0 });
+  if (h.stamina < 40 || h.exhausted) { const f = w.foes.find(isFighting); return input({ x: f ? -Math.sign(f.x - h.x) * 0.8 : 0 }); }
+  return masher(w);
 };
 
 /** Como `reader`, pero primero intenta robar por la espalda a quien no le ha visto. */

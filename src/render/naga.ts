@@ -1,4 +1,5 @@
 import { ATTACKS } from '../sim/tuning';
+import { holdOf } from '../sim/patterns';
 import type { Fighter } from '../sim/types';
 import { drawTell, type Pt } from './figure';
 import { between, carried, ease, isFlat, kit, tellColor, type Look } from './limbs';
@@ -44,7 +45,8 @@ function shapeOf(f: Fighter, time: number): { shape: Shape; bite: boolean } {
   // Al quitarse la máscara, se estira desde el suelo.
   if (f.state === 'stagger') return f.duration > 90 ? { shape: between(BOWED, REARED, ease((f.t - 14) / 40)), bite: f.t > 38 } : { shape: REELING, bite: true };
   if (f.state !== 'attack' || !f.attack) return { shape: f.state === 'walk' ? { ...alive, lean: 0.1 + sway * 0.05 } : alive, bite: false };
-  const { windup, active, recovery } = ATTACKS[f.attack];
+  const { active, recovery } = ATTACKS[f.attack];
+  const windup = ATTACKS[f.attack].windup + holdOf(f);
   const past = f.t - windup;
   if (f.attack === 'fang') {
     if (past < 0) return { shape: between(alive, REARED, ease((f.t / windup) * 1.6)), bite: f.t > windup * 0.45 };

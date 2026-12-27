@@ -1,7 +1,7 @@
 import { ATTACKS, KINDS, RULES, type AttackSpec } from './tuning';
 import type { Fighter, Kind, World } from './types';
 import { createFighter, DEPTH, impact, isFighting, isFree, random, release, setState, startAttack, timing } from './fighter';
-import { carryOn, raiseFallen, scorch, walk } from './ai';
+import { carryOn, openPattern, raiseFallen, scorch, walk } from './ai';
 import { bolt } from './morale';
 import { mark, marked } from './goals';
 
@@ -236,8 +236,8 @@ export function slither(w: World, f: Fighter): void {
   if (f.cooldown <= 0 && reachable(h)) {
     // Rodeada, barre; con sitio, se yergue y muerde.
     const crowd = [w.hero, ...w.allies].filter((a) => isFighting(a) && Math.abs(a.x - f.x) < 140 && Math.abs(a.z - f.z) < 44).length;
-    if (dist < 128 && Math.abs(dz) < 30 && random(w) < (crowd > 1 ? 0.7 : 0.45)) { startAttack(w, f, 'tail'); f.prey = 0; return; }
-    if (dist < 172 && Math.abs(dz) <= 12) { startAttack(w, f, 'fang'); f.prey = w.allies.length && random(w) < 0.3 ? w.allies[Math.floor(random(w) * w.allies.length)]!.id : 0; return; }
+    if (crowd > 1 && dist < 128 && Math.abs(dz) < 30 && random(w) < 0.4) { startAttack(w, f, 'tail'); f.prey = 0; return; }
+    if (dist < 150 && Math.abs(dz) <= 12) { openPattern(w, f); f.prey = w.allies.length && random(w) < 0.3 ? w.allies[Math.floor(random(w) * w.allies.length)]!.id : 0; return; }
     walk(f, dx - side * 140, dz, KINDS.naga.speed);
     return;
   }

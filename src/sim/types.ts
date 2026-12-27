@@ -1,3 +1,4 @@
+import type { Pattern } from './patterns';
 import type { Level } from './levels';
 import type { Side, Tuning } from './tuning';
 
@@ -118,6 +119,16 @@ export interface Fighter {
   illusion: boolean;
   /** Pasos ya dados por un jefe (llamar refuerzos, copias...). */
   stage: number;
+  /** La serie que tiene entre manos, por qué golpe va, y cuántas lleva dadas (de 100 en adelante, las de la segunda parte). */
+  combo: Pattern | null;
+  beat: number;
+  turn: number;
+  /** En qué fotograma la empezó. */
+  since: number;
+  /** Le han cortado una serie de un mazazo: la siguiente no se la cortan. */
+  wise: boolean;
+  /** Fotogramas que le quedan vendido: todo lo que le entre duele más. */
+  bare: number;
   /** Lucha a tu lado. */
   ally: boolean;
   /** Compañero contratado: si cae, se levanta al acabar la pelea. */
@@ -246,7 +257,7 @@ export type Snag = 'far' | 'deep' | 'keys' | 'foes' | 'later';
 type At = { x: number; z: number };
 export type SimEvent =
   | { type: 'swing'; id: number; attack: AttackId } & At
-  | { type: 'hit'; id: number; dir: 1 | -1; damage: number; heavy: boolean; by?: Kind; from?: number; how?: Hurt } & At
+  | { type: 'hit'; id: number; dir: 1 | -1; damage: number; heavy: boolean; by?: Kind; from?: number; how?: Hurt; combo?: string } & At
   | { type: 'block' | 'clang' | 'guardBreak' | 'shieldBreak'; id: number; dir: 1 | -1; from?: number; heavy?: boolean } & At
   | {
     type: 'finisher' | 'death' | 'surrender' | 'flee' | 'doubt' | 'grab' | 'throw' | 'fall' | 'dodge' | 'exhausted' | 'kneel' | 'mercy'
@@ -258,6 +269,9 @@ export type SimEvent =
     id: number;
   } & At
   | { type: 'found' | 'spill' | 'full' | 'swap' | 'use'; id: number; item: ItemId } & At
+  /** Un jefe empieza una serie, o queda vendido al fallarla. */
+  | { type: 'pattern'; id: number; shout: string } & At
+  | { type: 'bare'; id: number } & At
   | { type: 'refused'; id: number; why: Refusal } & At
   | { type: 'snag'; id: number; why: Snag } & At
   | { type: 'coins'; id: number; gold: number } & At

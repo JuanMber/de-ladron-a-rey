@@ -207,6 +207,8 @@ export class Effects {
         case 'blink': case 'vanish': some('esfumo', 0.55, { wet: 0.8 }); break;
         case 'summon': some('invoca', 0.65, { wet: 0.7 }); break;
         case 'howl': some('aullido', 0.55, { wet: 0.7 }); break;
+        case 'pattern': this.cry(w, f, 'roar'); break;
+        case 'bare': some('acero', 0.5, { rate: 0.7, wet: 0.4 }); this.cry(w, f, 'effort'); break;
         // Tu voz manda, y ellos contestan.
         case 'order': this.cry(w, f, 'roar'); if (w.allies.length) some('tropa', 0.45, { delay: 0.5, wet: 0.4 }); break;
         case 'reinforced': m.play('cuerno', { vol: 0.5, wet: 0.7 }); break;

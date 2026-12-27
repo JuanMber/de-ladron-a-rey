@@ -478,6 +478,18 @@ export const RULES = {
   aimStand: 0.86,
   /** Golpes ligeros seguidos antes de que el enemigo se separe. */
   comboLimit: 3,
+  /** Jefes por series: lo que notan un tajo de frente mientras no fallan, un mazazo si te esperan, lo que duele vendidos, y cuántos golpes de más se tragan entonces. */
+  waryHurt: 0.4,
+  setHurt: 0.5,
+  bareHurt: 1.5,
+  /** Qué parte de la abertura queda si en esa serie ya te había dado. */
+  halfRead: 0.35,
+  bareHits: 3,
+  /** Entre golpe y golpe de una serie. */
+  beatGap: 9,
+  /** Lo que se acercan mientras arman cada golpe, y cuánto antes de darlo dejan de corregir. */
+  beatStep: 3.4,
+  beatLock: 15,
   comboWindow: 48,
   grabCost: 12,
   grabReach: 82,

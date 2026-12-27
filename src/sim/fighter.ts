@@ -8,6 +8,7 @@ import { envenom } from './items';
 import { isBare, losses, mark } from './goals';
 import { plunge, tips } from './river';
 import { risesWith } from './heist';
+import { holdOf, isSet, isTaught } from './patterns';
 
 export const DEPTH = 110;
 
@@ -27,6 +28,7 @@ export function createFighter(id: number, kind: Kind, x: number, z: number, enco
     cooldown: 0, engaged: 0, drift: 1, flank: 0, stand: 0, lane: z, walked: 0,
     aware: true, suspicion: 0, post: x, patrols: false, round: id * 47,
     risen: false, illusion: false, stage: 0,
+    combo: null, beat: 0, turn: 0, since: 0, wise: false, bare: 0,
     ally: false, companion: false, prey: 0, lift: 0, hidden: false, poison: 0, carries: null, heard: null,
   };
 }
@@ -43,7 +45,7 @@ export function setState(f: Fighter, state: State, duration = 0): void {
   f.state = state;
   f.t = 0;
   f.duration = duration;
-  if (state !== 'attack') f.attack = null;
+  if (state !== 'attack') { f.attack = null; f.combo = null; }
 }
 
 export const isFree = (f: Fighter): boolean => f.state === 'idle' || f.state === 'walk' || f.state === 'block' || f.state === 'sneak';
@@ -94,7 +96,8 @@ export function timing(w: World, f: Fighter, id: AttackId): { windup: number; ac
   // Quien duda, tarda más en decidirse a golpear.
   const nerve = f.mood === 'doubt' ? 1.25 : 1;
   const windup = Math.max(1, Math.round(a.windup * (f.kind === 'hero' ? w.tuning.heroWindup : w.tuning.foeWindup * nerve * (f.ally ? 1 : patience(w)))));
-  return { windup, active: a.active, total: windup + a.active + a.recovery };
+  const all = windup + (f.attack === id ? holdOf(f) : 0);
+  return { windup: all, active: a.active, total: all + a.active + a.recovery };
 }
 
 export function spend(w: World, f: Fighter, cost: number): void {
@@ -335,6 +338,12 @@ export function hurt(w: World, victim: Fighter, blow: Blow): void {
   }
 
   damage *= hide(w, victim);
+  // Quien pelea por series no se deja machacar de frente: hay que esperar a que falle, rodearlo o darle de verdad.
+  // La magia robada no se aguanta a pie firme.
+  const set = !blow.mine && isSet(victim) && !KINDS[victim.kind].beast && isFront(fromX, victim);
+  if (victim.bare > 0) damage *= RULES.bareHurt;
+  else if (a.topples && (set || (victim.combo && victim.wise && !blow.mine && !KINDS[victim.kind].beast))) damage *= RULES.setHurt;
+  else if (isTaught(victim) && !KINDS[victim.kind].beast && attacker && !a.topples && isFront(fromX, victim) && victim.state !== 'stagger') damage *= RULES.waryHurt;
   if (victim.exhausted) damage *= RULES.exhaustedDamage;
   // En clase nadie cae: ni tú ni el maestro.
   if (inClass(w) && w.phase === 'fight') {
@@ -342,7 +351,7 @@ export function hurt(w: World, victim: Fighter, blow: Blow): void {
     damage = Math.max(0, Math.min(damage * (hero ? LEARNING.damage : 1), victim.hp - victim.maxHp * (hero ? LEARNING.floor : LEARNING.foeFloor)));
   }
   victim.hp -= damage;
-  w.events.push({ type: 'hit', ...at, damage, heavy: a.topples, by: attacker?.kind, ...(victim.kind === 'hero' && { how: howHurt(victim, blow) }) });
+  w.events.push({ type: 'hit', ...at, damage, heavy: a.topples, by: attacker?.kind, ...(victim.kind === 'hero' && { how: howHurt(victim, blow), combo: attacker?.combo?.id }) });
   jolt(a.hitstop + (victim.hp <= 0 ? IMPACT.kill.stop : 0), (a.topples ? IMPACT.heavy : IMPACT.light).shake);
   if (victim.kind === 'hero') w.stats.hitsTaken++;
   if (attacker?.kind === 'hero' && id !== 'bash') {
@@ -364,6 +373,21 @@ export function hurt(w: World, victim: Fighter, blow: Blow): void {
 
   const holdsFirm = steady || !a.topples && id !== 'bash' && (victim.armor > 0 || (KINDS[victim.kind].sturdy && victim.state === 'attack'));
   if (holdsFirm) return;
+  if (victim.combo && a.topples && !blow.mine && !KINDS[victim.kind].beast) {
+    if (victim.wise) {
+      // Dos veces seguidas, no: esta la aguanta y sigue con lo suyo.
+      if (!victim.armor) w.events.push({ type: 'pattern', id: victim.id, shout: '¡Otra vez no!', x: victim.x, z: victim.z });
+      victim.armor = 60;
+      return;
+    }
+    victim.wise = true;
+  }
+  if (set && a.topples && id !== 'bash') {
+    // Un mazazo solo lo tumba si le corta un golpe: esperándote, lo aguanta de pie y contesta.
+    victim.vx = dir * push;
+    victim.cooldown = Math.min(victim.cooldown, 12);
+    return;
+  }
   if (victim.state === 'drink' && victim.t < RULES.drinkAt) w.events.push({ type: 'spilt', id: victim.id, x: victim.x, z: victim.z });
 
   release(w, victim);
@@ -444,6 +468,7 @@ export function tick(f: Fighter): void {
   if (f.lift > 0 && isGone(f)) f.lift = Math.max(0, f.lift - 7);
   if (f.armor > 0) f.armor--;
   if (f.safe > 0) f.safe--;
+  if (f.bare > 0) f.bare--;
   f.x += f.vx;
   f.z = Math.min(DEPTH, Math.max(0, f.z + f.vz));
   const friction = f.state === 'down' || f.state === 'dead' ? 0.9 : 0.8;

@@ -1,5 +1,5 @@
 import type { Hurt, Kind, Order, Refusal, SimEvent, Snag, World } from '../sim/types';
-import { FEEL, ITEMS, KINDS, RULES } from '../sim/tuning';
+import { FEEL, ITEMS, KINDS, RULES, WEAPONS } from '../sim/tuning';
 import { VIEW_W } from '../sim/world';
 import { glow, type Hue } from './blaze';
 import { puff, PUFFS, splat, SPLATS, stampAt, type Smoke } from './brush';
@@ -127,6 +127,8 @@ export class Effects {
           if (kind === 'fiend' || kind === 'spider') { const bone = kind === 'fiend'; this.spray('smoke', e.heavy ? 8 : 4, far, e.z, chest - 40, e.dir * 0.4, 1, bone ? 'soot' : 'gore'); this.spray('chunk', e.heavy ? 12 : 6, far, e.z, chest - 40, e.dir, 1, bone ? '#a08a62' : '#2c2022'); break; }
           // Entre las escamas apenas entra.
           if (kind === 'naga' && e.damage < w.tuning.lightDamage * RULES.scales * 1.1) { this.spray('spark', 9, e.x, e.z, chest, -e.dir, 0.9, '#d8e0a0'); this.spray('blood', 3, far, e.z, chest, e.dir, 0.6, '#5e0c0c'); break; }
+          // De frente y entero, el acero se lleva casi todo.
+          if ((kind === 'captain' || kind === 'usurper') && !e.heavy && e.by === 'hero' && e.damage < w.tuning.lightDamage * WEAPONS[w.weapon].damage * RULES.waryHurt * 1.1) { this.spray('spark', 10, e.x, e.z, chest, -e.dir, 0.9, '#ffe2b0'); break; }
           if (kind === 'undead') { this.spray('smoke', e.heavy ? 9 : 4, far, e.z, chest, e.dir * 0.4, 1, 'ash'); this.spray('chunk', e.heavy ? 9 : 4, far, e.z, chest, e.dir, 0.9, '#8a7a58'); break; }
           this.spray('blood', e.heavy ? 20 : 8, far, e.z, chest, e.dir, e.heavy ? 1.35 : 0.8, '#5e0c0c');
           this.spray('dust', e.heavy ? 4 : 2, far, e.z, chest, e.dir * 0.9, 1, 'gore');
@@ -203,6 +205,8 @@ if (kind === 'undead') { this.spray('smoke', 16, e.x, e.z, chest - 26, 0, 1, 'as
         case 'cast': this.spray('spark', 12, e.x, e.z, chest + 40, 0, 1, '#c4f09a'); break;
         case 'shove': this.spray('dust', 9, e.x, e.z, 8, 0, 1, 'dust'); break;
         case 'howl': this.say(e.id, '¡Lobos!', '#f0dcb8'); break;
+        case 'pattern': if (e.shout) this.say(e.id, e.shout, '#ffd76a', 21); break;
+        case 'bare': this.say(e.id, '¡Ahora!', '#b9e08a', 24); this.spray('dust', 12, e.x, e.z, 8, 0, 1, 'dust'); break;
         case 'order': this.say(0, ORDERS[w.order], '#ffd76a'); break;
         case 'reinforced': this.say(e.id, '¡Por el rey!', '#ffd76a'); break;
         case 'signal': if (e.id > 0) this.say(e.id, '¡Arqueros!', '#ff9a6a'); break;

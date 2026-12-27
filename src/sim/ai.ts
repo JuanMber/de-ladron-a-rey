@@ -8,6 +8,7 @@ import { drift, grope, isHeadless } from './severed';
 import { unmask, WAYS } from './beasts';
 import { drill } from './lessons';
 import { watch } from './stealth';
+import { isTaught, nextPattern } from './patterns';
 import { mark, marked, isHeartless } from './goals';
 import { laneOpen, moveOn, post, waits, wayOf } from './tactics';
 
@@ -220,6 +221,7 @@ function preyOf(w: World, f: Fighter): Fighter {
 export function carryOn(w: World, f: Fighter, h: Fighter): boolean {
   if (f.state !== 'attack' || !f.attack) return false;
   const { windup, total } = timing(w, f, f.attack);
+  if (f.combo) return playOn(w, f, h);
   if (ATTACKS[f.attack].ranged && f.t === windup) unleash(w, f, h);
   if (f.attack === 'burn' && f.t === windup) scorch(w, f);
   if (f.t < total) return true;
@@ -229,6 +231,64 @@ export function carryOn(w: World, f: Fighter, h: Fighter): boolean {
     startAttack(w, f, 'sweep');
     return true;
   }
+  f.engaged = 0;
+  f.cooldown = newCooldown(w, f);
+  setState(f, 'idle');
+  moveOn(w, f, h);
+  return true;
+}
+
+/** Desde dónde se empieza cada serie: una embestida, de lejos. */
+const startReach = (id: AttackId): number => (id === 'charge' ? 400 : ATTACKS[id].reach * 0.9);
+
+/** Empieza la serie que toca. */
+export function openPattern(w: World, f: Fighter): void {
+  f.combo = nextPattern(f);
+  f.beat = 0;
+  f.turn++;
+  f.since = w.frame;
+  startAttack(w, f, f.combo.beats[0]!.attack);
+  w.events.push({ type: 'pattern', id: f.id, shout: f.combo.shout, x: f.x, z: f.z });
+}
+
+/** Sigue con la serie: arma, corrige, da, y al siguiente. Al acabar sin haberte dado, queda vendido. */
+function playOn(w: World, f: Fighter, h: Fighter): boolean {
+  const combo = f.combo!;
+  const { feint } = combo.beats[f.beat]!;
+  const { windup, active, total } = timing(w, f, f.attack!);
+  const next = combo.beats[f.beat + 1];
+  if (f.t < windup - RULES.beatLock && !['down', 'finish'].includes(h.state)) {
+    // Mientras arma el golpe te sigue; al final ya no corrige, y por ahí se le escapa.
+    f.facing = h.x >= f.x ? 1 : -1;
+    const far = Math.abs(h.x - f.x) - ATTACKS[f.attack!].reach * 0.72;
+    if (far > 0 && f.attack !== 'charge') f.x += f.facing * Math.min(RULES.beatStep, far);
+    f.z += Math.max(-1.3, Math.min(1.3, h.z - f.z));
+  }
+  const given = feint !== undefined && f.t >= feint;
+  const struck = f.t >= windup + active + (next ? RULES.beatGap : 0);
+  if (next && (given || struck)) {
+    f.beat++;
+    f.facing = h.x >= f.x ? 1 : -1;
+    startAttack(w, f, next.attack);
+    return true;
+  }
+  if (next || !struck) return true;
+  f.wise = false;
+  const landed = h.sinceHit <= f.t - windup + 1;
+  if (combo.open && !landed && w.phase === 'fight') {
+    // Solo si le has leído la serie entera; si alguno te ha dado, se rehace antes de que puedas aprovecharlo.
+    const open = h.sinceHit > w.frame - f.since ? combo.open : Math.round(combo.open * RULES.halfRead);
+    setState(f, 'stagger', open);
+    f.bare = open;
+    // Vendido, aguanta más golpes seguidos antes de quitarte de encima.
+    f.hitsTaken = -RULES.bareHits;
+    f.sinceHit = 0;
+    f.engaged = 0;
+    f.cooldown = Math.round(newCooldown(w, f) * 0.6);
+    w.events.push({ type: 'bare', id: f.id, x: f.x, z: f.z });
+    return true;
+  }
+  if (f.t < total) return true;
   f.engaged = 0;
   f.cooldown = newCooldown(w, f);
   setState(f, 'idle');
@@ -368,7 +428,9 @@ export function think(w: World, f: Fighter): void {
   // Ni con un jefe delante: a ese hay que aprendérselo.
   const limit = w.falls >= RULES.mercyAt && !w.foes.some((o) => KINDS[o.kind].boss && isFighting(o)) ? 1 : far ? Math.min(2, w.tuning.maxAttackers) : w.tuning.maxAttackers;
   const reachable = !['down', 'finish'].includes(h.state) && h.safe < 10;
-  if (f.engaged === 0 && f.cooldown <= 0 && busy < limit && reachable && (far || laneOpen(w, f, h, limit))) f.engaged = 1;
+  // Mientras un jefe encadena, los demás hacen corro: así se le lee.
+  const hush = !spec.boss && f.prey === 0 && w.foes.some((o) => o.combo !== null && o.prey === 0);
+  if (f.engaged === 0 && !hush && f.cooldown <= 0 && busy < limit && reachable && (far || laneOpen(w, f, h, limit))) f.engaged = 1;
 
   if (far) {
     fightFromAfar(w, f, dz, dist, side);
@@ -386,8 +448,14 @@ export function think(w: World, f: Fighter): void {
       startAttack(w, f, 'throwKnife');
       return;
     }
-    if (spec.charges && f.engaged === 2 && dist > 210 && dist < 540 && Math.abs(dz) < 34 && random(w) < 0.55) {
+    if (spec.charges && !isTaught(f) && f.engaged === 2 && dist > 210 && dist < 540 && Math.abs(dz) < 34 && random(w) < 0.55) {
       startAttack(w, f, 'charge');
+      return;
+    }
+    if (isTaught(f)) {
+      const from = startReach(nextPattern(f).beats[0]!.attack);
+      if (dist <= from && Math.abs(dz) <= 12) openPattern(w, f);
+      else walk(f, dx - side * from * 0.86, dz, spec.speed);
       return;
     }
     const reach = ATTACKS[spec.attacks[0]!].reach;

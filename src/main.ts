@@ -43,6 +43,7 @@ import { BAND, skips } from './campaign/intro';
 import { Cinema } from './render/cinema';
 import { bindTouch } from './ui/touch';
 import { guardZoom, viewportFor } from './ui/zoom';
+import { tipOf } from './sim/patterns';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 
@@ -102,7 +103,7 @@ let bagShown = '';
 /** Golpes ligeros rebotados en un escudo sin romperlo. */
 let clangs = 0;
 /** Quién dio el último golpe, cómo entró y si tumbaba: se lee al caer. */
-let lastBlow: { who: string; how: Hurt; red: boolean } | null = null;
+let lastBlow: { who: string; how: Hurt; red: boolean; lesson: string } | null = null;
 /** En esta incursión ya se ha dado la clase entera. */
 let schooled = false;
 /** Golpes que han entrado por la espalda. */
@@ -513,7 +514,7 @@ function advance(): void {
     if (e.type === 'clang' && e.id !== 0 && world.hero.state === 'stagger' && ++clangs % 4 === 0) say(shieldHint(touching), 360);
     if (e.type === 'shieldBreak' && e.id !== 0) clangs = 0;
     if (e.type === 'hit' && e.id === 0) {
-      lastBlow = { who: e.by ? KINDS[e.by].name : '', how: e.how ?? 'front', red: e.heavy };
+      lastBlow = { who: e.by ? KINDS[e.by].name : '', how: e.how ?? 'front', red: e.heavy, lesson: e.by && e.combo ? tipOf(e.by, e.combo) : '' };
       if (e.how === 'back' && ++backs === 2) tip('espalda');
       else if (e.heavy && e.how !== 'back') tip('rojo');
     }
@@ -567,7 +568,7 @@ const fallWord = (): string => (world.ward?.hp === 0 ? 'ardió lo que defendía'
 
 function fallenTip(): string {
   const boss = world.foes.some((f) => KINDS[f.kind].boss && isFighting(f));
-  const why = lastBlow ? (lastBlow.red && lastBlow.how === 'front' ? REDTIP : HURTS[lastBlow.how].tip)[touching ? 1 : 0] : '';
+  const why = lastBlow ? lastBlow.lesson || (lastBlow.red && lastBlow.how === 'front' ? REDTIP : HURTS[lastBlow.how].tip)[touching ? 1 : 0] : '';
   return [
     why && world.ward?.hp !== 0 ? `${why}.` : '',
     world.foes.some((f) => f.encounter === world.encounter && KINDS[f.kind].shield > 0 && f.shield <= 0) ? 'El escudo que has roto seguirá roto, también si huyes.' : '',
@@ -798,6 +799,19 @@ function bind(): void {
   for (const [id, start] of [['btn-war', veteranCampaign], ['btn-king', kingCampaign]] as const) {
     const skip = (): void => { sound.unlock(); begin(start()); };
     confirmFirst(id, 'Se borrará la partida. ¿Seguro?', skip);
+  }
+  if (import.meta.env.VITE_PRUEBA) {
+    // Versión de prueba: del título, directo a cada jefe.
+    const row = $('btn-start').parentElement!;
+    for (const [name, id, make] of [['Probar a Arpello', 'trono', kingCampaign], ['Probar al Capitán', 'callejon', newCampaign]] as const) {
+      const b = Object.assign(document.createElement('button'), { type: 'button', className: 'go', textContent: name });
+      b.addEventListener('click', () => {
+        sound.unlock();
+        campaign = { ...make(), halfway: { id, at: LEVELS[id].encounters.length - 1 } };
+        enter(id);
+      });
+      row.prepend(b);
+    }
   }
   $('btn-resume').addEventListener('click', () => { sound.unlock(); setMode('play'); });
   $('btn-tips').addEventListener('click', () => showTips());
