@@ -12,7 +12,7 @@ const remember = (): void => { try { localStorage.setItem(KEY, 'vista'); } catch
 
 /** Lo que tarda en hacer caso, contado desde que se ve algo: el mismo clic que la pone en marcha no la salta, por lento que vaya el aparato. */
 const DEAF = 400;
-/** Se espera al sonido un poco, y al primer cuadro algo más. */
+/** Se espera un poco al sonido y al primer clip, y al primer cuadro algo más. */
 const WAIT_SOUND = 2500;
 const WAIT_PICTURE = 7000;
 
@@ -50,7 +50,7 @@ export class Film {
       this.waited += ms;
       const picture = this.cinema.has(SHOTS[0]!.picture);
       if (!picture && this.waited > WAIT_PICTURE) { this.end(0); return; }
-      this.running = picture && (reel === null || reel.ready || this.waited > WAIT_SOUND);
+      this.running = picture && (((reel === null || reel.ready) && this.cinema.opens(this.look().still)) || this.waited > WAIT_SOUND);
       if (!this.running) { this.cinema.draw(0, this.look()); return; }
     }
     const before = this.t;

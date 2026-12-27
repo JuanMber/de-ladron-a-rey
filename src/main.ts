@@ -38,7 +38,7 @@ import { Film, hasSeenIntro } from './ui/film';
 import { tellStory, type Story } from './ui/story';
 import { bringReel } from './audio/reel';
 import { clock as clockWord } from './beta/diary';
-import { skips } from './campaign/intro';
+import { BAND, skips } from './campaign/intro';
 import { Cinema } from './render/cinema';
 import { bindTouch } from './ui/touch';
 
@@ -278,10 +278,17 @@ function tell(slides: readonly Slide[], close: string, then: () => void, other?:
     view.load(id);
   }, then, other);
 }
+/** Qué parte de la imagen no se ve por arriba: la tapa la banda negra de la intro o la recorta un móvil tumbado. */
+function hiddenAbove(): number {
+  const { top, height } = $('screen').getBoundingClientRect();
+  const cut = Math.max(0, $('stage').getBoundingClientRect().top - top) / height;
+  return Math.max(cut, getComputedStyle($('intro'), '::before').display === 'none' ? 0 : BAND);
+}
+
 /** La intro. Se salta con cualquier tecla, clic, toque o botón del mando, y después sigue lo que toque. */
 function roll(then: () => void): void {
   setMode('intro');
-  film = new Film($('intro'), cinema, sound, () => ({ still: calm, intense: viewOpts.screen.intense, coarse: !view.pace.fine(viewOpts.screen) }), (left) => {
+  film = new Film($('intro'), cinema, sound, () => ({ still: calm, intense: viewOpts.screen.intense, coarse: !view.pace.fine(viewOpts.screen), hidden: hiddenAbove }), (left) => {
     desk?.note('intro', left === null ? 'entera' : `se la salta en ${clockWord(left)}`);
     then();
   });

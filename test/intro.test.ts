@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TAKES } from '../src/audio/mixer';
-import { camAt, ENDS, FLASHES, lineAt, LINES, reach, SHOTS, shotsAt, skips, SOUNDS, TITLE_AT } from '../src/campaign/intro';
+import { BAND, camAt, ENDS, FLASHES, lineAt, LINES, reach, SHOTS, shotsAt, skips, SOUNDS, TITLE_AT } from '../src/campaign/intro';
 
 const FILES = Object.keys(import.meta.glob('../public/intro/*')).map((f) => f.replace(/^.*\//, ''));
 const DEPTHS = Object.keys(import.meta.glob('../src/render/intro/*')).map((f) => f.replace(/^.*\/(.+)\.webp$/, '$1'));
@@ -9,7 +9,7 @@ describe('la intro', () => {
   it('están todos los cuadros, sus fondos, sus clips, la música y la voz, y no sobra ninguno', () => {
     const names = SHOTS.map((s) => s.picture);
     // La portada ya va dentro del juego.
-    expect(FILES.sort()).toEqual([...names.filter((n) => n !== 'portada').map((n) => `${n}.webp`), ...SHOTS.filter((s) => s.clip).map((s) => `${s.picture}.mp4`), 'musica.mp3', 'voz.mp3'].sort());
+    expect(FILES.sort()).toEqual([...names.filter((n) => n !== 'portada').map((n) => `${n}.webp`), ...names.map((n) => `${n}.mp4`), 'musica.mp3', 'voz.mp3'].sort());
     expect(DEPTHS.sort()).toEqual([...names].sort());
   });
 
@@ -36,6 +36,11 @@ describe('la intro', () => {
       for (const v of [c.x, c.y]) { expect(v - r, shot.picture).toBeGreaterThanOrEqual(-1e-9); expect(v + r, shot.picture).toBeLessThanOrEqual(1 + 1e-9); }
       if (still) expect([c.side, c.push]).toEqual([0, 0]);
     }
+  });
+
+  it('ningún clip baja más de lo que tapa la banda, y el del final no baja', () => {
+    for (const s of SHOTS) expect(s.low ?? 0, s.picture).toBeLessThan(BAND);
+    expect(SHOTS.at(-1)!.low).toBeUndefined();
   });
 
   it('los golpes y los relámpagos caen dentro, y el trueno llega después de la luz', () => {

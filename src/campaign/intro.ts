@@ -13,6 +13,7 @@ export interface Cam { x: number; y: number; zoom: number; side: number; push: n
 /** Un fuego o un sol del cuadro que late. `depth`: lo cerca que está, para que se mueva con lo suyo. */
 export interface Light { x: number; y: number; size: number; depth: number; alpha: number }
 export interface Shot {
+  /** El cuadro, que cobra vida con un clip que se llama igual, empieza con el plano y dura lo que él. Si el clip no llega a tiempo, se mueve el cuadro. */
   picture: ShotName;
   from: number;
   /** Lo que tarda en entrar sobre el anterior. */
@@ -20,24 +21,25 @@ export interface Shot {
   cam: readonly [Cam, Cam];
   air?: Air;
   lights?: readonly Light[];
-  /** El cuadro cobra vida: hay un clip suyo que empieza con el plano y dura lo que él. Si no llega a tiempo, se mueve el cuadro. */
-  clip?: true;
+  /** Cuánto se baja el clip, en partes del alto: lo que asoma arriba queda tras la banda negra, que tapa `BAND`. Nunca baja más de lo que no se ve. */
+  low?: number;
   /** El ambiente se toma prestado de un sitio del juego. */
   bed: LevelId | 'mapa';
 }
+export const BAND = 0.13;
 export interface Line { from: number; until: number; text: string }
 
 const cam = (x: number, y: number, zoom: number, side = 0, push = 0): Cam => ({ x, y, zoom, side, push });
 
 export const SHOTS: readonly Shot[] = [
   { picture: 'mar', from: 0, fade: 1.6, cam: [cam(0.44, 0.56, 1.3, -0.016), cam(0.54, 0.47, 1.12, 0.016, 0.06)], bed: 'puente' },
-  { picture: 'reinos', from: 10.14, fade: 0.9, cam: [cam(0.6, 0.4, 1.24, 0.018), cam(0.44, 0.5, 1.1, -0.018, 0.05)], air: 'ascuas', lights: [{ x: 0.6, y: 0.17, size: 0.5, depth: 0, alpha: 0.22 }], bed: 'mapa' },
-  { picture: 'batalla', from: 23.53, fade: 0.9, cam: [cam(0.47, 0.56, 1.26, -0.014), cam(0.57, 0.41, 1.2, 0.014, 0.1)], air: 'nieve', lights: [{ x: 0.5, y: 0.72, size: 0.42, depth: 0.45, alpha: 0.4 }], bed: 'mapa' },
-  { picture: 'montes', from: 30.18, fade: 0.9, cam: [cam(0.52, 0.48, 1.08, 0.016), cam(0.37, 0.44, 1.42, -0.012, 0.16)], air: 'nieve', bed: 'mapa' },
-  { picture: 'ladron', from: 38.5, fade: 0.6, cam: [cam(0.44, 0.56, 1.24, -0.018), cam(0.6, 0.42, 1.34, 0.014, 0.08)], clip: true, bed: 'caravana' },
-  { picture: 'guerra', from: 43.52, fade: 0.35, cam: [cam(0.52, 0.5, 1.12, 0.018), cam(0.42, 0.43, 1.42, -0.014, 0.2)], air: 'ascuas', lights: [{ x: 0.65, y: 0.24, size: 0.55, depth: 0.05, alpha: 0.4 }], clip: true, bed: 'shamar' },
-  { picture: 'trono', from: 50.25, fade: 0.8, cam: [cam(0.5, 0.54, 1.06, -0.014), cam(0.57, 0.41, 1.34, 0.01, 0.2)], air: 'polvo', lights: [{ x: 0.388, y: 0.45, size: 0.2, depth: 0.3, alpha: 0.42 }, { x: 0.722, y: 0.435, size: 0.24, depth: 0.42, alpha: 0.42 }], clip: true, bed: 'trono' },
-  { picture: 'portada', from: 57.6, fade: 1.1, cam: [cam(0.7, 0.4, 1.5, 0.016, 0.06), cam(0.5, 0.5, 1.05)], air: 'lluvia', clip: true, bed: 'callejon' },
+  { picture: 'reinos', from: 10.14, fade: 0.9, cam: [cam(0.6, 0.4, 1.24, 0.018), cam(0.44, 0.5, 1.1, -0.018, 0.05)], air: 'ascuas', lights: [{ x: 0.6, y: 0.17, size: 0.5, depth: 0, alpha: 0.22 }], low: 0.06, bed: 'mapa' },
+  { picture: 'batalla', from: 23.53, fade: 0.9, cam: [cam(0.47, 0.56, 1.26, -0.014), cam(0.57, 0.41, 1.2, 0.014, 0.1)], air: 'nieve', lights: [{ x: 0.5, y: 0.72, size: 0.42, depth: 0.45, alpha: 0.4 }], low: 0.11, bed: 'mapa' },
+  { picture: 'montes', from: 30.18, fade: 0.9, cam: [cam(0.52, 0.48, 1.08, 0.016), cam(0.37, 0.44, 1.42, -0.012, 0.16)], air: 'nieve', low: 0.08, bed: 'mapa' },
+  { picture: 'ladron', from: 38.5, fade: 0.6, cam: [cam(0.44, 0.56, 1.24, -0.018), cam(0.6, 0.42, 1.34, 0.014, 0.08)], bed: 'caravana' },
+  { picture: 'guerra', from: 43.52, fade: 0.35, cam: [cam(0.52, 0.5, 1.12, 0.018), cam(0.42, 0.43, 1.42, -0.014, 0.2)], air: 'ascuas', lights: [{ x: 0.65, y: 0.24, size: 0.55, depth: 0.05, alpha: 0.4 }], low: 0.05, bed: 'shamar' },
+  { picture: 'trono', from: 50.25, fade: 0.8, cam: [cam(0.5, 0.54, 1.06, -0.014), cam(0.57, 0.41, 1.34, 0.01, 0.2)], air: 'polvo', lights: [{ x: 0.388, y: 0.45, size: 0.2, depth: 0.3, alpha: 0.42 }, { x: 0.722, y: 0.435, size: 0.24, depth: 0.42, alpha: 0.42 }], bed: 'trono' },
+  { picture: 'portada', from: 57.6, fade: 1.1, cam: [cam(0.7, 0.4, 1.5, 0.016, 0.06), cam(0.5, 0.5, 1.05)], air: 'lluvia', bed: 'callejon' },
 ];
 
 export const LINES: readonly Line[] = [

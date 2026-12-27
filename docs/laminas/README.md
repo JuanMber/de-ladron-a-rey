@@ -2805,8 +2805,8 @@ Paint a new sky backdrop for a 2D game in exactly the same oil painting style an
 Siete cuadros a 2K para la intro, más la portada, que ya estaba. La cámara se mueve por dentro de cada uno: por eso todos piden tres planos separados, uno muy cerca, otro en medio y otro lejos, y nada importante en el quinto de abajo, que lo tapa la franja del texto.
 A cada cuadro le acompaña su mapa de profundidad (`intro-<nombre>-fondo.png`), sacado del propio cuadro con [Depth Anything V2](https://fal.ai/models/fal-ai/image-preprocessors/depth-anything/v2): lo claro está cerca. Sin él, el cuadro se ve igual, pero plano.
 
-Los cuatro últimos planos cobran vida con clips de [Mischief 2](https://fal.ai/models/tbc/mischief/mischief-2/image-to-video), de 5 s y sin sonido, que salen del propio cuadro (el de la portada, además, acaba en ella para que el nombre salga encima sin salto).
-Todos piden lo mismo: que el primer fotograma sea el cuadro tal cual, un solo gesto, una sola idea de cámara y que la pincelada se vea en todo momento. No admite golpes ni heridas: el mercenario ruge, no pega.
+Cada plano cobra vida con un clip de [Mischief 2](https://fal.ai/models/tbc/mischief/mischief-2/image-to-video), de 5 s y sin sonido, que sale del propio cuadro (el de la portada, además, acaba en ella para que el nombre salga encima sin salto).
+Todos piden lo mismo: que el primer fotograma sea el cuadro tal cual, un solo gesto, una sola idea de cámara y que la pincelada se vea en todo momento. No admite golpes ni heridas: el mercenario ruge, no pega. La cámara tiende a acercarse más de lo que se le pide: a la batalla y a la bajada se les corta el final.
 Después se pasan a cámara lenta hasta lo que dura su plano (`ffmpeg`, `minterpolate`), a 1280×720, y van en `public/intro/<nombre>.mp4`.
 
 ### La ola (`intro-mar`)

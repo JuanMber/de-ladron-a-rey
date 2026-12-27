@@ -11,7 +11,7 @@ const FOLDER = './intro/';
 
 const open = async (src: string): Promise<HTMLImageElement> => { const img = new Image(); img.src = src; await img.decode(); return img; };
 
-/** Quien pide gastar pocos datos se queda con los cuadros: los clips pesan seis veces más. */
+/** Quien pide gastar pocos datos se queda con los cuadros: los clips pesan diez veces más. */
 const thrifty = (): boolean => (navigator as { connection?: { saveData?: boolean } }).connection?.saveData === true;
 /** Lo que se deja que el clip y la música se separen antes de recolocarlo. */
 const DRIFT = 0.2;
@@ -59,7 +59,7 @@ function texture(gl: WebGLRenderingContext, img: HTMLImageElement): WebGLTexture
   return t;
 }
 
-export interface CinemaLook { /** Sin movimiento: solo fundidos. */ still: boolean; /** Con relámpagos. */ intense: boolean; /** A media resolución. */ coarse: boolean }
+export interface CinemaLook { /** Sin movimiento: solo fundidos. */ still: boolean; /** Con relámpagos. */ intense: boolean; /** A media resolución. */ coarse: boolean; /** Qué parte del alto no se ve por arriba. */ hidden: () => number }
 
 /** Pinta la intro: los cuadros con profundidad, lo que cae por delante, los fuegos y los relámpagos. */
 export class Cinema {
@@ -92,7 +92,7 @@ export class Cinema {
   /** Trae todo: primero los cuadros, y con ellos en casa, los clips de uno en uno. Dice si ha llegado el primer cuadro. */
   gather(still: boolean): Promise<boolean> {
     const pics = SHOTS.map((s) => this.bring(s.picture));
-    if (!still && !thrifty()) void Promise.all(pics).then(async () => { for (const s of SHOTS) if (s.clip) await this.bringClip(s.picture); });
+    if (!still && !thrifty()) void Promise.all(pics).then(async () => { for (const s of SHOTS) await this.bringClip(s.picture); });
     return pics[0]!;
   }
 
@@ -109,17 +109,24 @@ export class Cinema {
     v.preload = 'auto';
     v.src = src;
     this.clips.set(name, v);
-    if (this.on) this.prime(v);
+    // El que se ve o el que viene; a los demás les llegará el turno.
+    const at = this.last ? SHOTS.indexOf(this.last) : 0;
+    if (this.on && SHOTS.slice(at, at + 2).some((s) => s.picture === name)) this.prime(name);
   }
 
   /** Un primer empujón, que en algunos teléfonos es lo que hace falta para que el clip se abra. */
-  private prime(v: HTMLVideoElement): void {
+  private prime(name: ShotName | undefined): void {
+    const v = name && this.clips.get(name);
+    if (!v || v.dataset.open) return;
+    v.dataset.open = '1';
     v.play().then(() => { if (!v.dataset.on) { v.pause(); v.currentTime = 0; } }).catch(() => { /* se verá el cuadro */ });
   }
 
   has(name: ShotName): boolean { return this.pics.has(name); }
+  /** El primer clip está listo para echar a andar, o no va a venir. */
+  opens(still: boolean): boolean { return still || thrifty() || (this.clips.get(SHOTS[0]!.picture)?.readyState ?? 0) >= 2; }
 
-  begin(): void { this.last = null; this.on = true; this.alive.clear(); this.lens = lens(); for (const v of this.clips.values()) this.prime(v); }
+  begin(): void { this.last = null; this.on = true; this.alive.clear(); this.lens = lens(); this.prime(SHOTS[0]!.picture); }
   /** Suelta lo que ocupa en la gráfica, y los clips. */
   end(): void {
     this.on = false;
@@ -132,10 +139,16 @@ export class Cinema {
   /** El clip del plano, puesto en su segundo, o `null` si toca mover el cuadro. */
   private clip(shot: Shot, t: number): HTMLVideoElement | null {
     const v = this.clips.get(shot.picture);
-    if (!this.alive.has(shot)) this.alive.set(shot, !!shot.clip && !!v && v.readyState >= 2);
+    if (!this.alive.has(shot)) {
+      // Antes de empezar no se decide nada: está en negro.
+      if (t === 0) return null;
+      this.alive.set(shot, !!v && v.readyState >= 2);
+      // Se abre el siguiente, y solo ese: ocho a la vez son muchos para un teléfono.
+      this.prime(SHOTS[SHOTS.indexOf(shot) + 1]?.picture);
+    }
     if (!v || !this.alive.get(shot)) return null;
     const at = Math.min(t - shot.from, v.duration - 0.04);
-    v.dataset.on = '1';
+    v.dataset.on = v.dataset.open = '1';
     if (Math.abs(v.currentTime - at) > DRIFT && !v.seeking) v.currentTime = at;
     if (v.paused && !v.ended && t - shot.from < v.duration - 0.1) v.play().catch(() => { this.alive.set(shot, false); });
     return v;
@@ -159,7 +172,7 @@ export class Cinema {
         // Al acabarse el clip, la cámara sigue acercándose un poco para que no se quede tieso.
         const k = 1 / (1 + 0.004 * Math.max(0, t - seen.from - live.duration) ** 1.6);
         const [w, h] = [live.videoWidth, live.videoHeight];
-        ctx.drawImage(live, (w * (1 - k)) / 2, (h * (1 - k)) / 2, w * k, h * k, 0, 0, VIEW_W, VIEW_H);
+        ctx.drawImage(live, (w * (1 - k)) / 2, (h * (1 - k)) / 2, w * k, h * k, 0, seen.low ? Math.min(seen.low, look.hidden()) * VIEW_H : 0, VIEW_W, VIEW_H);
       } else this.paint(ctx, seen, cam, look);
       ctx.globalAlpha = 1;
       if (!look.still) {
