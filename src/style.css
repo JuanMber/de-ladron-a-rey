@@ -317,6 +317,9 @@ h2 { font-weight: 700; font-size: clamp(28px, 8cqh, 64px); line-height: 1; }
 .fx > span::before { position: absolute; left: 1px; font-weight: 700; }
 .fx > .good::before { content: '+'; color: #a5d48a; }
 .fx > .bad::before { content: '\2212'; color: #ff8a62; }
+/* Lo que vuelve de otra etapa: se lee antes que nada. */
+#panel .past { padding: 9px 12px 10px 8px; background: rgba(120, 74, 38, .28); border-left: 3px solid var(--brass); }
+#panel .past li { color: var(--ink); }
 #panel h4 { margin: 4px 0 -4px; font-size: 17px; color: var(--ink); }
 #panel .legend { font-size: 19px; color: var(--ink); }
 .sides { display: grid; gap: 12px; }
@@ -447,6 +450,10 @@ h2 { font-weight: 700; font-size: clamp(28px, 8cqh, 64px); line-height: 1; }
   #spoils .inner { margin: 0 auto; }
   #spoils .tally { grid-template-columns: auto auto; }
   .offers { grid-template-columns: 1fr; }
+  /* El dibujo al lado, para ver las tres de un vistazo. */
+  .offers button { display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: 12px; align-items: start; }
+  .offers button > * { grid-column: 2; }
+  .offers button > .pic { grid-column: 1; grid-row: 1 / span 5; width: 64px; height: 64px; }
   #spoils h2 { font-size: 28px; }
   #nodes button { font-size: 13px; gap: 0; }
   #nodes .medal { width: 34px; }
@@ -510,6 +517,7 @@ h2 { font-weight: 700; font-size: clamp(28px, 8cqh, 64px); line-height: 1; }
   #spoils ul { gap: 3px; }
   #spoils .tally { font-size: 15px; gap: 0 18px; grid-template-columns: repeat(3, auto auto); }
   .offers button { gap: 2px; }
+  .offers button > .pic { width: 58px; height: 58px; }
   #spoils .row { position: sticky; bottom: 0; }
 }
 /* En los móviles más estrechos, la palanca y los botones se tocaban. */

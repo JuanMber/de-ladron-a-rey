@@ -10,7 +10,7 @@ import { goalsOf } from '../src/sim/goals';
 import { LEVELS, type LevelId } from '../src/sim/levels';
 import { DEFAULT_TUNING, WEAPONS } from '../src/sim/tuning';
 import type { WeaponId } from '../src/sim/types';
-import { createWorld, step } from '../src/sim/world';
+import { createWorld, retry, step } from '../src/sim/world';
 import { play, reader } from './bots';
 
 const won = (level: LevelId, ending: Fate, extra: Partial<Outcome> = {}): Outcome =>
@@ -94,6 +94,21 @@ describe('ecos entre etapas', () => {
       expect(left).toBe(fate === 'spared');
       expect(w.stats.felled).toBe(0);
       expect(goalsOf(w).length).toBeGreaterThan(0);
+    }
+  });
+
+  it('al reintentar la pelea, el invitado vuelve a venir, y viene uno solo', () => {
+    for (const [fate, at] of [['spared', 2], ['killed', 1]] as const) {
+      const c: Campaign = { ...kingCampaign(), done: { ...kingCampaign().done, callejon: fate }, halfway: { id: 'trono', at, marks: [] } };
+      const w = createWorld(7, { ...DEFAULT_TUNING }, LEVELS.trono, setupRaid(c, 'trono'), at);
+      const idle = { x: 0, z: 0 } as never;
+      const count = (): number => (fate === 'spared' ? w.allies.filter((f) => f.guest && f.state !== 'gone').length : w.foes.filter((f) => f.kind === 'hunter' && f.state !== 'gone').length);
+      w.hero.x = w.level.encounters[at]!.x + 5;
+      for (let i = 0; i < 60; i++) step(w, idle);
+      expect([fate, count()]).toEqual([fate, 1]);
+      retry(w);
+      for (let i = 0; i < 60; i++) step(w, idle);
+      expect([fate, 'otra vez', count()]).toEqual([fate, 'otra vez', 1]);
     }
   });
 

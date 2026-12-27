@@ -3,7 +3,7 @@ import {
   type Campaign, type CompanionId, type FactionId, type GearId, type Good, type Offer, type StageId, type Realm, type Report, type TroopId,
 } from '../campaign/campaign';
 import { BET, BURY, FAME } from '../campaign/balance';
-import { pendingEchoes } from '../campaign/echoes';
+import { echoesAt, pendingEchoes } from '../campaign/echoes';
 import { fitting, foresee, meaning, moodsOf, verdict } from '../campaign/foresee';
 import { LEVELS, type LevelId } from '../sim/levels';
 import { BAG, ITEMS, WEAPONS } from '../sim/tuning';
@@ -156,10 +156,14 @@ export class MapScreen {
     const n = nodeOf(this.node);
     const open = isOpen(c, n.id);
     const done = c.done[n.id] !== undefined;
-    const changes = changesAt(c, n.id);
+    // Lo que vuelve de otra etapa manda: va lo primero.
+    const past = open ? echoesAt(c, n.id) : [];
+    const changes = changesAt(c, n.id).slice(echoesAt(c, n.id).length);
     const plan = planOf(LEVELS[n.id]);
     return `<h2>${n.name}</h2><p>${n.what}</p>
+      ${past.length ? `<ul class="past">${past.map((e) => `<li class="${e.good ? 'good' : 'bad'}">${e.text}</li>`).join('')}</ul>` : ''}
       ${plan.length ? `<h3>A qué vas</h3><ul class="aims">${plan.map((g) => `<li class="${g.main ? 'main' : ''}">${g.text}${g.main ? '' : ' <small>(si puedes)</small>'}</li>`).join('')}</ul>` : ''}
+      ${changes.length ? `<h3>${c.raids ? 'El mapa recuerda' : 'Antes de entrar'}</h3><ul>${changes.map((x) => `<li class="${x.good ? 'good' : 'bad'}">${x.text}</li>`).join('')}</ul>` : ''}
       ${n.bids && open ? this.contracts() : ''}
       ${n.men && open ? this.troops() : ''}
       ${n.id === 'foso' && !done && open ? `<h3>Las apuestas</h3>${cards([this.good('bet', 'Apostar por ti', c.bet ? `Si no caes ni una vez, cobras ${BET.worth}.` : `Cobras ${BET.worth} si ganas sin caer ni una vez. Si caes o te vas, los pierdes.`)])}` : ''}
@@ -168,8 +172,7 @@ export class MapScreen {
         <div><dt>Botín</dt><dd>${done ? `${Math.round(n.gold * worthOf(c, n.id))} de oro, lo que queda. Cada vez hay menos` : `${n.gold} de oro ${LOOT[n.id]}`}${!done && OFFERS[n.id].length ? `<span class="tiles" aria-hidden="true">${OFFERS[n.id].map((o) => `<span class="tile ${isFace(o) ? 'face' : ''}" title="${o.name}">${pic(offerThumb(c, o), isFace(o) ? 'face' : '')}</span>`).join('')}</span>` : ''}</dd></div>
         ${n.bids ? '' : `<div><dt>Controla</dt><dd>${n.owner ? `${FACTIONS[n.owner].name} ${mood(c, n.owner)}` : n.holder ?? ''}</dd></div>`}
         ${c.companion ? `<div><dt>Contigo</dt><dd>${COMPANIONS[c.companion].name}</dd></div>` : ''}
-      </dl>
-      ${changes.length ? `<h3>${c.raids ? 'El mapa recuerda' : 'Antes de entrar'}</h3><ul>${changes.map((x) => `<li class="${x.good ? 'good' : 'bad'}">${x.text}</li>`).join('')}</ul>` : ''}`;
+      </dl>`;
   }
 
   private contracts(): string {

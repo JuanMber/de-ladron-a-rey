@@ -232,7 +232,7 @@ const alone = (id: LevelId): boolean => id === 'foso' || id === 'alcoba';
 /** Las tropas del rey: cuántos pelean a la vez y quién decide si vienen. */
 export const TROOPS: Readonly<Record<TroopId, { name: string; hint: string; kind: Kind; size: number; hp: number; from: FactionId | null; refused: string }>> = {
   dragones: { name: 'Dragones Negros', hint: 'Tres lanzas con escudo. Aguantan como nadie; cargando, pegan poco', kind: 'soldier', size: 3, hp: 1.3, from: null, refused: '' },
-  bosonios: { name: 'Arqueros bosonios', hint: 'Tres arcos. Plantados, sus flechas hieren más; si los alcanzan, caen', kind: 'archer', size: 3, hp: 1.3, from: 'pueblo', refused: 'El pueblo no te manda a sus hijos' },
+  bosonios: { name: 'Arqueros bosonios', hint: 'Tres arcos. Plantados, sus flechas hieren más; si los alcanzan, caen', kind: 'archer', size: 3, hp: 1.5, from: 'pueblo', refused: 'El pueblo no te manda a sus hijos' },
   cimmerios: { name: 'Guerreros cimmerios', hint: 'Dos hachas. Cargando no hay quien los pare; aguantar no saben', kind: 'clansman', size: 2, hp: 1.6, from: 'clanes', refused: 'Cimmeria no olvida lo del puente' },
 };
 export const TROOP_IDS = Object.keys(TROOPS) as TroopId[];

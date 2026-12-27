@@ -78,6 +78,8 @@ let settled: Partial<Record<GoalId, number>> = {};
 let goalsShown = '';
 /** Avisos de objetivos en cola, para que no se pisen. */
 let firstFire = true;
+/** Cuándo habló el último invitado. */
+let guestAt = -999;
 let dozeTold = false;
 let view: View;
 let map: MapScreen;
@@ -153,6 +155,7 @@ function enter(id: LevelId, realm: Realm | null = null, troop: TroopId = 'dragon
     backs = 0;
     settled = {};
     firstFire = true;
+    guestAt = -999;
     dozeTold = false;
     $('pads').classList.toggle('king', world.setup.king);
     view.load(id);
@@ -274,7 +277,7 @@ function advance(): void {
     if (e.type === 'clear' || (e.type === 'shieldBreak' && e.id !== 0)) keep();
     if (e.type === 'clear' && !(schooled && e.index === 0)) say(lessonFor(world.level.id, e.index, touching), 420);
     if (e.type === 'clear' && world.level.riot && world.allies.some((f) => f.leaves === world.level.riot!.out)) say(PARTING, 420);
-    if (e.type === 'guest') say(e.line, 420, e.ally);
+    if (e.type === 'guest') { guestAt = world.frame; say(e.line, 420, e.ally); }
     if (e.type === 'learnt') { say(praise(e.step), 48, true); if (e.step === 'roll') graduated(); }
     if (e.type === 'schooled') graduated();
     if (e.type === 'exhausted' && e.id === 0) tip('aliento');
@@ -287,7 +290,8 @@ function advance(): void {
     }
     if (e.type === 'goal') {
       settled[e.goal] = world.frame;
-      say(goalNews(world, e.goal, e.state, touching), 440, e.state === 'done');
+      // Quien vuelve de tu pasado habla una vez; lo del objetivo queda escrito a la izquierda.
+      if (!world.events.some((o) => o.type === 'guest') && world.frame - guestAt > 240) say(goalNews(world, e.goal, e.state, touching), 440, e.state === 'done');
     }
     if (e.type === 'wardHit' && firstFire) { firstFire = false; say(fireHint(world.level.id === 'shamar', touching), 360); }
     if (e.type === 'found') say(itemHint(e.item, touching), 360);

@@ -11,6 +11,7 @@ etapas (ladrón, mercenario y rey) que cambian cómo se juega.
 - [Diseño del vertical slice](docs/superpowers/specs/2026-12-23-vertical-slice-design.md)
 - [Diseño de la etapa de mercenario](docs/superpowers/specs/2026-12-23-mercenario-design.md)
 - [Diseño de la etapa de rey](docs/superpowers/specs/2026-12-25-rey-design.md)
+- [Fase 5: progresión, decisiones y consecuencias](docs/superpowers/specs/2026-12-27-trayectoria-design.md)
 - [Movimientos especiales y magia robada](docs/superpowers/specs/2026-12-25-movimientos-y-magia-design.md)
 
 ## Estado: las tres etapas se juegan enteras
@@ -46,10 +47,13 @@ Tres etapas, cada una con su mapa de cuatro nodos y su manera de pelear.
 
 - **Reputación:** cada bando te teme, te contrata o pone precio a tu cabeza. Cambia su moral, los precios, los contratos y si te sigue un cazarrecompensas.
 - **Jefes:** rematarlos o perdonarlos cambia otros nodos. Los que perdonas pueden acabar luchando contigo.
-- **Botín:** una de tres cosas la primera vez que terminas cada nodo. Las armas se gastan.
+- **Ecos:** lo que haces de ladrón vuelve de mercenario y de rey: quien te debe la vida pelea a tu lado, y quien te la guarda viene a cobrar. El mapa avisa antes.
+- **Memoria:** cómo te mira cada bando y qué significa hoy, las cuentas pendientes y la crónica de tu vida.
+- **Botín:** una de tres cosas la primera vez que terminas cada nodo, con lo que ganas y lo que pierdes. Las armas se gastan.
+- **Ropa:** una prenda para el cuerpo, una para los hombros y una para el brazo. Lo que más protege, más pesa.
 - **Sigilo** (ladrón): por la espalda se roba sin matar, y paga más.
 - **Escudo, armas pesadas, compañeros y tropas** (mercenario).
-- **Órdenes y reservas** (rey): eliges tropa, le das tres órdenes y cuentas los hombres que quedan. El pueblo también los cuenta.
+- **Órdenes y reservas** (rey): eliges tropa, le das tres órdenes y cuentas los hombres que quedan. Los que caen faltan en la siguiente, y el pueblo también los cuenta.
 - **Movimientos especiales:** tajo al rodar, salto con mazazo, molinete (desde mercenario) y grito de guerra (rey). La pausa los recuerda.
 - **Magia robada:** la bolsa lleva dos objetos de un solo uso, comprados o quitados a quien los llevaba. Los pergaminos cuestan vida hasta el final de la incursión.
 - **Final:** el epílogo se escribe con lo que hiciste en las tres etapas.
@@ -170,7 +174,8 @@ Los números están en `RULES`: `wardBurn` a `menDouse` para el fuego, `shadeDep
 
 ## Código
 
-- `src/campaign`: las reglas del mapa: reputación, botín, precios y consecuencias.
+- `src/campaign`: las reglas del mapa: reputación, botín, precios y consecuencias. Los números están en [`balance.ts`](src/campaign/balance.ts); lo que vuelve de una
+  etapa a otra, en [`echoes.ts`](src/campaign/echoes.ts); la historia que se guarda, en `chronicle.ts`; y lo que se avisa antes de decidir, en `foresee.ts`.
 - `src/sim`: las reglas del combate, sin nada de pantalla. Los niveles son datos en [`levels.ts`](src/sim/levels.ts).
 - `src/sim/tactics.ts`, `lessons.ts`: el reparto de los enemigos alrededor del héroe, y la primera pelea, que enseña a pelear.
 - `src/render`, `src/ui`: lo que se ve y se toca. Las tres etapas están pintadas al óleo; lo propio de la de rey está en `crown.ts`. Quién va vestido de qué en cada nivel lo decide `rigOf`, en `rigs.ts`.

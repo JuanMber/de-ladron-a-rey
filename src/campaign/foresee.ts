@@ -3,7 +3,7 @@ import type { WeaponId } from '../sim/types';
 import { FAME, GOLD, MEN } from './balance';
 import {
   attitudes, buy, declines, FACTIONS, factionsOf, GEAR, is, keeperOf, price, take, TROOP_IDS, TROOPS, wornIn,
-  type Attitude, type Campaign, type Change, type FactionId, type GearId, type Good, type Offer,
+  type Attitude, type Campaign, type Change, type FactionId, type GearId, type GearSpec, type Good, type Offer,
 } from './campaign';
 
 /** Lo que va a pasar, dicho antes de que pase. No inventa nada: aplica la decisión y compara. */
@@ -74,7 +74,7 @@ export function meaning(c: Campaign, f: FactionId): string {
   return text ? `${text[0]!.toUpperCase()}${text.slice(1)}.` : 'Ni ayudan ni estorban.';
 }
 
-const pct = (k: number): string => `${Math.round(Math.abs(k - 1) * 100)} %`;
+const pct = (k: number): string => `${Math.round(Math.abs(k - 1) * 100)}\u00a0%`;
 /** Un arma frente a la que llevas: lo que más cambia, primero. */
 export function versus(now: WeaponId, next: WeaponId): Change[] {
   if (now === next) return [{ text: 'Es la misma que llevas, sin gastar.', good: true }];
@@ -100,12 +100,17 @@ export function fitting(c: Campaign, id: GearId): Change[] {
   const hp = (b.hp ?? 0) - (a?.hp ?? 0);
   if (hp) out.push({ text: `${Math.abs(hp)} ${hp > 0 ? 'más' : 'menos'} de vida.`, good: hp > 0 });
   for (const [f, less, more] of [
-    ['dodge', 'Rodar cansa menos', 'Rodar cansa más'], ['block', 'Bloquear cansa menos', 'Bloquear cansa más'], ['shield', 'Bloquear con escudo cansa menos', 'Bloquear con escudo cansa más'],
+    ['dodge', 'Rodar cansa menos', 'Rodar cansa más'],
     ['sight', 'Tardan más en verte', 'Te ven antes'], ['nerve', 'Se quiebran antes', 'Aguantan más sin quebrarse'],
   ] as const) {
     const k = (b[f] ?? 1) / (a?.[f] ?? 1);
     if (Math.abs(k - 1) > 0.03) out.push({ text: `${k < 1 ? less : more}: ${pct(k)}.`, good: k < 1 });
   }
+  // Lo que cuenta es lo que cansa al final: el escudo grande solo ayuda con el escudo en la mano.
+  const guard = (g: GearSpec | null, shield: boolean): number => (g?.block ?? 1) * (shield ? g?.shield ?? 1 : 1);
+  const [held, bare] = [true, false].map((s) => guard(b, s) / guard(a, s)) as [number, number];
+  const tires = (k: number, how: string): void => { if (Math.abs(k - 1) > 0.03) out.push({ text: `Bloquear ${how}cansa ${k < 1 ? 'menos' : 'más'}: ${pct(k)}.`, good: k < 1 }); };
+  if (Math.abs(held - bare) < 0.03) tires(held, ''); else { tires(held, 'con escudo '); tires(bare, 'sin escudo '); }
   const pace = (b.pace ?? 1) / (a?.pace ?? 1);
   if (Math.abs(pace - 1) > 0.03) out.push({ text: pace < 1 ? 'Andas más despacio.' : 'Andas más deprisa.', good: pace > 1 });
   const men = (b.men ?? 0) - (a?.men ?? 0);
