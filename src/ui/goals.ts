@@ -150,7 +150,7 @@ export function startNotice(w: World, touch: boolean): string {
   return w.encounter === 0 && w.setup.marks.length === 0 ? START[w.level.id]?.[touch ? 1 : 0] ?? '' : '';
 }
 
-const steps = (w: World, x: number): string => { const n = Math.round(Math.abs(x - w.hero.x) / 40); return n > 8 ? `, a ${n} pasos ${x > w.hero.x ? '→' : '←'}` : ''; };
+const steps = (w: World, x: number): string => { const n = Math.round(Math.abs(x - w.hero.x) / 40); return n > 8 ? `, a ${n} pasos ${x > w.hero.x ? '→' : '←'}` : ''; };
 
 /** Cómo está la grada, en una palabra. */
 const crowdMood = (k: number): string => `: ${k < 0.12 ? 'se aburre' : k < 0.3 ? 'mira' : k < 0.65 ? 'jalea' : k < 1 ? 'ruge' : 'en pie'}`;
