@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  bidsAt, buy, kingCampaign, declines, flee, isOpen, MAX_WINE, newCampaign, nextStage, nodeOf, nodesOf, OFFERS, outcomeOf, ranksAt, refusal,
-  sanitizeCampaign, settle, setupRaid, stageCleared, startOf, take, TROOP_IDS, veteranCampaign, type Campaign, type Good, type Outcome, type Realm, type TroopId,
+  bidsAt, buy, COMPANION_IDS, kingCampaign, declines, flee, isOpen, MAX_WINE, newCampaign, nextStage, nodeOf, nodesOf, OFFERS, outcomeOf, ranksAt, refusal,
+  price, sanitizeCampaign, settle, setupRaid, stageCleared, startOf, take, TAX, TROOP_IDS, veteranCampaign, type Campaign, type Good, type Outcome, type Realm, type TroopId,
 } from '../src/campaign/campaign';
 import { ending, opening, saga } from '../src/campaign/saga';
 import { goalsOf } from '../src/sim/goals';
@@ -88,6 +88,21 @@ describe('vidas enteras', () => {
         const pays = Array.from({ length: 6 }, () => { const r = settle(c, o); c = r.campaign; expect(c.pending).toBeNull(); return r.pay.reduce((sum, p) => sum + p.gold, 0); });
         for (let i = 1; i < pays.length; i++) expect(pays[i], `${id}: ${pays}`).toBeLessThanOrEqual(pays[i - 1]!);
         expect(pays.at(-1), `${id}: ${pays}`).toBeLessThan(nodeOf(id).gold);
+      }
+    }
+  });
+
+  it('cambiar de acompañante devuelve justo lo pagado, aunque entre medias compres otras cosas', () => {
+    for (const start of [newCampaign(), veteranCampaign(), kingCampaign()]) {
+      let c: Campaign = { ...start, gold: 500 };
+      const hires = COMPANION_IDS.map((id): Good => `hire:${id}`);
+      let spent = 0;
+      for (const good of [...hires, 'tax', 'bribe:pueblo', 'wine', ...hires, ...hires] as Good[]) {
+        if (refusal(c, good)) continue;
+        if (!good.startsWith('hire:')) spent += price(c, good) - (good === 'tax' ? TAX : 0);
+        c = buy(c, good);
+        const paid = c.companion ? price(c, `hire:${c.companion}`) : 0;
+        expect(c.gold, good).toBe(500 - spent - paid);
       }
     }
   });

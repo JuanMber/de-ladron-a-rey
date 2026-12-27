@@ -79,4 +79,12 @@ describe('Ajustes de pantalla', () => {
     expect(slow.fine({ ...s, quality: 'alta' })).toBe(true);
     expect(hiccup.fine({ ...s, quality: 'baja' })).toBe(false);
   });
+
+  it('si va muy lento no espera tanto, pero la carga de una incursión no cuenta como lentitud', () => {
+    const [crawl, loading] = [new Pace(), new Pace()];
+    const s = screenDefaults(false);
+    for (let i = 0; i < PACE.early; i++) { crawl.tick(130); loading.tick(i < 3 ? 240 : 16); }
+    expect(crawl.fine(s)).toBe(false);
+    expect(loading.fine(s)).toBe(true);
+  });
 });

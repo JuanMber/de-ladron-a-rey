@@ -92,8 +92,8 @@ export function sanitizeScreen(raw: unknown, calm: boolean): Screen {
 /** Si ahora se pinta con todo. Lo pone la vista al empezar cada fotograma. */
 export const detail = { fine: true };
 
-/** Cuándo se rinde la calidad automática: `slow` ms de media entre fotogramas, durante `frames` seguidos. */
-export const PACE = { slow: 24, frames: 90 } as const;
+/** Cuándo se rinde la calidad automática: `slow` ms de media entre fotogramas, durante `frames` seguidos; con más de `crawl`, bastan `early`. */
+export const PACE = { slow: 24, frames: 90, crawl: 60, early: 24 } as const;
 
 /** Decide si toca pintar con todo o en sencillo. En automática baja una vez y ya no sube: ir y venir se notaría más que quedarse. */
 export class Pace {
@@ -104,8 +104,10 @@ export class Pace {
   tick(ms: number): void {
     if (this.tired || ms <= 0 || ms > 250) return;
     this.sum += ms;
-    if (++this.n < PACE.frames) return;
-    this.tired = this.sum / this.n > PACE.slow;
+    const mean = this.sum / ++this.n;
+    if (this.n >= PACE.early && mean > PACE.crawl) { this.tired = true; return; }
+    if (this.n < PACE.frames) return;
+    this.tired = mean > PACE.slow;
     this.sum = this.n = 0;
   }
   fine(s: Screen): boolean { return s.quality === 'alta' || (s.quality === 'auto' && !this.tired); }
