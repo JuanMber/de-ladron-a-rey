@@ -669,3 +669,15 @@ details > div { display: grid; gap: 10px; padding: 4px 0 8px; }
 #turn-quick button { min-height: 44px; font-size: 15px; padding: 0 11px; }
 #turn-orders p { font-size: 14px; line-height: 1.3; color: var(--dim); }
 @media (max-aspect-ratio: 1/1) { #turns { grid-template-columns: 1fr; grid-template-rows: 1fr auto; } }
+
+/* La partida de prueba (`?beta`). */
+#beta { position: absolute; z-index: 2; top: 0; left: 0; right: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 18px; padding: 6px 16px; background: rgba(14, 9, 12, .88); }
+#beta p { margin: 0; font-size: 16px; line-height: 1.25; color: var(--dim); }
+#beta b { color: var(--brass-lit); }
+#beta p:last-child { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-aspect-ratio: 1/1) { #beta { top: auto; bottom: 74px; justify-content: center; text-align: center; } #beta p:last-child { justify-content: center; } }
+@media (max-height: 460px) and (min-aspect-ratio: 1/1) { #beta p:first-child { font-size: 14px; } #beta button { padding: 4px 10px; font-size: 14px; } }
+#diary { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; gap: 12px; padding: 16px max(20px, calc(50vw - 420px)); background: #1d1210; }
+#diary h2 { font-size: clamp(24px, 5vh, 38px); }
+#diary textarea { flex: 1; min-height: 0; padding: 12px; font: 16px/1.45 inherit; font-family: inherit; color: inherit; background: #120b0a; border: 1px solid var(--brass); resize: none; }
+#beta[hidden], #diary[hidden] { display: none; }

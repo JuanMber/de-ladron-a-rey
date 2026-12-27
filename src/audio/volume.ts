@@ -1,10 +1,11 @@
+import { keyOf } from '../beta/profile';
 /** Lo que elige quien juega: silencio y cuánto suena cada cosa, de 0 a 1. */
 export type Channel = 'fx' | 'music' | 'bed';
 export interface Volume { muted: boolean; fx: number; music: number; bed: number }
 export const CHANNELS: readonly { id: Channel; name: string; hint: string }[] = [
   { id: 'music', name: 'Música', hint: '' }, { id: 'fx', name: 'Efectos', hint: 'Golpes, voces y magia.' }, { id: 'bed', name: 'Ambiente', hint: 'Viento, público y truenos.' },
 ];
-const KEY = 'ladron-rey:sonido';
+const KEY = keyOf('sonido');
 
 export function sanitizeVolume(raw: unknown): Volume {
   const r = (typeof raw === 'object' && raw !== null ? raw : {}) as Partial<Record<keyof Volume, unknown>>;

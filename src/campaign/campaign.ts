@@ -72,7 +72,7 @@ export interface Campaign {
   /** Incursión terminada cuyo botín falta por elegir. */
   pending: LevelId | null;
   /** Incursión de la que se huyó y pelea en la que se quedó: se retoma ahí. */
-  halfway: { id: LevelId; at: number; broken?: number[]; falls?: number; marks?: string[] } | null;
+  halfway: { id: LevelId; at: number; broken?: number[]; falls?: number; door?: number; marks?: string[] } | null;
   /** Peleas ya registradas de cada incursión sin terminar: sus monedas se cobran una vez. */
   searched: Partial<Record<LevelId, number>>;
   /** Lo que el mapa recuerda, de lo último a lo primero. */
@@ -354,7 +354,7 @@ export function setupRaid(c: Campaign, id: LevelId, realm: Realm | null = null, 
   // Lo que hay escondido en cada sitio se encuentra una vez.
   const lent = disarmed(c, id);
   return { ...withEchoes(c, id, raidAt(c, id, realm, troop)), bag: lent ? [] : [...c.bag], stash: lent ? { weapon: c.weapon, uses: c.uses ?? Infinity, wine: c.wine, bag: [...c.bag] } : null, finds: c.done[id] === undefined, tutorial: id === 'callejon' && !c.taught, novice: c.stage === 'ladron' && c.raids === 0, searched: c.stage === 'rey' || c.done[id] !== undefined ? Infinity : c.searched[id] ?? 0,
-    kept: c.halfway?.id === id ? { at: c.halfway.at, broken: c.halfway.broken ?? [], falls: c.halfway.falls ?? 0 } : null,
+    kept: c.halfway?.id === id ? { at: c.halfway.at, broken: c.halfway.broken ?? [], falls: c.halfway.falls ?? 0, ...(c.halfway.door && { door: c.halfway.door }) } : null,
     marks: c.halfway?.id === id ? c.halfway.marks ?? [] : [] };
 }
 
@@ -603,11 +603,11 @@ export function flee(before: Campaign, w: World): Campaign {
   c.gold += w.stats.purse;
   if (!w.ending && w.encounter > 0) c.searched[o.level] = Math.max(c.searched[o.level] ?? 0, w.encounter);
   // Lo peleado no se pierde: al volver se sigue por aquí.
-  const { broken, falls } = begun(w);
+  const { broken, falls, door } = begun(w);
   if (!w.ending && (w.encounter > 0 || broken.length || falls)) {
     // De lo conseguido se guarda lo de las peleas acabadas.
     const marks = marksBefore(w.marks, w.encounter);
-    c.halfway = { id: o.level, ...(marks.length && { marks }), at: Math.min(w.encounter, w.level.encounters.length - 1), ...(broken.length && { broken: [...broken] }), ...(falls && { falls }) };
+    c.halfway = { id: o.level, ...(marks.length && { marks }), at: Math.min(w.encounter, w.level.encounters.length - 1), ...(broken.length && { broken: [...broken] }), ...(falls && { falls }), ...(door !== undefined && { door }) };
   }
   return c;
 }
@@ -1072,6 +1072,7 @@ export function sanitizeCampaign(raw: unknown): Campaign | null {
   const lost = NODES.find((n) => n.id === left.id);
   const broken = (Array.isArray(left.broken) ? left.broken : []).filter((i): i is number => Number.isInteger(i) && i >= 0 && i < 12).slice(0, 12);
   const falls = num(left.falls, 0, 99, 0);
+  const door = num(left.door, 0, 100, 0);
   const marks = (Array.isArray(left.marks) ? left.marks : []).filter((m): m is string => typeof m === 'string' && /^[a-z0-9]{1,12}@\d$/.test(m)).slice(0, 40);
   // Partidas de antes de que las peleas pagaran: se abona lo ya peleado.
   let owed = 0;
@@ -1082,7 +1083,7 @@ export function sanitizeCampaign(raw: unknown): Campaign | null {
   }
   return {
     version: 1,
-    halfway: lost && (num(left.at, 0, 9, 0) > 0 || broken.length || falls) ? { id: lost.id, at: Math.min(num(left.at, 0, 9, 0), LEVELS[lost.id].encounters.length - 1), ...(broken.length && { broken }), ...(falls && { falls }), ...(marks.length && { marks }) } : null,
+    halfway: lost && (num(left.at, 0, 9, 0) > 0 || broken.length || falls) ? { id: lost.id, at: Math.min(num(left.at, 0, 9, 0), LEVELS[lost.id].encounters.length - 1), ...(broken.length && { broken }), ...(falls && { falls }), ...(door && { door }), ...(marks.length && { marks }) } : null,
     searched,
     stage: r.stage === 'rey' || r.stage === 'mercenario' ? r.stage : 'ladron',
     gold: num(r.gold, 0, 9999, base.gold) + owed,

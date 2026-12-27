@@ -1,6 +1,7 @@
+import { keyOf } from '../beta/profile';
 import { sanitizeCampaign, type Campaign } from './campaign';
 
-const KEY = 'ladron-rey:partida';
+const KEY = keyOf('partida');
 
 export function loadCampaign(): Campaign | null {
   try { return sanitizeCampaign(JSON.parse(localStorage.getItem(KEY) ?? 'null')); } catch { return null; }

@@ -13,6 +13,7 @@ etapas (ladrón, mercenario y rey) que cambian cómo se juega.
 - [Diseño de la etapa de rey](docs/superpowers/specs/2026-12-25-rey-design.md)
 - [Fase 5: progresión, decisiones y consecuencias](docs/superpowers/specs/2026-12-27-trayectoria-design.md)
 - [Fase 6: pulido, accesibilidad y control de calidad](docs/superpowers/specs/2026-12-27-pulido-design.md)
+- [Fase 7: la beta](docs/beta/informe.md)
 - [Movimientos especiales y magia robada](docs/superpowers/specs/2026-12-25-movimientos-y-magia-design.md)
 
 ## Estado: las tres etapas se juegan enteras
@@ -100,6 +101,14 @@ que se abre desde ese icono es otra. Quien prefiera la escena entera, con los ma
 
 Con `?turnos` en la dirección, el combate espera a que le digas qué hacer. Cómo se usa: [`docs/jugar-por-turnos.md`](docs/jugar-por-turnos.md).
 Primer informe hecho así: [la etapa de ladrón](docs/informes/etapa-de-ladron.md).
+
+## Probarlo con gente
+
+Con `?beta` en la dirección se juega una partida de prueba: se guarda aparte de la normal, una por persona, y puede anotar tiempos, caídas y dónde se
+deja. Lo anotado se queda en el navegador y no se envía. Todo está en [`docs/beta`](docs/beta/informe.md): el recorrido, la ficha, lo medido y lo que falta
+por decidir.
+
+`npm run medir` pone a jugar a jugadores automáticos y cuenta dónde caen (`medidas/`). Compara; no dice si divierte.
 
 ## Ajustar el combate
 

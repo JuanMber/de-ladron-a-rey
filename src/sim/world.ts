@@ -131,7 +131,7 @@ function startEncounter(w: World): void {
     const f = createFighter(w.nextId++, s.kind, x, s.z, w.encounter);
     const { side, boss, still } = KINDS[s.kind];
     f.baseMorale = f.morale *= side ? w.setup.morale[side] ?? 1 : 1;
-    if (boss) f.hp = f.maxHp = f.maxHp * w.setup.bossHp;
+    if (boss) f.hp = f.maxHp = f.maxHp * w.setup.bossHp * (s.kind === 'usurper' ? w.tuning.lastBoss : 1);
     f.cooldown = 40 + far / 3;
     if (w.setup.finds && s.carries) f.carries = s.carries;
     if (still) { f.x = e.x + (s.at ?? 0); f.hp = f.maxHp = f.maxHp * w.setup.gate; }
@@ -156,6 +156,7 @@ function startEncounter(w: World): void {
   const { kept } = w.setup;
   if (kept?.at === w.encounter) {
     unshield(w, kept.broken);
+    unhinge(w, kept.door);
     w.falls = Math.max(w.falls, kept.falls);
   }
   w.stalked = w.setup.hunter && e === w.level.encounters.filter((o) => !o.stealth)[1];
@@ -174,16 +175,32 @@ function unshield(w: World, broken: readonly number[]): void {
   for (const i of broken) if (foes[i] && KINDS[foes[i].kind].shield > 0) foes[i].shield = 0;
 }
 
+const doorIn = (w: World): Fighter | undefined => w.foes.find((f) => f.encounter === w.encounter && f.kind === 'gate');
+
+/** Lo que le queda, de cien, a la puerta de esta pelea, si ya le has dado. */
+function doorLeft(w: World): number | undefined {
+  const g = doorIn(w);
+  return g && g.hp < g.maxHp ? Math.max(1, Math.round((g.hp / g.maxHp) * 100)) : undefined;
+}
+
+/** Los golpes que ya llevaba la puerta, dados están. */
+function unhinge(w: World, door: number | undefined): void {
+  const g = doorIn(w);
+  if (g && door !== undefined) g.hp = (g.maxHp * door) / 100;
+}
+
 /** Lo hecho en la pelea actual, para seguirla otro día. */
 export function begun(w: World): Begun {
   // Se va antes de que empiece: vale lo que ya traía.
   if (w.setup.kept?.at === w.encounter && !w.foes.some((f) => f.encounter === w.encounter)) return w.setup.kept;
-  return { broken: brokenIn(w), falls: w.falls + (w.phase === 'dead' ? 1 : 0) };
+  const door = doorLeft(w);
+  return { broken: brokenIn(w), falls: w.falls + (w.phase === 'dead' ? 1 : 0), ...(door !== undefined && { door }) };
 }
 
 export function retry(w: World): void {
   if (w.phase !== 'dead') return;
   const broken = brokenIn(w);
+  const door = doorLeft(w);
   w.foes = w.foes.filter((f) => f.encounter !== w.encounter);
   w.shots = [];
   w.hazards = [];
@@ -228,6 +245,7 @@ export function retry(w: World): void {
   w.falls++;
   startEncounter(w);
   unshield(w, broken);
+  unhinge(w, door);
 }
 
 export function heldFoe(w: World): Fighter | null {

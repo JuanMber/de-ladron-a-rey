@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "medir": "vite build --config medidas/vite.config.ts && node node_modules/.medidas/medir.js"
   },
   "devDependencies": {
     "@fontsource/grenze": "^5.3.1",

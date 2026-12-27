@@ -1,6 +1,7 @@
+import { keyOf } from '../beta/profile';
 import { DEFAULT_TUNING, sanitizeTuning, TUNING_FIELDS, type Tuning } from '../sim/tuning';
 
-const KEY = 'ladron-rey:ajustes';
+const KEY = keyOf('ajustes');
 
 /** Lo guardado solo cuenta con el panel a la vista: si no, un ajuste olvidado cambiaría el juego sin que se supiera. */
 export function loadTuning(on: boolean): Tuning {

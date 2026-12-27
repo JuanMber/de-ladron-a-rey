@@ -1,7 +1,8 @@
+import { keyOf } from '../beta/profile';
 import { CHANNELS, type Channel, type Volume } from '../audio/volume';
 import { sanitizeScreen, type Screen } from '../render/look';
 
-const KEY = 'ladron-rey:pantalla';
+const KEY = keyOf('pantalla');
 
 /** Lo que eligió quien juega. Con el sistema en «reducir movimiento», empieza en calma. */
 export function loadScreen(calm: boolean): Screen {

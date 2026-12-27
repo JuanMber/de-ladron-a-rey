@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { flee, newCampaign, sanitizeCampaign, setupRaid, startOf, type Campaign } from '../src/campaign/campaign';
+import { flee, newCampaign, sanitizeCampaign, setupRaid, startOf, veteranCampaign, type Campaign } from '../src/campaign/campaign';
 import { setState } from '../src/sim/fighter';
 import { LEVELS } from '../src/sim/levels';
 import { DEFAULT_TUNING, KINDS } from '../src/sim/tuning';
@@ -33,6 +33,21 @@ describe('la tercera visita de quien lo probó', () => {
     smash(w);
     const c = reopen(flee(fourth(), w));
     expect(reopen(flee(c, enter(c))).halfway).toEqual(c.halfway);
+  });
+
+  it('la puerta de la fortaleza no se arregla sola: ni al caer, ni al huir y volver', () => {
+    const base = (): Campaign => ({ ...veteranCampaign(), halfway: { id: 'fortaleza', at: 2 }, searched: { fortaleza: 2 } });
+    const go = (c: Campaign): World => toFight(createWorld(3, { ...DEFAULT_TUNING }, LEVELS.fortaleza, setupRaid(c, 'fortaleza'), startOf(c, 'fortaleza')));
+    const gate = (w: World) => w.foes.find((f) => f.kind === 'gate')!;
+    const w = go(base());
+    expect(gate(w).hp).toBe(gate(w).maxHp);
+    expect(reopen(flee(base(), w)).halfway).not.toHaveProperty('door');
+    gate(w).hp = gate(w).maxHp * 0.3;
+    setState(w.hero, 'dead'); w.hero.hp = 0; run(w, 2);
+    retry(w);
+    expect(gate(w).hp / gate(w).maxHp).toBeCloseTo(0.3);
+    const again = go(reopen(flee(base(), w)));
+    expect(gate(again).hp / gate(again).maxHp).toBeCloseTo(0.3);
   });
 
   it('sin romperlo, vuelve entero; y en la pelea siguiente no hay nada roto', () => {

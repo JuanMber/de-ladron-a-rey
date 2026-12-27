@@ -282,8 +282,8 @@ export type SimEvent =
 /** `prowl`: hay enemigos delante que aún no te han visto. */
 export type Phase = 'walk' | 'prowl' | 'fight' | 'choice' | 'dead' | 'end';
 
-/** Una pelea a medias: a quién le rompiste el escudo, por orden de entrada, y cuántas veces has caído. */
-export interface Begun { broken: readonly number[]; falls: number }
+/** Una pelea a medias: a quién le rompiste el escudo, por orden de entrada, cuántas veces has caído y cuánto le queda, de cien, a la puerta que estabas tirando. */
+export interface Begun { broken: readonly number[]; falls: number; door?: number }
 
 /** Alguien de tu pasado que se presenta en la pelea `at`: con los tuyos o en tu contra. */
 export interface Guest { at: number; kind: Kind; ally: boolean; line: string }

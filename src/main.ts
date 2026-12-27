@@ -3,6 +3,9 @@ import '@fontsource/grenze/latin-700.css';
 import '@fontsource/grenze/latin-400.css';
 import './style.css';
 import { Sound } from './audio';
+import { Desk } from './beta/desk';
+import { TRIAL } from './beta/profile';
+import { changesOf, variantsFrom } from './beta/variants';
 import { flee, kingCampaign, newCampaign, nextStage, nodeOf, outcomeOf, settle, setupRaid, skipTo, stakes, startOf, take, veteranCampaign, type Campaign, type Realm, type Report, type StageId, type TroopId } from './campaign/campaign';
 import { ending, opening, type Slide } from './campaign/saga';
 import { loadCampaign, saveCampaign } from './campaign/save';
@@ -13,7 +16,7 @@ import { FixedStep } from './loop';
 import { View, type ViewOptions } from './render/view';
 import { LEVELS, type LevelId } from './sim/levels';
 import { ITEMS, KINDS, RULES, WEAPONS } from './sim/tuning';
-import type { GoalId, Hurt, Order, World } from './sim/types';
+import type { GoalId, Hurt, LessonId, Order, World } from './sim/types';
 import { practising, showing, skipLessons } from './sim/lessons';
 import { forces } from './sim/allies';
 import { isFighting } from './sim/fighter';
@@ -42,11 +45,14 @@ type Mode = 'title' | 'story' | 'map' | 'loading' | 'play' | 'paused' | 'spoils'
 const controls = new Controls();
 const sound = new Sound();
 const clock = new FixedStep();
+const query = new URLSearchParams(location.search);
 /** Con `?ajustes` en la dirección, el panel para afinar el combate. No es para quien solo juega. */
-const tinkering = import.meta.env.DEV || new URLSearchParams(location.search).has('ajustes');
-const tuning = loadTuning(tinkering);
+const tinkering = import.meta.env.DEV || query.has('ajustes');
+/** Lo que está por decidir y se prueba en esta partida (`?beta&prueba=…`). Jugando normal, nada. */
+const variants = variantsFrom(query);
+const tuning = Object.assign(loadTuning(tinkering), changesOf(variants));
 /** Con `?turnos` en la dirección, el combate espera a que le digan qué hacer. */
-const byTurns = new URLSearchParams(location.search).has('turnos');
+const byTurns = query.has('turnos');
 let turnPanel: TurnPanel | null = null;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const viewOpts: ViewOptions = { calm, grabLabel: 'I', screen: loadScreen(calm), covers: [], crop: 0, pads: 0 };
@@ -99,6 +105,8 @@ let guestAt = -999;
 let dozeTold = false;
 let view: View;
 let map: MapScreen;
+/** Solo en una partida de prueba (`?beta`). */
+let desk: Desk | null = null;
 
 type Device = 'keys' | 'touch' | 'pad';
 const KEY_NAMES = { grab: 'I', block: 'L', order: 'O', item: 'E', start: 'Intro' } as const;
@@ -111,6 +119,7 @@ function hold(device: Device, padId = ''): void {
   const names = device === 'pad' ? namesOf(padId) : null;
   if (touching === (device === 'touch') && padNames === names) return;
   touching = device === 'touch';
+  desk?.note('manos', { keys: 'teclado', touch: 'táctil', pad: 'mando' }[device]);
   padNames = names;
   viewOpts.grabLabel = touching ? 'Agarrar' : keyName('grab');
   document.body.classList.toggle('touching', touching);
@@ -133,7 +142,7 @@ function readPad(): void {
   const calmFor = performance.now() - padTouched;
   if (s.busy) { padTouched = performance.now(); hold('pad', pad.id); }
   if (byTurns && mode === 'play') return;
-  const layer = !$('look').hidden ? $('look') : mode === 'paused' ? $('paused') : inRaid() && !$('fallen').hidden ? $('fallen') : mode === 'title' ? $('title') : mode === 'play' ? null : $('game');
+  const layer = !$('look').hidden ? $('look') : !$('diary').hidden ? $('diary') : mode === 'paused' ? $('paused') : inRaid() && !$('fallen').hidden ? $('fallen') : mode === 'title' ? $('title') : mode === 'play' ? null : $('game');
   if (!layer) {
     if (s.nav.includes('start')) { if (practising(world)) skipSchool(); else setMode('paused'); return; }
     controls.setPad(s.x, s.z, s.block, s.pressed);
@@ -153,7 +162,7 @@ function steer(layer: HTMLElement, n: Nav, calmFor: number): void {
     tabs[(at + (n === 'next' ? 1 : tabs.length - 1)) % tabs.length]?.click();
     return;
   }
-  if (n === 'back' || (n === 'start' && mode === 'paused')) { if (story) story.skip(); else if (layer.id === 'look') showLook(false); else if (mode === 'paused') setMode('play'); return; }
+  if (n === 'back' || (n === 'start' && mode === 'paused')) { if (story) story.skip(); else if (layer.id === 'look') showLook(false); else if (layer.id === 'diary') showDiary(false); else if (mode === 'paused') setMode('play'); return; }
   const on = document.activeElement as HTMLElement | null;
   const go = [...layer.querySelectorAll<HTMLElement>('button.go:not(:disabled)')].find(seen);
   if (n === 'start') { if (layer.id !== 'look') go?.click(); return; }
@@ -180,8 +189,15 @@ async function goFull(): Promise<void> {
 
 const inRaid = (): boolean => mode === 'play' || mode === 'paused';
 
+const PLACES: Record<Mode, string> = { title: 'el título', story: 'la historia', map: 'el mapa', loading: 'la carga', play: 'la pelea', paused: 'la pausa', spoils: 'el botín' };
+/** Cómo se llama en el diario la pelea en marcha. */
+const fightName = (): string => { const n = world.level.encounters.length; return `Pelea ${Math.min(world.encounter + 1, n)} de ${n}`; };
+const place = (): string => (inRaid() ? `${nodeOf(world.level.id).name}, ${fightName().toLowerCase()}${{ walk: ', de camino', dead: ', caído', prowl: ', a escondidas' }[world.phase as string] ?? ''}${mode === 'paused' ? ', en pausa' : ''}` : PLACES[mode]);
+
 function setMode(next: Mode): void {
   hintMoved = true;
+  if (next === 'paused') desk?.note('pausa');
+  else if (next === 'title' || next === 'story' || next === 'map') desk?.note('mira', PLACES[next]);
   mode = next;
   document.body.dataset.mode = next;
   viewOpts.quiet = next === 'story';
@@ -193,7 +209,8 @@ function setMode(next: Mode): void {
   $('loading').hidden = next !== 'loading';
   $('nodes').hidden = next !== 'map';
   $('panel').hidden = next !== 'map';
-  $('look').hidden = true;
+  $('look').hidden = $('diary').hidden = true;
+  $('beta').hidden = !desk || next !== 'title';
   $('game').inert = false;
   $('hud').hidden = !inRaid();
   $('tools').hidden = next === 'title' || next === 'loading' || next === 'spoils' || next === 'story';
@@ -267,8 +284,10 @@ function toTitle(): void {
 function dressTitle(): void {
   $('btn-start').textContent = campaign ? 'Seguir' : 'Empezar';
   $('btn-new').hidden = !campaign;
-  $('btn-war').hidden = campaign?.stage === 'mercenario';
-  $('btn-king').hidden = campaign?.stage === 'rey';
+  // En una prueba todo el mundo empieza por el principio, salvo que se pida con `&etapas`.
+  const fromStart = TRIAL !== null && !query.has('etapas');
+  $('btn-war').hidden = fromStart || campaign?.stage === 'mercenario';
+  $('btn-king').hidden = fromStart || campaign?.stage === 'rey';
   // Las teclas de otra etapa, cuando lleguen.
   const stage = campaign?.stage ?? 'ladron';
   for (const row of $('keys').querySelectorAll<HTMLElement>('[data-from]')) row.hidden = stage === 'ladron' || (stage === 'mercenario' && row.dataset.from === 'rey');
@@ -311,6 +330,7 @@ function enter(id: LevelId, realm: Realm | null = null, troop: TroopId = 'dragon
     $('spare-word').textContent = kneel.spare;
     $('spare-why').textContent = why.spared;
     setMode('play');
+    desk?.note('entra', nodeOf(id).name);
     say(startNotice(world, touching), 420);
     coach();
   }, 40));
@@ -322,12 +342,14 @@ function keep(): void {
 }
 
 function leaveRaid(): void {
+  desk?.note('huye', fightName());
   store(flee(campaign!, world));
   toMap();
 }
 
 function finishRaid(): void {
   const report = settle(campaign!, outcomeOf(world));
+  desk?.note('acaba', `${world.ending === 'spared' ? 'perdona' : 'mata'}; ${resultsOf(world).map((g) => `${g.text} (${g.state === 'done' ? 'sí' : 'no'})`).join(', ')}`);
   store(report.campaign);
   sound.announce(nodeOf(world.level.id).last ? 'ascenso' : 'victoria', campaign!.stage);
   sound.coins();
@@ -343,7 +365,7 @@ function spoils(c: Campaign, level: LevelId, report: Report | null): void {
   ];
   setMode('spoils');
   showSpoils($('spoils'), c, level, report, tally, report ? resultsOf(world) : [], (offer, older) => {
-    if (offer) store(take(campaign!, offer));
+    if (offer) { desk?.note('elige', offer.name); store(take(campaign!, offer)); }
     if (!older) toMap(); else if (campaign!.stage === 'rey') finale(); else grow();
   });
 }
@@ -381,11 +403,18 @@ function showLook(on: boolean): void {
   $(on ? 'btn-look-ok' : mode === 'paused' ? 'btn-look2' : 'btn-look').focus({ preventScroll: true });
 }
 
+/** Lo anotado durante la prueba, para leerlo o copiarlo. */
+function showDiary(on: boolean): void {
+  $('diary').hidden = !on;
+  $('game').inert = $('beta').inert = on;
+}
+
 function graduated(): void { schooled = true; if (campaign && !campaign.taught) { campaign.taught = true; keep(); } }
 
 function skipSchool(): void {
   if (!world.lesson) return;
   skipLessons(world);
+  desk?.note('clase', 'se la salta');
   graduated();
   say(SKIPPED, 200);
 }
@@ -429,11 +458,13 @@ function advance(): void {
     // Sin nadie a la vista, el consejo de sigilo no dice nada: espera a que asome el primero.
     if (e.type === 'encounter' && world.phase === 'prowl') sneakTold = false;
     else if (e.type === 'encounter' && !world.lesson && !world.events.some((o) => o.type === 'guest')) say(world.events.some((o) => o.type === 'riot') ? RIOT : hintFor(world.level.id, e.index, touching));
+    if (e.type === 'encounter') desk?.note('pelea', fightName());
+    if (e.type === 'clear') desk?.note('gana', e.unseen ? 'sin que le vieran' : '');
     if (e.type === 'clear' || (e.type === 'shieldBreak' && e.id !== 0)) keep();
     if (e.type === 'clear' && !(schooled && e.index === 0)) say(lessonFor(world.level.id, e.index, touching), 420);
     if (e.type === 'clear' && world.level.riot && world.allies.some((f) => f.leaves === world.level.riot!.out)) say(PARTING, 420);
     if (e.type === 'guest') { guestAt = world.frame; say(e.line, 420, e.ally); }
-    if (e.type === 'learnt') { say(praise(e.step), 48, true); if (e.step === 'roll') graduated(); }
+    if (e.type === 'learnt') { desk?.note('clase', LESSONS[e.step]); say(praise(e.step), 48, true); if (e.step === 'roll') graduated(); }
     if (e.type === 'schooled') graduated();
     if (e.type === 'exhausted' && e.id === 0) tip('aliento');
     if (e.type === 'clang' && e.id !== 0 && world.hero.state === 'stagger' && ++clangs % 4 === 0) say(shieldHint(touching), 360);
@@ -445,6 +476,7 @@ function advance(): void {
     }
     if (e.type === 'goal') {
       settled[e.goal] = world.frame;
+      if (e.state !== 'open') desk?.note('objetivo', `${linesOf(world).find((g) => g.id === e.goal)?.text ?? e.goal} (${{ done: 'sí', lost: 'no', late: 'se escapa' }[e.state]})`);
       // Quien vuelve de tu pasado habla una vez; lo del objetivo queda escrito a la izquierda.
       if (!world.events.some((o) => o.type === 'guest') && world.frame - guestAt > 240) say(goalNews(world, e.goal, e.state, touching), 440, e.state === 'done');
     }
@@ -475,7 +507,7 @@ function advance(): void {
     say(wineHint(touching), 260);
   }
   if (world.phase !== 'dead') fellAt = Infinity;
-  else if (fellAt === Infinity) { fellAt = performance.now(); keep(); setTimeout(refreshHud, FALL_WAIT + 20); }
+  else if (fellAt === Infinity) { fellAt = performance.now(); desk?.note('cae', fallWord()); keep(); setTimeout(refreshHud, FALL_WAIT + 20); }
   coach();
   view.step(world, world.events);
   if (hintLeft > 0) hintLeft--;
@@ -488,12 +520,15 @@ const fallShown = (): boolean => world.phaseT > 22 || performance.now() - fellAt
 /** Caído o con la incursión acabada no hay nada que pausar: la pausa taparía lo que toca leer. */
 const over = (): boolean => world.hero.hp <= 0 || world.phase === 'dead' || world.phase === 'end';
 
+const fallWord = (): string => (world.ward?.hp === 0 ? 'ardió lo que defendía' : lastBlow ? `${lastBlow.who || 'algo del suelo o del aire'}, ${HURTS[lastBlow.how].fell}${lastBlow.red ? ', golpe rojo' : ''}` : '');
+
 function fallenTip(): string {
   const boss = world.foes.some((f) => KINDS[f.kind].boss && isFighting(f));
   const why = lastBlow ? (lastBlow.red && lastBlow.how === 'front' ? REDTIP : HURTS[lastBlow.how].tip)[touching ? 1 : 0] : '';
   return [
     why && world.ward?.hp !== 0 ? `${why}.` : '',
     world.foes.some((f) => f.encounter === world.encounter && KINDS[f.kind].shield > 0 && f.shield <= 0) ? 'El escudo que has roto seguirá roto, también si huyes.' : '',
+    world.foes.some((f) => f.encounter === world.encounter && f.kind === 'gate') ? `Lo que ya le has quitado a la puerta no lo recupera. Con la catapulta (${touching ? 'Agarrar' : keyName('grab')}) cae mucho antes.` : '',
     world.falls + 1 >= RULES.mercyAt && !boss ? 'Ya te conocen: vendrán de uno en uno.' : '',
     world.encounter > 0 ? `Si huyes, al volver sigues por esta pelea${purse() >= 15 && !world.setup.king ? `, y con ${purse()} de oro algo te venderán en la taberna` : ''}.` : '',
   ].filter(Boolean).join(' ');
@@ -611,11 +646,14 @@ function refreshHud(): void {
   if (playing && world.phase === 'end') finishRaid();
 }
 
+const LESSONS: Record<LessonId, string> = { move: 'moverse', light: 'ligero', heavy: 'pesado', block: 'bloquear', counter: 'contestar', dodge: 'esquivar', roll: 'voltereta', two: 'dos a la vez' };
+
 let last = 0;
 function frame(now: number): void {
   if (mode !== 'loading') readPad();
   const ms = last ? now - last : 0;
   last = now;
+  desk?.tick(ms, place);
   if (mode !== 'loading') sound.update({ stage: campaign?.stage ?? 'ladron', world: inRaid() ? world : null });
   if (mode === 'map') view.drawMap(campaign!.stage);
   else if (mode === 'story') {
@@ -655,6 +693,7 @@ function bind(): void {
     if (e.code === 'Escape' || e.code === 'KeyP') {
       if (story) story.skip();
       else if (!$('look').hidden) showLook(false);
+      else if (!$('diary').hidden) showDiary(false);
       else if (!$('tune').hidden && e.code === 'Escape') togglePanel(false);
       else if (mode === 'play' && !over()) setMode('paused');
       else if (mode === 'paused') setMode('play');
@@ -723,6 +762,7 @@ function bind(): void {
   $('btn-giveup').addEventListener('click', leaveRaid);
   $('btn-retry').addEventListener('click', () => {
     retry(world);
+    desk?.note('sigue', fightName());
     view.reset();
     controls.releaseAll();
     $('btn-retry').blur();
@@ -744,7 +784,7 @@ function bind(): void {
   });
   bindTouch($('touch'), controls);
   buildPanel($('tune'), tuning, () => togglePanel(false));
-  map = new MapScreen($('nodes'), $('panel'), { enter, grow, ending: finale, change: (c) => { store(c); sound.coins(); } });
+  map = new MapScreen($('nodes'), $('panel'), { enter, grow, ending: finale, change: (c) => { if (c.gold !== campaign!.gold) desk?.note('compra', `el oro pasa de ${campaign!.gold} a ${c.gold}`); store(c); sound.coins(); } });
 }
 
 function boot(): void {
@@ -764,6 +804,7 @@ function boot(): void {
   if (matchMedia('(pointer: coarse)').matches) useTouch();
   const start = $<HTMLButtonElement>('btn-start');
   start.disabled = false;
+  if (TRIAL !== null) desk = new Desk($('beta'), $('diary'), showDiary, () => [touching ? 'táctil' : 'teclado', ...variants.length ? [`con cambios: ${variants.join(', ')}`] : []].join('; '));
   dressTitle();
   requestAnimationFrame(frame);
 }

@@ -1,6 +1,6 @@
 import { ATTACKS, KINDS, RULES } from './tuning';
 import type { AttackId, Fighter, Kind, World } from './types';
-import { createFighter, DEPTH, isFighting, isFree, isGone, random, setState, startAttack, timing } from './fighter';
+import { createFighter, DEPTH, isFighting, isFree, isGone, mercyOf, random, setState, startAttack, timing } from './fighter';
 import { unleash } from './magic';
 import { callArrows } from './assault';
 import { isClement, rally } from './palace';
@@ -52,7 +52,8 @@ function newCooldown(w: World, f: Fighter): number {
   const helped = f.kind === 'priest' && w.foes.some((o) => o !== f && isFighting(o));
   // Sin escudo, las flechas pesan más: el arquero tira menos mientras otros te tienen ocupado.
   const crossfire = f.kind === 'archer' && !f.ally && !w.setup.veteran && w.foes.some((o) => KINDS[o.kind].keeps === undefined && o.aware && isFighting(o) && !isGone(o));
-  return Math.round((min + random(w) * (max - min)) * pace * (helped ? 1.7 : crossfire ? 1.5 : 1));
+  const rest = KINDS[f.kind].boss ? 1 + RULES.mercy.rest * mercyOf(w) : 1;
+  return Math.round((min + random(w) * (max - min)) * pace * rest * (helped ? 1.7 : crossfire ? 1.5 : 1));
 }
 
 /** Los buenos esgrimistas leen al héroe y levantan la espada ante golpes ligeros. */

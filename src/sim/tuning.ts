@@ -28,6 +28,15 @@ export interface Tuning {
   /** Enemigos. */
   maxAttackers: number;
   fearOnFinish: number;
+  // Lo que está por decidir. Tal como están aquí, el juego de siempre; se cambian en las pruebas con gente (`src/beta/variants.ts`).
+  /** Cuánto más avisa el final de la primera incursión, jefe incluido. */
+  firstBoss: number;
+  /** Cuánto afloja un jefe que ya te ha tumbado varias veces: 0, nada. Lo que da cada caída, en `RULES.mercy`. */
+  bossMercy: number;
+  /** Lo que cansa el golpe pesado. */
+  heavyCost: number;
+  /** Lo que aguanta y lo que pega el último jefe. */
+  lastBoss: number;
 }
 
 export const DEFAULT_TUNING: Readonly<Tuning> = {
@@ -48,12 +57,16 @@ export const DEFAULT_TUNING: Readonly<Tuning> = {
   particles: 1,
   maxAttackers: 2,
   fearOnFinish: 45,
+  firstBoss: 1,
+  bossMercy: 0,
+  heavyCost: 1,
+  lastBoss: 1,
 };
 
 export interface TuningField {
   key: keyof Tuning;
   label: string;
-  group: 'Peso' | 'Respuesta' | 'Efectos' | 'Daño y estamina' | 'Enemigos';
+  group: 'Peso' | 'Respuesta' | 'Efectos' | 'Daño y estamina' | 'Enemigos' | 'Por decidir';
   min: number;
   max: number;
   step: number;
@@ -77,6 +90,10 @@ export const TUNING_FIELDS: readonly TuningField[] = [
   { key: 'staminaRegen', label: 'Recuperación de estamina', group: 'Daño y estamina', min: 0.1, max: 2, step: 0.05 },
   { key: 'maxAttackers', label: 'Atacantes a la vez', group: 'Enemigos', min: 1, max: 4, step: 1 },
   { key: 'fearOnFinish', label: 'Miedo tras un remate', group: 'Enemigos', min: 0, max: 100, step: 5 },
+  { key: 'firstBoss', label: 'Aviso del primer jefe', group: 'Por decidir', min: 1, max: 1.6, step: 0.05 },
+  { key: 'bossMercy', label: 'Los jefes aflojan si caes mucho', group: 'Por decidir', min: 0, max: 2, step: 0.25 },
+  { key: 'heavyCost', label: 'Cansancio del golpe pesado', group: 'Por decidir', min: 1, max: 2, step: 0.05 },
+  { key: 'lastBoss', label: 'Fuerza del último jefe', group: 'Por decidir', min: 1, max: 2, step: 0.05 },
 ];
 
 /** Acepta cualquier cosa (ajustes guardados, texto pegado) y devuelve ajustes válidos. */
@@ -438,6 +455,8 @@ export const RULES = {
   beat: 40,
   /** Caídas en la misma pelea a partir de las cuales vienen de uno en uno. */
   mercyAt: 2,
+  /** Si los jefes aflojan (`Tuning.bossMercy`): por cada caída desde `mercyAt`, y hasta cuántas, lo que descansan de más y lo que pegan de menos. */
+  mercy: { most: 3, rest: 0.3, soft: 0.12 },
   dodgeCost: 22,
   dodgeFrames: 24,
   dodgeSafe: [2, 15],

@@ -70,8 +70,15 @@ export function specOf(w: World, f: Fighter, id: AttackId): AttackSpec {
 export const shielded = (w: World): boolean => w.setup.veteran && !isBare(w) && !WEAPONS[w.weapon].twoHands;
 
 /** En clase, y en las primeras peleas de la primera incursión, se avisa con más tiempo. */
-const patience = (w: World): number => (inClass(w) ? LEARNING.windup : w.setup.novice ? LEARNING.novice[w.encounter] ?? 1 : 1);
+const patience = (w: World): number => (inClass(w) ? LEARNING.windup : w.setup.novice ? LEARNING.novice[w.encounter] ?? w.tuning.firstBoss : 1);
 const inClass = (w: World): boolean => w.lesson !== null && w.lesson.step !== 'two';
+
+/** El último jefe, con corona y sin ella. */
+const LAST = new Set<Kind>(['usurper', 'naga']);
+
+/** Con un jefe delante y ya varias caídas, cuánto afloja. */
+export const mercyOf = (w: World): number =>
+  (w.tuning.bossMercy > 0 && w.falls >= RULES.mercyAt && w.foes.some((f) => KINDS[f.kind].boss && !isGone(f)) ? w.tuning.bossMercy * Math.min(RULES.mercy.most, w.falls + 1 - RULES.mercyAt) : 0);
 
 /** Cómo le ha entrado al héroe, para poder contárselo. */
 function howHurt(h: Fighter, { fromX, magic }: Blow): Hurt {
@@ -113,7 +120,7 @@ export function startAttack(w: World, f: Fighter, id: AttackId): void {
   setState(f, 'attack');
   f.attack = id;
   f.hitIds = [];
-  if (f.kind === 'hero') spend(w, f, specOf(w, f, id).stamina);
+  if (f.kind === 'hero') spend(w, f, specOf(w, f, id).stamina * (id === 'heavy' ? w.tuning.heavyCost : 1));
 }
 
 export function impact(w: World, hitstop: number, shake: number): void {
@@ -270,7 +277,7 @@ export function hurt(w: World, victim: Fighter, blow: Blow): void {
     id === 'bash' ? w.tuning.lightDamage * 0.5 :
     attacker?.kind === 'hero' ? heft(w, id) * WEAPONS[w.weapon].damage :
     blow.mine ? blow.damage! :
-    (blow.damage ?? a.damage) * (blow.ally || attacker?.ally ? zeal(w, attacker, blow) * (w.heart > 0 ? RULES.heartDamage : 1) : w.tuning.foeDamage);
+    (blow.damage ?? a.damage) * (blow.ally || attacker?.ally ? zeal(w, attacker, blow) * (w.heart > 0 ? RULES.heartDamage : 1) : w.tuning.foeDamage * (attacker && LAST.has(attacker.kind) ? w.tuning.lastBoss : 1) * (1 - RULES.mercy.soft * mercyOf(w)));
   if (!victim.aware) damage *= RULES.ambush;
   // Quien aguanta la línea para casi todo lo que le llega de frente.
   const steady = victim.ally && w.setup.king && w.order === 'hold' && isFront(fromX, victim) && !blow.magic;
