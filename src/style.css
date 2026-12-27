@@ -448,7 +448,16 @@ details > div { display: grid; gap: 10px; padding: 4px 0 8px; }
 #look .inner { max-width: 760px; margin: 0 auto; padding: 0 20px 28px; }
 #look header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; background: #1d1210; border-bottom: 1px solid var(--bronze); }
 #look h2 { font-size: clamp(26px, 6vh, 44px); }
+/* De rey hay dos filas más, y tienen que caber. */
+#title:has(#keys [data-from=rey]:not([hidden])) .keys { gap: .3cqh 24px; }
+#title:has(#keys [data-from=rey]:not([hidden])) .keys kbd { line-height: 1.4; }
 #look-options { display: grid; }
+#look .row { display: flex; flex-wrap: wrap; gap: 8px; }
+#look-pad .keys { grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 6px 32px; padding: 14px 0; font-size: 17px; }
+#look-pad .keys div { display: flex; justify-content: space-between; grid-column: auto; }
+#look-pad .learn { padding: 18px 0 14px; }
+#look-pad .learn b { display: block; font-size: clamp(24px, 4.4vh, 34px); line-height: 1.1; color: var(--ink); }
+#look-pad .learn small { display: block; margin-top: 6px; font-size: 17px; color: var(--dim); }
 .option { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 20px; padding: clamp(9px, 2.6vh, 24px) 0; border-bottom: 1px solid rgba(138, 100, 60, .35); }
 .option b { font-size: 19px; color: var(--ink); }
 .option small { display: block; font-size: 15px; color: var(--dim); line-height: 1.2; }
@@ -646,7 +655,7 @@ details > div { display: grid; gap: 10px; padding: 4px 0 8px; }
 /* Con algo que leer o decidir delante, ni marcador ni mandos encima. */
 [data-mode=paused] #touch, #game:has(#choice:not([hidden]), #fallen:not([hidden])) #touch { visibility: hidden; }
 [data-mode=paused] #hint, [data-mode=paused] .hero, #game:has(#choice:not([hidden]), #fallen:not([hidden])) .hero { visibility: hidden; }
-.touching .keys, .touching #choice kbd, .touching #btn-retry kbd { display: none; }
+.touching #keys, .touching #pad-note, .touching #choice kbd, .touching #btn-retry kbd { display: none; }
 @media (max-aspect-ratio: 1/1) and (max-width: 760px) { .tally { gap: 0 14px; font-size: 14px; } .sheet > p { font-size: 15px; line-height: 1.2; } }
 @media (prefers-reduced-motion: reduce) { .bar i, #hint { transition: none; } #wine.drunk { animation: none; } }
 

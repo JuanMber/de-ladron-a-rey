@@ -95,6 +95,10 @@ npm run dev
 
 En los menús, el mando mueve el foco con la cruceta; A pulsa, B vuelve y LB y RB cambian de pestaña.
 
+Vale cualquier mando o joystick que vea el navegador: se conecta y se pulsa un botón. Los que el navegador no sabe colocar (USB genéricos, palancas
+arcade) empiezan con un reparto razonable, y en Ajustes, «Mando o joystick», se dice cuál es cada botón; se guarda por modelo en ese navegador.
+Una página que mete el juego en un marco puede prohibir los mandos; el juego lo avisa en el título.
+
 En el móvil aparecen mandos táctiles. Tumbado, la escena llena la pantalla y los mandos quedan dentro; el botón de las esquinas, arriba a la
 derecha, quita además las barras del navegador. Safari no lo permite en el iPhone: allí hay que añadir el juego a la pantalla de inicio, y la partida
 que se abre desde ese icono es otra. Quien prefiera la escena entera, con los mandos fuera, puede quitar «Llenar la pantalla» en Ajustes.
@@ -197,7 +201,7 @@ Los números están en `RULES`: `wardBurn` a `menDouse` para el fuego, `shadeDep
 - `src/sim`: las reglas del combate, sin nada de pantalla. Los niveles son datos en [`levels.ts`](src/sim/levels.ts).
 - `src/sim/tactics.ts`, `lessons.ts`: el reparto de los enemigos alrededor del héroe, y la primera pelea, que enseña a pelear.
 - `src/render`, `src/ui`: lo que se ve y se toca. Las tres etapas están pintadas al óleo; lo propio de la de rey está en `crown.ts`. Quién va vestido de qué en cada nivel lo decide `rigOf`, en `rigs.ts`.
-- `src/pad.ts`, `src/ui/padNav.ts`: el mando, en la pelea y en los menús.
+- `src/pad.ts`, `src/ui/padNav.ts`, `src/ui/padSetup.ts`: el mando o el joystick, en la pelea, en los menús y al configurar sus botones.
 - `src/render/crowd.ts`: quién se pinta delante cuando se junta mucha gente, para que nunca se te pierda de vista.
 - `src/render/pose.ts`, `body.ts`: la postura de cada momento, y lo que el cuerpo le añade: la sacudida, los pies que no patinan y el giro.
 - `src/render/art`: las láminas pintadas. Cada personaje es una lámina con sus piezas sueltas (`rigs.ts` dice dónde está

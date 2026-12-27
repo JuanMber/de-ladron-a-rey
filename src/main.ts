@@ -10,7 +10,7 @@ import { flee, kingCampaign, newCampaign, nextStage, nodeOf, outcomeOf, settle, 
 import { ending, opening, type Painting, type Slide } from './campaign/saga';
 import { loadCampaign, saveCampaign } from './campaign/save';
 import { Controls } from './input';
-import { forPad, namesOf, PadReader, type Nav } from './pad';
+import { forPad, PadReader, type namesOf, type Nav } from './pad';
 import { loadArt } from './render/art';
 import { FixedStep } from './loop';
 import { View, type ViewOptions } from './render/view';
@@ -34,6 +34,7 @@ import { KILL, SPARE, TurnPanel } from './ui/turnPanel';
 import { buildPanel, loadTuning } from './ui/panel';
 import { buildScreen, buildVolume, loadScreen, saveScreen } from './ui/screen';
 import { moveFocus, seen } from './ui/padNav';
+import { Pads } from './ui/padSetup';
 import { Film, hasSeenIntro } from './ui/film';
 import { tellStory, type Story } from './ui/story';
 import { bringReel } from './audio/reel';
@@ -81,6 +82,7 @@ let touching = false;
 /** Con el mando en las manos, los consejos nombran sus botones. */
 let padNames: ReturnType<typeof namesOf> | null = null;
 const padReader = new PadReader();
+const pads = new Pads($('look-pad'), $('pad-note'), () => padReader.hush());
 /** Cuándo se tocó el mando por última vez: quien cae machacando un botón no se levanta sin querer. */
 let padTouched = -Infinity;
 let hintLeft = 0;
@@ -124,8 +126,7 @@ const keyName = (k: keyof typeof KEY_NAMES): string => (padNames ?? KEY_NAMES)[k
 const named = (text: string): string => (padNames ? forPad(text, padNames) : text);
 
 /** Cambia de manos en cuanto se toca otra cosa: rótulos, consejos y botones de la pantalla. */
-function hold(device: Device, padId = ''): void {
-  const names = device === 'pad' ? namesOf(padId) : null;
+function hold(device: Device, names: typeof padNames = null): void {
   if (touching === (device === 'touch') && padNames === names) return;
   touching = device === 'touch';
   desk?.note('manos', { keys: 'teclado', touch: 'táctil', pad: 'mando' }[device]);
@@ -143,13 +144,11 @@ const useTouch = (): void => hold('touch');
 
 /** El mando: en la pelea, sus botones; fuera, el foco de un botón a otro. */
 function readPad(): void {
-  if (!navigator.getGamepads) return;
-  let pad: Gamepad | null = null;
-  try { pad = navigator.getGamepads().find((p) => p?.connected && p.buttons.length > 3) ?? null; } catch { return; /* un marco sin permiso para mandos */ }
-  if (!pad || !document.hasFocus()) { padReader.reset(); controls.setPad(0, 0, false, []); return; }
-  const s = padReader.read(pad);
+  const now = pads.read();
+  if (!now || !document.hasFocus()) { if (!pads.busy) padReader.reset(); controls.setPad(0, 0, false, []); return; }
+  const s = padReader.read(now.pad);
   const calmFor = performance.now() - padTouched;
-  if (s.busy) { padTouched = performance.now(); hold('pad', pad.id); }
+  if (s.busy) { padTouched = performance.now(); hold('pad', now.names); }
   if (byTurns && mode === 'play') return;
   if (film) {
     controls.setPad(0, 0, false, []);
@@ -436,6 +435,7 @@ function tip(id: TipId): void {
 
 /** Los ajustes de pantalla, desde el título o desde la pausa. */
 function showLook(on: boolean): void {
+  if (!on) pads.cancel();
   $('look').hidden = !on;
   // Lo de debajo ni se toca ni se recorre con el tabulador.
   $('game').inert = on;
@@ -748,6 +748,7 @@ function bind(): void {
     if (mode === 'story' && e.repeat && (e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); return; }
     if (e.code === 'Escape' || e.code === 'KeyP') {
       if (story) story.skip();
+      else if (pads.busy) pads.cancel();
       else if (!$('look').hidden) showLook(false);
       else if (!$('diary').hidden) showDiary(false);
       else if (!$('tune').hidden && e.code === 'Escape') togglePanel(false);
