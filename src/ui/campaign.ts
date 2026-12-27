@@ -1,7 +1,8 @@
 import {
-  bidsAt, buy, changesAt, COMPANION_IDS, COMPANIONS, FACTIONS, factionsOf, GEAR, isOpen, MAX_WINE, declines, epilogue, menAt, nodeOf, nodesOf, OFFERS, price, ranksAt, refusal, RISK, SLOTS, stageCleared, startOf, TAX, TROOP_IDS, TROOPS, waresOf, worthOf, cheapRoad, keeperOf, legend, wornBy, wornIn,
+  bidsAt, buy, changesAt, COMPANION_IDS, COMPANIONS, FACTIONS, factionsOf, GEAR, isOpen, MAX_WINE, declines, menAt, nodeOf, nodesOf, OFFERS, price, ranksAt, refusal, RISK, SLOTS, stageCleared, startOf, TAX, TROOP_IDS, TROOPS, waresOf, worthOf, cheapRoad, keeperOf, legend, wornBy, wornIn,
   type Campaign, type CompanionId, type FactionId, type GearId, type Good, type Offer, type StageId, type Realm, type Report, type TroopId,
 } from '../campaign/campaign';
+import { isLived } from '../campaign/saga';
 import { BET, BURY, FAME } from '../campaign/balance';
 import { echoesAt, pendingEchoes } from '../campaign/echoes';
 import { fitting, foresee, meaning, moodsOf, verdict } from '../campaign/foresee';
@@ -79,7 +80,7 @@ export class MapScreen {
   constructor(
     private readonly nodes: HTMLElement,
     private readonly panel: HTMLElement,
-    private readonly on: { enter: (id: LevelId, realm: Realm | null, troop: TroopId) => void; grow: () => void; change: (c: Campaign) => void },
+    private readonly on: { enter: (id: LevelId, realm: Realm | null, troop: TroopId) => void; grow: () => void; ending: () => void; change: (c: Campaign) => void },
   ) {
     nodes.addEventListener('click', (e) => {
       const id = (e.target as HTMLElement).closest<HTMLElement>('[data-node]')?.dataset.node as LevelId | undefined;
@@ -98,6 +99,7 @@ export class MapScreen {
       const { tab, good, enter, realm, troop } = el.dataset;
       if (tab) { this.tab = tab as Tab; this.refresh(`[data-tab=${tab}]`); this.top(); }
       else if (el.dataset.grow !== undefined) this.on.grow();
+      else if (el.dataset.ending !== undefined) this.on.ending();
       else if (realm !== undefined && el.getAttribute('aria-disabled') !== 'true') { this.realm = (realm || null) as Realm | null; this.refresh(`[data-realm="${realm}"]`); }
       else if (troop && el.getAttribute('aria-disabled') !== 'true') { this.troop = troop as TroopId; this.refresh(`[data-troop=${troop}]`); }
       else if (good && el.getAttribute('aria-disabled') !== 'true') {
@@ -330,7 +332,8 @@ export class MapScreen {
       ${c.stage === 'ladron' ? `<div class="faction">${pic(faceOf('cultist'), 'face')}<div><p><b class="who">El culto</b> <b class="is-${cult[0]}">${cult[1]}</b></p><small>${cult[2]}</small></div></div>` : ''}</div>
       ${debts.length || c.buried ? `<h3>Cuentas pendientes</h3><ul>${debts.map((e) => `<li class="${e.good ? 'good' : 'bad'}">${e.owed}</li>`).join('')}${c.buried ? `<li class="good">Tienes ${BURY.worth} de oro enterrados para la próxima etapa.</li>` : ''}</ul>` : ''}
       ${c.log.length ? `<h3>Lo último</h3><ul class="log">${c.log.slice(0, 3).map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
-      <h3>Tu crónica</h3>${stages.length ? stages.map((s) => this.fold(`cronica-${s}`, STAGE_NAMES[s], `<ul class="chronicle">${c.chronicle.filter((e) => e.stage === s).map((e) => `<li class="k-${e.kind}">${esc(e.text)}${e.times ? ` <small>(${e.times} veces)</small>` : ''}</li>`).join('')}</ul>`, s === c.stage)).join('') : '<p>Zamora aún no sabe quién eres.</p>'}`;
+      <h3>Tu crónica</h3>${stages.length ? stages.map((s) => this.fold(`cronica-${s}`, STAGE_NAMES[s], `${isLived(c, s) ? '' : '<p class="given">Es el pasado con el que empezaste. No lo has jugado.</p>'}<ul class="chronicle">${c.chronicle.filter((e) => e.stage === s).map((e) => `<li class="k-${e.kind}">${esc(e.text)}${e.times ? ` <small>(${e.times} veces)</small>` : ''}</li>`).join('')}</ul>`, s === c.stage)).join('') : '<p>Zamora aún no sabe quién eres.</p>'}
+      ${c.stage === 'rey' && stageCleared(c) ? '<div class="row"><button type="button" data-ending>Cómo acaba tu historia</button></div>' : ''}`;
   }
 }
 
@@ -365,27 +368,38 @@ export function showSpoils(root: HTMLElement, c: Campaign, level: LevelId, repor
   const last = nodeOf(level).last && stageCleared(c) && (report?.first ?? false);
   const { stage } = nodeOf(level);
   const ending = {
-    ladron: ['Aquí acaba la etapa de ladrón. Lo que dejas detrás decidirá quién quiera contratar tu espada.'],
-    mercenario: ['Aquí acaba la etapa de mercenario. Tienes un ejército sin dueño, y en Tarantia hay un rey, Numedides, al que ya no quiere nadie.'],
-    rey: epilogue(c),
+    ladron: 'Aquí acaba la etapa de ladrón. Lo que dejas detrás decidirá quién quiera contratar tu espada.',
+    mercenario: 'Aquí acaba la etapa de mercenario. Tienes un ejército sin dueño, y en Tarantia hay un rey, Numedides, al que ya no quiere nadie.',
+    rey: 'Aquí acaba el camino que empezó con una espada vieja. Falta contar cómo se recordará.',
   }[stage];
-  const next = last ? { ladron: 'Diez años después', mercenario: 'Años después', rey: '' }[stage] : '';
-  const close = last ? ending.map((t) => `<p>${t}</p>`).join('') : '';
-  const news = report ? `<ul class="news">${report.news.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : '';
-  // La historia del rey se cierra después de contar su última incursión.
+  const next = last ? { ladron: 'Diez años después', mercenario: 'Años después', rey: 'Cómo acaba tu historia' }[stage] : '';
+  const total = report?.pay.reduce((sum, p) => sum + p.gold, 0) ?? 0;
+  const list = (title: string, of: string, items: readonly string[]): string => (items.length ? `<section><h3>${title}</h3><ul class="${of}">${items.join('')}</ul></section>` : '');
   root.innerHTML = `<div class="inner">
     <h2>${TITLES[level][c.done[level] === 'killed' ? 0 : 1]}</h2>
-    ${goals.length ? `<ul class="aims">${goals.map((g) => `<li class="${g.state}">${g.text}</li>`).join('')}</ul>` : ''}
-    ${stage === 'rey' ? news + close : close + news}
-    ${offers.length ? `<h3>Elige una cosa</h3><div class="offers">${offers.map((o, i) => `<button type="button" data-i="${i}">${pic(offerThumb(c, o), isFace(o) ? 'face' : '')}<small>${o.kind}</small><b>${o.name}</b><span>${o.hint}${
-      o.weapon && c.weapon !== 'sword' ? ` Dejas: ${WEAPONS[c.weapon].name.toLowerCase()}.` : ''}</span>${effects(verdict(c, o))}</button>`).join('')}</div>` : ''}
-    ${report ? `<dl class="tally">${report.pay.map((p) => `<div><dt>${p.label}</dt><dd>+${p.gold} de oro</dd></div>`).join('')}
-      ${tally.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>` : ''}
+    ${last ? `<p>${ending}</p>` : ''}
+    <div class="sums"><div>
+    ${list(`Lo que lograste${goals.length ? ` <small>${goals.filter((g) => g.state === 'done').length} de ${goals.length}</small>` : ''}`, 'aims', goals.map((g) => `<li class="${g.state}">${g.text}</li>`))}
+    ${report ? `<section><h3>Lo que ganas <small>${total} de oro</small></h3><dl class="tally">${report.pay.map((p) => `<div><dt>${p.label}</dt><dd>+${p.gold}</dd></div>`).join('')}${tally.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl></section>` : ''}
+    </div><div>
+    ${report ? list('Lo que decidiste', 'chosen', report.chosen.map((t) => `<li>${esc(t)}</li>`)) : ''}
+    ${report ? list('Lo que ha cambiado', 'news', report.news.map((t) => `<li>${esc(t)}</li>`)) : ''}
+    ${report ? list('Lo que volverá', 'owed', report.owed.map((t) => `<li class="${t.good ? 'good' : 'bad'}">${esc(t.text)}</li>`)) : ''}
+    </div></div>
+    ${offers.length ? `<h3 data-offers>Elige una cosa</h3><div class="offers">${offers.map((o, i) => `<button type="button" data-i="${i}">${pic(offerThumb(c, o), isFace(o) ? 'face' : '')}<small>${o.kind}</small><b>${o.name}</b><span>${o.hint}${
+      o.weapon && c.weapon !== 'sword' ? ` Dejas: ${WEAPONS[c.weapon].name.toLowerCase()}.` : ''}</span>${effects(verdict(c, o))}</button>`).join('')}</div><div class="row more"><button type="button" class="go" data-more>Elegir el botín</button></div>` : ''}
     ${offers.length ? '' : `<div class="row">${next ? `<button type="button" class="go" data-i="-2">${next}</button>` : ''}<button type="button" class="${next ? '' : 'go'}" data-i="-1">Al mapa</button></div>`}
   </div>`;
   root.hidden = false;
   root.scrollTop = 0;
+  // Si el botín queda más abajo, un botón lo dice y lleva hasta él.
+  const more = root.querySelector<HTMLElement>('.more');
+  const goods = root.querySelector<HTMLElement>('.offers');
+  const look = (): void => { if (more && goods) more.hidden = goods.getBoundingClientRect().top < root.getBoundingClientRect().bottom - 90; };
+  root.onscroll = look;
+  look();
   root.onclick = (e) => {
+    if ((e.target as HTMLElement).closest('[data-more]')) { root.querySelector('[data-offers]')!.scrollIntoView({ block: 'start' }); look(); goods!.querySelector('button')!.focus({ preventScroll: true }); return; }
     const i = (e.target as HTMLElement).closest<HTMLElement>('[data-i]')?.dataset.i;
     if (i === undefined) return;
     root.hidden = true;

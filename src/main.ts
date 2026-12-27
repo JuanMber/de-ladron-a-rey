@@ -3,7 +3,8 @@ import '@fontsource/grenze/latin-700.css';
 import '@fontsource/grenze/latin-400.css';
 import './style.css';
 import { Sound } from './audio';
-import { flee, kingCampaign, newCampaign, nextStage, nodeOf, outcomeOf, settle, setupRaid, skipTo, stakes, startOf, take, veteranCampaign, type Campaign, type Realm, type Report, type TroopId } from './campaign/campaign';
+import { flee, kingCampaign, newCampaign, nextStage, nodeOf, outcomeOf, settle, setupRaid, skipTo, stakes, startOf, take, veteranCampaign, type Campaign, type Realm, type Report, type StageId, type TroopId } from './campaign/campaign';
+import { ending, opening, type Slide } from './campaign/saga';
 import { loadCampaign, saveCampaign } from './campaign/save';
 import { Controls } from './input';
 import { forPad, namesOf, PadReader, type Nav } from './pad';
@@ -16,7 +17,7 @@ import type { GoalId, Hurt, Order, World } from './sim/types';
 import { practising, showing, skipLessons } from './sim/lessons';
 import { forces } from './sim/allies';
 import { isFighting } from './sim/fighter';
-import { canFinish, canSpare, createWorld, grabTarget, isDrunk, NEXT_ORDER, NO_INPUT, retry, sparedCount, step, VIEW_W } from './sim/world';
+import { canFinish, canSpare, createWorld, grabTarget, isDrunk, NEXT_ORDER, NO_INPUT, retry, step, VIEW_W } from './sim/world';
 import { faceOf, heroFace, iconThumb, itemThumb, weaponThumb } from './render/thumbs';
 import { MapScreen, showSpoils } from './ui/campaign';
 import { pic } from './ui/cards';
@@ -30,12 +31,13 @@ import { KILL, SPARE, TurnPanel } from './ui/turnPanel';
 import { buildPanel, loadTuning } from './ui/panel';
 import { buildScreen, buildVolume, loadScreen, saveScreen } from './ui/screen';
 import { moveFocus, seen } from './ui/padNav';
+import { tellStory, type Story } from './ui/story';
 import { bindTouch } from './ui/touch';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 
 /** `spoils`: la incursión ha acabado y se reparte el botín. */
-type Mode = 'title' | 'map' | 'loading' | 'play' | 'paused' | 'spoils';
+type Mode = 'title' | 'story' | 'map' | 'loading' | 'play' | 'paused' | 'spoils';
 
 const controls = new Controls();
 const sound = new Sound();
@@ -48,6 +50,10 @@ const byTurns = new URLSearchParams(location.search).has('turnos');
 let turnPanel: TurnPanel | null = null;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const viewOpts: ViewOptions = { calm, grabLabel: 'I', screen: loadScreen(calm), covers: [], crop: 0, pads: 0 };
+
+/** La estampa que se está contando, y si detrás va un mapa o un decorado. */
+let story: Story | null = null;
+let storyMap: StageId | null = null;
 
 let campaign: Campaign | null = loadCampaign();
 /** Con `?pelea=4`, quien prueba el juego en otro navegador sigue por donde iba. */
@@ -147,7 +153,7 @@ function steer(layer: HTMLElement, n: Nav, calmFor: number): void {
     tabs[(at + (n === 'next' ? 1 : tabs.length - 1)) % tabs.length]?.click();
     return;
   }
-  if (n === 'back' || (n === 'start' && mode === 'paused')) { if (layer.id === 'look') showLook(false); else if (mode === 'paused') setMode('play'); return; }
+  if (n === 'back' || (n === 'start' && mode === 'paused')) { if (story) story.skip(); else if (layer.id === 'look') showLook(false); else if (mode === 'paused') setMode('play'); return; }
   const on = document.activeElement as HTMLElement | null;
   const go = [...layer.querySelectorAll<HTMLElement>('button.go:not(:disabled)')].find(seen);
   if (n === 'start') { if (layer.id !== 'look') go?.click(); return; }
@@ -178,6 +184,7 @@ function setMode(next: Mode): void {
   hintMoved = true;
   mode = next;
   document.body.dataset.mode = next;
+  viewOpts.quiet = next === 'story';
   controls.releaseAll();
   clock.reset();
   $('title').hidden = next !== 'title';
@@ -188,7 +195,7 @@ function setMode(next: Mode): void {
   $('look').hidden = true;
   $('game').inert = false;
   $('hud').hidden = !inRaid();
-  $('tools').hidden = next === 'title' || next === 'loading' || next === 'spoils';
+  $('tools').hidden = next === 'title' || next === 'loading' || next === 'spoils' || next === 'story';
   $('btn-pause').hidden = !inRaid();
   $('btn-tune').hidden = !inRaid() || !tinkering;
   $('touch').hidden = !touching || !inRaid() || byTurns;
@@ -225,10 +232,49 @@ function toMap(): void {
   else map.show(c);
 }
 
+/** Cuenta unas estampas y sigue. La partida se guarda antes: cerrar a medias no pierde nada. */
+function tell(slides: readonly Slide[], close: string, then: () => void, other?: { label: string; act: () => void }): void {
+  setMode('story');
+  story = tellStory($('story'), slides, close, (s) => {
+    storyMap = s.at.startsWith('mapa-') ? s.at.slice(5) as StageId : null;
+    if (storyMap) return;
+    const id = s.at as LevelId;
+    world = createWorld(1, tuning, LEVELS[id], setupRaid(campaign!, id));
+    world.hero.x = s.x ?? 420;
+    view.load(id);
+  }, () => { story = null; storyMap = null; then(); }, other);
+}
+/** Una vida nueva: se guarda, se cuenta de dónde viene y al mapa. */
+function begin(c: Campaign): void {
+  store(c);
+  tell(opening(c), 'Al mapa', toMap);
+}
+/** El final. Después se puede seguir en el mapa, o volver al título a empezar de otra manera. */
+function finale(): void {
+  tell(ending(campaign!), 'Volver al mapa', toMap, { label: 'Empezar otra vida', act: toTitle });
+}
+/** De vuelta al título. La partida sigue guardada: borrarla se pide allí, y dos veces. */
+function toTitle(): void {
+  story = null;
+  storyMap = null;
+  world = createWorld(1, tuning);
+  world.hero.x = 640;
+  view.load('callejon');
+  dressTitle();
+  setMode('title');
+  $('btn-new').focus({ preventScroll: true });
+}
+/** Los botones del título dicen lo que hay guardado. */
+function dressTitle(): void {
+  $('btn-start').textContent = campaign ? 'Seguir' : 'Empezar';
+  $('btn-new').hidden = !campaign;
+  $('btn-war').hidden = campaign?.stage === 'mercenario';
+  $('btn-king').hidden = campaign?.stage === 'rey';
+}
+
 /** Se cierra una etapa y empieza la siguiente. */
 function grow(): void {
-  store(nextStage(campaign!));
-  toMap();
+  begin(nextStage(campaign!));
 }
 
 function enter(id: LevelId, realm: Realm | null = null, troop: TroopId = 'dragones'): void {
@@ -291,12 +337,12 @@ function spoils(c: Campaign, level: LevelId, report: Report | null): void {
   const secs = Math.round(s.frames / 60);
   const tally: [string, string | number][] = [
     ['Tiempo', `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`],
-    ['Remates', s.finished], ['Perdonados', sparedCount(world)], ['Veces que caíste', s.deaths],
+    ['Veces que caíste', s.deaths],
   ];
   setMode('spoils');
   showSpoils($('spoils'), c, level, report, tally, report ? resultsOf(world) : [], (offer, older) => {
     if (offer) store(take(campaign!, offer));
-    if (older) grow(); else toMap();
+    if (!older) toMap(); else if (campaign!.stage === 'rey') finale(); else grow();
   });
 }
 
@@ -570,6 +616,10 @@ function frame(now: number): void {
   last = now;
   if (mode !== 'loading') sound.update({ stage: campaign?.stage ?? 'ladron', world: inRaid() ? world : null });
   if (mode === 'map') view.drawMap(campaign!.stage);
+  else if (mode === 'story') {
+    for (let n = clock.advance(ms); n > 0; n--) step(world, NO_INPUT);
+    if (storyMap) view.drawMap(storyMap); else view.draw(world);
+  }
   else if (mode !== 'loading') {
     if (mode !== 'paused' && !(byTurns && mode === 'play')) for (let n = clock.advance(ms); n > 0; n--) advance();
     // Quien vuelve con botín pendiente no viene de ninguna incursión: se queda el mapa detrás.
@@ -587,6 +637,7 @@ function confirmFirst(id: string, ask: string, act: () => void): void {
   const label = b.textContent!;
   let armed = 0;
   b.addEventListener('click', () => {
+    if (!campaign) { act(); return; }
     if (armed) { clearTimeout(armed); armed = 0; b.textContent = label; act(); return; }
     b.textContent = ask;
     armed = window.setTimeout(() => { armed = 0; b.textContent = label; }, 4000);
@@ -600,7 +651,8 @@ function bind(): void {
     // Escribiendo una orden, las teclas son letras.
     if (e.target instanceof HTMLInputElement && e.target.type === 'text') return;
     if (e.code === 'Escape' || e.code === 'KeyP') {
-      if (!$('look').hidden) showLook(false);
+      if (story) story.skip();
+      else if (!$('look').hidden) showLook(false);
       else if (!$('tune').hidden && e.code === 'Escape') togglePanel(false);
       else if (mode === 'play' && !over()) setMode('paused');
       else if (mode === 'paused') setMode('play');
@@ -636,12 +688,11 @@ function bind(): void {
   }, true);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { leave(); keep(); } });
 
-  $('btn-start').addEventListener('click', () => { sound.unlock(); toMap(); });
-  confirmFirst('btn-new', 'Se borrará la partida. ¿Seguro?', () => { sound.unlock(); campaign = null; toMap(); });
+  $('btn-start').addEventListener('click', () => { sound.unlock(); if (campaign) toMap(); else begin(newCampaign()); });
+  confirmFirst('btn-new', 'Se borrará la partida. ¿Seguro?', () => { sound.unlock(); begin(newCampaign()); });
   for (const [id, start] of [['btn-war', veteranCampaign], ['btn-king', kingCampaign]] as const) {
-    const skip = (): void => { sound.unlock(); store(start()); toMap(); };
-    if (campaign) confirmFirst(id, 'Se borrará la partida. ¿Seguro?', skip);
-    else $(id).addEventListener('click', skip);
+    const skip = (): void => { sound.unlock(); begin(start()); };
+    confirmFirst(id, 'Se borrará la partida. ¿Seguro?', skip);
   }
   $('btn-resume').addEventListener('click', () => { sound.unlock(); setMode('play'); });
   $('btn-tips').addEventListener('click', () => showTips());
@@ -691,7 +742,7 @@ function bind(): void {
   });
   bindTouch($('touch'), controls);
   buildPanel($('tune'), tuning, () => togglePanel(false));
-  map = new MapScreen($('nodes'), $('panel'), { enter, grow, change: (c) => { store(c); sound.coins(); } });
+  map = new MapScreen($('nodes'), $('panel'), { enter, grow, ending: finale, change: (c) => { store(c); sound.coins(); } });
 }
 
 function boot(): void {
@@ -711,10 +762,7 @@ function boot(): void {
   if (matchMedia('(pointer: coarse)').matches) useTouch();
   const start = $<HTMLButtonElement>('btn-start');
   start.disabled = false;
-  start.textContent = campaign ? 'Seguir' : 'Empezar';
-  $('btn-new').hidden = !campaign;
-  $('btn-war').hidden = campaign?.stage === 'mercenario';
-  $('btn-king').hidden = campaign?.stage === 'rey';
+  dressTitle();
   requestAnimationFrame(frame);
 }
 

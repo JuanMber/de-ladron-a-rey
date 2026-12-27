@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { BET, BURY, GOLD, MEN, PRICES, TAX } from '../src/campaign/balance';
 import {
-  attitudes, buy, epilogue, flee, isOpen, keeperOf, kingCampaign, kitOf, legend, menAt, newCampaign, nextStage, nodesOf, outcomeOf, price, refusal, sanitizeCampaign, settle, setupRaid,
+  attitudes, buy, flee, isOpen, keeperOf, kingCampaign, kitOf, legend, menAt, newCampaign, nextStage, nodesOf, outcomeOf, price, refusal, sanitizeCampaign, settle, setupRaid,
   stageCleared, take, OFFERS, TROOP_IDS, veteranCampaign, wornBy, type Campaign, type Fate, type GearId, type Outcome,
 } from '../src/campaign/campaign';
+import { epilogue } from '../src/campaign/saga';
 import { ECHOES, echoesAt, pendingEchoes } from '../src/campaign/echoes';
 import { fitting, foresee, meaning, verdict, versus } from '../src/campaign/foresee';
 import { goalsOf } from '../src/sim/goals';

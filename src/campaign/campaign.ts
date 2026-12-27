@@ -5,7 +5,7 @@ import type { ItemId, Kind, Setup, WeaponId, World } from '../sim/types';
 import { begun, resumeAt, sparedCount } from '../sim/world';
 import { BET, BURY, FAME, GOLD, MEN, PRICES, TAX } from './balance';
 import { deedOf, note, pastOf, sanitizeChronicle, type Entry } from './chronicle';
-import { echoesAt, withEchoes } from './echoes';
+import { echoesAt, pendingEchoes, withEchoes } from './echoes';
 
 export { TAX } from './balance';
 
@@ -32,6 +32,8 @@ export interface Standing { favor: number; fear: number }
 export interface Campaign {
   version: 1;
   stage: StageId;
+  /** La primera etapa que se jugó de verdad. Lo anterior es un pasado que venía dado. */
+  start: StageId;
   gold: number;
   wine: number;
   weapon: WeaponId;
@@ -193,7 +195,7 @@ const LAST_NEEDS = 2;
 const MAX_LOG = 12;
 
 export const newCampaign = (): Campaign => ({
-  version: 1, stage: 'ladron', gold: GOLD.start, wine: 2, weapon: 'sword', uses: null, gear: [], wearing: {}, bag: [], companion: null, sworn: [],
+  version: 1, stage: 'ladron', start: 'ladron', gold: GOLD.start, wine: 2, weapon: 'sword', uses: null, gear: [], wearing: {}, bag: [], companion: null, sworn: [],
   standing: Object.fromEntries(FACTION_IDS.map((f) => [f, { favor: 0, fear: 0 }])) as Record<FactionId, Standing>,
   done: {}, visits: {}, raids: 0, broken: null, crossed: null, resting: null, fallen: {}, buried: false, bet: false, deeds: [],
   taxed: false, pending: null, halfway: null, searched: {}, log: [], chronicle: [], taught: false, told: [],
@@ -326,6 +328,7 @@ export const kingCampaign = (): Campaign => {
     gold: 160, gear: ['jubon', 'cota'], raids: 7, sworn: ['gladiador'], crossed: 'clanes',
     standing: { ...c.standing, corona: { favor: 2, fear: 0 }, clanes: { favor: 2, fear: 0 } },
   }));
+  k.start = 'rey';
   k.log = ['Empiezas con un pasado ya vivido: perdonaste al capitán, al Tuerto, a la Loba y a Ulmar, y dejaste cruzar al campeón del puente. A Yara y al simio gris los mataste.', ...k.log];
   return k;
 };
@@ -338,6 +341,7 @@ export const veteranCampaign = (): Campaign => {
   const c = comeOfAge(withPast({
     ...newCampaign(), taught: true, gold: 90, wine: 3, gear: ['jubon'], raids: 3, done: { callejon: 'spared', caravana: 'spared', torre: 'killed' },
   }));
+  c.start = 'mercenario';
   c.log = ['Empiezas con un pasado ya vivido: perdonaste al capitán de Zamora y al Tuerto, y mataste a Yara.', ...c.log];
   return c;
 };
@@ -574,7 +578,7 @@ function wearAndTear(c: Campaign, o: Pick<Outcome, 'level' | 'weapon' | 'uses' |
   c.taxed = false;
 }
 
-const lower = (s: string): string => s[0]!.toLowerCase() + s.slice(1);
+export const lower = (s: string): string => s[0]!.toLowerCase() + s.slice(1);
 
 /** Los hombres del rey que no vuelven faltan en la siguiente, hasta que lleguen otros. */
 function bury(c: Campaign, o: Pick<Outcome, 'lost' | 'others' | 'troop' | 'level'>): void {
@@ -617,6 +621,10 @@ export interface Report {
   pay: { label: string; gold: number }[];
   /** Frases que explican qué ha cambiado. */
   news: string[];
+  /** Lo que decidiste ahí dentro, para releerlo. */
+  chosen: string[];
+  /** Lo que has dejado pendiente y volverá en otra etapa. */
+  owed: { text: string; good: boolean }[];
 }
 
 const FATES: Record<LevelId, Record<Fate, string>> = {
@@ -669,6 +677,19 @@ const FATES: Record<LevelId, Record<Fate, string>> = {
     spared: 'Lo que se hacía llamar Arpello sale de Tarantia encadenado y con una manta por encima.',
   },
 };
+
+/** Lo que se eligió en esta incursión: con quién fuiste, para quién y qué hiciste con los vencidos. */
+function choicesOf(c: Campaign, o: Outcome, payer: FactionId | null): string[] {
+  const { boss } = nodeOf(o.level);
+  const out = [canPardon(o.level) ? `${boss}: ${o.ending === 'killed' ? 'muerte' : 'perdón'}.` : `${boss}: a los hechiceros no se les perdona.`];
+  if (o.spared) out.push(o.spared === 1 ? 'Dejaste ir a un vencido.' : `Dejaste ir a ${o.spared} vencidos.`);
+  if (o.finished) out.push(o.finished === 1 ? 'Remataste a uno en el suelo.' : `Remataste a ${o.finished} en el suelo.`);
+  if (payer) out.push(`Peleaste a sueldo de ${FACTIONS[payer].theirs}.`);
+  else if (nodeOf(o.level).bids) out.push('Peleaste sin contrato.');
+  if (c.companion && !alone(o.level)) out.push(`Llevaste contigo a ${COMPANIONS[c.companion].name}.`);
+  if (o.troop) out.push(`Tu tropa: ${TROOPS[o.troop].name}.`);
+  return out;
+}
 
 export function settle(before: Campaign, o: Outcome): Report {
   const c = structuredClone(before);
@@ -782,7 +803,9 @@ export function settle(before: Campaign, o: Outcome): Report {
   const last = nodesOf(c).find((n) => n.last)!;
   if (!isOpen(before, last.id) && isOpen(c, last.id)) news.push({ ladron: 'Ya sabes cómo entrar en la torre.', mercenario: 'Los dos reinos quieren que mandes el asalto a la fortaleza.', rey: 'Mientras luchabas, Arpello se ha sentado en tu trono.' }[c.stage]);
   c.log = [...news, ...c.log].slice(0, MAX_LOG);
-  return { campaign: c, first, pay, news };
+  const known = pendingEchoes(before).map((e) => e.id);
+  const owed = pendingEchoes(c).filter((e) => !known.includes(e.id)).map((e) => ({ text: e.owed, good: e.good }));
+  return { campaign: c, first, pay, news, chosen: choicesOf(before, o, payer ?? bid?.realm ?? null), owed };
 }
 
 /** Qué se juega con el jefe de rodillas: una pista por cada botón. Lo cumplen `settle`, `setupRaid` y `COMPANIONS`. */
@@ -805,7 +828,7 @@ export function stakes(c: Campaign, id: LevelId): Record<Fate, string> {
 }
 
 /** A los hechiceros no se les perdona, así que rematarlos no es crueldad. */
-const canPardon = (id: LevelId): boolean => id !== 'torre' && id !== 'shamu';
+export const canPardon = (id: LevelId): boolean => id !== 'torre' && id !== 'shamu';
 
 /** Cómo te llaman: lo que pesa más de cómo has llegado hasta aquí. No juzga; dice a quién tienes detrás. */
 export function legend(c: Campaign): string {
@@ -827,22 +850,6 @@ export function legend(c: Campaign): string {
   if (is(c, first, 'contratan')) return thief ? 'El ladrón de la Guardia' : 'La espada de Aquilonia';
   if (is(c, second, 'contratan')) return thief ? 'El amigo de los Cuervos' : 'La espada de los clanes';
   return killed > spared ? (thief ? 'El cimmerio que no pregunta' : 'La espada que no perdona') : (thief ? 'El ladrón que perdona' : 'La espada a la que le deben vidas');
-}
-
-/** Cómo se cuenta tu historia: lo que decidiste en las tres etapas. */
-export function epilogue(c: Campaign): string[] {
-  const out: string[] = [`Te llaman «${legend(c)}».`];
-  const tell = (id: LevelId, killed: string, spared: string): void => { const f = c.done[id]; if (f) out.push(f === 'killed' ? killed : spared); };
-  tell('trono', 'Nadie más ha vuelto a sentarse en tu sitio.', 'Lo que fue Arpello vive en una torre sin ventanas al camino. Todavía firma como rey.');
-  tell('callejon', 'En Zamora aún hay una patrulla que jura encontrarte. Ya no recuerdan por qué.', 'En una taberna de Zamora, un capitán viejo cuenta que un rey le perdonó la vida. Nadie le cree.');
-  tell('caravana', 'En el camino del sur ya no asaltan a nadie. Tampoco hay quien avise.', 'El Tuerto se retiró. Dice que nunca le debió nada a nadie, y miente.');
-  tell('fortaleza', 'De la Compañía del Lobo queda una bandera en tu salón.', 'Ulmar guarda tu frontera norte con los que fueron sus lobos.');
-  tell('shamar', 'Koth sigue buscando rey.', 'Strabonus no ha vuelto a cruzar el río.');
-  out.push(is(c, 'pueblo', 'precio') ? 'En Tarantia, el pueblo cierra las puertas cuando pasas.'
-    : is(c, 'pueblo', 'contratan') ? 'En Tarantia, el pueblo te saluda por tu nombre, sin títulos.'
-    : is(c, 'pueblo', 'temen') ? 'En Tarantia se callan cuando pasas.' : 'En Tarantia discuten si eres mejor que el anterior. Casi siempre ganas.');
-  out.push('Hay noches en que cambiarías la corona por una espada vieja y un muro que trepar.');
-  return out;
 }
 
 export interface Offer {
@@ -1026,6 +1033,21 @@ export function skipTo(c: Campaign, n: number): Campaign {
   return { ...c, gold: c.gold + coinsIn('callejon', paid, at), halfway: { id: 'callejon', at }, searched: { ...c.searched, callejon: Math.max(paid, at) } };
 }
 
+const STAGES: readonly StageId[] = ['ladron', 'mercenario', 'rey'];
+/** Las partidas de antes no decían dónde empezaron. Se sabe si aún lo cuenta su memoria, o si su pasado es calcado al que se regala y nada más. */
+function startIn(r: Record<string, unknown>, done: Campaign['done']): StageId {
+  const at = STAGES.findIndex((s) => s === r.stage);
+  const said = STAGES.findIndex((s) => s === r.start);
+  if (said >= 0) return STAGES[Math.min(said, Math.max(0, at))]!;
+  const told = Array.isArray(r.log) && r.log.some((t) => typeof t === 'string' && t.startsWith('Empiezas con un pasado ya vivido'));
+  const given = (c: Campaign, s: StageId): boolean => Array.isArray(r.chronicle)
+    && NODES.every((n) => n.stage !== s || done[n.id] === c.done[n.id])
+    && r.chronicle.every((e) => rec(e).stage !== s || rec(e).kind === 'victoria');
+  const thief = at > 0 && given(veteranCampaign(), 'ladron');
+  if (at === 2 && (told || thief) && given(kingCampaign(), 'mercenario')) return 'rey';
+  return at > 0 && (told || thief) ? 'mercenario' : 'ladron';
+}
+
 export function sanitizeCampaign(raw: unknown): Campaign | null {
   const r = rec(raw);
   if (r.version !== 1) return null;
@@ -1065,6 +1087,7 @@ export function sanitizeCampaign(raw: unknown): Campaign | null {
     stage: r.stage === 'rey' || r.stage === 'mercenario' ? r.stage : 'ladron',
     gold: num(r.gold, 0, 9999, base.gold) + owed,
     wine: num(r.wine, 0, MAX_WINE, base.wine),
+    start: startIn(r, done),
     weapon,
     uses: weapon === 'sword' ? null : num(r.uses, 1, WEAPONS[weapon].uses, WEAPONS[weapon].uses),
     gear: (Object.keys(GEAR) as GearId[]).filter((g) => Array.isArray(r.gear) && r.gear.includes(g)),

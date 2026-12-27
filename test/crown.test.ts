@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  buy, changesAt, declines, epilogue, isOpen, kingCampaign, menAt, newCampaign, nextStage, outcomeOf, refusal, sanitizeCampaign, settle,
+  buy, changesAt, declines, isOpen, kingCampaign, menAt, newCampaign, nextStage, outcomeOf, refusal, sanitizeCampaign, settle,
   setupRaid, stageCleared, TAX, TROOP_IDS, veteranCampaign, type Campaign, type Outcome,
 } from '../src/campaign/campaign';
+import { epilogue } from '../src/campaign/saga';
 import { troop } from '../src/sim/allies';
 import { kill } from '../src/sim/fighter';
 import { LEVELS, type LevelId } from '../src/sim/levels';

@@ -394,11 +394,31 @@ details > div { display: grid; gap: 10px; padding: 4px 0 8px; }
 #panel .chronicle small { display: inline; }
 #panel .log li { border-top: 1px solid #3a2a22; padding-top: 6px; line-height: 1.3; }
 
+/* Las estampas: la imagen manda, y el texto va en una placa abajo. */
+#story { position: absolute; inset: 0; display: flex; align-items: flex-end; overflow-y: auto; touch-action: pan-y; pointer-events: auto; cursor: pointer; background: linear-gradient(rgba(14, 9, 12, 0) 30%, rgba(14, 9, 12, .82) 74%, rgba(14, 9, 12, .95)); }
+#story .plate { width: 100%; margin-top: auto; padding: 24px max(6cqw, env(safe-area-inset-left)) max(4cqh, 16px); display: grid; gap: 2.4cqh; }
+#story .words { max-width: 44em; display: grid; gap: 1.2cqh; font-size: clamp(17px, 3.7cqh, 26px); line-height: 1.32; text-shadow: 0 1px 6px #0e090c; }
+#story h2 { font-size: clamp(26px, 7cqh, 56px); }
+#story .count { display: flex; gap: 8px; margin-left: 6px; }
+#story .count i { width: 9px; height: 9px; transform: rotate(45deg); border: 1.5px solid var(--bronze); }
+#story .count .is-on { background: var(--brass-lit); border-color: var(--brass-lit); }
+@media (prefers-reduced-motion: no-preference) { #story .words { animation: words .7s ease-out both; } }
+@keyframes words { from { opacity: 0; } }
 #spoils { position: absolute; inset: 0; background: linear-gradient(rgba(14, 9, 12, .8), rgba(14, 9, 12, .9)); display: grid; }
 #spoils .inner { margin: auto; width: min(100%, 860px); padding: 20px 24px; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
 #spoils h2:focus { outline: none; }
 #spoils p, #spoils .news { font-size: 19px; color: var(--ink); line-height: 1.3; }
-#spoils .tally { font-size: 17px; gap: 4px 20px; grid-template-columns: repeat(2, auto auto); }
+#spoils .tally { font-size: 17px; gap: 4px 20px; }
+#spoils .sums { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 32px; }
+#spoils .sums > div { display: grid; align-content: start; gap: inherit; }
+#spoils section { display: grid; align-content: start; justify-items: start; gap: 6px; }
+#spoils .more { position: sticky; bottom: 10px; }
+#spoils .more[hidden] { display: none; }
+#spoils h3 { margin: 0; }
+#spoils h3 small { font-size: 16px; font-weight: 400; color: var(--dim); margin-left: 6px; }
+#spoils :is(.aims, .chosen, .news, .owed) { font-size: 17px; line-height: 1.25; color: var(--ink); }
+#spoils .owed .good { color: var(--good); }
+#spoils .owed .bad { color: var(--bad, #e98a6a); }
 .offers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; width: 100%; }
 .offers button { display: flex; flex-direction: column; gap: 5px; align-items: flex-start; justify-content: flex-start; text-align: left; padding: 14px 16px 16px; line-height: 1.2; }
 .offers .pic { width: 92px; height: 92px; padding: 5px; margin-bottom: 4px; }
@@ -500,7 +520,11 @@ details > div { display: grid; gap: 10px; padding: 4px 0 8px; }
   #panel { position: absolute; inset: 0; width: auto; padding: 10px 0 16px; border: 0; box-shadow: none; background: var(--hide), #211411; }
   #spoils { background: none; }
   #spoils .inner { margin: 0 auto; }
-  #spoils .tally { grid-template-columns: auto auto; }
+  #spoils .sums { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  #story { background: none; align-items: flex-start; }
+  #story .plate { margin: 0; padding: 18px 18px 24px; gap: 16px; }
+  #story .words { font-size: 18px; gap: 10px; }
+  #story h2 { font-size: 36px; }
   .offers { grid-template-columns: 1fr; }
   /* El dibujo al lado, para ver las tres de un vistazo. */
   .offers button { display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: 12px; align-items: start; }
@@ -576,7 +600,10 @@ details > div { display: grid; gap: 10px; padding: 4px 0 8px; }
   #spoils h2 { font-size: 26px; }
   #spoils p, #spoils .news { font-size: 17px; line-height: 1.2; }
   #spoils ul { gap: 3px; }
-  #spoils .tally { font-size: 15px; gap: 0 18px; grid-template-columns: repeat(3, auto auto); }
+  #spoils .tally { font-size: 15px; gap: 0 18px; }
+  #spoils .sums { gap: 8px 22px; }
+  #spoils :is(.aims, .chosen, .news, .owed) { font-size: 15.5px; line-height: 1.18; }
+  #spoils h3 { font-size: 18px; }
   .offers button { gap: 2px; }
   .offers button > .pic { width: 58px; height: 58px; }
   #spoils .row { position: sticky; bottom: 0; }

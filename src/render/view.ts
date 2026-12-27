@@ -69,6 +69,8 @@ interface Anim {
 
 export interface ViewOptions {
   calm: boolean;
+  /** Se cuenta una historia: ni rótulos ni flechas encima de la imagen. */
+  quiet?: boolean;
   grabLabel: string;
   screen: Screen;
   /** Lo que ocupan el consejo y el marcador, en píxeles de la escena: los rótulos no se escriben debajo. */
@@ -316,14 +318,15 @@ export class View {
     this.taken.length = 0;
     this.bars(w, all);
     for (const f of all) this.marker(w, f);
-    const word = w.phase === 'dead' ? '' : choreWord(w);
-    const hitch = word || w.phase === 'dead' ? '' : hitchWord(w);
+    const mute = w.phase === 'dead' || this.opts.quiet;
+    const word = mute ? '' : choreWord(w);
+    const hitch = word || mute ? '' : hitchWord(w);
     if (word) this.label(this.key(word), w.hero.x - camX, this.top(w.hero) - 14, INK.gold, 22);
     else if (hitch) this.label(hitch, w.hero.x - camX, this.top(w.hero) - 14, '#cfc3b2', 18);
     if (w.hero.state === 'toil') drawToil(ctx, w, this.top(w.hero) + 40);
     if (gated) drawGatePost(ctx, camX);
     this.scene.front(ctx, camX, this.time);
-    if (w.ward) drawPointer(ctx, w, w.level.id === 'shamar' ? 'Puerta' : 'Granero', this.opts.calm ? 0 : this.time, this.opts.crop ? this.opts.crop + 104 : undefined);
+    if (w.ward && !this.opts.quiet) drawPointer(ctx, w, w.level.id === 'shamar' ? 'Puerta' : 'Granero', this.opts.calm ? 0 : this.time, this.opts.crop ? this.opts.crop + 104 : undefined);
     if (w.phase === 'fight' || w.phase === 'dead') drawSting(ctx, this.fx.sting.side, this.fx.sting.k, VIEW_H);
     if (w.phase === 'walk' && !w.level.encounters[w.encounter]?.wait && w.encounter > 0 && w.phaseT > 60) this.goArrow();
   }
