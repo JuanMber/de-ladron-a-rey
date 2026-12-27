@@ -14,7 +14,7 @@ import { forPad, PadReader, type namesOf, type Nav } from './pad';
 import { loadArt } from './render/art';
 import { FixedStep } from './loop';
 import { View, type ViewOptions } from './render/view';
-import { LEVELS, type LevelId } from './sim/levels';
+import { bossOnly, LEVELS, type LevelId } from './sim/levels';
 import { ITEMS, KINDS, RULES, WEAPONS } from './sim/tuning';
 import type { GoalId, Hurt, LessonId, Order, World } from './sim/types';
 import { practising, showing, skipLessons } from './sim/lessons';
@@ -803,15 +803,26 @@ function bind(): void {
   if (import.meta.env.VITE_PRUEBA) {
     // Versión de prueba: del título, directo a cada jefe.
     const row = $('btn-start').parentElement!;
-    for (const [name, id, make] of [['Probar a Arpello', 'trono', kingCampaign], ['Probar al Capitán', 'callejon', newCampaign]] as const) {
-      const b = Object.assign(document.createElement('button'), { type: 'button', className: 'go', textContent: name });
+    const list = Object.assign(document.createElement('div'), { className: 'row' });
+    const trials: readonly [string, LevelId, () => Campaign, Realm?][] = [
+      ['El Capitán', 'callejon', newCampaign], ['El Tuerto', 'caravana', newCampaign], ['Sacerdote de Set', 'mazmorras', newCampaign], ['Yara', 'torre', newCampaign],
+      ['Brenna', 'aldea', veteranCampaign], ['Caballero de bronce', 'puente', veteranCampaign, 'corona'], ['Murtagh', 'puente', veteranCampaign, 'clanes'],
+      ['El simio', 'foso', veteranCampaign], ['Ulmar', 'fortaleza', veteranCampaign],
+      ['Ascalante', 'alcoba', kingCampaign], ['Strabonus', 'shamar', kingCampaign], ['Tsotha-lanti', 'shamu', kingCampaign], ['Arpello', 'trono', kingCampaign],
+    ];
+    for (const [name, id, make, foe] of trials) {
+      const b = Object.assign(document.createElement('button'), { type: 'button', textContent: name });
       b.addEventListener('click', () => {
         sound.unlock();
         campaign = { ...make(), halfway: { id, at: LEVELS[id].encounters.length - 1 } };
+        Object.assign(LEVELS, { [id]: bossOnly(LEVELS[id]) });
+        // En el puente espera quien peor te quiera.
+        if (foe) campaign.standing[foe].favor = -9;
         enter(id);
       });
-      row.prepend(b);
+      list.append(b);
     }
+    row.before(list);
   }
   $('btn-resume').addEventListener('click', () => { sound.unlock(); setMode('play'); });
   $('btn-tips').addEventListener('click', () => showTips());

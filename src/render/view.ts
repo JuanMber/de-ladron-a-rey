@@ -1,6 +1,7 @@
 import type { LevelId } from '../sim/levels';
 import { ATTACKS, FEEL, RULES, KINDS, TELL } from '../sim/tuning';
 import { isFighting, isGone, shielded, timing } from '../sim/fighter';
+import { beatOf } from '../sim/patterns';
 import type { Fighter, Kind, SimEvent, World } from '../sim/types';
 import { canFinish, grabTarget, handAt, heldFoe, isDrunk, VIEW_W } from '../sim/world';
 import { Effects } from './fx';
@@ -408,6 +409,8 @@ export class View {
   }
 
   private shadow(f: Fighter, camX: number): void {
+    // Lo único que delata a las copias.
+    if (f.illusion) return;
     const { ctx } = this;
     const lying = isLying(f) || f.state === 'down';
     const s = scaleOf(f);
@@ -436,6 +439,8 @@ export class View {
     }
     const high = f.kind === 'hero' ? 1 - f.lift / 240 : 1;
     const [x, y, rx, ry] = [f.x - camX - (lying ? 60 * f.facing * s : 0), GROUND + f.z + 2, (lying ? 82 : 42) * s * high, 8 * s * high];
+    // Entre sus copias, la suya se alarga y oscurece: es lo que hay que buscar.
+    if (beatOf(f)?.mirror) { ctx.fillStyle = 'rgba(3,2,5,.8)'; ctx.beginPath(); ctx.ellipse(x + 16, y + 3, 78 * s, 13 * s, 0, 0, 7); ctx.fill(); }
     if (detail.fine) {
       castShade(ctx, x, y, rx, ry, litBy(lamps, x, y - 60), high);
       const pose = this.anims.get(f)?.pose;
@@ -462,7 +467,6 @@ export class View {
   }
 
   private alphaOf(w: World, f: Fighter): number {
-    if (f.illusion) return 0.62 + 0.12 * Math.sin(this.time * 9 + f.id);
     // A la sombra apenas asoma: así se sabe que no lo ven.
     if (f.kind === 'hero' && w.phase === 'prowl' && inShade(w)) return 0.5;
     if (isOld(f)) return 0.85;
@@ -651,8 +655,8 @@ export function mienOf(w: World, f: Fighter, jolted: boolean): Mien | undefined 
 }
 
 /** Qué piezas especiales tocan: el ovillo de la voltereta, la espalda del molinete o la boca abierta. */
-function stunt(w: World, f: Fighter): Pick<FigureState, 'behind' | 'shout' | 'tuck'> {
-  if (f.kind !== 'hero') return {};
+function stunt(w: World, f: Fighter): Pick<FigureState, 'behind' | 'shout' | 'tuck' | 'empty'> {
+  if (f.kind !== 'hero') return { empty: beatOf(f)?.waits && f.t > timing(w, f, f.attack!).windup };
   if (f.state === 'dodge') {
     const k = (f.t / RULES.dodgeFrames - 0.12) / 0.62;
     if (k < 0 || k > 1) return {};

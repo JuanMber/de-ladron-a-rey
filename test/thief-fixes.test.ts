@@ -54,6 +54,8 @@ describe('el Sacerdote de Set', () => {
       w.hero.hp = w.hero.maxHp = 1e6;
       for (const f of w.foes.slice(1)) f.cooldown = 1e6;
       step(w, input());
+      // Los que levanta al rezar no cuentan: se mide con los de partida.
+      w.foes = w.foes.slice(0, 1 + helpers.length);
       if (w.events.some((e) => e.type === 'cast')) casts.push(w.frame);
     }
     return (casts.at(-1)! - casts[0]!) / (casts.length - 1);

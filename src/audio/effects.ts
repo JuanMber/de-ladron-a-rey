@@ -139,7 +139,7 @@ export class Effects {
         case 'emerge': some('esfumo', 0.4, { rate: 0.9, wet: 0.5 }); this.cry(w, f, 'roar'); break;
         case 'crack': some('caida-hierro', 0.55, { rate: 0.7, wet: 0.5 }); some('huesos', 0.5, { rate: 0.7 }); break;
         case 'molten': some('fundido', 0.8, { wet: 0.4 }); this.cry(w, f, 'roar'); m.duck(0.2, 1.4); break;
-        case 'mend': some('llamarada', 0.4, { rate: 0.75, wet: 0.4 }); some('acero', 0.35, { rate: 0.6, delay: 0.5, wet: 0.6 }); break;
+        case 'mend': if (f?.kind === 'priest') { some('conjuro', 0.6, { rate: 0.7, wet: 0.8 }); break; } some('llamarada', 0.4, { rate: 0.75, wet: 0.4 }); some('acero', 0.35, { rate: 0.6, delay: 0.5, wet: 0.6 }); break;
         case 'unmask': some('espada-cae', 0.4, { rate: 0.85, wet: 0.5 }); some('transforma', 0.8, { rate: 0.9, delay: 0.25, wet: 0.6 }); m.duck(0.1, 2.6); break;
         case 'climb': some('arana', 0.45, { rate: 1.1, wet: 0.5 }); break;
         case 'respite': some('jadeo', 0.35, { rate: 0.95, delay: 0.5 }); break;
@@ -207,6 +207,8 @@ export class Effects {
         case 'blink': case 'vanish': some('esfumo', 0.55, { wet: 0.8 }); break;
         case 'summon': some('invoca', 0.65, { wet: 0.7 }); break;
         case 'howl': some('aullido', 0.55, { wet: 0.7 }); break;
+        case 'wheel': case 'caught': some('acero', 0.4, { rate: e.type === 'wheel' ? 1.3 : 0.9, wet: 0.4 }); break;
+        case 'returned': some('acero', 0.8, { rate: 1.25, wet: 0.5 }); some('conjuro', 0.45, { rate: 1.4, wet: 0.6 }); break;
         case 'pattern': this.cry(w, f, 'roar'); break;
         case 'bare': some('acero', 0.5, { rate: 0.7, wet: 0.4 }); this.cry(w, f, 'effort'); break;
         // Tu voz manda, y ellos contestan.

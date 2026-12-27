@@ -63,10 +63,11 @@ export function warmPuppets(id: LevelId): void {
   for (const name of cast) for (const shade of ['plain', 'far', 'flash'] as const) shaded(name, shade);
 }
 
-/** Flecha o cuchillo de `len` de largo, desde su punto de apoyo y apuntando a la derecha. */
+/** Flecha, cuchillo o hacha de `len` de largo, desde su punto de apoyo y apuntando a la derecha. */
 export function drawShot(ctx: CanvasRenderingContext2D, kind: keyof typeof SHOTS, len: number): void {
-  const { box: [x, y, w, h], at, tip } = SHOTS[kind];
-  const plain = shaded('armas2');
+  const shot: Plate & { tip: number; sheet?: SheetName } = SHOTS[kind];
+  const { box: [x, y, w, h], at, tip } = shot;
+  const plain = shaded(shot.sheet ?? 'armas2');
   const k = plain.width / SHEET;
   const size = len / (tip - at[0]);
   ctx.drawImage(plain, x * k, y * k, w * k, h * k, (x - at[0]) * size, (y - at[1]) * size, w * size, h * size);
@@ -250,6 +251,7 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, rig: Rig, 
   }
 
   function weapon(): void {
+    if (s.empty) return;
     const arm = s.weapon ?? HELD[f.kind];
     if (arm === 'bow') { bow(); return; }
     if (rig.claws) {

@@ -1,5 +1,5 @@
 import { ATTACKS, DRILL, IMPACT, KINDS, LEARNING, RULES, WEAPONS, type AttackSpec } from './tuning';
-import type { AttackId, Fighter, Hurt, Kind, State, World } from './types';
+import type { AttackId, Fighter, Hurt, Kind, Source, State, World } from './types';
 import { scare, scareNearby } from './morale';
 import { outlives } from './severed';
 import { hide, isPlated, rebound, yields, rouse } from './beasts';
@@ -8,7 +8,8 @@ import { envenom } from './items';
 import { isBare, losses, mark } from './goals';
 import { plunge, tips } from './river';
 import { risesWith } from './heist';
-import { holdOf, isSet, isTaught } from './patterns';
+import { beatOf, holdOf, isSet, isWary } from './patterns';
+import { expose, flare, parried, riposte, tricked } from './tricks';
 
 export const DEPTH = 110;
 
@@ -96,8 +97,11 @@ export function timing(w: World, f: Fighter, id: AttackId): { windup: number; ac
   // Quien duda, tarda más en decidirse a golpear.
   const nerve = f.mood === 'doubt' ? 1.25 : 1;
   const windup = Math.max(1, Math.round(a.windup * (f.kind === 'hero' ? w.tuning.heroWindup : w.tuning.foeWindup * nerve * (f.ally ? 1 : patience(w)))));
-  const all = windup + (f.attack === id ? holdOf(f) : 0);
-  return { windup: all, active: a.active, total: all + a.active + a.recovery };
+  const mine = f.attack === id;
+  const all = windup + (mine ? holdOf(f) : 0);
+  // Quien corre hasta la pared no para antes.
+  const active = mine && beatOf(f)?.run ? RULES.runFor : a.active;
+  return { windup: all, active, total: all + active + a.recovery };
 }
 
 export function spend(w: World, f: Fighter, cost: number): void {
@@ -232,6 +236,8 @@ export interface Blow {
   ally?: boolean;
   /** Magia robada: la has soltado tú. */
   mine?: boolean;
+  /** Quién lo soltó, si no lo da en persona. */
+  by?: Source;
 }
 
 /** Lo que pega el héroe con cada golpe, sin contar el arma. */
@@ -263,8 +269,16 @@ export function strike(w: World, attacker: Fighter, victim: Fighter, id: AttackI
 
 /** Resuelve un golpe, una flecha o un conjuro que ya ha llegado a su objetivo. */
 export function hurt(w: World, victim: Fighter, blow: Blow): void {
+  const trick = tricked(w, victim, blow, isFront(blow.fromX, victim));
+  const open = victim.combo?.open ?? 0;
+  if (trick === 'riposte') { riposte(w, victim, blow.attacker!); return; }
+  land(w, victim, blow);
+  if (trick === 'open') expose(w, victim, open);
+}
+
+function land(w: World, victim: Fighter, blow: Blow): void {
   const { id, fromX, attacker } = blow;
-  if (victim.illusion) { kill(w, victim, 'blade'); return; }
+  if (victim.illusion) { if (attacker?.kind === 'hero') flare(w, victim); kill(w, victim, 'blade'); return; }
   if (KINDS[victim.kind].still) { batter(w, victim, blow); return; }
   // Solo se nota en la mano lo que das o recibes tú, no lo que pasa entre los demás.
   const felt = victim.kind === 'hero' || attacker?.kind === 'hero' || blow.mine;
@@ -288,7 +302,8 @@ export function hurt(w: World, victim: Fighter, blow: Blow): void {
 
   const braced = victim.kind === 'hero' && shielded(w);
   if (victim.state === 'block' && !blow.magic && (isFront(fromX, victim) || (blow.overhead && braced))) {
-    if (victim.kind === 'hero' && victim.t < RULES.parryAt) stoke(w, RULES.furyParry);
+    const just = victim.kind === 'hero' && victim.t < RULES.parryAt;
+    if (just) stoke(w, RULES.furyParry);
     spend(w, victim, damage * RULES.blockCostPerDamage * (victim.kind === 'hero' ? w.setup.blockCost * (braced ? w.setup.shieldCost : 1) : 1) * (braced && !a.topples ? RULES.shieldBlock : 1));
     victim.vx = dir * push * 0.6;
     // El empellón abre cualquier guardia.
@@ -299,6 +314,8 @@ export function hurt(w: World, victim: Fighter, blow: Blow): void {
     } else {
       victim.t = 0;
       w.events.push({ type: 'block', ...at, heavy: a.topples });
+      if (just) parried(w, attacker);
+      else if (victim.kind === 'hero' && attacker?.combo?.key === 'parry') w.events.push({ type: 'early', id: victim.id, x: victim.x, z: victim.z });
       jolt(Math.ceil(a.hitstop * IMPACT.block.share), IMPACT.block.shake);
     }
     return;
@@ -327,8 +344,8 @@ export function hurt(w: World, victim: Fighter, blow: Blow): void {
       w.events.push({ type: 'clang', ...at, heavy: a.topples });
       const felt = a.topples ? IMPACT.clangHeavy : IMPACT.clang;
       jolt(felt.stop, felt.shake);
-      // El molinete no se para en el primer escudo.
-      if (!a.topples && attacker && id !== 'whirl') {
+      // El molinete no se para en el primer escudo, ni quien va lanzado en una serie.
+      if (!a.topples && attacker && !attacker.combo && id !== 'whirl') {
         // El acero rebota: castiga insistir con golpes ligeros.
         setState(attacker, 'stagger', 20);
         attacker.vx = -dir * 3;
@@ -343,7 +360,7 @@ export function hurt(w: World, victim: Fighter, blow: Blow): void {
   const set = !blow.mine && isSet(victim) && !KINDS[victim.kind].beast && isFront(fromX, victim);
   if (victim.bare > 0) damage *= RULES.bareHurt;
   else if (a.topples && (set || (victim.combo && victim.wise && !blow.mine && !KINDS[victim.kind].beast))) damage *= RULES.setHurt;
-  else if (isTaught(victim) && !KINDS[victim.kind].beast && attacker && !a.topples && isFront(fromX, victim) && victim.state !== 'stagger') damage *= RULES.waryHurt;
+  else if (isWary(victim) && attacker && !a.topples && isFront(fromX, victim) && victim.state !== 'stagger') damage *= RULES.waryHurt;
   if (victim.exhausted) damage *= RULES.exhaustedDamage;
   // En clase nadie cae: ni tú ni el maestro.
   if (inClass(w) && w.phase === 'fight') {
@@ -351,7 +368,7 @@ export function hurt(w: World, victim: Fighter, blow: Blow): void {
     damage = Math.max(0, Math.min(damage * (hero ? LEARNING.damage : 1), victim.hp - victim.maxHp * (hero ? LEARNING.floor : LEARNING.foeFloor)));
   }
   victim.hp -= damage;
-  w.events.push({ type: 'hit', ...at, damage, heavy: a.topples, by: attacker?.kind, ...(victim.kind === 'hero' && { how: howHurt(victim, blow), combo: attacker?.combo?.id }) });
+  w.events.push({ type: 'hit', ...at, damage, heavy: a.topples, by: attacker?.kind ?? blow.by?.kind, ...(victim.kind === 'hero' && { how: howHurt(victim, blow), combo: attacker?.combo?.id ?? blow.by?.combo }) });
   jolt(a.hitstop + (victim.hp <= 0 ? IMPACT.kill.stop : 0), (a.topples ? IMPACT.heavy : IMPACT.light).shake);
   if (victim.kind === 'hero') w.stats.hitsTaken++;
   if (attacker?.kind === 'hero' && id !== 'bash') {

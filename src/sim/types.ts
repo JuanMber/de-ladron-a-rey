@@ -187,9 +187,12 @@ export interface Input {
 
 export type Action = 'light' | 'heavy' | 'dodge' | 'grab' | 'drink' | 'item' | 'cry';
 
+/** Quién lo ha soltado y en qué serie, para poder contarlo al caer. */
+export interface Source { kind: Kind; combo?: string }
+
 export interface Projectile {
   id: number;
-  kind: 'arrow' | 'knife' | 'bolt' | 'silk';
+  kind: 'arrow' | 'knife' | 'bolt' | 'silk' | 'axe';
   x: number;
   z: number;
   vx: number;
@@ -198,6 +201,17 @@ export interface Projectile {
   life: number;
   /** La lanzó un aliado: solo hiere a enemigos. */
   ally: boolean;
+  by?: Source;
+  /** De quién es, si vuelve a él: el hacha de Murtagh y los orbes de Tsotha-lanti. */
+  owner?: number;
+  /** El hacha ya viene de vuelta; el orbe ya ha ido y venido una vez. */
+  back?: boolean;
+  /** Ya te ha dado en este viaje. */
+  struck?: boolean;
+  /** Salió con otros a la vez: si uno te da, los demás ya no. */
+  pack?: number;
+  /** Devuelto: va contra quien lo soltó. */
+  mine?: boolean;
 }
 
 /** Lo que brota del suelo o cae del cielo: avisa, estalla y se apaga. */
@@ -216,6 +230,9 @@ export interface Hazard {
   prey?: number;
   /** A quiénes ha dado ya, cuando puede dar a varios. */
   struck?: number[];
+  by?: Source;
+  /** Quién las pidió: si pisa donde caen, también le dan. */
+  owner?: number;
 }
 
 /** Algo que ha quedado en el suelo. */
@@ -265,6 +282,7 @@ export type SimEvent =
     | 'order' | 'reinforced' | 'fallen' | 'howl' | 'signal' | 'thud' | 'gateBreak' | 'wardHit' | 'wardLost' | 'behead'
     | 'fiend' | 'lurk' | 'emerge' | 'crack' | 'molten' | 'mend' | 'unmask' | 'climb' | 'webbed' | 'respite'
     | 'turned' | 'quiet' | 'crash' | 'climbs' | 'sworn'
+    | 'wheel' | 'caught' | 'returned' | 'early'
     | 'cry' | 'furious' | 'notYet' | 'cantDrink' | 'noItem' | 'noTarget' | 'asleep' | 'dazed' | 'fester';
     id: number;
   } & At

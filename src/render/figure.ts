@@ -54,6 +54,8 @@ export interface FigureState {
   mien?: Mien;
   /** Hecho un ovillo: lo que lleva girado, en radianes. */
   tuck?: number | null;
+  /** Con la mano vacía: ha lanzado lo que llevaba. */
+  empty?: boolean;
 }
 
 export const WEAPON_LENGTH: Record<Arm, number> = { sword: 94, spear: 118, dagger: 42, axe: 78, club: 74, greatsword: 114, bow: 20, staff: 84, claw: 10, mace: 70, torch: 52 };

@@ -245,11 +245,11 @@ describe('la torre: el robo del Corazón', () => {
 
   it('despierto también se le puede arrancar, y sus copias se deshacen; al caer, se repite entero', () => {
     const w = begin(raid('torre', [], 4));
-    w.hero.safe = 1e6;
     const yara = mine(w).find((f) => f.kind === 'sorcerer')!;
     yara.hp = yara.maxHp * 0.7;
-    for (let i = 0; i < 2500 && !w.foes.some((f) => f.illusion); i++) step(w, input());
+    for (let i = 0; i < 2500 && !w.foes.some((f) => f.illusion); i++) { w.hero.hp = w.hero.maxHp; step(w, input()); }
     expect(w.foes.some((f) => f.illusion)).toBe(true);
+    w.hero.safe = 1e6;
     expect(goal(w, 'corazon')!.late).toBe(true);
     expect(goalNews(w, 'corazon', 'late', true)).toContain('Agarrar');
     for (let i = 0; i < 12 && !marked(w, 'corazon'); i++) { w.shots = []; w.hazards = []; work(w, 'corazon', 120); }

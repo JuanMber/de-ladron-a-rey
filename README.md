@@ -177,7 +177,7 @@ Lo que un nivel puede pedir, y ya funciona:
 - `escort`: el estandarte, adónde va y en qué pelea se clava. Con `hunts`, los que van a por él.
 - `runs` sin `ward`: el que echa a correr a dar el aviso. Con `unless` en una pelea, `asleep` no vale si ese aviso llegó.
 - `gaps`: boquetes por los que se cae al río ([`river.ts`](src/sim/river.ts)). Quien cae se lleva sus monedas; los jefes, tú y los tuyos no caéis.
-- **Series de los jefes** ([`patterns.ts`](src/sim/patterns.ts)): el Capitán y Arpello pelean en series fijas y en orden. Cada golpe puede llegar tarde (`hold`) o ser un amago (`feint`); si no te da, el jefe queda vendido (`open`). `VITE_PRUEBA=1 npx vite build` hace una versión con botones para ir directo a ellos, que no guarda partida.
+- **Series de los jefes** ([`patterns.ts`](src/sim/patterns.ts)): todos los jefes pelean en series fijas y en orden. Cada golpe puede llegar tarde (`hold`) o ser un amago (`feint`); si no te da, el jefe queda vendido (`open`). Encima, cada uno tiene su truco ([`tricks.ts`](src/sim/tricks.ts)): lo que hace falta para abrirlo (`key`) es distinto en cada pelea. `VITE_PRUEBA=1 npx vite build` hace una versión con botones para ir directo a ellos, que no guarda partida.
 - `calls`: el que pide flechas con el cuerno. Al tercer toque, además, llega ayuda.
 - el objetivo `publico`: la grada, que premia la variedad y tira regalos ([`arena.ts`](src/sim/arena.ts)). `captive`: quien pelea a la fuerza y, si vive, vuelve a tu lado.
 - `keys` en un enemigo y `kind` en un `spot`: celdas (`cell`) y la puerta de tus cosas (`gear`), que piden llaves; un fuego de brujo (`fire`) o el

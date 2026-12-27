@@ -1,6 +1,6 @@
 import { ATTACKS, KINDS, RULES } from './tuning';
 import type { AttackId, Fighter, Kind, World } from './types';
-import { createFighter, DEPTH, isFighting, isFree, isGone, mercyOf, random, setState, startAttack, timing } from './fighter';
+import { createFighter, DEPTH, hurt, impact, isFighting, isFree, isGone, mercyOf, random, setState, startAttack, timing } from './fighter';
 import { unleash } from './magic';
 import { callArrows } from './assault';
 import { isClement, rally } from './palace';
@@ -8,7 +8,8 @@ import { drift, grope, isHeadless } from './severed';
 import { unmask, WAYS } from './beasts';
 import { drill } from './lessons';
 import { watch } from './stealth';
-import { isTaught, nextPattern } from './patterns';
+import { beatOf, isTaught, nextPattern } from './patterns';
+import { armless, expose, scatter, split } from './tricks';
 import { mark, marked, isHeartless } from './goals';
 import { laneOpen, moveOn, post, waits, wayOf } from './tactics';
 
@@ -54,7 +55,7 @@ function newCooldown(w: World, f: Fighter): number {
   // Sin escudo, las flechas pesan más: el arquero tira menos mientras otros te tienen ocupado.
   const crossfire = f.kind === 'archer' && !f.ally && !w.setup.veteran && w.foes.some((o) => KINDS[o.kind].keeps === undefined && o.aware && isFighting(o) && !isGone(o));
   const rest = KINDS[f.kind].boss ? 1 + RULES.mercy.rest * mercyOf(w) : 1;
-  return Math.round((min + random(w) * (max - min)) * pace * rest * (helped ? 1.7 : crossfire ? 1.5 : 1));
+  return Math.round((min + random(w) * (max - min)) * pace * rest * (helped ? 2.2 : crossfire ? 1.5 : 1));
 }
 
 /** Los buenos esgrimistas leen al héroe y levantan la espada ante golpes ligeros. */
@@ -113,19 +114,6 @@ function blink(w: World, f: Fighter): void {
   w.events.push({ type: 'blink', id: f.id, x: f.x, z: f.z });
 }
 
-function mirror(w: World, f: Fighter): void {
-  // Sin el Corazón no hay de dónde sacarlas.
-  if (isHeartless(w)) { blink(w, f); return; }
-  for (const at of [0.2, 0.8]) {
-    const c = join(w, 'sorcerer', w.lockX + 960 * at, 20 + random(w) * 70);
-    c.illusion = true;
-    c.hp = 1;
-    c.cooldown = 60 + random(w) * 60;
-    w.events.push({ type: 'blink', id: c.id, x: c.x, z: c.z });
-  }
-  blink(w, f);
-}
-
 /** Lo que los jefes hacen al ir perdiendo. */
 function bossTurn(w: World, f: Fighter): void {
   if (f.illusion) return;
@@ -158,7 +146,7 @@ function bossTurn(w: World, f: Fighter): void {
       if (!w.setup.fewerFoes) join(w, kind, w.lockX + 1020, 85);
     } else if (f.stage === 2 && left < 0.25) f.stage = 3;
     // En el general, `post` guarda cuándo cayó la última lluvia de flechas.
-    else if (f.stage >= 1 && w.frame - f.post > (f.stage >= 3 ? 330 : 460)) {
+    else if (f.kind === 'overlord' && f.stage >= 1 && w.frame - f.post > (f.stage >= 3 ? 330 : 460)) {
       f.post = w.frame;
       w.events.push({ type: 'signal', id: f.id, x: f.x, z: f.z });
       callArrows(w, f.stage + 2);
@@ -190,9 +178,9 @@ function bossTurn(w: World, f: Fighter): void {
     if (f.stage === 0 && left < 0.65) { f.stage = 1; raise(w, 2); }
     else if (f.stage === 1 && left < 0.3) { f.stage = 2; raise(w, 1); }
   } else if (f.kind === 'sorcerer') {
-    if (f.stage === 0 && left < 0.75) { f.stage = 1; mirror(w, f); }
+    if (f.stage === 0 && left < 0.75) { f.stage = 1; blink(w, f); f.cooldown = 40; }
     else if (f.stage === 1 && left < 0.5) { f.stage = 2; raise(w, w.setup.fewerFoes ? 1 : 2); }
-    else if (f.stage === 2 && left < 0.28) { f.stage = 3; mirror(w, f); }
+    else if (f.stage === 2 && left < 0.28) { f.stage = 3; blink(w, f); }
     else if (w.frame - f.post > 210 && Math.abs(w.hero.x - f.x) < 150) blink(w, f);
   }
 }
@@ -239,53 +227,109 @@ export function carryOn(w: World, f: Fighter, h: Fighter): boolean {
 }
 
 /** Desde dónde se empieza cada serie: una embestida, de lejos. */
-const startReach = (id: AttackId): number => (id === 'charge' ? 400 : ATTACKS[id].reach * 0.9);
+const START: Partial<Record<AttackId, number>> = { charge: 400, throwKnife: 340, signal: 250, pound: 330 };
+const startReach = (id: AttackId): number => START[id] ?? ATTACKS[id].reach * 0.9;
 
 /** Empieza la serie que toca. */
 export function openPattern(w: World, f: Fighter): void {
-  f.combo = nextPattern(f);
+  f.combo = nextPattern(f, isHeartless(w));
   f.beat = 0;
   f.turn++;
   f.since = w.frame;
-  startAttack(w, f, f.combo.beats[0]!.attack);
+  startBeat(w, f, w.hero);
+  if (f.combo.beats[0]!.mirror) split(w, f);
   w.events.push({ type: 'pattern', id: f.id, shout: f.combo.shout, x: f.x, z: f.z });
+}
+
+function startBeat(w: World, f: Fighter, h: Fighter): void {
+  const { attack, go } = beatOf(f)!;
+  startAttack(w, f, attack);
+  const side = h.x >= f.x ? 1 : -1;
+  // `drift` guarda hacia dónde salta. Contra la pared no puede saltar atrás: te pasa por encima.
+  const fits = (x: number): boolean => x > w.lockX + 50 && x < w.lockX + 910;
+  if (go === 'away' && Math.abs(h.x - f.x) > 260) { f.drift = 0; return; }
+  const back = go === 'away' && fits(f.x - side * 120);
+  f.drift = !go ? 0 : back ? -side : Math.abs(h.x - f.x) < 170 && fits(h.x + side * 100) ? side : 0;
+}
+
+/** Cruza o salta atrás en los primeros fotogramas de armar el golpe. Devuelve si aún va. */
+function leapTo(f: Fighter, h: Fighter): boolean {
+  const go = beatOf(f)?.go;
+  if (!go || !f.drift || f.t > RULES.goFor) return false;
+  const past = (h.x - f.x) * f.drift > 0 || go === 'past';
+  if (past && (f.x - h.x) * f.drift > 96) { f.drift = 0; return false; }
+  f.x += f.drift * (past ? RULES.goSpeed : RULES.awaySpeed);
+  return true;
+}
+
+/** Un rezo que nadie corta: se cura y levanta a otro. */
+function answered(w: World, f: Fighter): void {
+  f.hp = Math.min(f.maxHp, f.hp + f.maxHp * RULES.chantHeals);
+  w.events.push({ type: 'mend', id: f.id, x: f.x, z: f.z });
+  if (w.foes.filter((o) => o.kind === 'undead' && isFighting(o) && !isGone(o)).length < RULES.chantDead) raise(w, 1);
 }
 
 /** Sigue con la serie: arma, corrige, da, y al siguiente. Al acabar sin haberte dado, queda vendido. */
 function playOn(w: World, f: Fighter, h: Fighter): boolean {
   const combo = f.combo!;
-  const { feint } = combo.beats[f.beat]!;
+  const { feint, chant, waits: thrown, run } = beatOf(f)!;
+  const { ranged } = ATTACKS[f.attack!];
   const { windup, active, total } = timing(w, f, f.attack!);
-  const next = combo.beats[f.beat + 1];
-  if (f.t < windup - RULES.beatLock && !['down', 'finish'].includes(h.state)) {
+  const next = f.beat < 0 ? undefined : combo.beats[f.beat + 1];
+  if (ranged && f.t === windup) { unleash(w, f, h); if (chant) answered(w, f); if (thrown) w.events.push({ type: 'bare', id: f.id, x: f.x, z: f.z }); }
+  if (leapTo(f, h)) { f.facing = h.x >= f.x ? 1 : -1; return true; }
+  if (combo.blind) {
+    // Avanza por donde iba, estés o no.
+    const far = (h.x - f.x) * f.facing - ATTACKS[f.attack!].reach * 0.6;
+    if (f.t < windup - RULES.beatLock && far > 0 && f.attack !== 'charge') f.x += f.facing * Math.min(RULES.beatStep, far);
+  } else if (f.t < windup - RULES.beatLock && !['down', 'finish'].includes(h.state)) {
     // Mientras arma el golpe te sigue; al final ya no corrige, y por ahí se le escapa.
     f.facing = h.x >= f.x ? 1 : -1;
     const far = Math.abs(h.x - f.x) - ATTACKS[f.attack!].reach * 0.72;
     if (far > 0 && f.attack !== 'charge') f.x += f.facing * Math.min(RULES.beatStep, far);
-    f.z += Math.max(-1.3, Math.min(1.3, h.z - f.z));
+    if (KINDS[f.kind].keeps === undefined) f.z += Math.max(-1.3, Math.min(1.3, h.z - f.z));
+  }
+  // Con el hacha en el aire no puede hacer nada.
+  if (thrown && f.t > windup) {
+    if (armless(w, f)) { f.bare = Math.max(f.bare, 3); f.t = Math.min(f.t, windup + 14); return true; }
+    f.bare = 0;
+    f.cooldown = Math.round(newCooldown(w, f) * 0.6);
+    f.engaged = 0;
+    setState(f, 'idle');
+    return true;
+  }
+  if (run && f.t > windup) {
+    const wall = f.x <= w.lockX + 32 || f.x >= w.lockX + 928;
+    if (wall) {
+      impact(w, 10, 14);
+      w.events.push({ type: 'thud', id: f.id, x: f.x + f.facing * 40, z: f.z });
+      if (!next) { hurt(w, f, { id: 'pound', fromX: f.x + f.facing, damage: RULES.crashHurt, mine: true }); expose(w, f, combo.open!); return true; }
+      f.beat++;
+      f.facing = f.facing === 1 ? -1 : 1;
+      startBeat(w, f, h);
+      return true;
+    }
+    // Si te arrolla, se para encima.
+    if (f.hitIds.includes(h.id) && f.t < windup + active) f.t = windup + active;
   }
   const given = feint !== undefined && f.t >= feint;
-  const struck = f.t >= windup + active + (next ? RULES.beatGap : 0);
+  // Lo que se lanza aún tarda en llegar: hasta entonces no se sabe si te ha dado.
+  const struck = f.t >= windup + active + (next ? RULES.beatGap : ranged ? 30 : 0);
   if (next && (given || struck)) {
     f.beat++;
-    f.facing = h.x >= f.x ? 1 : -1;
-    startAttack(w, f, next.attack);
+    if (!combo.blind) f.facing = h.x >= f.x ? 1 : -1;
+    startBeat(w, f, h);
     return true;
   }
   if (next || !struck) return true;
   f.wise = false;
+  scatter(w, f);
   const landed = h.sinceHit <= f.t - windup + 1;
-  if (combo.open && !landed && w.phase === 'fight') {
+  if (combo.open && !combo.key && f.beat >= 0 && !landed && w.phase === 'fight') {
     // Solo si le has leído la serie entera; si alguno te ha dado, se rehace antes de que puedas aprovecharlo.
     const open = h.sinceHit > w.frame - f.since ? combo.open : Math.round(combo.open * RULES.halfRead);
-    setState(f, 'stagger', open);
-    f.bare = open;
-    // Vendido, aguanta más golpes seguidos antes de quitarte de encima.
-    f.hitsTaken = -RULES.bareHits;
-    f.sinceHit = 0;
-    f.engaged = 0;
+    expose(w, f, open);
     f.cooldown = Math.round(newCooldown(w, f) * 0.6);
-    w.events.push({ type: 'bare', id: f.id, x: f.x, z: f.z });
     return true;
   }
   if (f.t < total) return true;
@@ -444,7 +488,7 @@ export function think(w: World, f: Fighter): void {
       f.cooldown = newCooldown(w, f);
       return;
     }
-    if (f.kind === 'chief' && f.engaged === 2 && dist > 230 && dist < 520 && Math.abs(dz) < 60 && random(w) < 0.6) {
+    if (f.kind === 'chief' && !isTaught(f) && f.engaged === 2 && dist > 230 && dist < 520 && Math.abs(dz) < 60 && random(w) < 0.6) {
       startAttack(w, f, 'throwKnife');
       return;
     }
@@ -455,7 +499,7 @@ export function think(w: World, f: Fighter): void {
     if (isTaught(f)) {
       const from = startReach(nextPattern(f).beats[0]!.attack);
       if (dist <= from && Math.abs(dz) <= 12) openPattern(w, f);
-      else walk(f, dx - side * from * 0.86, dz, spec.speed);
+      else walk(f, dist <= from ? 0 : dx - side * from * 0.86, dz, spec.speed);
       return;
     }
     const reach = ATTACKS[spec.attacks[0]!].reach;
@@ -484,6 +528,10 @@ function fightFromAfar(w: World, f: Fighter, dz: number, dist: number, side: 1 |
     const ready = f.kind === 'archer' && !f.calls ? Math.abs(dz) < 14 && dist > 150 : true;
     // Con más holgura que al andar: si no, se planta a un paso de su sitio y no ataca nunca.
     if (Math.abs(f.x - inside) < 6 && (ready || f.engaged > 120)) {
+      // Acorralado, el sacerdote apuñala en vez de invocar; pero dos veces seguidas, no.
+      const stabs = f.kind === 'priest' && dist < 115 && nextPattern(f).key !== 'chant' && w.frame - f.post > RULES.stabEvery;
+      if (isTaught(f) && !stabs) { openPattern(w, f); return; }
+      if (stabs) f.post = w.frame;
       startAttack(w, f, chooseAttack(w, f, dist));
       return;
     }

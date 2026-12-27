@@ -1,5 +1,6 @@
 import { ATTACKS, KINDS } from '../sim/tuning';
 import { isFighting, isGone, timing } from '../sim/fighter';
+import { beatOf } from '../sim/patterns';
 import type { Fighter, World } from '../sim/types';
 import { VIEW_W } from '../sim/world';
 import { GROUND } from './scene';
@@ -96,7 +97,8 @@ export function drawRings(ctx: Ctx, w: World): void {
   }
   for (const f of w.foes) {
     const up = windingUp(w, f);
-    if (f.lift > 40) continue;
+    // El aro taparía la sombra, y entre tres Yaras es lo único que los distingue.
+    if (f.lift > 40 || f.illusion || beatOf(f)?.mirror) continue;
     if (!up) {
       if (comingAt(f)) ring(ctx, f.x - w.camX, f.z, 46 * KINDS[f.kind].scale, 'rgba(214,160,96,.6)', 1.5);
       continue;

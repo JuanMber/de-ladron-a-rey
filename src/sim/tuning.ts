@@ -485,6 +485,34 @@ export const RULES = {
   /** Qué parte de la abertura queda si en esa serie ya te había dado. */
   halfRead: 0.35,
   bareHits: 3,
+  /** Lo que descansa después de verse vendido. */
+  bareRest: 45,
+  /** Lo más que corre quien no para hasta la pared, y lo que se tarda en cruzarte o en saltar atrás. */
+  runFor: 110,
+  /** Lo que se hace él solo al estrellarse. */
+  crashHurt: 14,
+  goFor: 18,
+  goSpeed: 15,
+  awaySpeed: 9,
+  /** Lo que se queda parado quien pica en una provocación. */
+  riposteStun: 24,
+  /** El hacha de Murtagh: a qué velocidad va, cuánto te rebasa antes de volver y lo menos que se aleja de él. */
+  axeSpeed: 6.2,
+  axePast: 250,
+  axeLeast: 400,
+  /** Los orbes de Tsotha-lanti: a qué velocidad vuelven a él, a cuál te los devuelve, lo que le quitan y cuánto lo abren. */
+  orbBack: 10,
+  orbAgain: 7.4,
+  orbHurt: 16,
+  orbOpen: 120,
+  /** Las flechas de Ulmar: cuántas caen en el mismo sitio y lo que le quitan a él. */
+  pinArrows: 5,
+  pinHurt: 14,
+  /** Un rezo que llega al final: qué parte de la vida recupera, y cuántos muertos admite en pie. */
+  chantHeals: 0.12,
+  chantDead: 2,
+  /** Lo que tarda el sacerdote en volver a apuñalar en vez de seguir con lo suyo. */
+  stabEvery: 420,
   /** Entre golpe y golpe de una serie. */
   beatGap: 9,
   /** Lo que se acercan mientras arman cada golpe, y cuánto antes de darlo dejan de corregir. */

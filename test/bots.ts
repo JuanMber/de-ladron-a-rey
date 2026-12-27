@@ -6,7 +6,8 @@ import { hasPurse, marked } from '../src/sim/goals';
 import { choreAt, isLocked, isReady, shadesOf } from '../src/sim/chores';
 import { turnsIn } from '../src/sim/stealth';
 import { tips } from '../src/sim/river';
-import { isTaught } from '../src/sim/patterns';
+import { beatOf, isTaught, isWary } from '../src/sim/patterns';
+import { armless } from '../src/sim/tricks';
 import { input } from './helpers';
 
 export type Bot = (w: World) => Input;
@@ -47,8 +48,8 @@ export const roller = (key: 'light' | 'heavy'): Bot => (w) => {
   return near ? input({ dodge: w.frame % 4 === 0, x: to }) : input(approach(w, f, from - 20));
 };
 
-/** Lee al enemigo como lo haría una persona con reflejos normales: reacciona 14 fotogramas tarde. */
-export const reader: Bot = (w) => {
+/** Lee cada golpe como lo haría una persona con reflejos normales: reacciona 14 fotogramas tarde. No sabe el truco de ningún jefe. */
+export const wary: Bot = (w) => {
   const h = w.hero;
   if (w.phase === 'choice') return input(canSpare(w) ? { block: w.phaseT % 60 > 50 } : { grab: w.phaseT % 60 === 50 });
   if (w.phase === 'walk' && w.wine > 0 && h.hp < h.maxHp * 0.5) return input({ drink: w.frame % 60 === 0 });
@@ -87,11 +88,75 @@ export const reader: Bot = (w) => {
   const close = Math.abs(f.x - h.x) < reach + 15 && Math.abs(f.z - h.z) < 16;
   if (!close) return input(approach(w, f, reach));
   // Contra un jefe, dos golpes y fuera.
-  if (isTaught(f) && !KINDS[f.kind].beast && f.bare === 0 && f.state !== 'stagger') return input({ x: Math.abs(f.x - h.x) < 150 ? -Math.sign(f.x - h.x) * 0.6 : 0 });
+  if (isWary(f) && f.bare === 0 && f.state !== 'stagger') return input({ x: Math.abs(f.x - h.x) < 150 ? -Math.sign(f.x - h.x) * 0.6 : 0 });
   if (KINDS[f.kind].boss && f.bare === 0 && f.hitsTaken >= 2 && f.sinceHit < 50) return input({ x: -Math.sign(f.x - h.x) * 0.8 });
   if (f.safe > 0 || f.state === 'down' || f.armor > 0) return input({ x: -Math.sign(f.x - h.x) * 0.5 });
   const heavy = f.shield > 0 || KINDS[f.kind].still || (f.kind === 'undead' && f.hp <= 28) || (f.state === 'stagger' && f.duration > 40);
   return input({ ...approach(w, f, reach), heavy: heavy && w.frame % 10 === 0, light: !heavy && h.stamina > 45 && w.frame % 10 === 0 });
+};
+
+/** Se sale de la calle de `z` hacia donde haya más sitio. */
+const sidestep = (w: World, z: number, x = 0): Input => input({ x, z: w.hero.z === z ? (z > 55 ? -1 : 1) : w.hero.z < 14 ? 1 : w.hero.z > 96 ? -1 : Math.sign(w.hero.z - z) });
+
+/** Va a por él y le pega, sin mirar nada más. */
+const press = (w: World, f: Fighter): Input => {
+  const reach = 85 * WEAPONS[w.weapon].reach;
+  const close = Math.abs(f.x - w.hero.x) < reach + 10 && Math.abs(f.z - w.hero.z) < 16;
+  return input({ ...approach(w, f, reach - 8), light: close && w.hero.stamina > 40 && w.frame % 8 === 0 });
+};
+
+/** Quien ya ha aprendido el juego: como `wary`, y además conoce el truco de cada jefe. */
+export const reader: Bot = (w) => {
+  const h = w.hero;
+  const f = w.foes.find((o) => isTaught(o) && isFighting(o));
+  const base = wary(w);
+  if (!f || w.phase !== 'fight' || h.state === 'dodge') return base;
+  // El de Brenna es girarse con ella, y eso ya lo hace quien lee los golpes. Cebarse con ella deja la espalda a sus lobos.
+  if (f.kind === 'lieutenant') return base;
+  const danger = w.hazards.some((z) => z.t > 8 && z.t < 60 && Math.abs(z.x - h.x) < 58 && Math.abs(z.z - h.z) < 34);
+  const beat = beatOf(f);
+  const t = f.attack ? timing(w, f, f.attack) : null;
+  // Fotogramas que le faltan para soltar el golpe.
+  const left = t ? t.windup - f.t : 0;
+  const arming = left > 0;
+  const away = -Math.sign(f.x - h.x) || 1;
+
+  const axe = w.shots.find((s) => s.kind === 'axe' && Math.abs(s.z - h.z) < 40 && (h.x - s.x) * s.vx > 0 && Math.abs(s.x - h.x) < 330);
+  if (axe) return Math.abs(axe.x - h.x) < 70 && Math.abs(axe.z - h.z) < 26 ? input({ dodge: true, z: h.z > 55 ? -1 : 1 }) : sidestep(w, axe.z);
+  if (w.shots.some((s) => s.kind === 'axe') && armless(w, f) && !danger) return press(w, f);
+  if (danger) return base;
+
+  const orb = w.shots.find((s) => s.kind === 'bolt' && s.owner !== undefined && !s.mine && (h.x - s.x) * s.vx > 0);
+  if (orb) {
+    const far = Math.abs(orb.x - h.x);
+    if (far > 260) return input({ z: Math.abs(orb.z - h.z) > 8 ? Math.sign(orb.z - h.z) : 0 });
+    const lead = timing(w, h, 'light').windup * Math.abs(orb.vx) + 60;
+    return input({ x: Math.sign(orb.x - h.x) * 0.01, z: Math.abs(orb.z - h.z) > 8 ? Math.sign(orb.z - h.z) : 0, light: far < lead });
+  }
+  if (f.bare > 0 && !base.dodge && !base.block && !base.grab) return base.light || base.heavy ? base : press(w, f);
+  if (!f.combo || !beat || f.t < 14) return base;
+
+  // A un paso, el cuchillo no se ve venir: hay que cubrirse al verle el brazo.
+  if (f.kind === 'chief' && f.attack === 'throwKnife' && left < 14 && left > -12) return input({ block: true, x: -away });
+  if (f.attack === 'bolt' && !beat.mirror && f.combo.key !== 'return' && arming && left < 30 && Math.abs(f.z - h.z) < 40) return sidestep(w, f.z);
+  if (beat.chant && arming) return press(w, f);
+  if (beat.mirror && arming && !base.dodge) {
+    // Da un rodeo si hay una copia de por medio.
+    const copy = w.foes.find((o) => o.illusion && isFighting(o) && Math.abs(o.x - h.x) < 150 && (o.x - h.x) * (f.x - h.x) > 0 && Math.abs(o.x - h.x) < Math.abs(f.x - h.x) && Math.abs(o.z - h.z) < 30);
+    return copy ? sidestep(w, copy.z, Math.sign(f.x - h.x)) : press(w, f);
+  }
+  if (beat.run) return Math.abs(f.z - h.z) < 46 && (!arming || left < 24) ? sidestep(w, f.z) : arming ? input({ x: Math.abs(h.x - w.camX - 480) > 330 ? Math.sign(w.camX + 480 - h.x) : 0 }) : base;
+  if (f.combo.key === 'parry' && arming && beat.feint === undefined) return input({ block: left <= 8, x: left < 20 ? -away : 0 });
+  if (f.combo.key === 'parry' && beat.feint !== undefined) return input();
+  if (f.combo.key === 'arrows' && f.beat === 0) return input({ x: away });
+  if (f.combo.key === 'arrows' && arming && left > 8) return input({ x: away });
+  if (f.combo.key === 'behind') {
+    const behind = (h.x - f.x) * f.facing < 0;
+    if (behind) return press(w, f);
+    if (f.attack === 'charge') return Math.abs(f.z - h.z) < 46 ? sidestep(w, f.z) : base;
+    return Math.abs(f.x - h.x) < 130 && arming && left < 10 ? input({ dodge: true, x: -away }) : left < 10 ? input({ x: away }) : input();
+  }
+  return base;
 };
 
 /** Golpe ligero siempre, y rueda ante cualquier amago sin mirar cuál es: con eso solo no se debería ganar a quien pelea por series. */
@@ -140,6 +205,8 @@ export const ghost: Bot = (w) => {
   const spot = w.spots.find((s) => !marked(w, s.id) && !isLocked(w, s) && s.of === w.encounter && Math.abs(s.x - h.x) < 60);
   if (spot && choreAt(w)) return input({ grab: w.frame % 8 === 0 });
   const f = posts.filter((o) => o.x > h.x - 20 && o.kind !== 'brute' && (!KINDS[o.kind].boss || hasPurse(w, o))).sort((a, b) => a.x - b.x)[0];
+  // Si ya no hay más sala, vuelve a por quien haya dejado atrás.
+  if (!f && w.phaseT > 60 * 40 && posts.length) return masher(w);
   if (!f) return input({ block: true, x: 1 });
   if (grabTarget(w) === f) return input({ block: true, grab: w.frame % 8 === 0 });
   const near = f.x - h.x < 130;

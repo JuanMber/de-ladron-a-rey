@@ -1,6 +1,8 @@
 import type { Hurt, Kind, Order, Refusal, SimEvent, Snag, World } from '../sim/types';
 import { FEEL, ITEMS, KINDS, RULES, WEAPONS } from '../sim/tuning';
+import { isFighting } from '../sim/fighter';
 import { VIEW_W } from '../sim/world';
+import { beatOf, isWary } from '../sim/patterns';
 import { glow, type Hue } from './blaze';
 import { puff, PUFFS, splat, SPLATS, stampAt, type Smoke } from './brush';
 import { GROUND } from './scene';
@@ -128,7 +130,7 @@ export class Effects {
           // Entre las escamas apenas entra.
           if (kind === 'naga' && e.damage < w.tuning.lightDamage * RULES.scales * 1.1) { this.spray('spark', 9, e.x, e.z, chest, -e.dir, 0.9, '#d8e0a0'); this.spray('blood', 3, far, e.z, chest, e.dir, 0.6, '#5e0c0c'); break; }
           // De frente y entero, el acero se lleva casi todo.
-          if ((kind === 'captain' || kind === 'usurper') && !e.heavy && e.by === 'hero' && e.damage < w.tuning.lightDamage * WEAPONS[w.weapon].damage * RULES.waryHurt * 1.1) { this.spray('spark', 10, e.x, e.z, chest, -e.dir, 0.9, '#ffe2b0'); break; }
+          if (who && isWary(who) && !e.heavy && e.by === 'hero' && e.damage < w.tuning.lightDamage * WEAPONS[w.weapon].damage * RULES.waryHurt * 1.1) { this.spray('spark', 10, e.x, e.z, chest, -e.dir, 0.9, '#ffe2b0'); break; }
           if (kind === 'undead') { this.spray('smoke', e.heavy ? 9 : 4, far, e.z, chest, e.dir * 0.4, 1, 'ash'); this.spray('chunk', e.heavy ? 9 : 4, far, e.z, chest, e.dir, 0.9, '#8a7a58'); break; }
           this.spray('blood', e.heavy ? 20 : 8, far, e.z, chest, e.dir, e.heavy ? 1.35 : 0.8, '#5e0c0c');
           this.spray('dust', e.heavy ? 4 : 2, far, e.z, chest, e.dir * 0.9, 1, 'gore');
@@ -205,7 +207,12 @@ if (kind === 'undead') { this.spray('smoke', 16, e.x, e.z, chest - 26, 0, 1, 'as
         case 'cast': this.spray('spark', 12, e.x, e.z, chest + 40, 0, 1, '#c4f09a'); break;
         case 'shove': this.spray('dust', 9, e.x, e.z, 8, 0, 1, 'dust'); break;
         case 'howl': this.say(e.id, '¡Lobos!', '#f0dcb8'); break;
-        case 'pattern': if (e.shout) this.say(e.id, e.shout, '#ffd76a', 21); break;
+        // Lo dicen los tres a la vez: la voz no delata a nadie.
+        case 'pattern': if (e.shout) for (const o of who && beatOf(who)?.mirror ? w.foes.filter((q) => q === who || (q.illusion && isFighting(q))) : [e]) this.say(o.id, e.shout, '#ffd76a', 21); break;
+        case 'early': this.say(0, 'Demasiado pronto', '#e0b49c', 17); break;
+        case 'wheel': this.spray('spark', 10, e.x, e.z, 100, 0, 1, '#ffd890'); break;
+        case 'caught': this.spray('spark', 8, e.x, e.z, 100, 0, 0.8, '#ffd890'); break;
+        case 'returned': this.burst('fire', e.x, e.z, 104, e.id === 0 ? 1 : -1, FEEL.burst.heavy * 1.3); this.spray('spark', 22, e.x, e.z, 104, 0, 1.4, '#ffd76a'); break;
         case 'bare': this.say(e.id, '¡Ahora!', '#b9e08a', 24); this.spray('dust', 12, e.x, e.z, 8, 0, 1, 'dust'); break;
         case 'order': this.say(0, ORDERS[w.order], '#ffd76a'); break;
         case 'reinforced': this.say(e.id, '¡Por el rey!', '#ffd76a'); break;
@@ -219,7 +226,7 @@ if (kind === 'undead') { this.spray('smoke', 16, e.x, e.z, chest - 26, 0, 1, 'as
         case 'emerge': this.spray('smoke', 12, e.x, e.z, 12, 0, 1.1, 'soot'); this.spray('dust', 6, e.x, e.z, 4, 0, 1, 'dust'); break;
         case 'crack': this.flashes.set(e.id, 0.7); this.spray('chunk', 12, e.x, e.z, 130, 0, 1.2, '#4a4642'); this.spray('spark', 16, e.x, e.z, 130, 0, 1.4, '#ffb050'); this.say(e.id, 'Se agrieta', '#ffb878'); break;
         case 'molten': this.flashes.set(e.id, 1); this.burst('fire', e.x, e.z, 130, 1, 240); this.spray('chunk', 24, e.x, e.z, 130, 0, 1.6, '#4a4642'); this.spray('spark', 40, e.x, e.z, 130, 0, 2, '#ffb050'); this.say(e.id, 'Sangra hierro', '#ffb050'); break;
-        case 'mend': this.spray('smoke', 14, e.x, e.z, 120, 0, 1, 'ash'); this.say(e.id, 'El hierro se cierra', '#c5b8a8'); break;
+        case 'mend': if (kind === 'priest') { this.spray('spark', 22, e.x, e.z, chest, 0, 1.2, '#c4f09a'); this.say(e.id, 'Set responde', '#c4f09a'); break; } this.spray('smoke', 14, e.x, e.z, 120, 0, 1, 'ash'); this.say(e.id, 'El hierro se cierra', '#c5b8a8'); break;
         case 'unmask': this.flashes.set(e.id, 1); this.burst('witch', e.x, e.z, 120, 1, 230); this.spray('smoke', 30, e.x, e.z, 90, 0, 1.3, 'witch'); this.spray('chunk', 18, e.x, e.z, 110, 0, 1.4, '#b88a3a'); this.say(0, '¡Ka nama kaa lajerama!', '#ffd76a'); break;
         case 'climb': this.spray('dust', 7, e.x, e.z, 6, 0, 1, 'dust'); break;
         case 'respite': this.say(0, 'Recobras el aliento. +1 trago', '#ffd9a0'); break;

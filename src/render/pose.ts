@@ -4,6 +4,7 @@ import { timing } from '../sim/fighter';
 import type { AttackId, Fighter, World } from '../sim/types';
 import { isHeadless } from '../sim/severed';
 import { paceOf, scaleOf, stanceOf, strideOf, type Stance } from './stance';
+import { beatOf } from '../sim/patterns';
 
 /**
  * Ángulos en radianes: 0 cuelga hacia abajo, positivo hacia donde mira, π arriba.
@@ -189,6 +190,12 @@ export function poseFor(w: World, f: Fighter, time: number, extra: Extra = {}): 
   if (f.dozes && !f.aware && f.state === 'idle') { const deep = Math.sin(time * 1.3 + f.id); return { pose: p({ hip: 46 + deep * 1.5, hx: -6, lean: 0.62 + deep * 0.03, head: 0.55, s1: 0.5, e1: 0.9, w: 0.5, s2: 0.6, e2: 1.1, f1x: 34, f2x: -24 }), rate: 0.2 }; }
   switch (f.state) {
     case 'attack': {
+      const beat = beatOf(f);
+      // Provoca: la espada baja y los brazos abiertos. Quien reza los levanta y se mece.
+      if (beat?.bait) return { pose: p({ hip: 85, lean: -0.24, head: 0.12 + Math.sin(time * 5) * 0.05, s1: -0.75, e1: -0.5, w: -0.35, s2: 1.1, e2: 0.7 + Math.sin(time * 7) * 0.35, f1x: 26, f2x: -20 }), rate: 0.25 };
+      if (beat?.chant && f.t < timing(w, f, f.attack!).windup - 14) return { pose: p({ hip: 78, lean: -0.2 + Math.sin(time * 4) * 0.07, head: -0.3, s1: 2.5, e1: 2.95, w: 3.1, s2: 2.4, e2: 2.95, f1x: 18, f2x: -20 }), rate: 0.2 };
+      // Con el hacha en el aire, espera con la mano tendida.
+      if (beat?.waits && f.t > timing(w, f, f.attack!).windup + 6) return { pose: p({ hip: 70, lean: 0.14, head: -0.12, s1: 1.4, e1: 1.6, w: 1.2, s2: -0.5, e2: 0.3, f1x: 40, f2x: -42 }), rate: 0.2 };
       const { windup, active, total } = timing(w, f, f.attack!);
       const raw = f.kind === 'hero' && f.attack === 'light' ? lightVariants[f.swing]! : swings[f.attack!];
       const s: Swing = { back: mould(raw.back, rest), hit: mould(raw.hit, rest) };

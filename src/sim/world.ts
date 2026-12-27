@@ -20,6 +20,7 @@ import { choreAt, hitchAt, pocket, rampart, smoulder, spotsOf, toil } from './ch
 import { hasPurse, isAsleep, isSly, mark, marked, marksBefore, pursue } from './goals';
 import { openGate, please, weigh } from './arena';
 import { hush, plunge, tips } from './river';
+import { returnShots } from './tricks';
 import { disband, riot, takeKeys } from './jail';
 import { kindle } from './heist';
 
@@ -825,6 +826,7 @@ export function step(w: World, input: Input): void {
   seep(w);
 
   const unaware = w.phase === 'prowl' ? w.foes.filter((f) => !f.aware) : [];
+  returnShots(w);
   resolveAttack(w, h, w.foes);
   // Un golpe se oye: atacar a quien no te ha visto da la alarma.
   const struck = unaware.find((f) => f.sinceHit === 0 || (f.state === 'dead' && f.t === 0));

@@ -322,7 +322,8 @@ export const BOW = { box: [50, 58, 926, 132], at: [512, 94], nock: [88, 173] } a
 export const SHOTS = {
   arrow: { box: [52, 246, 534, 62], at: [58, 276], tip: 582 },
   knife: { box: [50, 648, 302, 64], at: [198, 680], tip: 347 },
-} as const satisfies Record<string, Plate & { tip: number }>;
+  axe: { box: [46, 556, 638, 184], at: [175, 685], tip: 672, sheet: 'armas' },
+} as const satisfies Record<string, Plate & { tip: number; sheet?: SheetName }>;
 
 /** Empuñadura en `at`; `tip`, dónde acaba la punta. */
 /** `flip`: en la lámina la hoja mira al revés; en la mano va hacia delante. */

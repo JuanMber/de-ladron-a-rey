@@ -529,3 +529,6 @@ export const LEVELS: Readonly<Record<LevelId, Level>> = {
     ],
   },
 };
+
+/** El mismo sitio, pero se puede empezar por la pelea del jefe aunque llegue en oleada. Para medir y para la versión de prueba. */
+export const bossOnly = (l: Level): Level => ({ ...l, encounters: l.encounters.map((e, i, all) => (i === all.length - 1 ? { ...e, wait: undefined } : e)) });

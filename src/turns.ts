@@ -96,14 +96,14 @@ export function describe(w: World): string {
     const seen = !KINDS[f.kind].boss && f.sinceHit < 150;
     const notes = [
       f.ally ? 'de los tuyos' : '', f.bearer ? 'lleva el estandarte' : '', f.runs ? (w.ward ? 'corre con la antorcha' : f.aware ? 'corre a dar el aviso' : '') : '', f.calls ? 'lleva el cuerno' : '', f.captive ? 'pelea a la fuerza' : '', f.keys && !hasKeys(w) ? 'lleva las llaves' : '', tips(w, f) ? 'al borde del río' : '', f.dozes && !f.aware ? 'dormido' : '', f.aware ? '' : `no te ha visto (ojo ${Math.round(f.suspicion * 100)} %), mira a la ${f.facing > 0 ? 'derecha' : 'izquierda'}`,
-      f.illusion ? 'se transparenta' : '', seen ? `vida ${Math.round(100 * f.hp / f.maxHp)} %` : '', f.shield > 0 ? 'con escudo' : '', STATES[f.state] ?? '',
+      f.illusion ? 'sin sombra en el suelo' : '', f.bare > 0 ? 'vendido' : f.combo?.shout ? `grita «${f.combo.shout}»` : '', seen ? `vida ${Math.round(100 * f.hp / f.maxHp)} %` : '', f.shield > 0 ? 'con escudo' : '', STATES[f.state] ?? '',
       comingAt(f) && f.state !== 'attack' ? 'va a por ti' : '', f.mood === 'flee' ? 'huye' : f.mood === 'doubt' ? 'duda' : '', f.lift > RULES.overhead ? 'en lo alto' : '', !f.ally && f.sinceHit < 150 && isFighting(f) && canFinish(w, f) ? 'rematable' : '',
     ].filter(Boolean);
     lines.push(`  ${f.id} ${KINDS[f.kind].name}: dx ${Math.round(f.x - h.x)}, dz ${Math.round(f.z - h.z)}${notes.length ? ` (${notes.join(', ')})` : ''}`);
   }
   const chief = headOf(w) ?? w.foes.find((f) => KINDS[f.kind].boss && !f.illusion && isFighting(f));
   if (chief && w.phase === 'fight') lines.push(`  barra del jefe, ${KINDS[chief.kind].name}: ${Math.round(100 * chief.hp / chief.maxHp)} %`);
-  for (const s of w.shots) if (!s.ally) lines.push(`  proyectil: dx ${Math.round(s.x - h.x)}, dz ${Math.round(s.z - h.z)}, va a la ${s.vx > 0 ? 'derecha' : 'izquierda'}`);
+  for (const s of w.shots) if (!s.ally && !s.mine) lines.push(`  ${s.kind === 'axe' ? 'hacha' : s.owner !== undefined ? 'orbe de corazón dorado' : 'proyectil'}: dx ${Math.round(s.x - h.x)}, dz ${Math.round(s.z - h.z)}, va a la ${s.vx > 0 ? 'derecha' : 'izquierda'}`);
   for (const z of w.hazards) if (!z.mine && z.t > 0) lines.push(`  ${HAZARDS[z.kind]}: dx ${Math.round(z.x - h.x)}, dz ${Math.round(z.z - h.z)}`);
   for (const d of w.drops) lines.push(`  en el suelo: ${ITEMS[d.item].name}, dx ${Math.round(d.x - h.x)}, dz ${Math.round(d.z - h.z)}`);
   const held = heldFoe(w);

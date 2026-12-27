@@ -167,7 +167,8 @@ export function drawShots(ctx: Ctx, w: World, time: number): void {
     const y = GROUND + s.z - 104;
     const dir = Math.sign(s.vx);
     if (s.kind === 'silk') { silk(ctx, x, y + 34, dir, time * 9 + s.id); continue; }
-    if (s.kind === 'bolt') { bolt(ctx, x, y, GROUND + s.z, dir, time + s.x * 0.01); continue; }
+    if (s.kind === 'bolt') { bolt(ctx, x, y, GROUND + s.z, dir, time + s.x * 0.01); if (s.owner !== undefined) gild(ctx, x, y, time, s.mine === true); continue; }
+    if (s.kind === 'axe') { axe(ctx, x, y + 14, GROUND + s.z, dir, time, s.back === true); continue; }
     ctx.fillStyle = 'rgba(6,4,7,.5)';
     ctx.beginPath(); ctx.ellipse(x, GROUND + s.z, s.kind === 'arrow' ? 32 : 20, 4.5, 0, 0, 7); ctx.fill();
     // Estela y brillo en la punta: contra un fondo oscuro, el asta sola no se ve venir.
@@ -184,6 +185,40 @@ export function drawShots(ctx: Ctx, w: World, time: number): void {
     ctx.restore();
     glow(ctx, x, y, 44, 30, 0.6);
   }
+}
+
+/** El hacha gira en el aire. En el suelo, su calle: por ahí va a volver. */
+function axe(ctx: Ctx, x: number, y: number, ground: number, dir: number, time: number, back: boolean): void {
+  const lane = ctx.createLinearGradient(x, 0, x + dir * 330, 0);
+  lane.addColorStop(0, `rgba(255,${back ? 110 : 190},${back ? 60 : 120},.42)`); lane.addColorStop(1, 'rgba(255,120,60,0)');
+  ctx.fillStyle = lane;
+  ctx.fillRect(Math.min(x, x + dir * 330), ground - 6, 330, 12);
+  ctx.fillStyle = 'rgba(6,4,7,.55)';
+  ctx.beginPath(); ctx.ellipse(x, ground, 34, 6, 0, 0, 7); ctx.fill();
+  glow(ctx, x, y, 96, 80, 0.4);
+  for (const [lag, alpha] of [[0.09, 0.2], [0.045, 0.4], [0, 1]] as const) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(x - dir * lag * 260, y);
+    ctx.scale(dir, 1);
+    ctx.rotate((time - lag) * 17);
+    ctx.translate(-34, 0);
+    drawShot(ctx, 'axe', 82);
+    ctx.restore();
+  }
+}
+
+/** El corazón dorado de lo que tu espada puede devolver. Devuelto, arde entero en oro. */
+function gild(ctx: Ctx, x: number, y: number, time: number, mine: boolean): void {
+  glow(ctx, x, y, mine ? 150 : 84, mine ? 130 : 76, mine ? 0.85 : 0.6);
+  const beat = 19 + Math.sin(time * 14) * 3;
+  ctx.strokeStyle = 'rgba(255,214,106,.95)';
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(x, y, beat, 0, 7); ctx.stroke();
+  const g = ctx.createRadialGradient(x, y, 0, x, y, 13);
+  g.addColorStop(0, 'rgba(255,250,220,1)'); g.addColorStop(0.55, 'rgba(255,206,84,.95)'); g.addColorStop(1, 'rgba(255,160,40,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(x - 13, y - 13, 26, 26);
 }
 
 /** Un ovillo de seda que se va abriendo, con la hebra detrás. */

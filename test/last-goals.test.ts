@@ -88,7 +88,7 @@ describe('la fortaleza: el asalto', () => {
     run(w, 3);
     calm(at(w, 4));
     const ulmar = bossOf(w, 'general');
-    Object.assign(ulmar, { hp: ulmar.maxHp * 0.6, x: w.lockX + 600 });
+    Object.assign(ulmar, { hp: ulmar.maxHp * 0.6, x: w.lockX + 600, cooldown: 0 });
     const hp = ulmar.hp;
     w.hero.x = w.lockX + 100;
     const turned = run(w, 900);

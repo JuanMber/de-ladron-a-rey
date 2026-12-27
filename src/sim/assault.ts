@@ -33,7 +33,7 @@ export function callArrows(w: World, n: number): void {
   w.events.push({ type: 'turned', id: prey[0]!.id, x: prey[0]!.x, z: prey[0]!.z });
   for (const [i, f] of prey.entries()) pelt(w, f, i);
 }
-const pelt = (w: World, f: Fighter, i: number): void => { w.hazards.push({ id: w.nextId++, kind: 'arrows', x: f.x, z: Math.min(DEPTH, f.z + random(w) * 6), t: -i * 9, damage: RULES.wallDamage, hit: false, mine: true, prey: f.id, struck: [] }); };
+const pelt = (w: World, f: Fighter, i: number): void => { w.hazards.push({ id: w.nextId++, kind: 'arrows', x: f.x, z: Math.min(DEPTH, f.z + random(w) * 6), t: -i * 9, damage: RULES.wallDamage, hit: false, mine: true, prey: f.id, struck: [], ...(f.combo?.key === 'arrows' && { owner: f.id }) }); };
 
 /** Las flechas que caen mientras dura una pelea, hasta que se acaba quien las tira. */
 export function shower(w: World): void {
