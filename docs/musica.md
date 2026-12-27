@@ -17,6 +17,20 @@ Todo lo que suena está generado con [ElevenLabs](https://elevenlabs.io): la mú
 Se recorta, se iguala al mismo volumen y se guarda en `src/audio/sounds/<nombre>-<toma>.mp3`, en mono. Con varias tomas de cada uno no se repite dos veces la misma.
 Los ambientes van en `src/audio/ambiente`, con 0,1 s de más a cada lado del bucle. Qué suena con cada golpe está en `src/audio/effects.ts`, y qué se oye en cada lugar, en `src/audio/bed.ts`.
 
+## La intro
+
+La música y la voz van en `public/intro` y suenan a la par. La voz es de «Rafael», de la biblioteca de ElevenLabs, con Eleven v4: se graba el texto entero de una vez, se corta por los silencios largos
+y cada frase se coloca en su segundo, así que `voz.mp3` ya trae las pausas puestas. Los segundos de cada frase y de cada cuadro están en `src/campaign/intro.ts`: si se cambia la voz, hay que ajustarlos.
+Con la voz encima, la música baja (`ALONE` y `UNDER`, en `src/audio/reel.ts`). Los cuadros cambian donde la música marca frase, cada 6,67 s.
+
+```text
+Prologue of an old Hollywood sword-and-sorcery epic, big live symphony orchestra on a scoring stage, vintage tape sound, music written to sit under a narrator. D minor, 4/4, 72 BPM. 0:00 to 0:16: almost nothing, a very low held string note, distant slow timpani, one lonely French horn calling over an empty sea. 0:16 to 0:34: low strings begin a slow, noble, primitive theme, wordless male choir humming very softly behind. 0:34 to 0:46: the theme climbs, field drums and struck anvil enter, tension rising. 0:46 to 0:58: the whole orchestra opens with French horns in unison over war drums and full choir on open vowels, proud and enormous. 0:58 to 1:06: one last great chord, then it dies away on a single low horn note. Real players. No synthesizers, no pads, no trailer booms, no risers, no drum kit. Original melody.
+```
+
+```text
+[deep voice] [slowly] Antes de los reyes que recuerdas, hubo otros. El mar se tragó sus ciudades… y nadie lloró por ellos. [long pause] Sobre sus huesos crecieron reinos nuevos: Koth, Zamora, Aquilonia. Todos juran que durarán para siempre. [long pause] Al norte, donde el cielo es de hierro y los dioses no escuchan, nació un niño en mitad de una batalla. [long pause] Creció sin amo. Y un día bajó de las montañas, con una espada vieja y sin una moneda. [long pause] Iba a ser ladrón. [long pause] Iba a ser mercenario. [long pause] Y en un salón de piedra, muy lejos, le esperaba un trono que nadie le había prometido. [long pause] [softly] Pero esta noche, en Zamora… todavía no es nadie.
+```
+
 ## Prompts de la música
 
 ### tema (80 s)

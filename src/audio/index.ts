@@ -5,6 +5,9 @@ import { Effects } from './effects';
 import { Mixer } from './mixer';
 import { CHANNELS, gainOf, loadVolume, saveVolume, type Channel, type Volume } from './volume';
 import { Music, type Cue, type Mood } from './music';
+import { Reel } from './reel';
+import type { Take } from './mixer';
+import type { LevelId } from '../sim/levels';
 
 /** Lo que el sonido necesita saber en cada fotograma. */
 export interface Scene { stage: StageId; world: World | null }
@@ -28,6 +31,7 @@ export function heatOf(w: World): number {
 /** Todo lo que suena sobre un contexto dado; vale también para grabarlo sin altavoces. */
 export class Stage {
   readonly mix: Mixer;
+  readonly reel: Reel;
   private readonly effects: Effects;
   private readonly music: Music;
   private readonly bed: Bed;
@@ -39,6 +43,7 @@ export class Stage {
     this.effects = new Effects(this.mix);
     this.music = new Music(this.mix);
     this.bed = new Bed(this.mix);
+    this.reel = new Reel(this.mix);
     this.ready = this.mix.ready;
   }
 
@@ -48,6 +53,8 @@ export class Stage {
   }
 
   announce(cue: Cue, stage: StageId): void { this.music.announce(cue, stage); }
+  hush(): void { this.music.hush(); }
+  around(place: LevelId | 'mapa'): void { this.bed.enter(place); }
 
   update({ stage, world }: Scene): void {
     this.bed.enter(world ? world.level.id : 'mapa');
@@ -104,6 +111,11 @@ export class Sound {
   update(scene: Scene): void { if (!this.held) this.stage?.update(scene); }
   play(events: readonly SimEvent[], w: World): void { this.stage?.play(events, w); }
   announce(cue: Cue, stage: StageId): void { this.stage?.announce(cue, stage); }
+  /** Para la intro: su música y su voz, el silencio de lo demás, los golpes sueltos y el ambiente. */
+  reel(): Reel | null { return this.stage?.reel ?? null; }
+  hush(): void { this.stage?.hush(); }
+  take(t: Take, vol: number): void { this.stage?.mix.play(t, { vol, wet: 0.5, bus: t === 'trueno' ? 'bed' : 'fx' }); }
+  bed(place: LevelId | 'mapa'): void { this.stage?.around(place); }
   coins(): void { this.stage?.mix.play('monedas', { vol: 0.45 }); }
   click(): void { this.stage?.mix.play('clic', { vol: 0.3 }); }
 

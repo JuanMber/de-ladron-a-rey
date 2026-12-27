@@ -61,6 +61,8 @@ Tres etapas, cada una con su mapa de cuatro nodos y su manera de pelear.
 - **Entre etapas:** unas estampas cuentan cómo pasas de una vida a otra. Se saltan con un botón, Esc o B en el mando.
 - **Final:** un capítulo por etapa con lo que hiciste. Lo que no has jugado se cuenta como pasado, no como tuyo, y se dice qué habría en otra vida.
 
+La primera vez que se empieza de ladrón sale una intro de poco más de un minuto. Se salta en cualquier momento con cualquier tecla, un clic, un toque o un botón del mando, y se puede volver a ver desde el título.
+
 La partida se guarda en el navegador. Desde el título se puede empezar directamente de
 mercenario o de rey. Faltan por decisión: trepar, antorcha y cuerda. Las tres etapas
 están pintadas enteras, con sus criaturas (`docs/superpowers/specs/2026-12-25-criaturas-design.md`).
@@ -204,12 +206,13 @@ Los números están en `RULES`: `wardBurn` a `menDouse` para el fuego, `shadeDep
 - `src/audio`: la mezcla (`mixer`), los golpes y voces (`effects`), la música (`music`) y el ambiente de cada lugar (`bed`). Cada etapa
   tiene sus pistas y cada jefe, la suya. El volumen de cada canal está en `LEVELS`, en `mixer.ts`.
 - `public/pistas`: la música. Va fuera de `index.html` porque pesa 18 MB, y se pide según hace falta.
+- `public/intro`: los cuadros, la música y la voz de la intro, también fuera de `index.html`. Qué se ve, se dice y suena en cada segundo está en `src/campaign/intro.ts`; la pinta `src/render/cinema.ts` y la lleva `src/ui/film.ts`.
 - `docs/musica.md`: cómo se hacen las pistas y los efectos, con los prompts de la música.
 - `test`: pruebas de las reglas y partidas automáticas. Comprueban que leer al enemigo termina todos los nodos y que machacar un botón no basta.
 
 ```bash
 npm test        # pruebas
-npm run build   # deja el juego en dist: index.html y la música, en pistas/
+npm run build   # deja el juego en dist: index.html, la música en pistas/ y la intro en intro/
 ```
 
 ## Derechos

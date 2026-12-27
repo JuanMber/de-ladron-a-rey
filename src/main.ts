@@ -34,13 +34,18 @@ import { KILL, SPARE, TurnPanel } from './ui/turnPanel';
 import { buildPanel, loadTuning } from './ui/panel';
 import { buildScreen, buildVolume, loadScreen, saveScreen } from './ui/screen';
 import { moveFocus, seen } from './ui/padNav';
+import { Film, hasSeenIntro } from './ui/film';
 import { tellStory, type Story } from './ui/story';
+import { bringReel } from './audio/reel';
+import { clock as clockWord } from './beta/diary';
+import { SHOTS, skips } from './campaign/intro';
+import { Cinema } from './render/cinema';
 import { bindTouch } from './ui/touch';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 
 /** `spoils`: la incursión ha acabado y se reparte el botín. */
-type Mode = 'title' | 'story' | 'map' | 'loading' | 'play' | 'paused' | 'spoils';
+type Mode = 'title' | 'intro' | 'story' | 'map' | 'loading' | 'play' | 'paused' | 'spoils';
 
 const controls = new Controls();
 const sound = new Sound();
@@ -59,6 +64,9 @@ const viewOpts: ViewOptions = { calm, grabLabel: 'I', screen: loadScreen(calm), 
 
 /** La estampa que se está contando, y si detrás va un mapa o un decorado. */
 let story: Story | null = null;
+/** La intro, mientras se ve. */
+let film: Film | null = null;
+let cinema: Cinema;
 let storyMap: StageId | null = null;
 let painting: Painting | null = null;
 
@@ -143,6 +151,11 @@ function readPad(): void {
   const calmFor = performance.now() - padTouched;
   if (s.busy) { padTouched = performance.now(); hold('pad', pad.id); }
   if (byTurns && mode === 'play') return;
+  if (film) {
+    controls.setPad(0, 0, false, []);
+    if (s.pressed.length || s.block || s.nav.some((n) => n === 'accept' || n === 'back' || n === 'start')) film.skip();
+    return;
+  }
   const layer = !$('look').hidden ? $('look') : !$('diary').hidden ? $('diary') : mode === 'paused' ? $('paused') : inRaid() && !$('fallen').hidden ? $('fallen') : mode === 'title' ? $('title') : mode === 'play' ? null : $('game');
   if (!layer) {
     if (s.nav.includes('start')) { if (practising(world)) skipSchool(); else setMode('paused'); return; }
@@ -190,7 +203,7 @@ async function goFull(): Promise<void> {
 
 const inRaid = (): boolean => mode === 'play' || mode === 'paused';
 
-const PLACES: Record<Mode, string> = { title: 'el título', story: 'la historia', map: 'el mapa', loading: 'la carga', play: 'la pelea', paused: 'la pausa', spoils: 'el botín' };
+const PLACES: Record<Mode, string> = { title: 'el título', intro: 'la intro', story: 'la historia', map: 'el mapa', loading: 'la carga', play: 'la pelea', paused: 'la pausa', spoils: 'el botín' };
 /** Cómo se llama en el diario la pelea en marcha. */
 const fightName = (): string => { const n = world.level.encounters.length; return `Pelea ${Math.min(world.encounter + 1, n)} de ${n}`; };
 const place = (): string => (inRaid() ? `${nodeOf(world.level.id).name}, ${fightName().toLowerCase()}${{ walk: ', de camino', dead: ', caído', prowl: ', a escondidas' }[world.phase as string] ?? ''}${mode === 'paused' ? ', en pausa' : ''}` : PLACES[mode]);
@@ -206,6 +219,7 @@ function setMode(next: Mode): void {
   clock.reset();
   $('title').hidden = next !== 'title';
   if (next !== 'story') { story = null; storyMap = null; painting = null; $('story').hidden = true; }
+  if (next !== 'intro') { film = null; $('intro').hidden = true; }
   $('paused').hidden = next !== 'paused';
   $('loading').hidden = next !== 'loading';
   $('nodes').hidden = next !== 'map';
@@ -214,7 +228,7 @@ function setMode(next: Mode): void {
   $('beta').hidden = !desk || next !== 'title';
   $('game').inert = false;
   $('hud').hidden = !inRaid();
-  $('tools').hidden = next === 'title' || next === 'loading' || next === 'spoils' || next === 'story';
+  $('tools').hidden = next === 'title' || next === 'loading' || next === 'spoils' || next === 'story' || next === 'intro';
   $('btn-pause').hidden = !inRaid();
   $('btn-tune').hidden = !inRaid() || !tinkering;
   $('touch').hidden = !touching || !inRaid() || byTurns;
@@ -264,6 +278,24 @@ function tell(slides: readonly Slide[], close: string, then: () => void, other?:
     view.load(id);
   }, then, other);
 }
+/** La intro. Se salta con cualquier tecla, clic, toque o botón del mando, y después sigue lo que toque. */
+function roll(then: () => void): void {
+  setMode('intro');
+  film = new Film($('intro'), cinema, sound, () => ({ still: calm, intense: viewOpts.screen.intense, coarse: !view.pace.fine(viewOpts.screen) }), (left) => {
+    desk?.note('intro', left === null ? 'entera' : `se la salta en ${clockWord(left)}`);
+    then();
+  });
+}
+/** Los cuadros y el sonido de la intro se piden con el título delante, para que al pulsar ya estén. */
+function readyFilm(): void {
+  if (byTurns || hasSeenIntro()) return;
+  for (const s of SHOTS) void cinema.bring(s.picture);
+  bringReel();
+}
+/** Quien empieza de ladrón ve la intro la primera vez. La partida se guarda después: cerrar a medias no pierde nada. */
+function birth(): void {
+  if (byTurns || hasSeenIntro()) begin(newCampaign()); else roll(() => begin(newCampaign()));
+}
 /** Una vida nueva: se guarda, se cuenta de dónde viene y al mapa. */
 function begin(c: Campaign): void {
   store(c);
@@ -286,6 +318,7 @@ function toTitle(): void {
 function dressTitle(): void {
   $('btn-start').textContent = campaign ? 'Seguir' : 'Empezar';
   $('btn-new').hidden = !campaign;
+  $('btn-intro').hidden = byTurns || (!campaign && !hasSeenIntro());
   // En una prueba todo el mundo empieza por el principio, salvo que se pida con `&etapas`.
   const fromStart = TRIAL !== null && !query.has('etapas');
   $('btn-war').hidden = fromStart || campaign?.stage === 'mercenario';
@@ -663,12 +696,13 @@ function frame(now: number): void {
   const ms = last ? now - last : 0;
   last = now;
   desk?.tick(ms, place);
-  if (mode !== 'loading') sound.update({ stage: campaign?.stage ?? 'ladron', world: inRaid() ? world : null });
+  if (mode !== 'loading' && mode !== 'intro') sound.update({ stage: campaign?.stage ?? 'ladron', world: inRaid() ? world : null });
   if (mode === 'map') view.drawMap(campaign!.stage);
   else if (mode === 'story') {
     for (let n = clock.advance(ms); n > 0; n--) step(world, NO_INPUT);
     if (storyMap) view.drawMap(storyMap); else if (painting) view.drawPicture(painting); else view.draw(world);
   }
+  else if (mode === 'intro') film?.tick(ms);
   else if (mode !== 'loading') {
     if (mode !== 'paused' && !(byTurns && mode === 'play')) for (let n = clock.advance(ms); n > 0; n--) advance();
     // Quien vuelve con botín pendiente no viene de ninguna incursión: se queda el mapa detrás.
@@ -699,6 +733,12 @@ function bind(): void {
     if (e.isTrusted && !e.repeat) hold('keys');
     // Escribiendo una orden, las teclas son letras.
     if (e.target instanceof HTMLInputElement && e.target.type === 'text') return;
+    if (film) {
+      if (skips(e.code)) { e.preventDefault(); if (!e.repeat) film.skip(); }
+      return;
+    }
+    // La tecla que saltó la intro sigue apretada: que no pase también la estampa.
+    if (mode === 'story' && e.repeat && (e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); return; }
     if (e.code === 'Escape' || e.code === 'KeyP') {
       if (story) story.skip();
       else if (!$('look').hidden) showLook(false);
@@ -736,10 +776,16 @@ function bind(): void {
     sound.unlock();
     if (!inRaid()) sound.click();
   }, true);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { leave(); keep(); } });
+  document.addEventListener('click', () => film?.skip());
+  document.addEventListener('visibilitychange', () => {
+    // Con otra pestaña delante, la intro espera, y su música también.
+    if (film) { film.held = document.hidden; sound.pause(document.hidden); }
+    if (document.hidden) { leave(); keep(); }
+  });
 
-  $('btn-start').addEventListener('click', () => { sound.unlock(); if (campaign) toMap(); else begin(newCampaign()); });
-  confirmFirst('btn-new', 'Se borrará la partida. ¿Seguro?', () => { sound.unlock(); begin(newCampaign()); });
+  $('btn-start').addEventListener('click', () => { sound.unlock(); if (campaign) toMap(); else birth(); });
+  $('btn-intro').addEventListener('click', () => { sound.unlock(); roll(() => { toTitle(); $('btn-intro').focus({ preventScroll: true }); }); });
+  confirmFirst('btn-new', 'Se borrará la partida. ¿Seguro?', () => { sound.unlock(); birth(); });
   for (const [id, start] of [['btn-war', veteranCampaign], ['btn-king', kingCampaign]] as const) {
     const skip = (): void => { sound.unlock(); begin(start()); };
     confirmFirst(id, 'Se borrará la partida. ¿Seguro?', skip);
@@ -799,6 +845,7 @@ function bind(): void {
 function boot(): void {
   tan(document.documentElement);
   view = new View($<HTMLCanvasElement>('screen'), viewOpts);
+  cinema = new Cinema($<HTMLCanvasElement>('screen'));
   view.load('callejon');
   view.onLightning = () => { if (inRaid()) sound.thunder(); };
   const fit = (): void => {
@@ -815,6 +862,7 @@ function boot(): void {
   start.disabled = false;
   if (TRIAL !== null) desk = new Desk($('beta'), $('diary'), showDiary, () => [touching ? 'táctil' : 'teclado', ...variants.length ? [`con cambios: ${variants.join(', ')}`] : []].join('; '));
   dressTitle();
+  readyFilm();
   requestAnimationFrame(frame);
 }
 
@@ -835,7 +883,7 @@ if (byTurns) {
 }
 
 if (import.meta.env.DEV) {
-  Object.assign(window, { juego: { get world() { return world; }, get view() { return view; }, get campaign() { return campaign; }, set campaign(c) { campaign = c; toMap(); }, enter } });
+  Object.assign(window, { juego: { get world() { return world; }, get view() { return view; }, get film() { return film; }, get campaign() { return campaign; }, set campaign(c) { campaign = c; toMap(); }, enter } });
 }
 
 // Deja que se vea el título antes de pintar el escenario, que tarda un instante.

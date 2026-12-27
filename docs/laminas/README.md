@@ -2799,3 +2799,115 @@ Formato 16:9. Comprobar: que no haya tierra ni rayos.
 ```text
 Paint a new sky backdrop for a 2D game in exactly the same oil painting style and brushwork as this image. ONLY SKY, no land, no horizon line, no trees, no birds, no sun disc. A sky sick with sorcery over a battlefield: heavy churning clouds in bruised olive green and dirty black-green, torn open in long gaps that glow a poisonous sulphur yellow-green, brightest low in the picture, darkest at the top. No orange, no red, no blue. Even detail from edge to edge. No text, no frame, no lightning.
 ```
+
+## La intro
+
+Siete cuadros a 2K para la intro, más la portada, que ya estaba. La cámara se mueve por dentro de cada uno: por eso todos piden tres planos separados, uno muy cerca, otro en medio y otro lejos, y nada importante en el quinto de abajo, que lo tapa la franja del texto.
+A cada cuadro le acompaña su mapa de profundidad (`intro-<nombre>-fondo.png`), sacado del propio cuadro con [Depth Anything V2](https://fal.ai/models/fal-ai/image-preprocessors/depth-anything/v2): lo claro está cerca. Sin él, el cuadro se ve igual, pero plano.
+
+### La ola (`intro-mar`)
+
+«Antes de los reyes que recuerdas, hubo otros.»
+
+Referencias: una hoja con la portada y tres cuadros de la historia, para el estilo.
+
+Formato 16:9. Comprobar: que los tres planos se distingan.
+
+```text
+The image shows four paintings from a sword-and-sorcery game; use it only as a style reference. Paint ONE new wide scene in the same dark classical oil technique: visible loaded brushwork, deep umber shadows, like a 1970s pulp paperback cover.
+SUBJECT: a cataclysm. A colossal dark green-black ocean wave, tall as a mountain, curls over an ancient city of pale marble terraces, columns and stepped temples that is already half drowned. Broken colossal statues lean in the foam. The sky is torn open by storm light.
+MOOD: awe, the end of an age. Cold teal sea, one crack of sickly yellow light on the horizon.
+COMPOSITION: clear depth with three planes: a dark broken statue head and columns in the near foreground at the left, the drowning city in the middle, the giant wave and sky behind. Everything important in the upper two thirds; the bottom fifth is dark water and shadow. No people, no text, no logo, no frame, no panels.
+```
+
+### Los reinos (`intro-reinos`)
+
+«Sobre sus huesos crecieron reinos nuevos.»
+
+Referencias: una hoja con la portada y tres cuadros de la historia, para el estilo.
+
+Formato 16:9. Comprobar: que los tres planos se distingan.
+
+```text
+The image shows four paintings from a sword-and-sorcery game; use it only as a style reference. Paint ONE new wide scene in the same dark classical oil technique: visible loaded brushwork, deep umber shadows, like a 1970s pulp paperback cover.
+SUBJECT: the kingdoms of a barbaric age seen from a high mountain pass at sunset. A long caravan of camels, riders and spearmen with plain banners winds down the pass. Below, a vast plain with rivers and several distant walled cities, each different: one with slender spires and jewelled domes, one with blue and gold towers, one squat and black beside a volcano-dark ridge.
+MOOD: splendour, ambition, distance. Burning gold and red light, long violet shadows.
+COMPOSITION: clear depth with three planes: dark rocks and a giant weathered carved stone idol, half ruined, in the near foreground at the right; the caravan in the middle; cities, plain and sky behind. Everything important in the upper two thirds; the bottom fifth is dark rock and shadow. No text, no logo, no emblem on the banners, no frame, no panels.
+```
+
+### La batalla (`intro-batalla`)
+
+«Nació un niño en mitad de una batalla.»
+
+Referencias: una hoja con la portada y tres cuadros de la historia, para el estilo.
+
+Formato 16:9. Comprobar: que los tres planos se distingan.
+
+```text
+The image shows four paintings from a sword-and-sorcery game; use it only as a style reference. Paint ONE new wide scene in the same dark classical oil technique: visible loaded brushwork, deep umber shadows, like a 1970s pulp paperback cover.
+SUBJECT: a birth on a battlefield in the snow. A tall northern clan warrior in heavy furs, black hair blowing, seen from behind in silhouette, kneels on one knee and lifts a newborn wrapped tightly in a thick grey wolf fur towards the sky; only the bundle of fur is seen, lit by warm firelight. Around him, planted spears, round shields half buried in snow, dark shapes of clansmen standing guard with axes. Far behind, the battle still goes on in the blizzard as faint shadows and torches.
+MOOD: harsh, solemn, proud. Iron grey sky, blue snow, one warm orange fire.
+COMPOSITION: clear depth with three planes: big dark planted spears and a shield in the near foreground at the left; the kneeling warrior in the centre-right; blizzard, shadows and grey mountains behind. Everything important in the upper two thirds; the bottom fifth is dark trampled snow and shadow. No gore, no wounds, no text, no logo, no frame, no panels.
+```
+
+### La bajada (`intro-montes`)
+
+«Y un día bajó de las montañas.»
+
+Referencias: el héroe en sus tres edades y una hoja con la portada y tres cuadros de la historia, para el estilo.
+
+Formato 16:9. Comprobar: que los tres planos se distingan y que sea el mismo hombre que en el juego.
+
+```text
+Paint ONE new wide story illustration for a sword-and-sorcery game, in the same dark classical oil technique as the images: visible loaded brushwork, deep umber shadows, like a 1970s pulp paperback cover. Image 2 is only a style reference.
+SUBJECT: only the LEFTMOST young adult warrior of image 1 (black square-cut mane, bare torso with one diagonal strap, ragged brown loincloth, boots, old sword), here with a rough grey wolf fur over his shoulders. He walks down a narrow snowy ridge towards the viewer, small against the landscape, sword in hand, head up, wind in his hair.
+PLACE: gloomy northern mountains, black pines, grey peaks lost in cloud, falling snow. Far below on the other side, a thin line of golden light where the southern lands begin.
+MOOD: solitude, stubbornness, hunger for the world. Iron grey and cold blue, one thread of gold.
+COMPOSITION: clear depth with three planes: dark snow-loaded pine branches and a crag in the near foreground at the right; the warrior on the ridge left of centre, about one third of the picture tall; peaks and clouds behind. Everything important in the upper two thirds; the bottom fifth is dark rock and shadow. No text, no logo, no frame, no other people, no likeness of any real actor.
+```
+
+### El ladrón (`intro-ladron`)
+
+«Iba a ser ladrón.»
+
+Referencias: el héroe en sus tres edades y una hoja con la portada y tres cuadros de la historia, para el estilo.
+
+Formato 16:9. Comprobar: que los tres planos se distingan y que sea el mismo hombre que en el juego.
+
+```text
+Paint ONE new wide story illustration for a sword-and-sorcery game, in the same dark classical oil technique as the images: visible loaded brushwork, deep umber shadows, like a 1970s pulp paperback cover. Image 2 is a style reference and shows the city and its pale round tower.
+SUBJECT: only the LEFTMOST young adult warrior of image 1 (black square-cut mane, bare torso with one diagonal strap, ragged brown loincloth, boots, sword slung on his back). He climbs a rope up the smooth pale wall of the giant round tower at night, muscles straining, looking up. Just above him the jewelled rim of the tower glitters with red, green and gold stones.
+PLACE: dizzying height; far below, the flat roofs and tiny lit windows of the desert city, thin clouds, a huge pale moon.
+MOOD: vertigo, daring, greed. Cold blue moonlight with glints of jewels.
+COMPOSITION: seen from slightly above and to the side, strong diagonal; clear depth: the tower wall and the climber in the right half, close and large; the city far below and the moon behind at the left. Everything important in the upper two thirds; the bottom fifth falls into dark. No text, no logo, no frame, no other people, no likeness of any real actor.
+```
+
+### El mercenario (`intro-guerra`)
+
+«Iba a ser mercenario.»
+
+Referencias: el héroe en sus tres edades y una hoja con la portada y tres cuadros de la historia, para el estilo.
+
+Formato 16:9. Comprobar: que los tres planos se distingan y que sea el mismo hombre que en el juego.
+
+```text
+Paint ONE new wide story illustration for a sword-and-sorcery game, in the same dark classical oil technique as the images: visible loaded brushwork, deep umber shadows, like a 1970s pulp paperback cover. Image 2 is only a style reference.
+SUBJECT: only the MIDDLE warrior of image 1 (bearded, black hair tied back, leather harness with bronze disc, studded leather skirt, red cape, round red wooden shield with iron rim, sword). He charges through the smoke of a great battle, shield forward, sword raised high, shouting, cape flying. Dark armoured enemies recoil before him; behind, a wall of spears, torn plain banners and a burning siege tower.
+MOOD: fury, noise, fire. Orange fire and black smoke against a dirty grey sky, sparks in the air.
+COMPOSITION: clear depth with three planes: dark silhouettes of spears and helmets in the near foreground at both lower corners; the hero large in the centre-left; spears, tower on fire and smoke behind. Everything important in the upper two thirds; the bottom fifth is dark mud and shadow. No gore, no wounds, no text, no logo, no emblem, no frame, no likeness of any real actor.
+```
+
+### El trono (`intro-trono`)
+
+«Le esperaba un trono que nadie le había prometido.»
+
+Referencias: una hoja con la portada y tres cuadros de la historia, para el estilo.
+
+Formato 16:9. Comprobar: que los tres planos se distingan.
+
+```text
+The image shows four paintings from a sword-and-sorcery game. Use it as a style reference; the bottom right one shows a throne room. Paint ONE new wide scene in the same dark classical oil technique: visible loaded brushwork, deep umber shadows, like a 1970s pulp paperback cover.
+SUBJECT: the same throne room, completely EMPTY and silent. The gilded stone throne with lion heads stands at the top of its steps, and on its seat rests a heavy golden crown, lit by a single shaft of dusty light from a high window. Behind the throne, the round stone relief of a serpent and the two blue banners with a gold lion in half darkness. Dead leaves on the steps, a fallen goblet, two bronze braziers burning low.
+MOOD: waiting, omen, temptation. Deep umber and black, one shaft of gold light.
+COMPOSITION: symmetrical and frontal, seen from the far end of the hall at floor level; clear depth with three planes: two huge dark pillars in the near foreground at both sides; the steps and the throne in the centre; relief and wall behind. The crown shines and is clearly readable. Everything important in the upper two thirds; the bottom fifth is dark floor. No people, no text, no logo, no frame, no panels.
+```

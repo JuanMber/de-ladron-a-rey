@@ -453,6 +453,16 @@ save(heads, 'caras', 84)
 for name in ['cuadro-llegada', 'cuadro-mercenario', 'cuadro-corona', 'cuadro-final', 'portada']:
     save(Image.open(SRC / f'{name}.png').convert('RGB').resize((1600, 900), Image.LANCZOS), name, 80)
 
+# La intro: los cuadros van aparte, en `public/intro`, y su profundidad, dentro del juego.
+FILM, FAR = OUT.parents[2] / 'public' / 'intro', OUT.parent / 'intro'
+for name in ['mar', 'reinos', 'batalla', 'montes', 'ladron', 'guerra', 'trono', 'portada']:
+    if name != 'portada':
+        Image.open(SRC / f'intro-{name}.png').convert('RGB').resize((1600, 900), Image.LANCZOS).save(FILM / f'{name}.webp', quality=80, method=6)
+    far = Image.open(SRC / f'intro-{name}-fondo.png').convert('L').resize((640, 360), Image.LANCZOS)
+    # Lo cercano se ensancha un poco: el borde de cada figura se mueve con ella y no con el fondo.
+    far = far.filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.GaussianBlur(3)).resize((320, 180), Image.LANCZOS)
+    far.convert('RGB').save(FAR / f'{name}.webp', quality=70, method=6)
+
 # Dos cielos más: el alba del puente y el enfermo de Shamu.
 for name in ['cielo-alba', 'cielo-enfermo']:
     sky = Image.open(SRC / f'{name}.png').convert('RGB')

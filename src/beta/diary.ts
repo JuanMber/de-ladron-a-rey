@@ -2,7 +2,7 @@
  * El diario de una prueba: cuánto se tarda, dónde se cae y dónde se deja. Se escribe solo si quien prueba lo enciende, se queda en su navegador
  * y no guarda fechas, nombres ni nada del aparato. Aquí no hay pantalla ni almacenamiento: solo lo anotado y cómo se cuenta.
  */
-export type NoteKind = 'abre' | 'deja' | 'mira' | 'manos' | 'entra' | 'clase' | 'pelea' | 'gana' | 'cae' | 'sigue' | 'huye' | 'pausa' | 'objetivo' | 'acaba' | 'elige' | 'compra';
+export type NoteKind = 'abre' | 'deja' | 'mira' | 'intro' | 'manos' | 'entra' | 'clase' | 'pelea' | 'gana' | 'cae' | 'sigue' | 'huye' | 'pausa' | 'objetivo' | 'acaba' | 'elige' | 'compra';
 /** Segundos con el juego a la vista desde que empezó la prueba, qué pasó y el detalle. */
 export type Note = readonly [at: number, kind: NoteKind, detail: string];
 export interface Diary {
@@ -16,7 +16,7 @@ export interface Diary {
 
 /** De sobra para una tarde; con más, se dejaría de anotar antes que perder el principio. */
 export const MOST_NOTES = 3000;
-const KINDS = new Set<string>(['abre', 'deja', 'mira', 'manos', 'entra', 'clase', 'pelea', 'gana', 'cae', 'sigue', 'huye', 'pausa', 'objetivo', 'acaba', 'elige', 'compra'] satisfies NoteKind[]);
+const KINDS = new Set<string>(['abre', 'deja', 'mira', 'intro', 'manos', 'entra', 'clase', 'pelea', 'gana', 'cae', 'sigue', 'huye', 'pausa', 'objetivo', 'acaba', 'elige', 'compra'] satisfies NoteKind[]);
 
 export const newDiary = (): Diary => ({ on: false, time: 0, last: '', notes: [] });
 

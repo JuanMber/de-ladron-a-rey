@@ -100,6 +100,9 @@ export class Music {
     this.cue = null;
   }
 
+  /** Calla para dejar sitio a la intro, que trae su propio tema: al abrir el mapa ya no hace falta el otro. */
+  hush(): void { this.opened = true; this.cue = null; this.fade(0.3); }
+
   private failed(id: Track): boolean { return this.m.now < (this.missing.get(id) ?? -1); }
 
   private fetch(id: Track): Promise<ArrayBuffer | null> {
