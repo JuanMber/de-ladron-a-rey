@@ -188,6 +188,7 @@ function setMode(next: Mode): void {
   controls.releaseAll();
   clock.reset();
   $('title').hidden = next !== 'title';
+  if (next !== 'story') { story = null; storyMap = null; $('story').hidden = true; }
   $('paused').hidden = next !== 'paused';
   $('loading').hidden = next !== 'loading';
   $('nodes').hidden = next !== 'map';
@@ -242,7 +243,7 @@ function tell(slides: readonly Slide[], close: string, then: () => void, other?:
     world = createWorld(1, tuning, LEVELS[id], setupRaid(campaign!, id));
     world.hero.x = s.x ?? 420;
     view.load(id);
-  }, () => { story = null; storyMap = null; then(); }, other);
+  }, then, other);
 }
 /** Una vida nueva: se guarda, se cuenta de dónde viene y al mapa. */
 function begin(c: Campaign): void {
@@ -255,8 +256,6 @@ function finale(): void {
 }
 /** De vuelta al título. La partida sigue guardada: borrarla se pide allí, y dos veces. */
 function toTitle(): void {
-  story = null;
-  storyMap = null;
   world = createWorld(1, tuning);
   world.hero.x = 640;
   view.load('callejon');
