@@ -1,4 +1,4 @@
-import { camAt, DARKENS, ENDS, FLASHES, shotsAt, type Air, type Cam, type Shot, type ShotName } from '../campaign/intro';
+import { camAt, DARKENS, ENDS, FLASHES, SHOTS, shotsAt, type Air, type Cam, type Shot, type ShotName } from '../campaign/intro';
 import { VIEW_W } from '../sim/world';
 import { art } from './art';
 import { glow } from './blaze';
@@ -10,6 +10,11 @@ const DEPTHS = import.meta.glob<string>('./intro/*.webp', { query: '?inline', im
 const FOLDER = './intro/';
 
 const open = async (src: string): Promise<HTMLImageElement> => { const img = new Image(); img.src = src; await img.decode(); return img; };
+
+/** Quien pide gastar pocos datos se queda con los cuadros: los clips pesan seis veces más. */
+const thrifty = (): boolean => (navigator as { connection?: { saveData?: boolean } }).connection?.saveData === true;
+/** Lo que se deja que el clip y la música se separen antes de recolocarlo. */
+const DRIFT = 0.2;
 
 const VERT = 'attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}';
 /** Para cada punto de la pantalla busca de qué punto del cuadro viene, sabiendo que lo cercano se corre y se agranda más que lo lejano. */
@@ -63,6 +68,11 @@ export class Cinema {
   private readonly asked = new Map<ShotName, Promise<boolean>>();
   private lens: Lens | null = null;
   private last: Shot | null = null;
+  private readonly clips = new Map<ShotName, HTMLVideoElement>();
+  private readonly fetching = new Set<ShotName>();
+  /** Los planos que han empezado con su clip o sin él: a medias no se cambia. */
+  private readonly alive = new Map<Shot, boolean>();
+  private on = false;
 
   constructor(private readonly canvas: HTMLCanvasElement) {}
 
@@ -79,11 +89,57 @@ export class Cinema {
     }
     return p;
   }
+  /** Trae todo: primero los cuadros, y con ellos en casa, los clips de uno en uno. Dice si ha llegado el primer cuadro. */
+  gather(still: boolean): Promise<boolean> {
+    const pics = SHOTS.map((s) => this.bring(s.picture));
+    if (!still && !thrifty()) void Promise.all(pics).then(async () => { for (const s of SHOTS) if (s.clip) await this.bringClip(s.picture); });
+    return pics[0]!;
+  }
+
+  private async bringClip(name: ShotName): Promise<void> {
+    if (this.clips.has(name) || this.fetching.has(name)) return;
+    this.fetching.add(name);
+    const file = `${FOLDER}${name}.mp4`;
+    // Entero y de una vez: hay sitios que no saben servir un vídeo a trozos. Un archivo suelto no deja pedirlo así, y se abre tal cual.
+    const src = await fetch(file).then(async (r) => (r.ok ? URL.createObjectURL(await r.blob()) : null)).catch(() => file);
+    this.fetching.delete(name);
+    if (!src) return;
+    const v = document.createElement('video');
+    v.muted = v.playsInline = true;
+    v.preload = 'auto';
+    v.src = src;
+    this.clips.set(name, v);
+    if (this.on) this.prime(v);
+  }
+
+  /** Un primer empujón, que en algunos teléfonos es lo que hace falta para que el clip se abra. */
+  private prime(v: HTMLVideoElement): void {
+    v.play().then(() => { if (!v.dataset.on) { v.pause(); v.currentTime = 0; } }).catch(() => { /* se verá el cuadro */ });
+  }
+
   has(name: ShotName): boolean { return this.pics.has(name); }
 
-  begin(): void { this.last = null; this.lens = lens(); }
-  /** Suelta lo que ocupa en la gráfica. */
-  end(): void { this.lens?.gl.getExtension('WEBGL_lose_context')?.loseContext(); this.lens = null; }
+  begin(): void { this.last = null; this.on = true; this.alive.clear(); this.lens = lens(); for (const v of this.clips.values()) this.prime(v); }
+  /** Suelta lo que ocupa en la gráfica, y los clips. */
+  end(): void {
+    this.on = false;
+    this.lens?.gl.getExtension('WEBGL_lose_context')?.loseContext();
+    this.lens = null;
+    for (const v of this.clips.values()) { v.pause(); URL.revokeObjectURL(v.src); v.removeAttribute('src'); v.load(); }
+    this.clips.clear();
+  }
+
+  /** El clip del plano, puesto en su segundo, o `null` si toca mover el cuadro. */
+  private clip(shot: Shot, t: number): HTMLVideoElement | null {
+    const v = this.clips.get(shot.picture);
+    if (!this.alive.has(shot)) this.alive.set(shot, !!shot.clip && !!v && v.readyState >= 2);
+    if (!v || !this.alive.get(shot)) return null;
+    const at = Math.min(t - shot.from, v.duration - 0.04);
+    v.dataset.on = '1';
+    if (Math.abs(v.currentTime - at) > DRIFT && !v.seeking) v.currentTime = at;
+    if (v.paused && !v.ended && t - shot.from < v.duration - 0.1) v.play().catch(() => { this.alive.set(shot, false); });
+    return v;
+  }
 
   draw(t: number, look: CinemaLook): void {
     const ctx = this.canvas.getContext('2d')!;
@@ -98,10 +154,17 @@ export class Cinema {
       if (!seen) continue;
       ctx.globalAlpha = seen === shot ? alpha : 1;
       const cam = camAt(seen, t, look.still);
-      this.paint(ctx, seen, cam, look);
+      const live = look.still ? null : this.clip(seen, t);
+      if (live) {
+        // Al acabarse el clip, la cámara sigue acercándose un poco para que no se quede tieso.
+        const k = 1 / (1 + 0.004 * Math.max(0, t - seen.from - live.duration) ** 1.6);
+        const [w, h] = [live.videoWidth, live.videoHeight];
+        ctx.drawImage(live, (w * (1 - k)) / 2, (h * (1 - k)) / 2, w * k, h * k, 0, 0, VIEW_W, VIEW_H);
+      } else this.paint(ctx, seen, cam, look);
       ctx.globalAlpha = 1;
       if (!look.still) {
-        for (const l of seen.lights ?? []) {
+        // El clip trae sus propios fuegos.
+        for (const l of live ? [] : seen.lights ?? []) {
           const x = (0.5 + (l.x - cam.side * (l.depth - 0.25) - cam.x) * cam.zoom) * VIEW_W;
           const y = (0.5 + (l.y - cam.y) * cam.zoom) * VIEW_H;
           const beat = 0.75 + 0.15 * Math.sin(t * 9.1 + l.x * 40) + 0.1 * Math.sin(t * 23.7 + l.y * 60);

@@ -20,6 +20,8 @@ export interface Shot {
   cam: readonly [Cam, Cam];
   air?: Air;
   lights?: readonly Light[];
+  /** El cuadro cobra vida: hay un clip suyo que empieza con el plano y dura lo que él. Si no llega a tiempo, se mueve el cuadro. */
+  clip?: true;
   /** El ambiente se toma prestado de un sitio del juego. */
   bed: LevelId | 'mapa';
 }
@@ -32,25 +34,25 @@ export const SHOTS: readonly Shot[] = [
   { picture: 'reinos', from: 10.14, fade: 0.9, cam: [cam(0.6, 0.4, 1.24, 0.018), cam(0.44, 0.5, 1.1, -0.018, 0.05)], air: 'ascuas', lights: [{ x: 0.6, y: 0.17, size: 0.5, depth: 0, alpha: 0.22 }], bed: 'mapa' },
   { picture: 'batalla', from: 23.53, fade: 0.9, cam: [cam(0.47, 0.56, 1.26, -0.014), cam(0.57, 0.41, 1.2, 0.014, 0.1)], air: 'nieve', lights: [{ x: 0.5, y: 0.72, size: 0.42, depth: 0.45, alpha: 0.4 }], bed: 'mapa' },
   { picture: 'montes', from: 30.18, fade: 0.9, cam: [cam(0.52, 0.48, 1.08, 0.016), cam(0.37, 0.44, 1.42, -0.012, 0.16)], air: 'nieve', bed: 'mapa' },
-  { picture: 'ladron', from: 38.5, fade: 0.6, cam: [cam(0.44, 0.56, 1.24, -0.018), cam(0.6, 0.42, 1.34, 0.014, 0.08)], bed: 'caravana' },
-  { picture: 'guerra', from: 43.52, fade: 0.35, cam: [cam(0.52, 0.5, 1.12, 0.018), cam(0.42, 0.43, 1.42, -0.014, 0.2)], air: 'ascuas', lights: [{ x: 0.65, y: 0.24, size: 0.55, depth: 0.05, alpha: 0.4 }], bed: 'shamar' },
-  { picture: 'trono', from: 50.25, fade: 0.8, cam: [cam(0.5, 0.54, 1.06, -0.014), cam(0.57, 0.41, 1.34, 0.01, 0.2)], air: 'polvo', lights: [{ x: 0.388, y: 0.45, size: 0.2, depth: 0.3, alpha: 0.42 }, { x: 0.722, y: 0.435, size: 0.24, depth: 0.42, alpha: 0.42 }], bed: 'trono' },
-  { picture: 'portada', from: 57.6, fade: 1.1, cam: [cam(0.7, 0.4, 1.5, 0.016, 0.06), cam(0.5, 0.5, 1.05)], air: 'lluvia', bed: 'callejon' },
+  { picture: 'ladron', from: 38.5, fade: 0.6, cam: [cam(0.44, 0.56, 1.24, -0.018), cam(0.6, 0.42, 1.34, 0.014, 0.08)], clip: true, bed: 'caravana' },
+  { picture: 'guerra', from: 43.52, fade: 0.35, cam: [cam(0.52, 0.5, 1.12, 0.018), cam(0.42, 0.43, 1.42, -0.014, 0.2)], air: 'ascuas', lights: [{ x: 0.65, y: 0.24, size: 0.55, depth: 0.05, alpha: 0.4 }], clip: true, bed: 'shamar' },
+  { picture: 'trono', from: 50.25, fade: 0.8, cam: [cam(0.5, 0.54, 1.06, -0.014), cam(0.57, 0.41, 1.34, 0.01, 0.2)], air: 'polvo', lights: [{ x: 0.388, y: 0.45, size: 0.2, depth: 0.3, alpha: 0.42 }, { x: 0.722, y: 0.435, size: 0.24, depth: 0.42, alpha: 0.42 }], clip: true, bed: 'trono' },
+  { picture: 'portada', from: 57.6, fade: 1.1, cam: [cam(0.7, 0.4, 1.5, 0.016, 0.06), cam(0.5, 0.5, 1.05)], air: 'lluvia', clip: true, bed: 'callejon' },
 ];
 
 export const LINES: readonly Line[] = [
   { from: 0.6, until: 5.1, text: 'Antes de los reyes que recuerdas, hubo otros.' },
-  { from: 5.25, until: 10.4, text: 'El mar se tragó sus ciudades… y nadie lloró por ellos.' },
-  { from: 11.5, until: 18.05, text: 'Sobre sus huesos crecieron reinos nuevos: Koth, Zamora, Aquilonia.' },
-  { from: 18.2, until: 21.6, text: 'Todos juran que durarán para siempre.' },
-  { from: 23, until: 27.55, text: 'Al norte, donde el cielo es de hierro y los dioses no escuchan,' },
-  { from: 27.65, until: 30.8, text: 'nació un niño en mitad de una batalla.' },
-  { from: 31, until: 32.55, text: 'Creció sin amo.' },
+  { from: 5.35, until: 10.7, text: 'El mar se tragó sus ciudades… y nadie lloró por ellos.' },
+  { from: 11.5, until: 18.45, text: 'Sobre sus huesos crecieron reinos nuevos: Koth, Zamora, Aquilonia.' },
+  { from: 18.6, until: 21.8, text: 'Todos juran que durarán para siempre.' },
+  { from: 23, until: 27.9, text: 'Al norte, donde el cielo es de hierro y los dioses no escuchan,' },
+  { from: 28, until: 30.85, text: 'nació un niño en mitad de una batalla.' },
+  { from: 30.95, until: 32.6, text: 'Creció sin amo.' },
   { from: 32.7, until: 38.2, text: 'Y un día bajó de las montañas, con una espada vieja y sin una moneda.' },
   { from: 39.3, until: 41.6, text: 'Iba a ser ladrón.' },
   { from: 44.6, until: 47.2, text: 'Iba a ser mercenario.' },
-  { from: 51.3, until: 57.4, text: 'Y en un salón de piedra, muy lejos, le esperaba un trono que nadie le había prometido.' },
-  { from: 58.8, until: 63.7, text: 'Pero esta noche, en Zamora… todavía no es nadie.' },
+  { from: 51.1, until: 57.6, text: 'Y en un salón de piedra, muy lejos, le esperaba un trono que nadie le había prometido.' },
+  { from: 58.8, until: 63.8, text: 'Pero esta noche, en Zamora… todavía no es nadie.' },
 ];
 
 /** Relámpagos. Quien no quiere destellos no los ve, pero el trueno suena igual. */

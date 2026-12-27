@@ -38,7 +38,7 @@ import { Film, hasSeenIntro } from './ui/film';
 import { tellStory, type Story } from './ui/story';
 import { bringReel } from './audio/reel';
 import { clock as clockWord } from './beta/diary';
-import { SHOTS, skips } from './campaign/intro';
+import { skips } from './campaign/intro';
 import { Cinema } from './render/cinema';
 import { bindTouch } from './ui/touch';
 
@@ -289,7 +289,7 @@ function roll(then: () => void): void {
 /** Los cuadros y el sonido de la intro se piden con el título delante, para que al pulsar ya estén. */
 function readyFilm(): void {
   if (byTurns || hasSeenIntro()) return;
-  for (const s of SHOTS) void cinema.bring(s.picture);
+  void cinema.gather(calm);
   bringReel();
 }
 /** Quien empieza de ladrón ve la intro la primera vez. La partida se guarda después: cerrar a medias no pierde nada. */

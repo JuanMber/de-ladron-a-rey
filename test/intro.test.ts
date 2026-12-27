@@ -6,10 +6,10 @@ const FILES = Object.keys(import.meta.glob('../public/intro/*')).map((f) => f.re
 const DEPTHS = Object.keys(import.meta.glob('../src/render/intro/*')).map((f) => f.replace(/^.*\/(.+)\.webp$/, '$1'));
 
 describe('la intro', () => {
-  it('están todos los cuadros, sus fondos, la música y la voz, y no sobra ninguno', () => {
+  it('están todos los cuadros, sus fondos, sus clips, la música y la voz, y no sobra ninguno', () => {
     const names = SHOTS.map((s) => s.picture);
     // La portada ya va dentro del juego.
-    expect(FILES.sort()).toEqual([...names.filter((n) => n !== 'portada').map((n) => `${n}.webp`), 'musica.mp3', 'voz.mp3'].sort());
+    expect(FILES.sort()).toEqual([...names.filter((n) => n !== 'portada').map((n) => `${n}.webp`), ...SHOTS.filter((s) => s.clip).map((s) => `${s.picture}.mp4`), 'musica.mp3', 'voz.mp3'].sort());
     expect(DEPTHS.sort()).toEqual([...names].sort());
   });
 

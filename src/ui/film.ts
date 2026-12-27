@@ -30,7 +30,7 @@ export class Film {
 
   /** `done` se llama una sola vez, con el segundo en que se dejó, o `null` si se vio entera. */
   constructor(private readonly root: HTMLElement, private readonly cinema: Cinema, private readonly sound: FilmSound, private readonly look: () => CinemaLook, private readonly done: (left: number | null) => void) {
-    for (const s of SHOTS) void cinema.bring(s.picture).then((ok) => { if (!ok && s === SHOTS[0]) this.end(0); });
+    void cinema.gather(look().still).then((ok) => { if (!ok) this.end(0); });
     void sound.reel()?.load();
     cinema.begin();
     root.classList.remove('named');

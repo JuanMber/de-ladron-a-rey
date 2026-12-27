@@ -206,7 +206,7 @@ Los números están en `RULES`: `wardBurn` a `menDouse` para el fuego, `shadeDep
 - `src/audio`: la mezcla (`mixer`), los golpes y voces (`effects`), la música (`music`) y el ambiente de cada lugar (`bed`). Cada etapa
   tiene sus pistas y cada jefe, la suya. El volumen de cada canal está en `LEVELS`, en `mixer.ts`.
 - `public/pistas`: la música. Va fuera de `index.html` porque pesa 18 MB, y se pide según hace falta.
-- `public/intro`: los cuadros, la música y la voz de la intro, también fuera de `index.html`. Qué se ve, se dice y suena en cada segundo está en `src/campaign/intro.ts`; la pinta `src/render/cinema.ts` y la lleva `src/ui/film.ts`.
+- `public/intro`: los cuadros, los clips, la música y la voz de la intro, también fuera de `index.html`. Los clips dan vida a los cuatro últimos cuadros; si no llegan a tiempo o se pide menos movimiento, se mueve el cuadro. Qué se ve, se dice y suena en cada segundo está en `src/campaign/intro.ts`; la pinta `src/render/cinema.ts` y la lleva `src/ui/film.ts`.
 - `docs/musica.md`: cómo se hacen las pistas y los efectos, con los prompts de la música.
 - `test`: pruebas de las reglas y partidas automáticas. Comprueban que leer al enemigo termina todos los nodos y que machacar un botón no basta.
 

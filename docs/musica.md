@@ -19,7 +19,7 @@ Los ambientes van en `src/audio/ambiente`, con 0,1 s de más a cada lado del buc
 
 ## La intro
 
-La música y la voz van en `public/intro` y suenan a la par. La voz es de «Rafael», de la biblioteca de ElevenLabs, con Eleven v4: se graba el texto entero de una vez, se corta por los silencios largos
+La música y la voz van en `public/intro` y suenan a la par. La voz es de un narrador diseñado a medida en ElevenLabs («Narrador de leyenda»: un anciano español, muy grave y rasgado, que cuenta una leyenda junto al fuego), con Eleven v4, y frenada un 4 % para que suene algo más honda: se graba el texto entero de una vez, se corta por los silencios largos
 y cada frase se coloca en su segundo, así que `voz.mp3` ya trae las pausas puestas. Los segundos de cada frase y de cada cuadro están en `src/campaign/intro.ts`: si se cambia la voz, hay que ajustarlos.
 Con la voz encima, la música baja (`ALONE` y `UNDER`, en `src/audio/reel.ts`). Los cuadros cambian donde la música marca frase, cada 6,67 s.
 
