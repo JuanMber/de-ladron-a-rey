@@ -4,7 +4,7 @@ import {
 } from '../campaign/campaign';
 import { LEVELS, type LevelId } from '../sim/levels';
 import { BAG, ITEMS, WEAPONS } from '../sim/tuning';
-import { coinThumb, companionFace, faceOf, factionFace, gearThumb, heroFace, itemThumb, troopFace, weaponThumb, wineThumb } from '../render/thumbs';
+import { companionFace, faceOf, factionFace, gearThumb, heroFace, iconThumb, itemThumb, troopFace, weaponThumb } from '../render/thumbs';
 import type { GoalState, ItemId } from '../sim/types';
 import { card, cards, pic, worn } from './cards';
 import { planOf } from './goals';
@@ -23,15 +23,16 @@ const mood = (c: Campaign, f: FactionId): string =>
 const useless = (c: Campaign, good: Good): boolean => (good === 'repair' || good.startsWith('bribe:')) && refusal(c, good) !== null && refusal(c, good) !== 'No te llega el oro';
 
 /** La miniatura de lo que se vende o se decide. */
-function goodThumb(c: Campaign, good: Good): string {
+function goodThumb(good: Good): string {
   const [what, id] = good.split(':');
   if (what === 'item') return itemThumb(id as ItemId);
   if (what === 'hire') return companionFace(COMPANIONS[id as CompanionId].kind, id as CompanionId);
-  if (what === 'bribe') return factionFace(id as FactionId);
-  return good === 'wine' ? wineThumb() : good === 'repair' ? weaponThumb(c.weapon) : coinThumb(9);
+  // De rey no se soborna a nadie: se reparten tierras o grano.
+  if (what === 'bribe') return id === 'nobles' ? iconThumb('tierras') : id === 'pueblo' ? iconThumb('granero') : factionFace(id as FactionId);
+  return iconThumb(good === 'wine' ? 'vino' : good === 'repair' ? 'afilar' : 'impuestos');
 }
 const offerThumb = (c: Campaign, o: Offer): string =>
-  o.weapon ? weaponThumb(o.weapon) : o.gear ? gearThumb(o.gear) : o.gold ? coinThumb(9) : o.wine ? wineThumb(3) : o.sworn ? companionFace(COMPANIONS[o.sworn].kind, o.sworn) : heroFace(c.stage);
+  o.weapon ? weaponThumb(o.weapon) : o.gear ? gearThumb(o.gear) : o.gold ? iconThumb('oro') : o.wine ? iconThumb('odres') : o.sworn ? companionFace(COMPANIONS[o.sworn].kind, o.sworn) : heroFace(c.stage);
 const isFace = (o: Offer): boolean => !(o.weapon || o.gear || o.gold || o.wine);
 
 /** Rombos llenos: cuánto te juegas. */
@@ -143,7 +144,7 @@ export class MapScreen {
     const { c } = this;
     const tile = (art: string, name: string, badge = '', cls = ''): string => `<li class="tile ${cls}" role="img" aria-label="${name}" title="${name}">${art && pic(art, cls)}${badge && `<b>${badge}</b>`}</li>`;
     return `<div class="purse">
-      <p class="coins">${pic(coinThumb())}<span><b>${c.gold}</b> de oro</span></p><p class="coins">${pic(wineThumb())}<span><b>${c.wine}</b> de ${MAX_WINE} odres</span></p>
+      <p class="coins">${pic(iconThumb('monedas'))}<span><b>${c.gold}</b> de oro</span></p><p class="coins">${pic(iconThumb('vino'))}<span><b>${c.wine}</b> de ${MAX_WINE} odres</span></p>
       <ul class="tiles">${tile(weaponThumb(c.weapon), WEAPONS[c.weapon].name + (c.uses === null ? '' : `, ${c.uses} golpes`), c.uses === null ? '' : String(c.uses))}
         ${c.gear.map((g) => tile(gearThumb(g), GEAR[g].name)).join('')}
         ${Array.from({ length: BAG }, (_, i) => c.bag[i]).map((i) => (i ? tile(itemThumb(i), ITEMS[i].name) : tile('', 'Hueco en la bolsa', '', 'empty'))).join('')}
@@ -196,7 +197,7 @@ export class MapScreen {
     const poor = no === 'No te llega el oro';
     const idle = useless(c, good);
     return card({
-      data: `data-good="${good}"`, art: goodThumb(c, good), face: /^(hire|bribe)/.test(good), name, held: mine,
+      data: `data-good="${good}"`, art: goodThumb(good), face: /^(hire|bribe)/.test(good) && !/:(nobles|pueblo)$/.test(good), name, held: mine,
       // Si no se puede, el porqué dice más que la ventaja. De lo del mercader interesa siempre qué hace.
       hint: no && !mine && !poor && !good.startsWith('item:') ? '' : hint,
       state: mine ? 'on' : poor ? 'poor' : no ? 'off' : undefined,

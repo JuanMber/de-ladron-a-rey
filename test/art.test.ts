@@ -41,8 +41,8 @@ describe('láminas pintadas', () => {
     expect(stanceOf({ kind: 'warlock', stage: 4 })).not.toBe(stanceOf({ kind: 'warlock', stage: 3 }));
   });
 
-  it('lo que cambia al cumplir un objetivo está pintado', () => {
-    for (const sheet of ['retoques', 'fosa']) expect(SHEETS).toContain(`../src/render/art/${sheet}.webp`);
+  it('lo que cambia al cumplir un objetivo y los iconos están pintados', () => {
+    for (const sheet of ['retoques', 'fosa', 'iconos']) expect(SHEETS).toContain(`../src/render/art/${sheet}.webp`);
   });
 
   it('las cuatro criaturas tienen lámina', () => {

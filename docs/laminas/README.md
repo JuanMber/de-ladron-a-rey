@@ -29,6 +29,35 @@ Edit this sheet of six painted panels from a 2D game. Keep the same layout, fram
 The background of the bottom panels stays flat magenta #FF00FF. No text.
 ```
 
+# Iconos
+
+Ya en el juego. Hecha con fal (`google/nano-banana-3/edit`, 2K, 16:9), con la lámina `objetos` sobre magenta como referencia de estilo.
+La recorta `tools/iconos.py`.
+
+### Iconos (`iconos`)
+
+Comprobar: ocho cosas, una por casilla y sin tocarse. Que se reconozcan a 30 píxeles.
+
+```text
+The image shows five item icons of a 2D sword-and-sorcery game. Create a new 16:9 sheet with EIGHT NEW icons in exactly that style: dark oil painting with visible brushwork, muted earthy colours, crisp dark outline, soft light from the upper left. Do not repeat the objects of the reference.
+
+Layout: a regular grid, 4 columns by 2 rows, on one flat solid magenta #FF00FF background. One object centred in each cell, all about the same visual size, with wide magenta margins so that nothing touches its neighbours. No grid lines, no cast shadows.
+
+Top row, left to right:
+1. One wineskin: a plump brown leather wine bag with a stitched seam, a wooden stopper and a leather cord.
+2. Three wineskins of the same kind, tied together in a bundle.
+3. A few coins: three thick, worn, hand-struck gold coins, stacked loosely, large and simple.
+4. A generous heap of the same gold coins.
+
+Bottom row, left to right:
+5. A whetstone: a grey rectangular sharpening stone, with the short blade of a dagger lying diagonally across it.
+6. Taxes: a small open iron-bound wooden strongbox full of gold coins.
+7. Land grant: a folded parchment deed with a big red wax seal and a heavy iron key on top.
+8. Granary: an open burlap sack full of golden grain, with three ears of wheat.
+
+Simple bold shapes that can be recognised at 30 pixels. No text, no letters, no numbers, no people, no pink tint on the objects.
+```
+
 # El bruto y los clanes, vestidos
 
 Ya en el juego.

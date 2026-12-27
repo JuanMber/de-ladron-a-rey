@@ -81,39 +81,10 @@ export const gearThumb = (id: GearId): string => make(`prenda:${id}`, (ctx) => {
 
 export const itemThumb = (id: ItemId): string => make(`objeto:${id}`, (ctx) => ctx.drawImage(itemArt(id), 6, 6, SIDE - 12, SIDE - 12));
 
-/** Lo que no está en ninguna lámina, pintado aquí: un odre y unas monedas. */
-export const wineThumb = (n = 1): string => make(`vino:${n}`, (ctx) => {
-  const skin = (x: number, y: number, s: number): void => {
-    ctx.save();
-    ctx.translate(x, y); ctx.scale(s, s); ctx.rotate(0.22);
-    ctx.lineJoin = 'round';
-    ctx.strokeStyle = '#1d0f0b'; ctx.lineWidth = 5;
-    const g = ctx.createRadialGradient(-12, 4, 4, 2, 18, 56);
-    g.addColorStop(0, '#b06a3c'); g.addColorStop(0.45, '#7a3f22'); g.addColorStop(1, '#321610');
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.moveTo(-9, -36); ctx.bezierCurveTo(-14, -18, -42, -8, -40, 20); ctx.bezierCurveTo(-38, 52, 34, 56, 40, 24); ctx.bezierCurveTo(43, -4, 12, -14, 9, -36); ctx.closePath(); ctx.stroke(); ctx.fill();
-    ctx.strokeStyle = 'rgba(34,14,9,.7)'; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.moveTo(-3, -24); ctx.bezierCurveTo(-8, 0, -6, 24, 2, 46); ctx.stroke();
-    ctx.strokeStyle = 'rgba(226,170,112,.5)'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(-28, 4); ctx.quadraticCurveTo(-34, 18, -26, 32); ctx.stroke();
-    ctx.fillStyle = '#c79a52'; ctx.strokeStyle = '#1d0f0b'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.rect(-11, -42, 22, 9); ctx.stroke(); ctx.fill();
-    ctx.fillStyle = '#5a3a22'; ctx.beginPath(); ctx.rect(-6, -54, 12, 12); ctx.stroke(); ctx.fill();
-    ctx.restore();
-  };
-  if (n > 1) { skin(46, 66, 0.92); skin(100, 62, 0.92); skin(74, 88, 1.02); } else skin(74, 76, 1.28);
-});
-
-export const coinThumb = (n = 1): string => make(`oro:${n}`, (ctx) => {
-  const coin = (x: number, y: number, r: number): void => {
-    ctx.fillStyle = '#4a2d10'; ctx.beginPath(); ctx.ellipse(x, y + 7, r, r * 0.62, 0, 0, 7); ctx.fill();
-    const g = ctx.createLinearGradient(x - r, y - r, x + r, y + r);
-    g.addColorStop(0, '#f6dc92'); g.addColorStop(0.45, '#cf9b3c'); g.addColorStop(1, '#7c5118');
-    ctx.fillStyle = g; ctx.strokeStyle = '#2c190a'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.62, 0, 0, 7); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = 'rgba(90,54,16,.75)'; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.ellipse(x, y, r * 0.72, r * 0.43, 0, 0, 7); ctx.stroke();
-  };
-  const all = n > 1 ? [[48, 112, 30], [98, 116, 30], [74, 100, 30], [50, 84, 30], [96, 86, 30], [72, 66, 30], [78, 46, 30]] : [[56, 98, 36], [90, 80, 36], [62, 56, 36]];
-  for (const [x, y, r] of all as [number, number, number][]) coin(x, y, r);
+/** La lámina `iconos` (`tools/iconos.py`): qué hay en cada casilla. */
+const ICONS = ['vino', 'odres', 'monedas', 'oro', 'afilar', 'impuestos', 'tierras', 'granero'] as const;
+export type Icon = (typeof ICONS)[number];
+export const iconThumb = (id: Icon): string => make(`icono:${id}`, (ctx) => {
+  const cell = art('iconos').height;
+  ctx.drawImage(art('iconos'), ICONS.indexOf(id) * cell, 0, cell, cell, 0, 0, SIDE, SIDE);
 });
