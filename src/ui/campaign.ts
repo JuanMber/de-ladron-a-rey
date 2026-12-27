@@ -1,23 +1,20 @@
 import {
-  attitudes, bidsAt, buy, changesAt, COMPANION_IDS, COMPANIONS, FACTIONS, factionsOf, GEAR, isOpen, MAX_WINE, declines, epilogue, menAt, nodeOf, nodesOf, OFFERS, price, refusal, RISK, stageCleared, startOf, TAX, TROOP_IDS, TROOPS, waresOf,
-  type Attitude, type Campaign, type CompanionId, type FactionId, type Good, type Offer, type StageId, type Realm, type Report, type TroopId,
+  bidsAt, buy, changesAt, COMPANION_IDS, COMPANIONS, FACTIONS, factionsOf, GEAR, isOpen, MAX_WINE, declines, epilogue, menAt, nodeOf, nodesOf, OFFERS, price, refusal, RISK, SLOTS, stageCleared, startOf, TAX, TROOP_IDS, TROOPS, waresOf, worthOf, cheapRoad, keeperOf, legend, wornBy, wornIn,
+  type Campaign, type CompanionId, type FactionId, type GearId, type Good, type Offer, type StageId, type Realm, type Report, type TroopId,
 } from '../campaign/campaign';
+import { BET, BURY, FAME } from '../campaign/balance';
+import { pendingEchoes } from '../campaign/echoes';
+import { fitting, foresee, meaning, moodsOf, verdict } from '../campaign/foresee';
 import { LEVELS, type LevelId } from '../sim/levels';
 import { BAG, ITEMS, WEAPONS } from '../sim/tuning';
 import { companionFace, faceOf, factionFace, gearThumb, heroFace, iconThumb, itemThumb, troopFace, weaponThumb } from '../render/thumbs';
 import type { GoalState, ItemId } from '../sim/types';
-import { card, cards, pic, worn } from './cards';
+import { card, cards, effects, pic, worn } from './cards';
 import { planOf } from './goals';
 
 const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
-const ATTITUDE: Record<Attitude, string> = {
-  temen: 'Te temen', precio: 'Precio a tu cabeza', contratan: 'Te contratan', indiferentes: 'Indiferentes',
-};
-/** A un rey no lo contratan: lo apoyan, lo temen o conspiran. */
-const AT_COURT: Record<Attitude, string> = { temen: 'Miedo', precio: 'En tu contra', contratan: 'De tu lado', indiferentes: 'Esperan a ver' };
-const mood = (c: Campaign, f: FactionId): string =>
-  attitudes(c, f).map((a) => `<b class="is-${a}">${(c.stage === 'rey' ? AT_COURT : ATTITUDE)[a]}</b>`).join(' ');
+const mood = (c: Campaign, f: FactionId): string => moodsOf(c, f).map((m) => `<b class="is-${m.id}">${m.text}</b>`).join(' ');
 
 /** No es que falte oro: es que no serviría de nada. */
 const useless = (c: Campaign, good: Good): boolean => (good === 'repair' || good.startsWith('bribe:')) && refusal(c, good) !== null && refusal(c, good) !== 'No te llega el oro';
@@ -29,6 +26,9 @@ function goodThumb(good: Good): string {
   if (what === 'hire') return companionFace(COMPANIONS[id as CompanionId].kind, id as CompanionId);
   // De rey no se soborna a nadie: se reparten tierras o grano.
   if (what === 'bribe') return id === 'nobles' ? iconThumb('tierras') : id === 'pueblo' ? iconThumb('granero') : factionFace(id as FactionId);
+  if (what === 'wear') return gearThumb(id as GearId);
+  if (what === 'recruit') return troopFace(id as TroopId);
+  if (good === 'bury' || good === 'bet') return iconThumb('oro');
   return iconThumb(good === 'wine' ? 'vino' : good === 'repair' ? 'afilar' : 'impuestos');
 }
 const offerThumb = (c: Campaign, o: Offer): string =>
@@ -146,7 +146,7 @@ export class MapScreen {
     return `<div class="purse">
       <p class="coins">${pic(iconThumb('monedas'))}<span><b>${c.gold}</b> de oro</span></p><p class="coins">${pic(iconThumb('vino'))}<span><b>${c.wine}</b> de ${MAX_WINE} odres</span></p>
       <ul class="tiles">${tile(weaponThumb(c.weapon), WEAPONS[c.weapon].name + (c.uses === null ? '' : `, ${c.uses} golpes`), c.uses === null ? '' : String(c.uses))}
-        ${c.gear.map((g) => tile(gearThumb(g), GEAR[g].name)).join('')}
+        ${wornBy(c).map((g) => tile(gearThumb(g), GEAR[g].name)).join('')}
         ${Array.from({ length: BAG }, (_, i) => c.bag[i]).map((i) => (i ? tile(itemThumb(i), ITEMS[i].name) : tile('', 'Hueco en la bolsa', '', 'empty'))).join('')}
         ${c.companion ? tile(companionFace(COMPANIONS[c.companion].kind, c.companion), `Contigo: ${COMPANIONS[c.companion].name}`, '', 'face') : ''}</ul></div>`;
   }
@@ -162,9 +162,10 @@ export class MapScreen {
       ${plan.length ? `<h3>A qué vas</h3><ul class="aims">${plan.map((g) => `<li class="${g.main ? 'main' : ''}">${g.text}${g.main ? '' : ' <small>(si puedes)</small>'}</li>`).join('')}</ul>` : ''}
       ${n.bids && open ? this.contracts() : ''}
       ${n.men && open ? this.troops() : ''}
+      ${n.id === 'foso' && !done && open ? `<h3>Las apuestas</h3>${cards([this.good('bet', 'Apostar por ti', c.bet ? `Si no caes ni una vez, cobras ${BET.worth}.` : `Cobras ${BET.worth} si ganas sin caer ni una vez. Si caes o te vas, los pierdes.`)])}` : ''}
       <dl>
         <div><dt>Riesgo</dt><dd>${pips(n.risk)}${RISK[n.risk]}</dd></div>
-        <div><dt>Botín</dt><dd>${done ? `${Math.round(n.gold / 2)} de oro, lo que queda` : `${n.gold} de oro ${LOOT[n.id]}`}${!done && OFFERS[n.id].length ? `<span class="tiles" aria-hidden="true">${OFFERS[n.id].map((o) => `<span class="tile ${isFace(o) ? 'face' : ''}" title="${o.name}">${pic(offerThumb(c, o), isFace(o) ? 'face' : '')}</span>`).join('')}</span>` : ''}</dd></div>
+        <div><dt>Botín</dt><dd>${done ? `${Math.round(n.gold * worthOf(c, n.id))} de oro, lo que queda. Cada vez hay menos` : `${n.gold} de oro ${LOOT[n.id]}`}${!done && OFFERS[n.id].length ? `<span class="tiles" aria-hidden="true">${OFFERS[n.id].map((o) => `<span class="tile ${isFace(o) ? 'face' : ''}" title="${o.name}">${pic(offerThumb(c, o), isFace(o) ? 'face' : '')}</span>`).join('')}</span>` : ''}</dd></div>
         ${n.bids ? '' : `<div><dt>Controla</dt><dd>${n.owner ? `${FACTIONS[n.owner].name} ${mood(c, n.owner)}` : n.holder ?? ''}</dd></div>`}
         ${c.companion ? `<div><dt>Contigo</dt><dd>${COMPANIONS[c.companion].name}</dd></div>` : ''}
       </dl>
@@ -181,11 +182,11 @@ export class MapScreen {
   }
 
   private troops(): string {
-    const men = menAt(this.c, this.node);
+    const men = menAt(this.c, this.node, this.troop);
     return `<h3>¿Quién va contigo?</h3>${cards(TROOP_IDS.map((t) => {
       const no = declines(this.c, t);
-      return card({ data: `data-troop="${t}"`, art: troopFace(t), face: true, name: TROOPS[t].name, hint: TROOPS[t].hint, ...(no && { why: no }), pressed: this.troop === t, state: no ? 'off' : this.troop === t ? 'on' : undefined });
-    }))}<p>${men} hombres en total. Quien cae no vuelve.</p>`;
+      return card({ data: `data-troop="${t}"`, art: troopFace(t), face: true, name: TROOPS[t].name, hint: `${TROOPS[t].hint}.`, tag: `${menAt(this.c, this.node, t)} hombres`, ...(no ? { why: no } : ADVICE[this.node] && { why: `Aquí: ${ADVICE[this.node]![t][0]!.toLowerCase()}${ADVICE[this.node]![t].slice(1)}` }), pressed: this.troop === t, state: no ? 'off' : this.troop === t ? 'on' : undefined });
+    }))}<p>${men} hombres en total. Quien cae falta también en la próxima: vuelven dos por incursión, o los traes tú desde el Consejo.</p>`;
   }
 
   /** Algo que se compra, se contrata o se decide, con lo que cuesta y por qué no se puede. */
@@ -197,17 +198,18 @@ export class MapScreen {
     const poor = no === 'No te llega el oro';
     const idle = useless(c, good);
     return card({
-      data: `data-good="${good}"`, art: goodThumb(good), face: /^(hire|bribe)/.test(good) && !/:(nobles|pueblo)$/.test(good), name, held: mine,
+      data: `data-good="${good}"`, art: goodThumb(good), face: /^(hire|bribe|recruit)/.test(good) && !/:(nobles|pueblo)$/.test(good), name, held: mine,
       // Si no se puede, el porqué dice más que la ventaja. De lo del mercader interesa siempre qué hace.
       hint: no && !mine && !poor && !good.startsWith('item:') ? '' : hint,
       state: mine ? 'on' : poor ? 'poor' : no ? 'off' : undefined,
+      fx: no && !poor ? [] : /^(tax|levy|bury|bribe)/.test(good) ? foresee(c, good) : [],
       tag: mine ? 'Va contigo' : idle ? 'No hace falta' : label ?? (cost ? `${cost} de oro` : 'Gratis'),
       ...(no && !mine && { why: poor ? `Te faltan ${cost - c.gold} de oro` : no }),
     });
   }
 
   private merchant(): string {
-    return `<h3>El mercader de Estigia</h3><p>Lo que vende se usa una vez.${this.c.stage === 'ladron' ? ' El veneno ablanda a brutos y capitanes. El loto saca de la pelea a varios de golpe.' : ''} ${this.c.bag.length < BAG ? `En la bolsa caben ${BAG} y llevas ${this.c.bag.length}.` : 'Llevas la bolsa llena: gasta algo antes de comprar más.'}</p>
+    return `<h3>El mercader de Estigia</h3><p>Lo que vende se usa una vez.${cheapRoad(this.c) ? ' Desde que el camino del sur está limpio, cobra menos.' : ''}${this.c.stage === 'ladron' ? ' El veneno ablanda a brutos y capitanes. El loto saca de la pelea a varios de golpe.' : ''} ${this.c.bag.length < BAG ? `En la bolsa caben ${BAG} y llevas ${this.c.bag.length}.` : 'Llevas la bolsa llena: gasta algo antes de comprar más.'}</p>
       ${cards(waresOf(this.c).map((i) => this.good(`item:${i}`, ITEMS[i].name, ITEMS[i].hint)))}${this.kit()}`;
   }
 
@@ -215,7 +217,11 @@ export class MapScreen {
   private kit(): string {
     const { c } = this;
     const { name, hint } = WEAPONS[c.weapon];
-    return `<h3>Lo que llevas</h3><ul class="cards">${worn(weaponThumb(c.weapon), name, hint, c.uses === null ? 'En la mano' : `${c.uses} golpes`)}${c.gear.map((g) => worn(gearThumb(g), GEAR[g].name, GEAR[g].hint)).join('')}${c.bag.map((i) => worn(itemThumb(i), ITEMS[i].name, ITEMS[i].hint, 'En la bolsa')).join('')}</ul>`;
+    return `<h3>Lo que llevas</h3><ul class="cards">${worn(weaponThumb(c.weapon), name, hint, c.uses === null ? 'En la mano' : `${c.uses} golpes`)}${c.bag.map((i) => worn(itemThumb(i), ITEMS[i].name, ITEMS[i].hint, 'En la bolsa')).join('')}</ul>
+      ${c.gear.length ? `<h3>Tu ropa</h3><p>Una prenda para el cuerpo, una para los hombros y una para el brazo. Pulsa para ponértela o quitártela.</p>${cards(SLOTS.flatMap((s) => c.gear.filter((g) => GEAR[g].slot === s)).map((g) => {
+        const on = wornIn(c, GEAR[g].slot) === g;
+        return card({ data: `data-good="wear:${g}"`, art: gearThumb(g), name: GEAR[g].name, hint: on ? GEAR[g].hint : '', fx: on ? [] : fitting(c, g), pressed: on, state: on ? 'on' : undefined, tag: on ? 'Puesta' : 'Ponerte' });
+      }))}` : ''}`;
   }
 
   private crew(): string {
@@ -229,13 +235,27 @@ export class MapScreen {
     ];
   }
 
+  /** Guardar para después: no hay más ahorro que este. */
+  private hoard(): string {
+    const { c } = this;
+    return this.good('bury', 'Enterrar una bolsa', c.buried ? '' : `Guardas ${BURY.cost} y en la próxima etapa sacas ${BURY.worth}. La dejas donde mandan ${FACTIONS[keeperOf(c)].theirs}.`);
+  }
+
+  /** Los que faltan, y lo que cuesta que lleguen otros. */
+  private recruits(): string {
+    const { c } = this;
+    const short = TROOP_IDS.filter((t) => c.fallen[t]);
+    return short.length ? `<h3>Los que faltan</h3>${cards(short.map((t) => this.good(`recruit:${t}`, TROOPS[t].name, `Faltan ${c.fallen[t]}. Vuelven dos por incursión; pagando, todos ya.`)))}` : '';
+  }
+
   private council(): string {
     return `<h2>Consejo</h2>
-      <h3>A tu lado</h3><p>Uno por incursión, además de la tropa. Si cae, se levanta al acabar la pelea.</p>${this.crew()}
-      <h3>El reino</h3>${cards([
-        this.good('tax', 'Subir los impuestos', 'El pueblo lo recordará.', `+${TAX} de oro`),
-        this.good('bribe:nobles', 'Repartir tierras a los nobles', 'Conspiran menos.'),
-        this.good('bribe:pueblo', 'Abrir los graneros al pueblo', 'Olvida parte de lo que hiciste.'),
+      <h3>A tu lado</h3><p>Uno por incursión, además de la tropa. Si cae, se levanta al acabar la pelea.</p>${this.crew()}${this.recruits()}
+      <h3>El reino</h3><p>Una vez por incursión, puedes hacer pagar a unos o a otros.</p>${cards([
+        this.good('tax', 'Subir los impuestos', 'Lo paga el pueblo.', `+${TAX} de oro`),
+        this.good('levy', 'Cobrar a los nobles', 'Lo pagan sus arcas.', `+${TAX} de oro`),
+        this.good('bribe:nobles', 'Repartir tierras a los nobles', ''),
+        this.good('bribe:pueblo', 'Abrir los graneros al pueblo', ''),
         ...this.stores(),
       ])}${this.merchant()}`;
   }
@@ -247,17 +267,38 @@ export class MapScreen {
     return `<h2>Taberna</h2>
       ${c.stage === 'mercenario' ? `<h3>Compañeros</h3><p>Uno por incursión. Si cae, se levanta al acabar la pelea.</p>${this.crew()}<h3>Provisiones</h3>` : ''}
       <p>El vino lo venden ${cellar} y la forja es cosa de ${smith}. Cada uno cobra según te mire.</p>
-      ${cards([...this.stores(), ...factionsOf(c).map((f) => this.good(`bribe:${f}`, `Sobornar a ${FACTIONS[f].theirs}`, 'Olvidan parte de lo que hiciste: dejan de cobrarte de más y de mandar a alguien a por ti.'))])}${this.merchant()}`;
+      ${cards([...this.stores(), ...factionsOf(c).map((f) => this.good(`bribe:${f}`, `Sobornar a ${FACTIONS[f].theirs}`, 'Olvidan parte de lo que hiciste.')), this.hoard()])}${this.merchant()}`;
+  }
+
+  /** El favor, de -6 a 6: dónde estás y a partir de dónde se nota. */
+  private scale(f: FactionId): string {
+    const { favor } = this.c.standing[f];
+    const cells = Array.from({ length: FAME.most * 2 + 1 }, (_, i) => i - FAME.most);
+    return `<span class="scale" role="img" aria-label="Favor ${favor}, de ${-FAME.most} a ${FAME.most}">${cells.map((n) => `<i class="${n <= -FAME.mark ? 'low' : n >= FAME.mark ? 'high' : ''} ${n === favor ? 'at' : ''}"></i>`).join('')}</span>`;
   }
 
   private memory(): string {
     const { c } = this;
-    return `<h2>Memoria</h2>
-      <dl>${factionsOf(c).map((f) => `<div class="side">${pic(factionFace(f), 'face')}<dt>${FACTIONS[f].name}</dt><dd>${mood(c, f)}</dd></div>`).join('')}
-      ${c.stage === 'ladron' ? `<div class="side">${pic(faceOf('cultist'), 'face')}<dt>El culto</dt><dd><b class="is-precio">Te quiere muerto</b></dd></div>` : ''}</dl>
-      ${c.log.length ? `<ul class="log">${c.log.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : '<p>Zamora aún no sabe quién eres.</p>'}`;
+    const cult = c.done.mazmorras === 'killed' ? ['precio', 'Te busca', 'Mataste a su sacerdote.'] : c.done.mazmorras ? ['indiferentes', 'Dividido', 'Uno de los suyos te debe la vida.'] : ['precio', 'Guarda la torre', 'No le importas. Todavía.'];
+    const debts = pendingEchoes(c);
+    const stages = (['rey', 'mercenario', 'ladron'] as const).filter((s) => c.chronicle.some((e) => e.stage === s));
+    return `<h2>Memoria</h2><p class="legend">Te llaman «${legend(c)}».</p>
+      <h3>Cómo te miran</h3>
+      <div class="sides">${factionsOf(c).map((f) => `<div class="faction">${pic(factionFace(f), 'face')}<div><p><b class="who">${FACTIONS[f].name}</b> ${mood(c, f)}</p>${this.scale(f)}<small>${meaning(c, f)}</small></div></div>`).join('')}
+      ${c.stage === 'ladron' ? `<div class="faction">${pic(faceOf('cultist'), 'face')}<div><p><b class="who">El culto</b> <b class="is-${cult[0]}">${cult[1]}</b></p><small>${cult[2]}</small></div></div>` : ''}</div>
+      ${debts.length || c.buried ? `<h3>Cuentas pendientes</h3><ul>${debts.map((e) => `<li class="${e.good ? 'good' : 'bad'}">${e.owed}</li>`).join('')}${c.buried ? `<li class="good">Tienes ${BURY.worth} de oro enterrados para la próxima etapa.</li>` : ''}</ul>` : ''}
+      ${c.log.length ? `<h3>Lo último</h3><ul class="log">${c.log.slice(0, 3).map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+      <h3>Tu crónica</h3>${stages.length ? stages.map((s) => `<h4>${STAGE_NAMES[s]}</h4><ul class="chronicle">${c.chronicle.filter((e) => e.stage === s).map((e) => `<li class="k-${e.kind}">${esc(e.text)}${e.times ? ` <small>(${e.times} veces)</small>` : ''}</li>`).join('')}</ul>`).join('') : '<p>Zamora aún no sabe quién eres.</p>'}`;
   }
 }
+
+const STAGE_NAMES: Record<StageId, string> = { ladron: 'De ladrón, en Zamora', mercenario: 'De mercenario, en la frontera', rey: 'De rey, en Aquilonia' };
+/** Qué cambia llevar a unos o a otros en cada sitio. Lo dice el combate, no el gusto. */
+const ADVICE: Partial<Record<LevelId, Record<TroopId, string>>> = {
+  shamar: { dragones: 'Plantados en la puerta casi no caen.', bosonios: 'Plantados junto a la puerta, la despejan antes que nadie.', cimmerios: 'Mándalos cargar contra quien traiga fuego.' },
+  shamu: { dragones: 'Aguantan la magia, pero llegar al hechicero os costará más.', bosonios: 'En campo abierto los alcanzan. Tendrás que cubrirlos.', cimmerios: 'Cargando, llegan antes que nadie hasta Tsotha-lanti.' },
+  trono: { dragones: 'Bajo techo, son los que menos caen.', bosonios: 'Hay poco sitio para tirar. Contarás bajas.', cimmerios: 'Cargando limpian la sala deprisa, y lo pagan en sangre.' },
+};
 
 const GROW: Record<StageId, string> = { ladron: 'Diez años después: ser mercenario', mercenario: 'Años después: ser rey', rey: '' };
 
@@ -295,7 +336,7 @@ export function showSpoils(root: HTMLElement, c: Campaign, level: LevelId, repor
     ${goals.length ? `<ul class="aims">${goals.map((g) => `<li class="${g.state}">${g.text}</li>`).join('')}</ul>` : ''}
     ${stage === 'rey' ? news + close : close + news}
     ${offers.length ? `<h3>Elige una cosa</h3><div class="offers">${offers.map((o, i) => `<button type="button" data-i="${i}">${pic(offerThumb(c, o), isFace(o) ? 'face' : '')}<small>${o.kind}</small><b>${o.name}</b><span>${o.hint}${
-      o.weapon && c.weapon !== 'sword' ? ` Dejas: ${WEAPONS[c.weapon].name.toLowerCase()}.` : ''}</span></button>`).join('')}</div>` : ''}
+      o.weapon && c.weapon !== 'sword' ? ` Dejas: ${WEAPONS[c.weapon].name.toLowerCase()}.` : ''}</span>${effects(verdict(c, o))}</button>`).join('')}</div>` : ''}
     ${report ? `<dl class="tally">${report.pay.map((p) => `<div><dt>${p.label}</dt><dd>+${p.gold} de oro</dd></div>`).join('')}
       ${tally.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>` : ''}
     ${offers.length ? '' : `<div class="row">${next ? `<button type="button" class="go" data-i="-2">${next}</button>` : ''}<button type="button" class="${next ? '' : 'go'}" data-i="-1">Al mapa</button></div>`}

@@ -312,6 +312,34 @@ h2 { font-weight: 700; font-size: clamp(28px, 8cqh, 64px); line-height: 1; }
 #panel li.good::before { content: '+'; color: #a5d48a; }
 #panel li.bad::before { content: '\2212'; color: #ff8a62; }
 #panel small { display: block; color: var(--dim); font-size: 15px; line-height: 1.2; }
+.fx { display: grid; gap: 1px; margin-top: 3px; }
+.fx > span { position: relative; padding-left: 15px; font-weight: 400; font-size: 15px; line-height: 1.22; color: var(--ink); }
+.fx > span::before { position: absolute; left: 1px; font-weight: 700; }
+.fx > .good::before { content: '+'; color: #a5d48a; }
+.fx > .bad::before { content: '\2212'; color: #ff8a62; }
+#panel h4 { margin: 4px 0 -4px; font-size: 17px; color: var(--ink); }
+#panel .legend { font-size: 19px; color: var(--ink); }
+.sides { display: grid; gap: 12px; }
+.faction { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 10px; align-items: start; }
+.faction .pic { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--bronze); background: #24140f; }
+.faction p { line-height: 1.35; }
+.faction b { display: inline-block; padding: 0 7px; border-radius: 3px; font-weight: 600; font-size: 15px; line-height: 21px; background: #35261f; color: var(--ink); }
+.faction .who { padding: 0 4px 0 0; font-weight: 700; font-size: 18px; background: none; }
+.faction .is-temen { background: #573f77; }
+.faction .is-precio { background: #8a221b; }
+.faction .is-contratan { background: #3d6136; }
+.scale { display: grid; grid-template-columns: repeat(13, 1fr); gap: 2px; max-width: 240px; height: 8px; margin: 5px 0 6px; }
+.scale i { background: #4a372b; }
+.scale .low { background: #6d2a22; }
+.scale .high { background: #3f5a37; }
+.scale .at { background: var(--brass-lit); transform: scaleY(1.9); }
+#panel .chronicle li { position: relative; padding-left: 18px; line-height: 1.3; }
+#panel .chronicle li::before { content: ''; position: absolute; left: 3px; top: .48em; width: 7px; height: 7px; transform: rotate(45deg); background: #8d7354; }
+#panel .chronicle .k-victoria::before { background: var(--brass-lit); }
+#panel .chronicle :is(.k-derrota, .k-enemigo)::before { background: #c2452f; }
+#panel .chronicle .k-aliado::before { background: #7ba668; }
+#panel .chronicle .k-consecuencia::before { background: none; border: 1.5px solid var(--brass-lit); }
+#panel .chronicle small { display: inline; }
 #panel .log li { border-top: 1px solid #3a2a22; padding-top: 6px; line-height: 1.3; }
 
 #spoils { position: absolute; inset: 0; background: linear-gradient(rgba(14, 9, 12, .8), rgba(14, 9, 12, .9)); display: grid; }

@@ -1,4 +1,4 @@
-import { ATTACKS, IMPACT, KINDS, LEARNING, RULES, WEAPONS, type AttackSpec } from './tuning';
+import { ATTACKS, DRILL, IMPACT, KINDS, LEARNING, RULES, WEAPONS, type AttackSpec } from './tuning';
 import type { AttackId, Fighter, Hurt, Kind, State, World } from './types';
 import { scare, scareNearby } from './morale';
 import { outlives } from './severed';
@@ -142,6 +142,7 @@ export function kill(w: World, f: Fighter, by: 'blade' | 'finisher', heavy = fal
   if (f.ally) {
     f.hp = 0;
     f.engaged = 0;
+    if (f.companion && f.leaves === undefined && !f.guest) w.stats.felled++;
     if (!f.companion) { w.stats.lost++; if (!f.bearer && w.level.goals?.some((g) => g.id === 'hombres')) mark(w, `baja${losses(w) + 1}`); }
     if (f.bearer) mark(w, 'caido');
     setState(f, f.companion ? 'out' : 'dead');
@@ -236,6 +237,15 @@ function heft(w: World, id: AttackId): number {
   }
 }
 
+/** Con qué ganas pega uno de los tuyos: según la orden y según qué tropa sea. */
+function zeal(w: World, by: Fighter | undefined, { ally }: Blow): number {
+  if (!w.setup.king) return RULES.allyDamage;
+  // De una flecha no se sabe la mano, pero sí la tropa.
+  const kind = by ? !by.companion && by.kind : ally && w.setup.squad;
+  const drill = kind ? DRILL[kind] : undefined;
+  return drill?.[w.order] ?? (w.order === 'charge' ? RULES.chargeDamage : RULES.allyDamage);
+}
+
 export function strike(w: World, attacker: Fighter, victim: Fighter, id: AttackId): void {
   hurt(w, victim, { id, fromX: attacker.x, attacker });
   if (attacker.kind === 'hero') wear(w);
@@ -260,16 +270,16 @@ export function hurt(w: World, victim: Fighter, blow: Blow): void {
     id === 'bash' ? w.tuning.lightDamage * 0.5 :
     attacker?.kind === 'hero' ? heft(w, id) * WEAPONS[w.weapon].damage :
     blow.mine ? blow.damage! :
-    (blow.damage ?? a.damage) * (blow.ally || attacker?.ally ? (w.setup.king && w.order === 'charge' ? RULES.chargeDamage : RULES.allyDamage) * (w.heart > 0 ? RULES.heartDamage : 1) : w.tuning.foeDamage);
+    (blow.damage ?? a.damage) * (blow.ally || attacker?.ally ? zeal(w, attacker, blow) * (w.heart > 0 ? RULES.heartDamage : 1) : w.tuning.foeDamage);
   if (!victim.aware) damage *= RULES.ambush;
   // Quien aguanta la línea para casi todo lo que le llega de frente.
   const steady = victim.ally && w.setup.king && w.order === 'hold' && isFront(fromX, victim) && !blow.magic;
-  if (steady) damage *= RULES.holdGuard;
+  if (steady) damage *= (!victim.companion && DRILL[victim.kind]?.guard) || RULES.holdGuard;
 
   const braced = victim.kind === 'hero' && shielded(w);
   if (victim.state === 'block' && !blow.magic && (isFront(fromX, victim) || (blow.overhead && braced))) {
     if (victim.kind === 'hero' && victim.t < RULES.parryAt) stoke(w, RULES.furyParry);
-    spend(w, victim, damage * RULES.blockCostPerDamage * (victim.kind === 'hero' ? w.setup.blockCost : 1) * (braced && !a.topples ? RULES.shieldBlock : 1));
+    spend(w, victim, damage * RULES.blockCostPerDamage * (victim.kind === 'hero' ? w.setup.blockCost * (braced ? w.setup.shieldCost : 1) : 1) * (braced && !a.topples ? RULES.shieldBlock : 1));
     victim.vx = dir * push * 0.6;
     // El empellón abre cualquier guardia.
     if (victim.exhausted || id === 'bash') {

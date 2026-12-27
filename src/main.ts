@@ -270,10 +270,11 @@ function advance(): void {
   for (const e of world.events) {
     // Sin nadie a la vista, el consejo de sigilo no dice nada: espera a que asome el primero.
     if (e.type === 'encounter' && world.phase === 'prowl') sneakTold = false;
-    else if (e.type === 'encounter' && !world.lesson) say(world.events.some((o) => o.type === 'riot') ? RIOT : hintFor(world.level.id, e.index, touching));
+    else if (e.type === 'encounter' && !world.lesson && !world.events.some((o) => o.type === 'guest')) say(world.events.some((o) => o.type === 'riot') ? RIOT : hintFor(world.level.id, e.index, touching));
     if (e.type === 'clear' || (e.type === 'shieldBreak' && e.id !== 0)) keep();
     if (e.type === 'clear' && !(schooled && e.index === 0)) say(lessonFor(world.level.id, e.index, touching), 420);
     if (e.type === 'clear' && world.level.riot && world.allies.some((f) => f.leaves === world.level.riot!.out)) say(PARTING, 420);
+    if (e.type === 'guest') say(e.line, 420, e.ally);
     if (e.type === 'learnt') { say(praise(e.step), 48, true); if (e.step === 'roll') graduated(); }
     if (e.type === 'schooled') graduated();
     if (e.type === 'exhausted' && e.id === 0) tip('aliento');

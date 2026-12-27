@@ -1,6 +1,6 @@
 import { ATTACKS, DEFAULT_SETUP, KINDS, RULES, WEAPONS, type Tuning, IMPACT } from './tuning';
 import type { Begun, Action, Fighter, Input, Kind, Order, Refusal, Setup, World } from './types';
-import { accompany, muster, raise, recruit, regroup, reinforce, troop } from './allies';
+import { accompany, greet, muster, raise, recruit, regroup, reinforce, troop } from './allies';
 import {
   createFighter, DEPTH, impact, isFighting, isFree, isGone, kill, recoverStamina, release,
   resolveAttack, setState, shielded, specOf, spend, startAttack, tick, timing, vanish,
@@ -62,8 +62,8 @@ export function createWorld(seed: number, tuning: Tuning, level: Level = LEVELS.
     boulder: null,
     ward: level.ward === undefined ? null : { x: level.ward, z: 8, hp: RULES.wardHp, maxHp: RULES.wardHp, fire: 0 },
     hazards: [], encounter: 0, phase: 'walk', phaseT: 0, ending: null,
-    buffer: null, blockHeld: false, aim: null, events: [], nextId: 1, checkpoint: { weapon, uses, wine, ward: RULES.wardHp, reserve: setup.reserve, lost: 0, bag: [...bag], venom: 0, scar: 0, fury: 0, spells: 0, drops: [], crowd: 0 },
-    stats: { frames: 0, deaths: 0, finished: 0, killed: 0, fled: 0, hitsTaken: 0, robbed: 0, unseen: 0, lost: 0, spells: 0, purse: 0 },
+    buffer: null, blockHeld: false, aim: null, events: [], nextId: 1, checkpoint: { weapon, uses, wine, ward: RULES.wardHp, reserve: setup.reserve, lost: 0, felled: 0, bag: [...bag], venom: 0, scar: 0, fury: 0, spells: 0, drops: [], crowd: 0 },
+    stats: { frames: 0, deaths: 0, finished: 0, killed: 0, fled: 0, hitsTaken: 0, robbed: 0, unseen: 0, lost: 0, felled: 0, spells: 0, purse: 0 },
     lesson: null,
     spots: spotsOf({ level, setup }), marks: [], goals: {}, effort: {},
   };
@@ -117,7 +117,7 @@ function startEncounter(w: World): void {
   const base = e.x - LEAD;
   // Una oleada que llega sin moverse del sitio empieza donde haya acabado la cámara.
   const cam = e.wait && Math.abs(w.lockX - base) <= SLIDE ? w.lockX : base;
-  w.checkpoint = { weapon: w.weapon, uses: w.uses, wine: w.wine, ward: w.ward?.hp ?? 0, reserve: w.reserve + troop(w).length, lost: w.stats.lost, bag: [...w.bag], venom: w.venom, scar: w.scar, fury: w.fury, spells: w.stats.spells, drops: w.drops.map((d) => ({ ...d })), crowd: w.crowd };
+  w.checkpoint = { weapon: w.weapon, uses: w.uses, wine: w.wine, ward: w.ward?.hp ?? 0, reserve: w.reserve + troop(w).length, lost: w.stats.lost, felled: w.stats.felled, bag: [...w.bag], venom: w.venom, scar: w.scar, fury: w.fury, spells: w.stats.spells, drops: w.drops.map((d) => ({ ...d })), crowd: w.crowd };
   w.lockX = cam;
   w.arena = base;
   w.rally = w.hero.x;
@@ -151,6 +151,7 @@ function startEncounter(w: World): void {
   }
   openGate(w);
   riot(w);
+  greet(w);
   const { kept } = w.setup;
   if (kept?.at === w.encounter) {
     unshield(w, kept.broken);
@@ -216,9 +217,10 @@ export function retry(w: World): void {
   w.shake = 0;
   w.stats.deaths++;
   if (w.ward) { w.ward.hp = Math.max(RULES.wardHp * 0.6, w.checkpoint.ward); w.ward.fire = 0; }
-  w.allies = w.allies.filter((f) => f.companion);
+  w.allies = w.allies.filter((f) => f.companion && !f.guest);
   w.reserve = w.checkpoint.reserve;
   w.stats.lost = w.checkpoint.lost;
+  w.stats.felled = w.checkpoint.felled;
   for (const f of w.allies) { f.hp = f.maxHp; f.x = x - 80; f.engaged = 0; setState(f, 'idle'); }
   raise(w, x - 95);
   w.falls++;
@@ -496,7 +498,7 @@ function heroAct(w: World, input: Input): void {
       } else if (a === 'heavy') startAttack(w, h, 'heavy');
       else if (a === 'grab') { spend(w, h, RULES.grabCost); setState(h, 'reach'); }
       else {
-        spend(w, h, RULES.dodgeCost);
+        spend(w, h, RULES.dodgeCost * w.setup.dodgeCost);
         const len = Math.hypot(input.x, input.z);
         // Sin dirección, la esquiva es un paso atrás.
         h.vx = (len > 0.2 ? input.x / len : -h.facing) * RULES.dodgeSpeed;
@@ -525,7 +527,7 @@ function heroAct(w: World, input: Input): void {
     return;
   }
   if (len > 0.2 && Math.hypot(input.x, input.z) > 0.2) {
-    const speed = (sneaking ? RULES.sneakSpeed : KINDS.hero.speed * (h.exhausted ? 0.55 : 1) * (w.webbed > 0 ? RULES.webPace : 1)) * Math.min(1, len);
+    const speed = (sneaking ? RULES.sneakSpeed : KINDS.hero.speed * w.setup.pace * (h.exhausted ? 0.55 : 1) * (w.webbed > 0 ? RULES.webPace : 1)) * Math.min(1, len);
     const mx = (ix / len) * speed;
     const mz = (iz / len) * speed * 0.65;
     h.x += mx;

@@ -1,7 +1,7 @@
 import { ATTACKS, KINDS, RULES } from './tuning';
 import type { AttackId, Fighter, Kind, World } from './types';
 import { createFighter, DEPTH, isFighting, isFree, isGone, setState, startAttack } from './fighter';
-import { carryOn, walk } from './ai';
+import { carryOn, join, walk } from './ai';
 import { isPlanted, marked } from './goals';
 import { depart } from './jail';
 
@@ -13,7 +13,7 @@ export function recruit(w: World, kind: Kind, x: number, z: number, companion: b
   f.facing = 1;
   f.baseMorale = f.morale = Infinity;
   // Quien fue jefe pelea ahora a sueldo: aguanta como un buen soldado, no como un jefe.
-  f.hp = f.maxHp = companion ? 120 : KINDS[kind].hp * w.setup.squadHp;
+  f.hp = f.maxHp = companion ? w.setup.companionHp : KINDS[kind].hp * w.setup.squadHp;
   f.cooldown = 30;
   w.allies.push(f);
   return f;
@@ -71,9 +71,25 @@ export function muster(w: World): void {
   for (let i = troop(w).length; i < w.setup.squadSize; i++) if (!send(w, i)) return;
 }
 
+/** Quien vuelve de tu pasado entra cuando empieza su pelea, y lo dice. */
+export function greet(w: World): void {
+  for (const g of w.setup.guests) {
+    if (g.at !== w.encounter) continue;
+    let f: Fighter;
+    if (g.ally) {
+      f = recruit(w, g.kind, Math.max(-60, w.lockX - 40), 70, true);
+      f.hp = f.maxHp = RULES.guestHp;
+      f.guest = true;
+    } else f = join(w, g.kind, w.lockX + 1020, 70);
+    w.events.push({ type: 'guest', id: f.id, ally: g.ally, line: g.line, x: f.x, z: f.z });
+  }
+}
+
 /** Acabada la pelea, el compañero caído se levanta y todos toman aire. */
 export function regroup(w: World): void {
   for (const f of w.allies) {
+    // Pagada la deuda, se marcha.
+    if (f.guest) { if (f.state !== 'out') f.leaves = w.camX - 300; continue; }
     if (f.companion && f.state === 'out') { f.hp = f.maxHp * RULES.allyReturns; setState(f, 'down', 40); } else if (!isGone(f)) f.hp = Math.min(f.maxHp, f.hp + f.maxHp * 0.25);
     f.engaged = 0;
   }

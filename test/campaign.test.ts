@@ -84,7 +84,7 @@ describe('botín y taberna', () => {
     expect(hunted(c)).toBe(true);
     const rich = { ...c, gold: 100 };
     const paid = buy(rich, 'bribe:guardia');
-    expect(paid.gold).toBe(60);
+    expect(paid.gold).toBe(50);
     expect(hunted(paid)).toBe(false);
     expect(refusal(rich, 'repair')).not.toBeNull();
     expect(buy({ ...c, gold: 0 }, 'wine').wine).toBe(c.wine);

@@ -262,10 +262,17 @@ export const ITEMS: Readonly<Record<ItemId, ItemSpec>> = {
   xuthal: { name: 'Vino dorado de Xuthal', short: 'Xuthal', hint: 'Te cura del todo y te devuelve lo que se cobraron los pergaminos. No se vende.' },
 };
 
+/** Lo que hace distinta a cada tropa del rey: cuánto pega contigo, cargando y plantada, y cuánto le duele lo que para. */
+export const DRILL: Readonly<Partial<Record<Kind, { follow: number; charge: number; hold: number; guard: number }>>> = {
+  soldier: { follow: 0.36, charge: 0.42, hold: 0.36, guard: 0.2 },
+  archer: { follow: 0.6, charge: 0.5, hold: 0.95, guard: 0.5 },
+  clansman: { follow: 0.45, charge: 0.85, hold: 0.36, guard: 0.7 },
+};
+
 export const DEFAULT_SETUP: Readonly<Setup> = {
-  weapon: 'sword', uses: Infinity, maxHp: 100, blockCost: 1, sight: 1, wine: 1,
+  weapon: 'sword', uses: Infinity, maxHp: 100, blockCost: 1, shieldCost: 1, dodgeCost: 1, pace: 1, sight: 1, wine: 1,
   morale: {}, hunter: false, fewerFoes: false, bossHp: 1,
-  veteran: false, companion: null, squad: null, against: 'clanes', gate: 1,
+  veteran: false, companion: null, companionHp: 120, guests: [], squad: null, against: 'clanes', gate: 1,
   king: false, bare: false, squadSize: 2, reserve: Infinity, squadHp: 1, sorcery: false,
   bag: [], stash: null, finds: false, searched: Infinity, kept: null, marks: [], tutorial: false, novice: false,
 };
@@ -510,6 +517,8 @@ export const RULES = {
   /** Los aliados estorban y rematan poco: la pelea sigue siendo tuya. */
   allyDamage: 0.4,
   allyReturns: 0.5,
+  /** Lo que aguanta quien viene a pagarte una deuda. */
+  guestHp: 130,
   /** Órdenes del rey: cargar pega más, aguantar deja pasar solo esta parte del golpe. */
   chargeDamage: 0.62,
   holdGuard: 0.3,

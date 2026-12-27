@@ -186,7 +186,7 @@ export class Effects {
         case 'turned': for (const d of [0, 0.07, 0.16]) some('arco', 0.35, { delay: d, wet: 0.5 }); break;
         case 'climbs': some('invoca', 0.35, { rate: 0.8, wet: 0.7 }); break;
         case 'sworn': this.cry(w, f, 'roar'); break;
-        case 'riot': some('tropa', 0.7, { wet: 0.5 }); break;
+        case 'riot': case 'guest': some('tropa', 0.7, { wet: 0.5 }); break;
         case 'doused': some('esfumo', 0.35, { rate: 1.2 }); break;
         case 'slipped': if (w.ward) some('llamarada', 0.4, { wet: 0.6 }); else some('campana', 0.4, { rate: 0.8, wet: 0.9 }); break;
         case 'warns': this.cry(w, f, 'roar'); break;

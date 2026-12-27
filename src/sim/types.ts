@@ -152,6 +152,8 @@ export interface Fighter {
   keys?: boolean;
   /** Se marcha, hasta aquí: los presos no se quedan. */
   leaves?: number;
+  /** Viene por una sola pelea. */
+  guest?: boolean;
   /** Lleva el estandarte: no pelea, y hay que llevarlo entero. */
   bearer?: boolean;
 }
@@ -267,6 +269,7 @@ export type SimEvent =
   | { type: 'gift'; id: number; gift: 1 | 2 | 3 } & At
   | { type: 'learnt'; step: LessonId }
   | { type: 'schooled' }
+  | { type: 'guest'; id: number; ally: boolean; line: string } & At
   | { type: 'encounter'; index: number }
   | { type: 'clear'; index: number; unseen: boolean };
 
@@ -276,6 +279,9 @@ export type Phase = 'walk' | 'prowl' | 'fight' | 'choice' | 'dead' | 'end';
 /** Una pelea a medias: a quién le rompiste el escudo, por orden de entrada, y cuántas veces has caído. */
 export interface Begun { broken: readonly number[]; falls: number }
 
+/** Alguien de tu pasado que se presenta en la pelea `at`: con los tuyos o en tu contra. */
+export interface Guest { at: number; kind: Kind; ally: boolean; line: string }
+
 /** Lo que llevas puesto y lo que el mapa ha cambiado antes de entrar. */
 export interface Setup {
   weapon: WeaponId;
@@ -284,6 +290,11 @@ export interface Setup {
   maxHp: number;
   /** Cuánto cuesta parar golpes (1 es lo normal). */
   blockCost: number;
+  /** Lo mismo, solo con el escudo en la mano. */
+  shieldCost: number;
+  /** Cuánto cansa rodar y lo deprisa que se anda (1 es lo normal). */
+  dodgeCost: number;
+  pace: number;
   /** Alcance de la vista enemiga (1 es lo normal). */
   sight: number;
   wine: number;
@@ -302,6 +313,8 @@ export interface Setup {
   bare: boolean;
   /** Compañero contratado para esta incursión. */
   companion: Kind | null;
+  companionHp: number;
+  guests: readonly Guest[];
   /** Tropa del reino que paga. */
   squad: Kind | null;
   /** Cuántos luchan a la vez y cuántos hay en total para cubrir bajas. */
@@ -347,6 +360,8 @@ export interface Stats {
   frames: number; deaths: number; finished: number; killed: number; fled: number; hitsTaken: number; robbed: number; unseen: number;
   /** Hombres de la tropa que han caído. */
   lost: number;
+  /** Veces que ha caído tu compañero. */
+  felled: number;
   /** Pergaminos leídos. */
   spells: number;
   /** Monedas recogidas en las peleas ganadas. */
@@ -425,7 +440,7 @@ export interface World {
   events: SimEvent[];
   nextId: number;
   /** Lo que se llevaba al empezar el encuentro, para reintentarlo igual. */
-  checkpoint: { weapon: WeaponId; uses: number; wine: number; ward: number; reserve: number; lost: number; bag: ItemId[]; venom: number; scar: number; fury: number; spells: number; crowd: number; drops: Drop[] };
+  checkpoint: { weapon: WeaponId; uses: number; wine: number; ward: number; reserve: number; lost: number; felled: number; bag: ItemId[]; venom: number; scar: number; fury: number; spells: number; crowd: number; drops: Drop[] };
   stats: Stats;
   /** Lo que se está enseñando, si es que se enseña. */
   lesson: Lesson | null;
