@@ -246,6 +246,13 @@ export function menAt(c: Campaign, id: LevelId, t: TroopId = 'dragones'): number
   return Math.max(MEN.floor, men + more - (c.fallen[t] ?? 0));
 }
 
+/** Los que te llevas a un nodo, en cifras: quienes entran contigo, quienes esperan y quienes faltan de otras veces. */
+export function ranksAt(c: Campaign, id: LevelId, t: TroopId): { up: number; reserve: number; gone: number } {
+  const men = menAt(c, id, t);
+  const up = Math.min(men, TROOPS[t].size + kitOf(c).men);
+  return { up, reserve: men - up, gone: alone(id) ? 0 : c.fallen[t] ?? 0 };
+}
+
 /** Lo que vale volver: la primera vez, todo; luego, cada vez menos. */
 export const worthOf = (c: Campaign, id: LevelId): number => GOLD.repeat[Math.min(c.visits[id] ?? 0, GOLD.repeat.length - 1)]!;
 
@@ -508,6 +515,8 @@ export interface Outcome {
   wine: number;
   /** Hombres del rey que no vuelven. */
   lost?: number;
+  /** De esos, los que no eran de la tropa elegida: no faltarán en ella. */
+  others?: number;
   troop?: TroopId | null;
   /** Tu compañero cayó, y las veces que caíste tú. */
   felled?: boolean;
@@ -525,7 +534,7 @@ export interface Outcome {
 
 export const outcomeOf = (w: World): Outcome => ({
   level: w.level.id, realm: w.setup.king ? null : w.setup.squad === 'soldier' ? 'corona' : w.setup.squad === 'clansman' ? 'clanes' : null, against: w.setup.against, ending: w.ending ?? 'killed', finished: w.stats.finished, spared: sparedCount(w),
-  robbed: w.stats.robbed, lost: w.stats.lost, weapon: w.weapon, uses: w.uses, wine: w.wine, bag: [...w.bag], spells: w.stats.spells, purse: w.stats.purse, feats: featsOf(w), regained: marked(w, 'cosas'),
+  robbed: w.stats.robbed, lost: w.stats.lost, others: w.stats.others, weapon: w.weapon, uses: w.uses, wine: w.wine, bag: [...w.bag], spells: w.stats.spells, purse: w.stats.purse, feats: featsOf(w), regained: marked(w, 'cosas'),
   troop: w.setup.king ? TROOP_IDS.find((t) => TROOPS[t].kind === w.setup.squad) ?? null : null, felled: w.stats.felled > 0, deaths: w.stats.deaths,
 });
 
@@ -568,8 +577,9 @@ function wearAndTear(c: Campaign, o: Pick<Outcome, 'level' | 'weapon' | 'uses' |
 const lower = (s: string): string => s[0]!.toLowerCase() + s.slice(1);
 
 /** Los hombres del rey que no vuelven faltan en la siguiente, hasta que lleguen otros. */
-function bury(c: Campaign, o: Pick<Outcome, 'lost' | 'troop' | 'level'>): void {
-  if (c.stage === 'rey' && o.troop && o.lost && !alone(o.level)) c.fallen[o.troop] = Math.min(9, (c.fallen[o.troop] ?? 0) + o.lost);
+function bury(c: Campaign, o: Pick<Outcome, 'lost' | 'others' | 'troop' | 'level'>): void {
+  const gone = (o.lost ?? 0) - (o.others ?? 0);
+  if (c.stage === 'rey' && o.troop && gone > 0 && !alone(o.level)) c.fallen[o.troop] = Math.min(9, (c.fallen[o.troop] ?? 0) + gone);
 }
 
 export function flee(before: Campaign, w: World): Campaign {

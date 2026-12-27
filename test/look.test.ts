@@ -67,7 +67,7 @@ describe('Ajustes de pantalla', () => {
   it('lo guardado a medias o roto no estropea nada', () => {
     const base = screenDefaults(false);
     for (const raw of [null, 3, 'x', [], {}, { shake: 7, intense: 'si', quality: 'ultra' }]) expect(sanitizeScreen(raw, false)).toEqual(base);
-    expect(sanitizeScreen({ shake: 0.5, quality: 'baja' }, false)).toEqual({ shake: 0.5, intense: true, quality: 'baja' });
+    expect(sanitizeScreen({ shake: 0.5, quality: 'baja' }, false)).toEqual({ shake: 0.5, intense: true, quality: 'baja', fill: true });
   });
 
   it('en automática baja si va a tirones, y no por un parón suelto', () => {

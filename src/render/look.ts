@@ -69,16 +69,23 @@ export const LENS = {
 } as const;
 
 /** Lo que elige quien juega. */
-export interface Screen { shake: 0 | 0.5 | 1; intense: boolean; quality: 'auto' | 'alta' | 'baja' }
-export const screenDefaults = (calm: boolean): Screen => ({ shake: calm ? 0 : 1, intense: !calm, quality: 'auto' });
+export interface Screen {
+  shake: 0 | 0.5 | 1;
+  intense: boolean;
+  quality: 'auto' | 'alta' | 'baja';
+  /** En pantallas más anchas que la escena, llenarlas de lado a lado recortando cielo. Los mandos táctiles van encima. */
+  fill: boolean;
+}
+export const screenDefaults = (calm: boolean): Screen => ({ shake: calm ? 0 : 1, intense: !calm, quality: 'auto', fill: true });
 export function sanitizeScreen(raw: unknown, calm: boolean): Screen {
   const base = screenDefaults(calm);
   if (typeof raw !== 'object' || raw === null) return base;
-  const { shake, intense, quality } = raw as Partial<Record<keyof Screen, unknown>>;
+  const { shake, intense, quality, fill } = raw as Partial<Record<keyof Screen, unknown>>;
   return {
     shake: shake === 0 || shake === 0.5 || shake === 1 ? shake : base.shake,
     intense: typeof intense === 'boolean' ? intense : base.intense,
     quality: quality === 'auto' || quality === 'alta' || quality === 'baja' ? quality : base.quality,
+    fill: typeof fill === 'boolean' ? fill : base.fill,
   };
 }
 

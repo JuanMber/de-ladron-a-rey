@@ -36,6 +36,9 @@ const LEVELS: Record<Bus, number> = { fx: 1.15, music: 0.45, bed: 0.3 };
 
 export class Mixer {
   readonly bus: Record<Bus, GainNode>;
+  /** Lo que ha elegido quien juega, después de la mezcla y antes del eco: ni el golpe que agacha la música ni la cola del eco se lo saltan. */
+  private readonly dial: Record<Bus, GainNode>;
+  private readonly sends: Record<Bus, GainNode>;
   private readonly master: GainNode;
   private readonly echo: ConvolverNode;
   private readonly echoLevel: GainNode;
@@ -52,8 +55,12 @@ export class Mixer {
     this.master = ctx.createGain();
     this.master.connect(limit).connect(ctx.destination);
     const line = (v: number): GainNode => { const g = ctx.createGain(); g.gain.value = v; g.connect(this.master); return g; };
-    this.bus = { fx: line(LEVELS.fx), music: line(LEVELS.music), bed: line(LEVELS.bed) };
+    this.dial = { fx: line(1), music: line(1), bed: line(1) };
+    const bus = (b: Bus): GainNode => { const g = ctx.createGain(); g.gain.value = LEVELS[b]; g.connect(this.dial[b]); return g; };
+    this.bus = { fx: bus('fx'), music: bus('music'), bed: bus('bed') };
     this.echo = ctx.createConvolver();
+    const send = (): GainNode => { const g = ctx.createGain(); g.connect(this.echo); return g; };
+    this.sends = { fx: send(), music: send(), bed: send() };
     this.echoLevel = line(0.5);
     this.echo.connect(this.echoLevel);
     this.enter('calle');
@@ -62,6 +69,9 @@ export class Mixer {
 
   get now(): number { return this.ctx.currentTime; }
   volume(v: number): void { this.master.gain.setTargetAtTime(v, this.now, 0.03); }
+
+  /** Sube o baja un canal entero, eco incluido. */
+  level(b: Bus, v: number): void { for (const g of [this.dial[b], this.sends[b]]) g.gain.setTargetAtTime(v, this.now, 0.03); }
 
   private async load(): Promise<void> {
     await Promise.all(Object.entries(FILES).map(async ([path, url]) => {
@@ -117,7 +127,7 @@ export class Mixer {
     if (wet > 0) {
       const send = this.ctx.createGain();
       send.gain.value = wet;
-      p.connect(send).connect(this.echo);
+      p.connect(send).connect(this.sends[bus]);
     }
   }
 

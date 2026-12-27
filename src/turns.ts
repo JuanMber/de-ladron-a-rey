@@ -7,7 +7,7 @@ import type { Fighter, Hazard, SpotKind, World } from './sim/types';
 import { canFinish, grabTarget, heldFoe } from './sim/world';
 import { inShade, isLocked, isReady } from './sim/chores';
 import { tips } from './sim/river';
-import { choreWord } from './render/chores';
+import { choreWord, hitchWord } from './render/chores';
 import { linesOf, wallWord } from './ui/goals';
 import { hasKeys, marked } from './sim/goals';
 
@@ -109,9 +109,10 @@ export function describe(w: World): string {
   const held = heldFoe(w);
   const at = grabTarget(w);
   if (held) lines.push(`  tienes agarrado a ${held.id}: agarrar ${tips(w, held) ? 'lo tira al río' : canFinish(w, held) ? 'remata' : 'lanza'}`);
-  else if (at) lines.push(`  puedes agarrar a ${at.id}${at.aware ? '' : ' y robarle'}`);
+  else if (at && !choreWord(w)) lines.push(`  puedes agarrar a ${at.id}${at.aware ? '' : ' y robarle'}`);
   if (w.phase === 'prowl' && inShade(w)) lines.push('  estás en la sombra: agachado no te ven');
   if (choreWord(w)) lines.push(`  con agarrar: ${choreWord(w).toLowerCase()}`);
+  else if (hitchWord(w)) lines.push(`  cerca: ${hitchWord(w).toLowerCase()}`);
   return lines.join('\n');
 }
 

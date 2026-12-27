@@ -1,4 +1,4 @@
-import type { Hurt, Kind, Order, Refusal, SimEvent, World } from '../sim/types';
+import type { Hurt, Kind, Order, Refusal, SimEvent, Snag, World } from '../sim/types';
 import { FEEL, ITEMS, KINDS, RULES } from '../sim/tuning';
 import { VIEW_W } from '../sim/world';
 import { glow, type Hue } from './blaze';
@@ -24,6 +24,8 @@ const CALLS: Partial<Record<Kind, string>> = { chief: '¡A mí los Cuervos!', kn
 const LOW: Partial<Record<Kind, number>> = { wolf: 58, spider: 78 };
 /** Por qué te ha entrado, en dos palabras. */
 const WHY: Record<Hurt, string> = { front: 'Sin guardia', back: 'Por la espalda', open: 'A medio golpe', spent: 'Sin aliento', magic: 'No se para' };
+/** Y al alargar la mano hacia algo que aún no se puede. */
+const SNAGS: Record<Snag, string> = { far: 'Más cerca', deep: 'Más al fondo', keys: 'Hacen falta las llaves', foes: 'Antes, los que quedan en pie', later: 'Todavía no' };
 const REFUSALS: Record<Refusal, string> = { shield: 'Rompe antes su escudo', boss: 'Solo cuando se tambalee', beast: 'No hay por dónde agarrar' };
 const ORDERS: Record<Order, string> = { follow: '¡Conmigo!', charge: '¡Cargad!', hold: '¡Aguantad!' };
 
@@ -227,6 +229,7 @@ if (kind === 'undead') { this.spray('smoke', 16, e.x, e.z, chest - 26, 0, 1, 'as
         case 'notYet': this.say(0, 'Aún no', '#c5a988'); break;
         case 'noItem': this.say(0, 'No llevas nada', '#c5a988'); break;
         case 'noTarget': this.say(0, 'No hay nadie a tiro', '#c5a988'); break;
+        case 'snag': this.say(0, SNAGS[e.why], '#d8c3a0', 19); break;
         case 'refused': this.say(e.id, REFUSALS[e.why], '#c5a988'); break;
         case 'swap': this.say(0, `A mano: ${ITEMS[e.item].short}`, '#ffd9a0'); break;
         case 'took':

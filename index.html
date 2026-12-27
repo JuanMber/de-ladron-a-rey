@@ -4,8 +4,12 @@
 <meta charset="utf-8">
 <title>De ladrón a rey</title>
 <meta name="claude:search" content="Juego de fans de Conan, gratuito y no oficial. Beat'em up 2D de espada y brujería en el navegador, con sus tres etapas jugables: ladrón, mercenario y rey. En la primera, sigilo, robos y la Torre del Elefante. En la segunda, escudo, armas pesadas, compañeros, contratos de dos reinos en guerra y el asalto a una fortaleza. En la tercera, órdenes a tu tropa, reservas, una conjura en palacio y un usurpador en tu trono. Cada una tiene un mapa con cuatro nodos, jefes que rematas o perdonas, botín a elegir y bandos que recuerdan lo que haces. Se juega con teclado o en pantalla táctil y guarda la partida. Recuerda a Golden Axe.">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta id="viewport" name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#120d10">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="De ladrón a rey">
 </head>
 <body data-mode="title">
 <main id="game">
@@ -20,7 +24,7 @@
         <div class="bar breath fury" role="meter" aria-label="Furia" aria-valuemin="0" aria-valuemax="100" hidden><b></b></div>
         <span id="stance"></span>
         <div class="kit"><span id="arm" class="slot"></span><span id="wine" class="slot"></span><span id="bag" class="slots" hidden></span><span id="gold" class="slot" hidden></span></div>
-        <p id="order" class="kit" hidden></p>
+        <div id="order" hidden></div>
         <p id="way" class="kit"></p>
         <ul id="goals" aria-label="Objetivos"></ul>
       </div>
@@ -30,15 +34,15 @@
         <div class="bar life" role="meter" aria-label="Vida del jefe" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div>
       </div>
       <p id="hint" aria-live="polite"></p>
-      <button id="btn-skip" type="button" hidden>Ya sé pelear <kbd>Intro</kbd></button>
+      <button id="btn-skip" type="button" hidden>Ya sé pelear <kbd data-key="start">Intro</kbd></button>
     </div>
 
     <section id="title" class="sheet">
       <h1>De ladrón a rey</h1>
       <p class="sub">Conan, de los tejados de Zamora al trono de Aquilonia</p>
-      <div class="row"><button id="btn-start" class="go" type="button" disabled>Pintando el cielo</button><button id="btn-new" type="button" hidden>Nueva partida</button><button id="btn-war" type="button">Empezar de mercenario</button><button id="btn-king" type="button">Empezar de rey</button><button id="btn-look" type="button">Pantalla</button></div>
+      <div class="row"><button id="btn-start" class="go" type="button" disabled>Pintando el cielo</button><button id="btn-new" type="button" hidden>Nueva partida</button><button id="btn-war" type="button">Empezar de mercenario</button><button id="btn-king" type="button">Empezar de rey</button><button id="btn-look" type="button">Ajustes</button></div>
       <p class="turn">Gira el móvil para verlo más grande.</p>
-      <dl class="keys">
+      <dl id="keys" class="keys">
         <div><dt>Moverse</dt><dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dd></div>
         <div><dt>Golpe ligero</dt><dd><kbd>J</kbd></dd></div>
         <div><dt>Golpe pesado</dt><dd><kbd>K</kbd></dd></div>
@@ -54,7 +58,7 @@
 
     <section id="paused" class="sheet" hidden>
       <h2>En pausa</h2>
-      <div class="row"><button id="btn-resume" class="go" type="button">Seguir</button><button id="btn-tips" type="button">Consejos</button><button id="btn-look2" type="button">Pantalla</button><button id="btn-skip2" type="button" hidden>Saltar la lección</button><button id="btn-flee" type="button">Huir al mapa</button></div>
+      <div class="row"><button id="btn-resume" class="go" type="button">Seguir</button><button id="btn-tips" type="button">Consejos</button><button id="btn-look2" type="button">Ajustes</button><button id="btn-skip2" type="button" hidden>Saltar la lección</button><button id="btn-flee" type="button">Huir al mapa</button></div>
       <p class="small">Si huyes, pierdes el botín del final. Lo peleado y las monedas son tuyos: al volver sigues por esta pelea.</p>
       <ul id="aims" class="aims" aria-label="Objetivos"></ul>
       <dl id="moves" class="moves"></dl>
@@ -66,15 +70,15 @@
       <h2 id="fallen-title">Has caído</h2>
       <p id="fallen-text">Crom no ayuda a nadie.</p>
       <p id="fallen-tip" class="small"></p>
-      <div class="row"><button id="btn-retry" class="go" type="button"><span id="retry-word">Levantarse</span> <kbd>Intro</kbd></button><button id="btn-giveup" type="button">Huir al mapa</button></div>
+      <div class="row"><button id="btn-retry" class="go" type="button"><span id="retry-word">Levantarse</span> <kbd data-key="start">Intro</kbd></button><button id="btn-giveup" type="button">Huir al mapa</button></div>
     </section>
 
     <section id="choice" hidden>
       <h2 id="choice-title"></h2>
       <p id="choice-text"></p>
       <div>
-        <button id="btn-kill" type="button"><span><kbd>I</kbd> <b id="kill-word">Rematarlo</b></span><small id="kill-why"></small></button>
-        <button id="btn-spare" type="button"><span><kbd>L</kbd> <b id="spare-word">Perdonarlo</b></span><small id="spare-why"></small></button>
+        <button id="btn-kill" type="button"><span><kbd data-key="grab">I</kbd> <b id="kill-word">Rematarlo</b></span><small id="kill-why"></small></button>
+        <button id="btn-spare" type="button"><span><kbd data-key="block">L</kbd> <b id="spare-word">Perdonarlo</b></span><small id="spare-why"></small></button>
       </div>
     </section>
 
@@ -95,9 +99,10 @@
   </div>
 
   <nav id="tools" hidden>
-    <button id="btn-tune" type="button">Ajustes</button>
+    <button id="btn-tune" type="button">Afinar</button>
     <button id="btn-sound" type="button" aria-pressed="true">Sonido</button>
     <button id="btn-pause" type="button">Pausa</button>
+    <button id="btn-full" type="button" aria-pressed="false" aria-label="Pantalla completa" title="Pantalla completa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.6"/></svg></button>
   </nav>
 
   <div id="touch" hidden>
@@ -109,7 +114,7 @@
       <button type="button" data-b="light">Ligero</button>
       <button type="button" data-b="dodge">Esquivar</button>
       <button type="button" data-b="drink">Vino</button>
-      <button type="button" data-b="order">Orden</button>
+      <button type="button" data-b="order" aria-label="Dar la siguiente orden"><span id="order-pad">Orden</span></button>
       <button type="button" data-b="item" hidden></button>
       <button type="button" data-b="cry" hidden>Grito</button>
     </div>
@@ -117,7 +122,10 @@
 </main>
 <section id="look" role="dialog" aria-modal="true" aria-labelledby="look-title" hidden>
   <div class="inner">
-    <header><h2 id="look-title">Pantalla</h2><button id="btn-look-ok" class="go" type="button">Volver</button></header>
+    <header><h2 id="look-title">Ajustes</h2><button id="btn-look-ok" class="go" type="button">Volver</button></header>
+    <h3>Sonido</h3>
+    <div id="look-sound"></div>
+    <h3>Pantalla</h3>
     <div id="look-options"></div>
   </div>
 </section>

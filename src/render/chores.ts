@@ -1,12 +1,12 @@
 import { FONT, INK } from './look';
 import { RULES } from '../sim/tuning';
-import { choreAt, isLocked, isReady, shadesOf } from '../sim/chores';
+import { choreAt, hitchAt, isLocked, isReady, shadesOf } from '../sim/chores';
 import { isFighting } from '../sim/fighter';
 import { tips } from '../sim/river';
 import { holdsLine, isHeartless, isPlanted, LINE, marked } from '../sim/goals';
 import { flameOf } from '../sim/heist';
-import type { Spot, SpotKind, World } from '../sim/types';
-import { VIEW_W } from '../sim/world';
+import type { Chore, SpotKind, World } from '../sim/types';
+import { handAt, VIEW_W } from '../sim/world';
 import { art } from './art';
 import { blaze, glow, type Hue } from './blaze';
 import { GROUND } from './scene';
@@ -58,24 +58,33 @@ const LOOKS: Record<SpotKind | 'loot', { hue: Hue; tint: string; y: number }> = 
   grave: { hue: 'witch', tint: '206,255,170', y: 44 }, loyal: { hue: 'fire', tint: '255,226,150', y: 128 }, mirror: { hue: 'steel', tint: '236,240,250', y: 62 },
 };
 
-/** Qué se puede hacer aquí con las manos. */
+/** Qué es cada cosa, y qué se hace con ella. */
+const WORDS: Record<SpotKind | 'loot' | 'fuego' | 'paga', readonly [thing: string, deed: string]> = {
+  loot: ['Aquí hay algo', 'Registrar'], paga: ['El cofre', 'Abrir el cofre'], fuego: ['El fuego', 'Apagar el fuego'], cell: ['La celda', 'Abrir la celda'], gear: ['Tus cosas', 'Recuperar tus cosas'],
+  fire: ['El fuego verde', 'Apagar el fuego verde'], heart: ['El Corazón', 'Coger el Corazón'], engine: ['La catapulta', 'Disparar la catapulta'], stair: ['La escalera', 'Subir a la muralla'],
+  bar: ['La puerta', 'Atrancar la puerta'], armour: ['Tu armadura', 'Ponerte la armadura'], grave: ['La losa', 'Echar la losa'], loyal: ['La puerta', 'Quitar la tranca'], mirror: ['El escudo', 'Destapar el escudo'],
+};
+const wordsFor = (c: Chore & { kind?: SpotKind }): readonly [string, string] => WORDS[c.kind ?? (c.id === 'fuego' || c.id === 'paga' ? c.id : 'loot')];
+const HANDS_FREE: readonly World['hero']['state'][] = ['idle', 'walk', 'sneak'];
+
+/** Qué se hará con las manos si se pulsa ahora. */
 export function choreWord(w: World): string {
-  const c = w.hero.state === 'idle' || w.hero.state === 'walk' || w.hero.state === 'sneak' ? choreAt(w) : null;
-  if (!c) return '';
-  switch ((c as Spot).kind) {
-    case 'cell': return 'Abrir la celda';
-    case 'gear': return 'Recuperar tus cosas';
-    case 'fire': return 'Apagar el fuego verde';
-    case 'engine': return 'Disparar';
-    case 'stair': return 'Subir a la muralla';
-    case 'bar': return 'Atrancar la puerta';
-    case 'armour': return 'Ponértela';
-    case 'grave': return 'Echar la losa';
-    case 'loyal': return 'Quitar la tranca';
-    case 'mirror': return 'Destapar el escudo';
-    case 'heart': return w.phase === 'fight' ? 'Arrancar el Corazón' : 'Coger el Corazón';
-    default: return c.id === 'fuego' ? 'Apagar el fuego' : c.id === 'paga' ? 'Abrir el cofre' : 'Registrar';
-  }
+  const hand = HANDS_FREE.includes(w.hero.state) ? handAt(w) : null;
+  if (!hand || !('chore' in hand)) return '';
+  const c: Chore & { kind?: SpotKind } = hand.chore;
+  if (c.kind === 'heart' && w.phase === 'fight') return 'Arrancar el Corazón';
+  const words = wordsFor(c);
+  return words !== WORDS.loot ? words[1] : w.level.id === 'caravana' ? 'Registrar el carro' : w.level.id === 'torre' ? 'Coger la joya' : words[1];
+}
+
+/** Lo que ya ves pero aún no alcanzas, y qué falta. Lo que no depende de dar un paso solo se dice al alargar la mano. */
+export function hitchWord(w: World): string {
+  const c = HANDS_FREE.includes(w.hero.state) && !handAt(w) ? hitchAt(w) : null;
+  if (!c || c.why === 'foes' || c.why === 'later') return '';
+  if (c.why === 'keys') return Math.abs(c.at.x - w.hero.x) < 62 ? 'Cerrado: hacen falta las llaves' : '';
+  // Peleando o de ronda, la pantalla ya dice bastante; y los sacos brillan solos.
+  if (c.why === 'far') return w.phase !== 'walk' || wordsFor(c.at) === WORDS.loot ? '' : `${wordsFor(c.at)[0]}: más cerca ${c.side > 0 ? '→' : '←'}`;
+  return `${wordsFor(c.at)[0]}: más al fondo ↑`;
 }
 
 /** Lo que hace la magia de la torre: del fuego encendido baja luz verde al muerto que va a levantarse, y el Corazón late en tu cinto. */
@@ -176,7 +185,7 @@ export function drawBanner(ctx: Ctx, w: World, time: number): void {
 export const drawTorchMark = (ctx: Ctx, x: number, y: number, time: number): void => { glow(ctx, x, y - 8, 70, 60, 0.6); blaze(ctx, x, y, time, 0.62, 'fire', 12); };
 
 /** En el borde de la pantalla, hacia dónde queda lo que se defiende. Con fuego dentro, arde también la flecha. */
-export function drawPointer(ctx: Ctx, w: World, name: string, time: number): void {
+export function drawPointer(ctx: Ctx, w: World, name: string, time: number, y = 122): void {
   const { ward } = w;
   if (!ward || ward.hp <= 0 || (w.phase !== 'walk' && w.phase !== 'fight')) return;
   const off = ward.x - w.camX;
@@ -184,7 +193,6 @@ export function drawPointer(ctx: Ctx, w: World, name: string, time: number): voi
   if (!side) return;
   const lit = ward.fire > 0.5;
   const x = side > 0 ? VIEW_W - 26 : 26;
-  const y = 122;
   const push = lit ? Math.sin(time * 6) * 4 : 0;
   ctx.save();
   ctx.lineJoin = 'round';

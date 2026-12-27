@@ -156,6 +156,8 @@ export interface Fighter {
   guest?: boolean;
   /** Lleva el estandarte: no pelea, y hay que llevarlo entero. */
   bearer?: boolean;
+  /** De tu guardia, encerrado por no servir a otro: no es de la tropa que trajiste. */
+  sworn?: boolean;
 }
 
 export interface Input {
@@ -238,6 +240,9 @@ export type Hurt = 'front' | 'back' | 'open' | 'spent' | 'magic';
 /** Por qué no se deja agarrar: lleva escudo, es un jefe entero o no hay por dónde. */
 export type Refusal = 'shield' | 'boss' | 'beast';
 
+/** Por qué lo que tienes cerca no se puede tocar aún: estás lejos, demasiado delante, sin llaves, con gente encima o no es el momento. */
+export type Snag = 'far' | 'deep' | 'keys' | 'foes' | 'later';
+
 type At = { x: number; z: number };
 export type SimEvent =
   | { type: 'swing'; id: number; attack: AttackId } & At
@@ -254,6 +259,7 @@ export type SimEvent =
   } & At
   | { type: 'found' | 'spill' | 'full' | 'swap' | 'use'; id: number; item: ItemId } & At
   | { type: 'refused'; id: number; why: Refusal } & At
+  | { type: 'snag'; id: number; why: Snag } & At
   | { type: 'coins'; id: number; gold: number } & At
   | { type: 'erupt'; kind: Hazard['kind'] } & At
   /** Un objetivo se cumple, se pierde o, `late`, se complica. */
@@ -358,8 +364,10 @@ export interface Boulder { x: number; to: number | null; t: number }
 
 export interface Stats {
   frames: number; deaths: number; finished: number; killed: number; fled: number; hitsTaken: number; robbed: number; unseen: number;
-  /** Hombres de la tropa que han caído. */
+  /** Hombres tuyos que han caído. */
   lost: number;
+  /** De esos, los que no eran de la tropa elegida: quien llevaba el estandarte y los guardias a los que has soltado. */
+  others: number;
   /** Veces que ha caído tu compañero. */
   felled: number;
   /** Pergaminos leídos. */
@@ -440,7 +448,7 @@ export interface World {
   events: SimEvent[];
   nextId: number;
   /** Lo que se llevaba al empezar el encuentro, para reintentarlo igual. */
-  checkpoint: { weapon: WeaponId; uses: number; wine: number; ward: number; reserve: number; lost: number; felled: number; bag: ItemId[]; venom: number; scar: number; fury: number; spells: number; crowd: number; drops: Drop[] };
+  checkpoint: { weapon: WeaponId; uses: number; wine: number; ward: number; reserve: number; lost: number; others: number; felled: number; bag: ItemId[]; venom: number; scar: number; fury: number; spells: number; crowd: number; drops: Drop[] };
   stats: Stats;
   /** Lo que se está enseñando, si es que se enseña. */
   lesson: Lesson | null;

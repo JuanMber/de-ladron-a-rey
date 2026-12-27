@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { disarmed, flee, newCampaign, outcomeOf, sanitizeCampaign, settle, setupRaid, type Campaign } from '../src/campaign/campaign';
-import { inShade, lockedAt, spotsOf } from '../src/sim/chores';
+import { hitchAt, inShade, spotsOf } from '../src/sim/chores';
 import { kill, setState } from '../src/sim/fighter';
 import { featsOf, goalsOf, isAsleep, isSly, marked } from '../src/sim/goals';
 import { LEVELS, type LevelId } from '../src/sim/levels';
@@ -49,7 +49,7 @@ describe('las mazmorras: la fuga', () => {
     expect(w.phase).toBe('prowl');
     expect(linesOf(w)).toHaveLength(2);
     Object.assign(w.hero, { x: 226, z: 16 });
-    expect(lockedAt(w)).toBe(true);
+    expect(hitchAt(w)?.why).toBe('keys');
     press(w, { grab: true }, 90);
     expect(marked(w, 'celda1')).toBe(false);
     const jailer = mine(w).find((f) => f.keys)!;

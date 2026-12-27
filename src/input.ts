@@ -22,6 +22,7 @@ export class Controls {
   private touchBlock = false;
   private sinceBlock = Infinity;
   private stick = { x: 0, z: 0 };
+  private pad = { x: 0, z: 0, block: false };
 
   /** Devuelve si la tecla es del juego, para no dejar que mueva la página. */
   keyDown(code: string, repeat = false): boolean {
@@ -50,6 +51,12 @@ export class Controls {
 
   setStick(x: number, z: number): void { this.stick = { x, z }; }
 
+  /** Lo que dice el mando en este fotograma. */
+  setPad(x: number, z: number, block: boolean, pressed: readonly Button[]): void {
+    this.pad = { x, z, block };
+    for (const b of pressed) if (b !== 'block') this.pressed.add(b);
+  }
+
   /** Al perder el foco no llega el aviso de soltar: se suelta todo. */
   releaseAll(): void {
     this.keys.clear();
@@ -57,11 +64,12 @@ export class Controls {
     this.touchBlock = false;
     this.sinceBlock = Infinity;
     this.stick = { x: 0, z: 0 };
+    this.pad = { x: 0, z: 0, block: false };
   }
 
   sample(): Input {
-    let x = this.stick.x;
-    let z = this.stick.z;
+    let x = this.stick.x + this.pad.x;
+    let z = this.stick.z + this.pad.z;
     for (const k of this.keys) {
       const m = MOVE[k];
       if (m) { x += m[0]; z += m[1]; }
@@ -70,7 +78,7 @@ export class Controls {
     const input: Input = {
       x: Math.max(-1, Math.min(1, x)),
       z: Math.max(-1, Math.min(1, z)),
-      block: this.touchBlock || paired || this.keys.has('KeyL'),
+      block: this.touchBlock || this.pad.block || paired || this.keys.has('KeyL'),
       light: this.pressed.has('light'),
       heavy: this.pressed.has('heavy'),
       dodge: this.pressed.has('dodge'),

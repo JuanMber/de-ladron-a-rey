@@ -1,5 +1,5 @@
 import { ATTACKS, DEFAULT_SETUP, KINDS, RULES, WEAPONS, type Tuning, IMPACT } from './tuning';
-import type { Begun, Action, Fighter, Input, Kind, Order, Refusal, Setup, World } from './types';
+import type { Begun, Action, Chore, Fighter, Input, Kind, Order, Refusal, Setup, World } from './types';
 import { accompany, greet, muster, raise, recruit, regroup, reinforce, troop } from './allies';
 import {
   createFighter, DEPTH, impact, isFighting, isFree, isGone, kill, recoverStamina, release,
@@ -7,7 +7,7 @@ import {
 } from './fighter';
 import { recoverMorale, scare } from './morale';
 import { walk, join, think } from './ai';
-import { deploy, separate } from './tactics';
+import { deploy, separate, yieldTo } from './tactics';
 import { LEVELS, type Encounter, type Level, type Spawn } from './levels';
 import { stepMagic } from './magic';
 import { fly as hurl, shower } from './assault';
@@ -16,7 +16,7 @@ import { apply, fester, gather, reach, swap } from './items';
 import { cry, fly, stoke } from './moves';
 import { enrol, firstLesson, teach } from './lessons';
 import { alarm, behind } from './stealth';
-import { choreAt, pocket, rampart, smoulder, spotsOf, toil } from './chores';
+import { choreAt, hitchAt, pocket, rampart, smoulder, spotsOf, toil } from './chores';
 import { hasPurse, isAsleep, isSly, mark, marked, marksBefore, pursue } from './goals';
 import { openGate, please, weigh } from './arena';
 import { hush, plunge, tips } from './river';
@@ -41,7 +41,8 @@ const PROWL_PAST = 640;
 export const NO_INPUT: Readonly<Input> = { x: 0, z: 0, block: false, light: false, heavy: false, dodge: false, grab: false, drink: false, order: false, item: false, cry: false };
 
 /** Las órdenes del rey, en el orden en que pasa la tecla. */
-const ORDERS: Readonly<Record<Order, Order>> = { follow: 'charge', charge: 'hold', hold: 'follow' };
+/** Qué orden viene detrás de cada una al pulsar O. */
+export const NEXT_ORDER: Readonly<Record<Order, Order>> = { follow: 'charge', charge: 'hold', hold: 'follow' };
 
 /** Dónde se retoma una incursión que se dejó en la pelea `at`: las oleadas que llegan sin moverse se empiezan por la primera. */
 export function resumeAt(level: Level, at: number): number {
@@ -62,8 +63,8 @@ export function createWorld(seed: number, tuning: Tuning, level: Level = LEVELS.
     boulder: null,
     ward: level.ward === undefined ? null : { x: level.ward, z: 8, hp: RULES.wardHp, maxHp: RULES.wardHp, fire: 0 },
     hazards: [], encounter: 0, phase: 'walk', phaseT: 0, ending: null,
-    buffer: null, blockHeld: false, aim: null, events: [], nextId: 1, checkpoint: { weapon, uses, wine, ward: RULES.wardHp, reserve: setup.reserve, lost: 0, felled: 0, bag: [...bag], venom: 0, scar: 0, fury: 0, spells: 0, drops: [], crowd: 0 },
-    stats: { frames: 0, deaths: 0, finished: 0, killed: 0, fled: 0, hitsTaken: 0, robbed: 0, unseen: 0, lost: 0, felled: 0, spells: 0, purse: 0 },
+    buffer: null, blockHeld: false, aim: null, events: [], nextId: 1, checkpoint: { weapon, uses, wine, ward: RULES.wardHp, reserve: setup.reserve, lost: 0, others: 0, felled: 0, bag: [...bag], venom: 0, scar: 0, fury: 0, spells: 0, drops: [], crowd: 0 },
+    stats: { frames: 0, deaths: 0, finished: 0, killed: 0, fled: 0, hitsTaken: 0, robbed: 0, unseen: 0, lost: 0, others: 0, felled: 0, spells: 0, purse: 0 },
     lesson: null,
     spots: spotsOf({ level, setup }), marks: [], goals: {}, effort: {},
   };
@@ -117,7 +118,7 @@ function startEncounter(w: World): void {
   const base = e.x - LEAD;
   // Una oleada que llega sin moverse del sitio empieza donde haya acabado la cámara.
   const cam = e.wait && Math.abs(w.lockX - base) <= SLIDE ? w.lockX : base;
-  w.checkpoint = { weapon: w.weapon, uses: w.uses, wine: w.wine, ward: w.ward?.hp ?? 0, reserve: w.reserve + troop(w).length, lost: w.stats.lost, felled: w.stats.felled, bag: [...w.bag], venom: w.venom, scar: w.scar, fury: w.fury, spells: w.stats.spells, drops: w.drops.map((d) => ({ ...d })), crowd: w.crowd };
+  w.checkpoint = { weapon: w.weapon, uses: w.uses, wine: w.wine, ward: w.ward?.hp ?? 0, reserve: w.reserve + troop(w).length, lost: w.stats.lost, others: w.stats.others, felled: w.stats.felled, bag: [...w.bag], venom: w.venom, scar: w.scar, fury: w.fury, spells: w.stats.spells, drops: w.drops.map((d) => ({ ...d })), crowd: w.crowd };
   w.lockX = cam;
   w.arena = base;
   w.rally = w.hero.x;
@@ -220,6 +221,7 @@ export function retry(w: World): void {
   w.allies = w.allies.filter((f) => f.companion && !f.guest);
   w.reserve = w.checkpoint.reserve;
   w.stats.lost = w.checkpoint.lost;
+  w.stats.others = w.checkpoint.others;
   w.stats.felled = w.checkpoint.felled;
   for (const f of w.allies) { f.hp = f.maxHp; f.x = x - 80; f.engaged = 0; setState(f, 'idle'); }
   raise(w, x - 95);
@@ -253,6 +255,14 @@ export function grabTarget(w: World): Fighter | null {
     if (ahead < bestD) { best = f; bestD = ahead; }
   }
   return best;
+}
+
+/** Lo que hará la mano si se pulsa ahora: a quien se remata, se roba o se tambalea, primero; si no, lo que haya que abrir o apagar; y si no, a quien esté delante. */
+export function handAt(w: World): { foe: Fighter } | { chore: Chore } | null {
+  const foe = grabTarget(w);
+  const chore = choreAt(w);
+  if (chore && (!foe || (foe.aware && !canFinish(w, foe) && !KINDS[foe.kind].boss && foe.state !== 'stagger'))) return { chore };
+  return foe && { foe };
 }
 
 /** Por qué no se deja agarrar quien está al alcance de la mano; `null` si no hay nadie. */
@@ -405,7 +415,9 @@ function heroAct(w: World, input: Input): void {
           impact(w, 3, 2);
         } else {
           const why = refusal(w);
+          const hitch = why ? null : hitchAt(w);
           if (why) w.events.push({ type: 'refused', id: why.foe.id, why: why.why, x: why.foe.x, z: why.foe.z });
+          else if (hitch) w.events.push({ type: 'snag', id: h.id, why: hitch.why, x: hitch.at.x, z: hitch.at.z });
         }
         return;
       }
@@ -485,8 +497,8 @@ function heroAct(w: World, input: Input): void {
     if (a) {
       if (fresh && !input.block && (a === 'light' || a === 'heavy')) { spring(w, a); return; }
       w.rolled = 99;
-      // Con alguien a mano, la mano va a él; si no, a lo que haya que registrar o apagar.
-      if (a === 'grab' && !grabTarget(w) && choreAt(w)) { setState(h, 'toil'); return; }
+      const hand = a === 'grab' ? handAt(w) : null;
+      if (hand && 'chore' in hand) { setState(h, 'toil'); return; }
       if (a !== 'dodge' && input.x !== 0) h.facing = input.x > 0 ? 1 : -1;
       if (a !== 'dodge') takeAim(w, a, input);
       if (a === 'light' && shielded(w) && guarded) startAttack(w, h, 'bash');
@@ -699,7 +711,7 @@ function moveCamera(w: World): void {
 
 /** El rey da la orden siguiente; quien aguanta, aguanta aquí. */
 function command(w: World): void {
-  w.order = ORDERS[w.order];
+  w.order = NEXT_ORDER[w.order];
   w.rally = w.hero.x;
   w.events.push({ type: 'order', id: w.hero.id, x: w.hero.x, z: w.hero.z });
 }
@@ -784,6 +796,8 @@ export function step(w: World, input: Input): void {
   }
   if (w.allies.length) {
     separate(w.allies);
+    // Con el jefe vencido tienen que apartarse del todo, y ya saben hacia dónde.
+    if (w.phase !== 'choice') yieldTo(w);
     const open = w.foes.filter(isFighting);
     for (const f of w.allies) resolveAttack(w, f, open);
   }

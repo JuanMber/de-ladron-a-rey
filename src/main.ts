@@ -6,16 +6,17 @@ import { Sound } from './audio';
 import { flee, kingCampaign, newCampaign, nextStage, nodeOf, outcomeOf, settle, setupRaid, skipTo, stakes, startOf, take, veteranCampaign, type Campaign, type Realm, type Report, type TroopId } from './campaign/campaign';
 import { loadCampaign, saveCampaign } from './campaign/save';
 import { Controls } from './input';
+import { forPad, namesOf, PadReader, type Nav } from './pad';
 import { loadArt } from './render/art';
 import { FixedStep } from './loop';
-import { View } from './render/view';
+import { View, type ViewOptions } from './render/view';
 import { LEVELS, type LevelId } from './sim/levels';
 import { ITEMS, KINDS, RULES, WEAPONS } from './sim/tuning';
 import type { GoalId, Hurt, Order, World } from './sim/types';
 import { practising, showing, skipLessons } from './sim/lessons';
-import { troop } from './sim/allies';
+import { forces } from './sim/allies';
 import { isFighting } from './sim/fighter';
-import { canFinish, canSpare, createWorld, grabTarget, isDrunk, NO_INPUT, retry, sparedCount, step } from './sim/world';
+import { canFinish, canSpare, createWorld, grabTarget, isDrunk, NEXT_ORDER, NO_INPUT, retry, sparedCount, step, VIEW_W } from './sim/world';
 import { faceOf, heroFace, iconThumb, itemThumb, weaponThumb } from './render/thumbs';
 import { MapScreen, showSpoils } from './ui/campaign';
 import { pic } from './ui/cards';
@@ -27,7 +28,8 @@ import { isAsleep } from './sim/goals';
 import { Turns } from './turns';
 import { KILL, SPARE, TurnPanel } from './ui/turnPanel';
 import { buildPanel, loadTuning } from './ui/panel';
-import { buildScreen, loadScreen } from './ui/screen';
+import { buildScreen, buildVolume, loadScreen, saveScreen } from './ui/screen';
+import { moveFocus, seen } from './ui/padNav';
 import { bindTouch } from './ui/touch';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
@@ -45,7 +47,7 @@ const tuning = loadTuning(tinkering);
 const byTurns = new URLSearchParams(location.search).has('turnos');
 let turnPanel: TurnPanel | null = null;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const viewOpts = { calm, grabLabel: '[I]', screen: loadScreen(calm) };
+const viewOpts: ViewOptions = { calm, grabLabel: 'I', screen: loadScreen(calm), covers: [], crop: 0, pads: 0 };
 
 let campaign: Campaign | null = loadCampaign();
 /** Con `?pelea=4`, quien prueba el juego en otro navegador sigue por donde iba. */
@@ -55,7 +57,15 @@ let world: World = createWorld(1, tuning);
 world.hero.x = 640; // En el título, el héroe posa a la derecha del texto.
 let mode: Mode = 'title';
 let touching = false;
+/** Con el mando en las manos, los consejos nombran sus botones. */
+let padNames: ReturnType<typeof namesOf> | null = null;
+const padReader = new PadReader();
+/** Cuándo se tocó el mando por última vez: quien cae machacando un botón no se levanta sin querer. */
+let padTouched = -Infinity;
 let hintLeft = 0;
+/** El consejo ha cambiado de texto o de sitio desde que se midió. */
+let hintMoved = true;
+let hintOn = false;
 /** Ya se ha dado el consejo del tramo de sigilo. */
 let sneakTold = true;
 let wineTold = false;
@@ -84,17 +94,88 @@ let dozeTold = false;
 let view: View;
 let map: MapScreen;
 
-function useTouch(): void {
-  if (touching) return;
-  touching = true;
-  viewOpts.grabLabel = '';
-  document.body.classList.add('touching');
-  $('touch').hidden = !inRaid() || byTurns;
+type Device = 'keys' | 'touch' | 'pad';
+const KEY_NAMES = { grab: 'I', block: 'L', order: 'O', item: 'E', start: 'Intro' } as const;
+const keyName = (k: keyof typeof KEY_NAMES): string => (padNames ?? KEY_NAMES)[k];
+/** Un consejo dicho para lo que se tiene en las manos. */
+const named = (text: string): string => (padNames ? forPad(text, padNames) : text);
+
+/** Cambia de manos en cuanto se toca otra cosa: rótulos, consejos y botones de la pantalla. */
+function hold(device: Device, padId = ''): void {
+  const names = device === 'pad' ? namesOf(padId) : null;
+  if (touching === (device === 'touch') && padNames === names) return;
+  touching = device === 'touch';
+  padNames = names;
+  viewOpts.grabLabel = touching ? 'Agarrar' : keyName('grab');
+  document.body.classList.toggle('touching', touching);
+  document.body.classList.toggle('padding', names !== null);
+  for (const k of document.querySelectorAll<HTMLElement>('kbd[data-key]')) k.textContent = keyName(k.dataset.key as keyof typeof KEY_NAMES);
+  $('keys').hidden = names !== null;
+  $('touch').hidden = !touching || !inRaid() || byTurns;
+  if (mode === 'paused') fillPause();
+  hintMoved = true;
+}
+const useTouch = (): void => hold('touch');
+
+/** El mando: en la pelea, sus botones; fuera, el foco de un botón a otro. */
+function readPad(): void {
+  if (!navigator.getGamepads) return;
+  let pad: Gamepad | null = null;
+  try { pad = navigator.getGamepads().find((p) => p?.connected && p.buttons.length > 3) ?? null; } catch { return; /* un marco sin permiso para mandos */ }
+  if (!pad || !document.hasFocus()) { padReader.reset(); controls.setPad(0, 0, false, []); return; }
+  const s = padReader.read(pad);
+  const calmFor = performance.now() - padTouched;
+  if (s.busy) { padTouched = performance.now(); hold('pad', pad.id); }
+  if (byTurns && mode === 'play') return;
+  const layer = !$('look').hidden ? $('look') : mode === 'paused' ? $('paused') : inRaid() && !$('fallen').hidden ? $('fallen') : mode === 'title' ? $('title') : mode === 'play' ? null : $('game');
+  if (!layer) {
+    if (s.nav.includes('start')) { if (practising(world)) skipSchool(); else setMode('paused'); return; }
+    controls.setPad(s.x, s.z, s.block, s.pressed);
+    return;
+  }
+  controls.setPad(0, 0, false, []);
+  if (s.scroll) (layer === $('game') ? layer.querySelector<HTMLElement>('#spoils:not([hidden]), #panel .scroll') : layer)?.scrollBy(0, s.scroll * 14);
+  for (const n of s.nav) steer(layer, n, calmFor);
+}
+
+/** Una orden del mando en un menú. */
+function steer(layer: HTMLElement, n: Nav, calmFor: number): void {
+  if (n === 'up' || n === 'down' || n === 'left' || n === 'right') { moveFocus(layer, n); return; }
+  if (n === 'prev' || n === 'next') {
+    const tabs = mode === 'map' ? [...document.querySelectorAll<HTMLElement>('#panel [data-tab]')] : [];
+    const at = tabs.findIndex((t) => t.getAttribute('aria-pressed') === 'true');
+    tabs[(at + (n === 'next' ? 1 : tabs.length - 1)) % tabs.length]?.click();
+    return;
+  }
+  if (n === 'back' || (n === 'start' && mode === 'paused')) { if (layer.id === 'look') showLook(false); else if (mode === 'paused') setMode('play'); return; }
+  const on = document.activeElement as HTMLElement | null;
+  const go = [...layer.querySelectorAll<HTMLElement>('button.go:not(:disabled)')].find(seen);
+  if (n === 'start') { if (layer.id !== 'look') go?.click(); return; }
+  if (layer.id === 'fallen' && calmFor < 900) return;
+  if (on?.matches('button, summary, input') && layer.contains(on)) on.click(); else moveFocus(layer, 'down');
+}
+
+/** Pone o quita la escena de lado a lado. El trabajo lo hace la hoja de estilo, y solo si la pantalla es más ancha que la escena. */
+function fillScreen(): void {
+  const { fill } = viewOpts.screen;
+  document.body.classList.toggle('filled', fill && !byTurns);
+  // Sin esto, los móviles con muesca dejan una franja vacía a cada lado.
+  $<HTMLMetaElement>('viewport').content = `width=device-width, initial-scale=1${fill ? ', viewport-fit=cover' : ''}`;
+  $('btn-full').setAttribute('aria-pressed', String(document.fullscreenEnabled ? document.fullscreenElement !== null : fill));
+}
+
+/** Pantalla completa de verdad, sin barras; en el móvil, además, tumbada. */
+async function goFull(): Promise<void> {
+  await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+  // Bloquear el giro solo existe en algunos móviles.
+  const turn = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
+  if (touching) await turn.lock?.('landscape').catch(() => { /* se gira a mano */ });
 }
 
 const inRaid = (): boolean => mode === 'play' || mode === 'paused';
 
 function setMode(next: Mode): void {
+  hintMoved = true;
   mode = next;
   document.body.dataset.mode = next;
   controls.releaseAll();
@@ -113,13 +194,21 @@ function setMode(next: Mode): void {
   $('touch').hidden = !touching || !inRaid() || byTurns;
   if (!inRaid()) { $('fallen').hidden = true; $('choice').hidden = true; $('tune').hidden = true; }
   sound.pause(next === 'paused');
-  if (next === 'paused') { $('aims').innerHTML = goalList(true); $('moves').innerHTML = moveList(world, touching); $('rings').textContent = `${RINGS}.`; $('tips').innerHTML = tipList(world, touching); showTips(false); $('btn-skip2').hidden = !world.lesson; }
+  if (next === 'paused') { fillPause(); showTips(false); $('btn-skip2').hidden = !world.lesson; }
   if (next === 'paused') $('btn-resume').focus({ preventScroll: true });
   else if (next === 'play') (document.activeElement as HTMLElement | null)?.blur();
   if (turnPanel) {
     turnPanel.hidden = next !== 'play';
     if (next === 'play') { turnPanel.refresh(); turnPanel.focus(); }
   }
+}
+
+/** Lo que se lee en pausa, dicho para lo que se tiene en las manos. */
+function fillPause(): void {
+  $('aims').innerHTML = named(goalList(true));
+  $('moves').innerHTML = named(moveList(world, touching));
+  $('rings').textContent = `${RINGS}.`;
+  $('tips').innerHTML = named(tipList(world, touching));
 }
 
 function store(c: Campaign): void {
@@ -239,6 +328,8 @@ function showLook(on: boolean): void {
   // Lo de debajo ni se toca ni se recorre con el tabulador.
   $('game').inert = on;
   if (on) $('look').scrollTop = 0;
+  // En pausa no suena nada, pero para elegir un volumen hay que oírlo.
+  if (mode === 'paused') sound.pause(!on);
   $(on ? 'btn-look-ok' : mode === 'paused' ? 'btn-look2' : 'btn-look').focus({ preventScroll: true });
 }
 
@@ -259,11 +350,27 @@ function coach(): void {
   say(lessonText(l, touching), 12);
 }
 
-function say(text: string, frames = 330, good = false): void {
-  if (!text) return;
+function say(words: string, frames = 330, good = false): void {
+  if (!words) return;
+  const text = named(words);
   $('hint').classList.toggle('good', good);
-  $('hint').textContent = text;
+  if ($('hint').textContent !== text) { $('hint').textContent = text; hintMoved = true; }
   hintLeft = frames;
+}
+
+/** Dónde caen el consejo y los objetivos, para que ningún rótulo de la escena quede debajo. Solo se mide cuando han podido moverse. */
+function measureHint(): void {
+  const on = hintLeft > 0 && ['fight', 'prowl', 'walk'].includes(world.phase);
+  $('hint').classList.toggle('on', on);
+  if (!hintMoved && on === hintOn) return;
+  hintOn = on;
+  hintMoved = false;
+  const stage = $('screen').getBoundingClientRect();
+  const k = VIEW_W / stage.width;
+  const pads = $('pads').getBoundingClientRect();
+  viewOpts.pads = pads.width && pads.top < stage.bottom ? Math.max(0, stage.right - pads.left) * k : 0;
+  viewOpts.covers = [...(on ? ['hint'] : []), 'goals'].map((id) => $(id).getBoundingClientRect()).filter((r) => r.width > 0 && r.top < stage.bottom)
+    .map((r) => ({ left: (r.left - stage.left) * k, right: (r.right - stage.left) * k, bottom: (r.bottom - stage.top) * k }));
 }
 
 function advance(): void {
@@ -376,7 +483,7 @@ function refreshBag(): void {
   bagShown = now;
   const [first, second] = world.bag;
   $('bag').hidden = !first && !world.venom;
-  $('bag').innerHTML = (first ? `<span class="slot">${pic(itemThumb(first))}<span>${ITEMS[first].short}</span><kbd>E</kbd></span>` : '')
+  $('bag').innerHTML = (first ? `<span class="slot">${pic(itemThumb(first))}<span>${ITEMS[first].short}</span><kbd data-key="item">${keyName('item')}</kbd></span>` : '')
     + (second ? `<span class="slot next">${pic(itemThumb(second))}<span class="sr">${ITEMS[second].short}</span></span>` : '')
     + (world.venom ? `<span class="slot venom"><span>Hoja envenenada: ${world.venom}</span></span>` : '');
   itemPad.hidden = !first;
@@ -417,12 +524,17 @@ function refreshHud(): void {
   if (king) { setBar(heroFury, world.fury / 100); heroFury.classList.toggle('full', world.fury >= 100); }
   $('order').hidden = !king;
   if (king) {
-    const here = world.encounter >= (world.level.relief ?? 0);
-    const men = world.reserve + troop(world).length;
-    setText('order', !here ? 'Tu guardia aún no ha llegado' : men ? `${ORDERS[world.order]}. Hombres: ${men}` : 'No te quedan hombres');
+    const { up, reserve, lost, late } = forces(world);
+    const next = ORDERS[NEXT_ORDER[world.order]];
+    const some = up + reserve > 0;
+    const count = (n: number, one: string, many: string): string => `<span><b>${n}</b> ${n === 1 ? one : many}</span>`;
+    setSlot('order', [world.order, up, reserve, lost, late, world.phase === 'fight'].join('/'), () => (late ? '<span>Tu guardia aún no ha llegado</span>'
+      : `${some ? `<span class="now"><span class="sr">Orden: </span>${ORDERS[world.order]}</span><span class="next"><kbd data-key="order">${keyName('order')}</kbd><span class="sr">Siguiente orden: </span>${next}</span>` : '<span>No te quedan hombres</span>'}
+      <span class="men">${!some ? '' : up || world.phase === 'fight' ? count(up, 'en pie', 'en pie') + count(reserve, 'en reserva', 'en reserva') : count(reserve, 'de camino', 'de camino')}${lost ? count(lost, 'caído', 'caídos') : ''}</span>`));
+    setText('order-pad', late || !some ? 'Orden' : next);
   }
-  const list = goalList();
-  if (list !== goalsShown) { goalsShown = list; $('goals').innerHTML = list; }
+  const list = named(goalList());
+  if (list !== goalsShown) { goalsShown = list; $('goals').innerHTML = list; hintMoved = true; }
   // Decapitado, lo que hay que vencer es la cabeza.
   const chief = headOf(world) ?? world.foes.find((f) => KINDS[f.kind].boss && !f.illusion && isFighting(f));
   boss.hidden = !chief || world.phase !== 'fight';
@@ -431,7 +543,7 @@ function refreshHud(): void {
     setText('boss-name', KINDS[chief.kind].name);
     setBar(boss.querySelector('.bar')!, chief.hp / chief.maxHp);
   }
-  $('hint').classList.toggle('on', hintLeft > 0 && ['fight', 'prowl', 'walk'].includes(world.phase));
+  measureHint();
 
   const playing = mode === 'play';
   const fallen = playing && world.phase === 'dead' && fallShown();
@@ -442,7 +554,7 @@ function refreshHud(): void {
       const gates = world.level.id === 'shamar';
       setText('fallen-title', burnt ? (gates ? 'La puerta ha ardido' : 'El granero ha ardido') : 'Has caído');
       setText('fallen-text', burnt ? (gates ? 'Koth entra en Shamar antes que tú.' : 'Sin grano no hay invierno que aguante. Ni paga.') : lastBlow ? `Crom no ayuda a nadie. El último golpe: ${lastBlow.who ? `${lastBlow.who}, ` : ''}${HURTS[lastBlow.how].fell}.` : 'Crom no ayuda a nadie.');
-      setText('fallen-tip', fallenTip());
+      setText('fallen-tip', named(fallenTip()));
       setText('retry-word', burnt ? 'Intentarlo otra vez' : 'Levantarse');
       $('btn-retry').focus({ preventScroll: true });
     }
@@ -453,6 +565,7 @@ function refreshHud(): void {
 
 let last = 0;
 function frame(now: number): void {
+  if (mode !== 'loading') readPad();
   const ms = last ? now - last : 0;
   last = now;
   if (mode !== 'loading') sound.update({ stage: campaign?.stage ?? 'ladron', world: inRaid() ? world : null });
@@ -483,6 +596,7 @@ function confirmFirst(id: string, ask: string, act: () => void): void {
 function bind(): void {
   addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.isTrusted && !e.repeat) hold('keys');
     // Escribiendo una orden, las teclas son letras.
     if (e.target instanceof HTMLInputElement && e.target.type === 'text') return;
     if (e.code === 'Escape' || e.code === 'KeyP') {
@@ -513,6 +627,7 @@ function bind(): void {
   const leave = (): void => { controls.releaseAll(); if (byTurns) return; if (mode === 'play' && !over()) setMode('paused'); };
   addEventListener('blur', leave);
   addEventListener('pagehide', keep);
+  addEventListener('gamepaddisconnected', () => { if (padNames) { hold('keys'); leave(); } });
   // Un clic en cualquier botón suena, y despierta el sonido si el navegador lo había dormido.
   document.addEventListener('click', (e) => {
     if (!(e.target as HTMLElement).closest?.('button')) return;
@@ -533,7 +648,22 @@ function bind(): void {
   $('btn-look').addEventListener('click', () => showLook(true));
   $('btn-look2').addEventListener('click', () => showLook(true));
   $('btn-look-ok').addEventListener('click', () => showLook(false));
-  buildScreen($('look-options'), viewOpts.screen);
+  const mute = (m: boolean): void => { sound.unlock(); sound.setMuted(m); $('btn-sound').setAttribute('aria-pressed', String(!m)); paintSound(); };
+  const paintSound = buildVolume($('look-sound'), sound.volume, { mute, level: (c, k) => { sound.unlock(); sound.setLevel(c, k); }, done: (c) => sound.sample(c) });
+  $('btn-sound').setAttribute('aria-pressed', String(!sound.muted));
+  const paint = buildScreen($('look-options'), viewOpts.screen, fillScreen);
+  fillScreen();
+  const full = $('btn-full');
+  full.addEventListener('click', () => {
+    full.blur();
+    if (document.fullscreenEnabled) { void (document.fullscreenElement ? document.exitFullscreen() : goFull()).catch(() => { /* el navegador no quiso: se sigue igual */ }); return; }
+    // Donde no se pueden quitar las barras del navegador, al menos se llena lo que hay.
+    viewOpts.screen.fill = !viewOpts.screen.fill;
+    saveScreen(viewOpts.screen);
+    fillScreen();
+    paint();
+  });
+  document.addEventListener('fullscreenchange', fillScreen);
   $('btn-skip').addEventListener('click', () => { $('btn-skip').blur(); skipSchool(); turnPanel?.refresh(); });
   $('btn-skip2').addEventListener('click', () => { setMode('play'); skipSchool(); });
   confirmFirst('btn-flee', 'Pierdes el botín. ¿Huir?', leaveRaid);
@@ -549,8 +679,7 @@ function bind(): void {
   $('btn-pause').addEventListener('click', () => { if (!over()) setMode(mode === 'paused' ? 'play' : 'paused'); });
   $('btn-tune').addEventListener('click', () => { togglePanel(); $('btn-tune').blur(); });
   $('btn-sound').addEventListener('click', () => {
-    sound.setMuted(!sound.muted);
-    $('btn-sound').setAttribute('aria-pressed', String(!sound.muted));
+    mute(!sound.muted);
     $('btn-sound').blur();
   });
   $('btn-kill').addEventListener('click', () => { $('btn-kill').blur(); if (turnPanel) turnPanel.play(KILL); else controls.touchDown('grab'); });
@@ -570,7 +699,12 @@ function boot(): void {
   view = new View($<HTMLCanvasElement>('screen'), viewOpts);
   view.load('callejon');
   view.onLightning = () => { if (inRaid()) sound.thunder(); };
-  const fit = (): void => view.resize($('stage').clientWidth);
+  const fit = (): void => {
+    view.resize($('stage').clientWidth);
+    const canvas = $('screen').getBoundingClientRect();
+    viewOpts.crop = Math.max(0, $('stage').getBoundingClientRect().top - canvas.top) * VIEW_W / canvas.width;
+    hintMoved = true;
+  };
   new ResizeObserver(fit).observe($('stage'));
   fit();
   bind();

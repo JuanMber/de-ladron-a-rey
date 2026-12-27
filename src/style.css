@@ -134,6 +134,15 @@ h2 { font-weight: 700; font-size: clamp(28px, 8cqh, 64px); line-height: 1; }
 /* Borracho: el propio rótulo se tambalea. */
 #wine.drunk { color: #ff9a6a; border-color: #ff9a6a; animation: tipsy 2.4s ease-in-out infinite; }
 @keyframes tipsy { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg) translateY(1px); } }
+/* La orden que cumplen, en una placa; la que viene con O, al lado y apagada; debajo, las cuentas de la tropa. */
+#order { display: flex; flex-wrap: wrap; align-items: center; gap: max(.4cqh, 2px) max(.8cqw, 6px); }
+#order .now { padding: 1px 8px 2px; color: var(--ink-dark); background: var(--brass-lit); border-radius: 2px; font-weight: 700; text-shadow: none; }
+#order .next { display: inline-flex; align-items: center; gap: 5px; color: #dcc4a0; }
+#order kbd { line-height: 17px; font-size: 13px; min-width: 20px; padding: 0 5px; }
+.touching #order kbd { display: none; }
+.touching #order .next::before { content: 'Luego:'; font-weight: 400; }
+#order .men { flex-basis: 100%; display: flex; gap: max(1cqw, 9px); color: #dcc4a0; }
+#order .men b { font-weight: 700; color: #fff1d8; }
 #way, #order { font-weight: 600; font-size: clamp(13px, 2.7cqh, 18px); line-height: 1.1; text-shadow: 0 1px 4px #000, 0 0 3px #000; }
 #way { color: #dcc4a0; }
 #order { color: var(--brass-lit); }
@@ -242,6 +251,46 @@ h2 { font-weight: 700; font-size: clamp(28px, 8cqh, 64px); line-height: 1; }
 }
 #panel .scroll > * { flex: none; }
 #panel .foot { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 0 20px; }
+#panel .foot .row { flex-wrap: nowrap; gap: 8px; }
+#panel .foot .row > button { flex: 1; min-height: 50px; line-height: 1.05; }
+/* Lo que se elige va con el botón de entrar, nunca debajo. */
+.company { display: grid; gap: 7px; padding-top: 9px; border-top: 1px solid var(--seam); }
+#panel .company h3 { margin: 0; font-size: 19px; }
+#panel :is(.company, .chosen) p { font-size: 15px; line-height: 1.22; }
+#panel :is(.company, .chosen) p b { color: var(--ink); }
+#panel :is(.company, .chosen) .why { color: #ffb48a; }
+#panel .men { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+#panel .men b { color: var(--brass-lit); }
+#panel .men .gone b { color: var(--alarm); }
+.chosen { display: none; }
+.picks { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.pick { display: grid; justify-items: center; gap: 4px; height: auto; min-height: 44px; padding: 6px 3px 7px; font-size: 16px; line-height: 1.05; text-align: center; }
+.pick .pic { width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--bronze); background: #24140f; }
+.pick b { display: block; font-weight: 700; }
+#panel .pick small { font-size: 14px; line-height: 1.1; white-space: nowrap; }
+.pick.is-on { border-color: var(--brass-lit); background: var(--hide), linear-gradient(#5a3620, #3c2417); box-shadow: inset 0 0 0 1px var(--brass-lit), 0 0 12px rgba(240, 180, 90, .28); }
+#panel .pick.is-on small { color: var(--brass-lit); }
+.pick.is-off { cursor: not-allowed; background: rgba(0, 0, 0, .22); box-shadow: none; color: #d8c3a4; }
+.pick.is-off .pic { filter: grayscale(.9) brightness(.6); }
+/* Lo principal, en cartela de latón; lo demás, suelto y más bajo de tono. */
+.goals { display: grid; gap: 5px; }
+.goals.must { padding: 8px 10px 10px; background: linear-gradient(90deg, rgba(199, 154, 82, .2), rgba(199, 154, 82, .05)); border-left: 3px solid var(--brass); }
+#panel .goals h3 { margin: 0; font-size: 18px; }
+#panel .goals .aims { font-size: 17px; }
+#panel .goals.must .aims { font-weight: 600; }
+.goals.may { padding-left: 13px; }
+#panel .goals.may h3 { color: var(--dim); }
+#panel .goals.may .aims { color: var(--dim); font-size: 16px; }
+details > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; list-style: none; font-weight: 700; font-size: 18px; line-height: 1.1; color: var(--brass-lit); border-top: 1px solid var(--seam); }
+details > summary::-webkit-details-marker { display: none; }
+details > summary::before { content: ''; flex: none; width: 8px; height: 8px; margin: 0 3px 0 2px; border-right: 2.5px solid; border-bottom: 2.5px solid; transform: rotate(-45deg); }
+details[open] > summary::before { transform: rotate(45deg) translate(-2px, -2px); }
+details > summary:focus-visible { outline: 3px solid var(--brass-lit); outline-offset: -3px; }
+#panel summary small { display: inline-flex; gap: 10px; margin-left: auto; font-weight: 600; }
+summary i { font-style: normal; }
+summary i.good { color: #a5d48a; }
+summary i.bad { color: #ff8a62; }
+details > div { display: grid; gap: 10px; padding: 4px 0 8px; }
 #panel h2 { font-size: 30px; }
 #panel h3, #spoils h3 { margin: 6px 0 0; font-size: 20px; line-height: 1.1; color: var(--brass-lit); }
 #panel p { color: var(--dim); }
@@ -438,7 +487,10 @@ h2 { font-weight: 700; font-size: clamp(28px, 8cqh, 64px); line-height: 1; }
   .slot .pic { width: 28px; height: 28px; }
   #way, #order { position: absolute; top: calc(56.25vw + 104px); font-size: 15px; }
   #way { left: 18px; }
-  #order { left: 108px; }
+  #order { left: 118px; right: 18px; flex-wrap: nowrap; }
+  #order .men { flex-basis: auto; margin-left: auto; }
+  #order .men span { font-size: 0; }
+  #order .men b { font-size: 15px; }
   #goals { position: absolute; left: 18px; top: calc(56.25vw + 126px); width: calc(100vw - 36px); font-size: 15px; gap: 3px; }
   .touching .turn { display: block; }
   #tools { top: calc(56.25vw + 12px); right: 16px; left: 16px; }
@@ -509,8 +561,17 @@ h2 { font-weight: 700; font-size: clamp(28px, 8cqh, 64px); line-height: 1; }
   .card > .pic { width: 40px; height: 40px; padding: 2px; }
   #panel h2 { font-size: 21px; }
   #panel .scroll { gap: 6px; }
-  #panel .foot { flex-direction: row; }
-  #panel .foot button { flex: 1; min-height: 44px; line-height: 1.1; padding: 0 10px; }
+  #panel .foot { gap: 6px; }
+  #panel .foot .row > button { min-height: 44px; line-height: 1.1; padding: 0 10px; font-size: 17px; }
+  /* No sobra alto: con las caras basta, y lo que trae cada tropa se lee arriba. */
+  .company { padding-top: 6px; gap: 5px; }
+  #panel .company h3, .company p { display: none; }
+  .chosen { display: grid; gap: 4px; }
+  #panel .chosen .men { display: none; }
+  .pick { grid-template-columns: auto minmax(0, 1fr); gap: 4px; justify-items: start; align-items: center; padding: 3px; font-size: 14px; text-align: left; }
+  .pick .pic { width: 30px; height: 30px; }
+  #panel .pick small { font-size: 13px; }
+  .goals.must { padding: 5px 8px 6px; }
   #spoils .inner { gap: 6px; padding: 10px 16px; }
   #spoils h2 { font-size: 26px; }
   #spoils p, #spoils .news { font-size: 17px; line-height: 1.2; }
@@ -528,6 +589,32 @@ h2 { font-weight: 700; font-size: clamp(28px, 8cqh, 64px); line-height: 1; }
 .touching .keys, .touching #choice kbd, .touching #btn-retry kbd { display: none; }
 @media (max-aspect-ratio: 1/1) and (max-width: 760px) { .tally { gap: 0 14px; font-size: 14px; } .sheet > p { font-size: 15px; line-height: 1.2; } }
 @media (prefers-reduced-motion: reduce) { .bar i, #hint { transition: none; } #wine.drunk { animation: none; } }
+
+/* Llenar la pantalla: si es más ancha que la escena, la escena la ocupa entera y se recorta por arriba, que es cielo, y un poco de suelo. Los mandos táctiles quedan dentro. */
+@media (min-aspect-ratio: 16/9) {
+  .filled:not([data-mode=map]) :is(#stage, #deck) { width: min(100vw, 250vh); width: min(100vw, 250dvh); height: 100vh; height: 100dvh; aspect-ratio: auto; }
+  .filled:not([data-mode=map]) #screen { position: absolute; left: 0; width: 100cqw; height: 56.25cqw; top: calc((100cqh - 56.25cqw) * .82); }
+  .filled .hero { left: max(2cqw, env(safe-area-inset-left)); }
+  .filled #tools { right: max(18px, env(safe-area-inset-right)); }
+  .filled[data-mode=map] #tools { right: auto; left: max(10px, env(safe-area-inset-left)); }
+  .filled .sheet { padding-left: max(6cqw, env(safe-area-inset-left)); padding-right: max(6cqw, env(safe-area-inset-right)); }
+  .filled #panel { padding-right: env(safe-area-inset-right); }
+  .filled #look .inner { padding-left: max(20px, env(safe-area-inset-left)); padding-right: max(20px, env(safe-area-inset-right)); }
+  /* Con los mandos dentro, se ve a través de ellos y la vida del jefe cabe entre los dos. */
+  .filled.touching #stick { background: rgba(30, 20, 20, .34); }
+  .filled.touching #pads button:not(.on, [data-b=cry]) { background: rgba(30, 20, 20, .44); text-shadow: 0 1px 3px #000, 0 0 3px #000; }
+  .filled.touching .boss { left: calc(max(18px, env(safe-area-inset-left)) + 134px); right: calc(max(14px, env(safe-area-inset-right)) + 236px); width: auto; transform: none; }
+}
+#btn-full svg { display: block; width: 20px; height: 20px; }
+#btn-full[aria-pressed=true] { color: var(--brass-lit); }
+
+/* Con el mando, siempre se ve dónde se está. */
+.padding :is(button, summary, input):focus { outline: 3px solid var(--brass-lit); outline-offset: 2px; }
+#look h3 { margin: 18px 0 0; font-size: 21px; color: var(--brass-lit); }
+.slide span { display: flex; align-items: center; gap: 12px; }
+.slide input { width: min(300px, 46vw); height: 44px; margin: 0; accent-color: var(--ember); }
+.slide output { min-width: 3.2em; text-align: right; font-weight: 600; }
+.muted .slide { opacity: .55; }
 
 /* Por turnos: la escena arriba y, debajo, lo que ves en palabras y dónde escribir la orden. */
 .by-turns:is([data-mode=play], [data-mode=paused]) #game { place-items: start center; }

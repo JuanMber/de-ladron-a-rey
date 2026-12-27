@@ -357,6 +357,14 @@ export const CROWD = {
   shove: 2.2,
   /** Lo que se le respeta al héroe. */
   heroRoom: 44,
+  /** Los tuyos te dejan más sitio: a esta distancia pasan por detrás de ti, y nunca te tapan. */
+  allyRoom: 74,
+  behind: 16,
+  /** Cuánto se apartan de un enemigo al que no están pegando, y cuánto les cuesta ir a por quien ya tiene a otro de los tuyos. */
+  foeRoom: 0.85,
+  shared: 90,
+  /** Desde qué lado de su misma altura pega cada uno de los tuyos. */
+  lanes: [-10, 11, 0],
   /** Entre quienes esperan a un mismo lado: hacia atrás y en profundidad. */
   file: 72,
   lane: 34,

@@ -19,11 +19,17 @@ export function windingUp(w: World, f: Fighter): { k: number; red: boolean } | n
 /** Le ha llegado el turno y va a por ti. Quien ya estaba encima pasa directo a armar el golpe. */
 export const comingAt = (f: Fighter): boolean => !f.ally && !f.hidden && f.engaged > 0 && f.prey === 0 && isFighting(f) && !isGone(f);
 
+/** El azul del estandarte es el de los tuyos: los dorados y los rojos avisan de quien viene a por ti. */
+export const OURS = '132,178,214';
+
+/** En la pelea, a la misma altura tú te pintas delante: solo te tapa quien está claramente más cerca. */
+export const UPFRONT = 9;
+
 /** Cuánto tapan al héroe los que tiene delante, de 0 a 1. */
 export function covered(w: World): number {
   const h = w.hero;
   let k = 0;
-  for (const f of [...w.foes, ...w.allies]) if (!isGone(f) && !f.hidden && f.lift < 60 && f.z >= h.z) k = Math.max(k, 1 - Math.max(0, Math.abs(f.x - h.x) - 30) / 40);
+  for (const f of [...w.foes, ...w.allies]) if (!isGone(f) && !f.hidden && f.lift < 60 && f.state !== 'down' && f.z >= h.z + UPFRONT) k = Math.max(k, 1 - Math.max(0, Math.abs(f.x - h.x) - 30) / 40);
   return Math.min(1, k);
 }
 

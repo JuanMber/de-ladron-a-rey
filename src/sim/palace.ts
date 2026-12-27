@@ -35,6 +35,7 @@ export function seal(w: World): void {
 /** Uno de tu guardia, encerrado por no servir a otro. */
 export function rally(w: World, x: number, z = 14): Fighter {
   const f = recruit(w, 'guard', x, z, false);
+  f.sworn = true;
   w.events.push({ type: 'sworn', id: f.id, x, z });
   return f;
 }

@@ -3,6 +3,7 @@ import type { SimEvent, World } from '../sim/types';
 import { Bed } from './bed';
 import { Effects } from './effects';
 import { Mixer } from './mixer';
+import { CHANNELS, gainOf, loadVolume, saveVolume, type Channel, type Volume } from './volume';
 import { Music, type Cue, type Mood } from './music';
 
 /** Lo que el sonido necesita saber en cada fotograma. */
@@ -64,7 +65,8 @@ export class Sound {
   private ctx: AudioContext | null = null;
   private stage: Stage | null = null;
   private held = false;
-  muted = false;
+  readonly volume: Volume = loadVolume();
+  get muted(): boolean { return this.volume.muted; }
 
   unlock(): void {
     if (this.ctx) { if (!this.held && this.ctx.state !== 'running') void this.ctx.resume().catch(() => {}); return; }
@@ -74,14 +76,25 @@ export class Sound {
       if (session) session.type = 'playback';
       this.ctx = new AudioContext({ latencyHint: 'interactive' });
       this.stage = new Stage(this.ctx);
-      this.setMuted(this.muted);
+      this.stage.mix.volume(this.muted ? 0 : 1);
+      for (const { id } of CHANNELS) this.stage.mix.level(id, gainOf(this.volume[id]));
     } catch { this.ctx = null; this.stage = null; }
   }
 
   setMuted(m: boolean): void {
-    this.muted = m;
+    this.volume.muted = m;
     this.stage?.mix.volume(m ? 0 : 1);
+    saveVolume(this.volume);
   }
+
+  setLevel(c: Channel, v: number): void {
+    this.volume[c] = v;
+    this.stage?.mix.level(c, gainOf(v));
+    saveVolume(this.volume);
+  }
+
+  /** Una muestra, para oír cuánto es: la música ya suena sola. */
+  sample(c: Channel): void { if (c === 'fx') this.stage?.mix.play('acero', { vol: 0.7 }); else if (c === 'bed') this.stage?.mix.play('trueno', { vol: 0.6, bus: 'bed' }); }
 
   pause(on: boolean): void {
     this.held = on;

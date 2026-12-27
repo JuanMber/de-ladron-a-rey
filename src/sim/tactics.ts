@@ -144,9 +144,11 @@ export function waits(w: World, f: Fighter): boolean {
 /**
  * Quien se ha rendido no estorba: hacía de tapón fuera de la pantalla y dejaba la pelea sin acabar.
  * Cada cuerpo ocupa su sitio: ni se amontonan entre ellos ni se meten en el tuyo. Quien está pegando no se mueve; se aparta el otro. */
+const isSolid = (f: Fighter): boolean => !isGone(f) && f.state !== 'down' && f.state !== 'held' && f.state !== 'surrender' && f.mood !== 'flee' && f.aware && f.lift < 1 && !f.hidden && !KINDS[f.kind].still;
+const room = (f: Fighter): number => CROWD.room * KINDS[f.kind].scale * (KINDS[f.kind].beast ? 1.25 : 1);
+
 export function separate(bodies: Fighter[], hero: Fighter | null = null): void {
-  const solid = bodies.filter((f) => !isGone(f) && f.state !== 'down' && f.state !== 'held' && f.state !== 'surrender' && f.mood !== 'flee' && f.aware && f.lift < 1 && !f.hidden && !KINDS[f.kind].still);
-  const room = (f: Fighter): number => CROWD.room * KINDS[f.kind].scale * (KINDS[f.kind].beast ? 1.25 : 1);
+  const solid = bodies.filter(isSolid);
   for (const [i, a] of solid.entries()) {
     for (const b of solid.slice(i + 1)) {
       const [ga, gb] = [isFree(a), isFree(b)];
@@ -165,5 +167,29 @@ export function separate(bodies: Fighter[], hero: Fighter | null = null): void {
     if (!hero || hero.hp <= 0 || hero.lift > 1 || !isFree(a) || a.ally) continue;
     const dx = a.x - hero.x;
     if (Math.abs(dx) < CROWD.heroRoom && Math.abs(a.z - hero.z) < 20 && hero.state !== 'dodge') a.x += (dx >= 0 ? 1 : -1) * Math.min(CROWD.shove, (CROWD.heroRoom - Math.abs(dx)) * 0.15);
+  }
+}
+
+/**
+ * Los tuyos no se meten encima de nadie: ceden ante el enemigo y ante ti, y a tu altura pasan por detrás, donde no te tapan.
+ * Solo se mueven ellos: ni tu paso ni el reparto de los enemigos cambian.
+ */
+export function yieldTo(w: World): void {
+  const h = w.hero;
+  const foes = w.foes.filter(isSolid);
+  for (const a of w.allies) {
+    // El arquero necesita su línea de tiro, y ya se aparta solo.
+    if (!isSolid(a) || !isFree(a) || a.leaves !== undefined || ATTACKS[KINDS[a.kind].attacks[0]!].ranged) continue;
+    for (const f of foes) {
+      const dx = a.x - f.x;
+      const wide = (room(a) + room(f)) * CROWD.foeRoom;
+      if (Math.abs(dx) >= wide || Math.abs(a.z - f.z) >= CROWD.depth * 0.6) continue;
+      a.x += (dx >= 0 ? 1 : -1) * Math.min(CROWD.shove, (wide - Math.abs(dx)) * CROWD.spread);
+    }
+    const dx = a.x - h.x;
+    if (h.hp <= 0 || h.lift > 1 || Math.abs(dx) >= CROWD.allyRoom || a.z < h.z - CROWD.behind) continue;
+    // Con sitio detrás, da un paso al fondo; pegado a la pared, se abre a un lado.
+    if (h.z > CROWD.behind) a.z = Math.max(0, a.z - 1.6);
+    a.x += (dx >= 0 ? 1 : -1) * Math.min(CROWD.shove, (CROWD.allyRoom - Math.abs(dx)) * (h.z > CROWD.behind ? 0.05 : 0.12));
   }
 }

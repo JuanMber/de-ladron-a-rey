@@ -2,7 +2,7 @@ import type { LevelId } from '../sim/levels';
 import { ATTACKS, FEEL, RULES, KINDS, TELL } from '../sim/tuning';
 import { isFighting, isGone, shielded, timing } from '../sim/fighter';
 import type { Fighter, Kind, SimEvent, World } from '../sim/types';
-import { canFinish, grabTarget, heldFoe, isDrunk, VIEW_W } from '../sim/world';
+import { canFinish, grabTarget, handAt, heldFoe, isDrunk, VIEW_W } from '../sim/world';
 import { Effects } from './fx';
 import { drawWolf } from './wolf';
 import { joints, weaponLength, type FigureState } from './figure';
@@ -19,13 +19,13 @@ import { Bench, castShade, type Cutout, litBy, smear, streak } from './light';
 import { Lens } from './lens';
 import { detail, FONT, INK, LIGHT, MOODS, Pace, type Screen, SHADE } from './look';
 import { sweep } from './brush';
-import { drawBehind, drawRings, drawSting, drawWound, covered, drawYou, maskedThreat, windingUp } from './crowd';
+import { drawBehind, drawRings, drawSting, drawWound, covered, drawYou, maskedThreat, windingUp, OURS, UPFRONT } from './crowd';
 import { drawAims, drawHazards, drawShots } from './hazards';
 import { drawTurn, drawWatch } from './watch';
-import { choreAt, inShade, lockedAt } from '../sim/chores';
+import { choreAt, inShade } from '../sim/chores';
 import { hasKeys, marked } from '../sim/goals';
 import { tips } from '../sim/river';
-import { choreWord, drawBanner, drawBoulder, drawErrand, drawGaps, drawPointer, drawSorcery, drawSpots, drawToil, drawTorchMark } from './chores';
+import { choreWord, hitchWord, drawBanner, drawBoulder, drawErrand, drawGaps, drawPointer, drawSorcery, drawSpots, drawToil, drawTorchMark } from './chores';
 import { drawDrop } from './items';
 import { drawGate, drawGatePost } from './siege';
 import { gateKeep } from './crown';
@@ -67,7 +67,17 @@ interface Anim {
   landed: boolean;
 }
 
-export interface ViewOptions { calm: boolean; grabLabel: string; screen: Screen }
+export interface ViewOptions {
+  calm: boolean;
+  grabLabel: string;
+  screen: Screen;
+  /** Lo que ocupan el consejo y el marcador, en píxeles de la escena: los rótulos no se escriben debajo. */
+  covers: readonly { left: number; right: number; bottom: number }[];
+  /** Lo que se recorta por arriba al llenar la pantalla. */
+  crop: number;
+  /** Lo que tapan a la derecha los botones táctiles. */
+  pads: number;
+}
 
 export class View {
   private readonly ctx: CanvasRenderingContext2D;
@@ -87,6 +97,7 @@ export class View {
   private tipsy = 0;
   /** Lo que les queda a los tuyos del grito. */
   private heart = 0;
+  private war = false;
   private flash = 0;
   /** Rótulos ya puestos en este fotograma. */
   private readonly taken: { x: number; y: number; half: number }[] = [];
@@ -267,6 +278,7 @@ export class View {
     const near = this.lens.zoom(camX);
     if (intense && near.k > 0.001) { ctx.translate(near.x, GROUND + 40); ctx.scale(1 + near.k, 1 + near.k); ctx.translate(-near.x, -GROUND - 40); }
     this.heart = w.heart;
+    this.war = w.phase === 'fight';
     this.scene.draw(ctx, camX, this.time, this.flash, w.crowd / 100, (spot) => marked(w, spot));
     this.fx.drawGround(ctx, camX);
     if (w.ward) drawKeep(ctx, w.level.id === 'shamar' ? gateKeep() : barnKeep(), w.ward, camX, this.opts.calm ? 0 : this.time, w.phase === 'fight' && !choreAt(w));
@@ -305,12 +317,13 @@ export class View {
     this.bars(w, all);
     for (const f of all) this.marker(w, f);
     const word = w.phase === 'dead' ? '' : choreWord(w);
-    if (word) this.label(`${this.opts.grabLabel}  ${word}`, w.hero.x - camX, this.top(w.hero) - 14, INK.gold, 22);
-    else if (word === '' && w.phase !== 'dead' && lockedAt(w)) this.label('Cerrado: hacen falta las llaves', w.hero.x - camX, this.top(w.hero) - 14, '#b9c0cc', 20);
+    const hitch = word || w.phase === 'dead' ? '' : hitchWord(w);
+    if (word) this.label(this.key(word), w.hero.x - camX, this.top(w.hero) - 14, INK.gold, 22);
+    else if (hitch) this.label(hitch, w.hero.x - camX, this.top(w.hero) - 14, '#cfc3b2', 18);
     if (w.hero.state === 'toil') drawToil(ctx, w, this.top(w.hero) + 40);
     if (gated) drawGatePost(ctx, camX);
     this.scene.front(ctx, camX, this.time);
-    if (w.ward) drawPointer(ctx, w, w.level.id === 'shamar' ? 'Puerta' : 'Granero', this.opts.calm ? 0 : this.time);
+    if (w.ward) drawPointer(ctx, w, w.level.id === 'shamar' ? 'Puerta' : 'Granero', this.opts.calm ? 0 : this.time, this.opts.crop ? this.opts.crop + 104 : undefined);
     if (w.phase === 'fight' || w.phase === 'dead') drawSting(ctx, this.fx.sting.side, this.fx.sting.k, VIEW_H);
     if (w.phase === 'walk' && !w.level.encounters[w.encounter]?.wait && w.encounter > 0 && w.phaseT > 60) this.goArrow();
   }
@@ -407,8 +420,8 @@ export class View {
     ctx.beginPath();
     ctx.ellipse(x, y, rx, ry, 0, 0, 7);
     if (!detail.fine) { ctx.fillStyle = 'rgba(6,4,7,.55)'; ctx.fill(); }
-    // Un aro cálido a los pies distingue a los tuyos en el barullo.
-    if (f.ally && !lying) { ctx.strokeStyle = 'rgba(255,196,110,.75)'; ctx.lineWidth = 2.5; ctx.stroke(); if (this.heart > 0) glow(ctx, f.x - camX, GROUND + f.z - 6, 150 * s, 70 * s, 0.55 * Math.min(1, this.heart / 60)); }
+    // Un aro azul a los pies distingue a los tuyos en el barullo; en calma, apenas se nota.
+    if (f.ally && !lying) { ctx.strokeStyle = `rgba(${OURS},${this.war ? 0.8 : 0.35})`; ctx.lineWidth = this.war ? 2.5 : 2; ctx.stroke(); if (this.heart > 0) glow(ctx, f.x - camX, GROUND + f.z - 6, 150 * s, 70 * s, 0.55 * Math.min(1, this.heart / 60)); }
   }
 
   /** Con `ghost`, solo una transparencia por encima de lo ya pintado. */
@@ -479,7 +492,7 @@ export class View {
       put.push({ x, y });
       ctx.fillStyle = 'rgba(10,7,10,.8)';
       ctx.fillRect(x - 27, y - 2, 54, 7);
-      ctx.fillStyle = f.ally ? INK.brass : canFinish(w, f) && !KINDS[f.kind].beast ? '#e8a24e' : '#a3231b';
+      ctx.fillStyle = f.ally ? `rgb(${OURS})` : canFinish(w, f) && !KINDS[f.kind].beast ? '#e8a24e' : '#a3231b';
       ctx.fillRect(x - 25, y, 50 * Math.max(0, f.hp / f.maxHp), 3);
       this.taken.push({ x, y: y + 4, half: 27 });
     }
@@ -491,25 +504,32 @@ export class View {
     const top = this.top(f);
     ctx.textAlign = 'center';
     if (!f.aware && !isGone(f)) { if (f.dozes) this.snore(x + f.facing * 16, top + 34, f.id); this.eye(x, top - 6, f.suspicion); drawTurn(ctx, f, x, top - 30); }
-    if (w.ward && KINDS[f.kind].arson && w.phase === 'fight' && isFighting(f) && !isGone(f)) drawTorchMark(ctx, x, top - 4, this.time + f.id);
+    if (w.ward && KINDS[f.kind].arson && w.phase === 'fight' && isFighting(f) && !isGone(f)) { drawTorchMark(ctx, x, top - 4 - (f.sinceHit < 150 ? 12 : 0), this.time + f.id); this.taken.push({ x, y: top - 14, half: 16 }); }
+    // Los avisos van encima de la barra de vida, no sobre ella.
+    const sign = top - (f.sinceHit < 150 && f.aware && !KINDS[f.kind].boss ? 14 : 0);
     const word = this.fx.words.find((q) => q.id === f.id);
-    if (!word && w.phase === 'fight' && isFighting(f) && !isGone(f) && (f.calls || (f.runs && !w.ward))) drawErrand(ctx, x, top - 6, f.calls ? 'cuerno' : 'aviso', this.time);
-    if (!word && f.keys && !isGone(f) && !hasKeys(w)) drawErrand(ctx, x, top - (f.aware ? 6 : 26), 'llaves', this.time);
+    if (!word && w.phase === 'fight' && isFighting(f) && !isGone(f) && (f.calls || (f.runs && !w.ward))) { drawErrand(ctx, x, sign - 6, f.calls ? 'cuerno' : 'aviso', this.time); this.taken.push({ x, y: sign - 14, half: 18 }); }
+    if (!word && f.keys && !isGone(f) && !hasKeys(w)) drawErrand(ctx, x, sign - (f.aware ? 6 : 26), 'llaves', this.time);
     if (word) {
       ctx.globalAlpha = Math.min(1, word.life / 25);
       this.label(word.text, x, top - 12 - (95 - word.life) * 0.12, word.color, word.size ?? 21);
       ctx.globalAlpha = 1;
     }
     const held = heldFoe(w);
-    if (held === f && w.hero.state === 'grab') this.label(`${this.opts.grabLabel}  ${tips(w, f) ? 'Al río' : canFinish(w, f) ? 'Rematar' : 'Lanzar'}`, x, top - 34, INK.gold, 22);
+    if (held === f && w.hero.state === 'grab') this.label(this.key(tips(w, f) ? 'Al río' : canFinish(w, f) ? 'Rematar' : 'Lanzar'), x, top - 34, INK.gold, 22);
     // El jefe es más alto y el consejo le queda encima: su rótulo va sobre quien roba.
     else if (!held && !f.aware && grabTarget(w) === f) {
-      if (KINDS[f.kind].boss) this.label(`${this.opts.grabLabel}  Quitarle la bolsa`, w.hero.x - w.camX - 70, this.top(w.hero) - 12, INK.gold, 22);
-      else this.label(`${this.opts.grabLabel}  Robar`, x, top - 34, INK.gold, 22);
+      if (KINDS[f.kind].boss) this.label(this.key('Quitarle la bolsa'), w.hero.x - w.camX - 70, this.top(w.hero) - 12, INK.gold, 22);
+      else this.label(this.key('Robar'), x, top - 34, INK.gold, 22);
     }
     // Al jefe que se tambalea también se le echa mano: dura un instante, así que se avisa.
-    else if (!held && w.phase === 'fight' && grabTarget(w) === f && (canFinish(w, f) || KINDS[f.kind].boss)) this.label(`${this.opts.grabLabel}  Agarrar`, x, top - 34, INK.gold, 22);
+    else if (!held && w.phase === 'fight' && this.grabs(w) === f && (canFinish(w, f) || KINDS[f.kind].boss || choreAt(w))) this.label(this.key('Agarrar'), x, top - 34, INK.gold, 22);
   }
+
+  /** «I: Rematar». En pantalla táctil, con el nombre del botón. */
+  private key(word: string): string { return word === this.opts.grabLabel ? word : `${this.opts.grabLabel}: ${word}`; }
+  /** A quién se agarraría: nadie, si la mano va a otra cosa. */
+  private grabs(w: World): Fighter | null { const hand = handAt(w); return hand && 'foe' in hand ? hand.foe : null; }
 
   private label(text: string, x: number, y: number, color: string, size: number): void {
     const { ctx } = this;
@@ -517,7 +537,15 @@ export class View {
     // Entero dentro de la pantalla y sin pisar otro rótulo: si no cabe, sube un renglón.
     const half = ctx.measureText(text).width / 2 + 6;
     x = Math.min(VIEW_W - half - 6, Math.max(half + 6, x));
-    for (let i = 0; i < 6 && this.taken.some((q) => Math.abs(q.x - x) < q.half + half && Math.abs(q.y - y) < size); i++) y -= size + 1;
+    const roof = Math.max(this.opts.crop, ...this.opts.covers.filter((b) => x + half > b.left && x - half < b.right).map((b) => b.bottom)) + size;
+    const clash = (): boolean => this.taken.some((q) => Math.abs(q.x - x) < q.half + half && Math.abs(q.y - y) < size);
+    let by = -(size + 1);
+    // Tapado no se lee nada: se baja, y desde ahí se busca hueco hacia abajo.
+    if (y < roof) { y = roof; by = size + 1; }
+    for (let i = 0; i < 6 && clash(); i++) {
+      if (y + by < roof) { y = roof; by = size + 1; if (!clash()) break; }
+      y += by;
+    }
     this.taken.push({ x, y, half });
     ctx.lineWidth = 5;
     ctx.lineJoin = 'round';
@@ -561,7 +589,7 @@ export class View {
     const { ctx } = this;
     const push = Math.abs(Math.sin(this.time * 3)) * 10;
     ctx.save();
-    ctx.translate(880 + push, 250);
+    ctx.translate(880 - this.opts.pads + push, 250);
     ctx.fillStyle = '#f0b468';
     ctx.strokeStyle = 'rgba(12,8,10,.8)';
     ctx.lineWidth = 5;
@@ -605,8 +633,10 @@ const everyone = (w: World): Fighter[] => [w.hero, ...w.allies, ...w.foes];
 const isLying = (f: Fighter): boolean => f.state === 'dead' || f.state === 'finished' || f.state === 'out';
 /** El tajo de Conan se ve cruzar por delante de quien lo recibe. La estocada, no: lo atraviesa. */
 const over = (w: World, f: Fighter): number => {
-  if (f.kind !== 'hero' || f.state !== 'attack' || (f.attack === 'light' && f.swing === 2)) return 0;
-  return f.t >= timing(w, f, f.attack!).windup - FEEL.lead.hero ? RULES.heroDepth : 0;
+  if (f.kind !== 'hero') return 0;
+  const front = w.phase === 'fight' ? UPFRONT : 0;
+  if (f.state !== 'attack' || (f.attack === 'light' && f.swing === 2)) return front;
+  return f.t >= timing(w, f, f.attack!).windup - FEEL.lead.hero ? RULES.heroDepth : front;
 };
 const isOld = (f: Fighter): boolean => isLying(f) && f.t > 60;
 /** Los caídos se pintan debajo de los que siguen en pie. */

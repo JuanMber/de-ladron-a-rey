@@ -1,5 +1,5 @@
 import { RULES } from './tuning';
-import type { Chore, Spot, World } from './types';
+import type { Chore, Snag, Spot, World } from './types';
 import { DEPTH, isGone, random } from './fighter';
 import { hasKeys, holdsLine, isStashed, mark, marked } from './goals';
 import { regear, release } from './jail';
@@ -14,7 +14,9 @@ export const spotsOf = ({ level, setup }: Pick<World, 'level' | 'setup'>): Spot[
 
 /** Lo que hay que abrir y aún no se puede. */
 export const isLocked = (w: World, s: Spot): boolean => (s.kind === 'cell' || s.kind === 'gear') && !hasKeys(w);
-const isBeside = (w: World, s: Spot): boolean => !marked(w, s.id) && Math.abs(s.x - w.hero.x) < 62 && Math.abs(s.z - w.hero.z) < 44;
+/** Hasta dónde llega la mano, y desde dónde ya se ve lo que hay. */
+const HAND = { x: 62, z: 44, sees: 150 } as const;
+const isBeside = (w: World, s: Spot): boolean => !marked(w, s.id) && Math.abs(s.x - w.hero.x) < HAND.x && Math.abs(s.z - w.hero.z) < HAND.z;
 /** Lo que también se hace con enemigos delante. */
 const HOT: readonly Spot['kind'][] = ['fire', 'heart', 'engine', 'stair', 'armour', 'grave', 'loyal', 'mirror'];
 /** Se puede hacer ahora: en calma, casi todo; en plena pelea, solo lo que urge y es de ella. */
@@ -25,9 +27,6 @@ export function isReady(w: World, s: Spot): boolean {
   if (w.phase === 'fight') return now && HOT.includes(s.kind);
   return (w.phase === 'walk' || w.phase === 'prowl') && (s.when !== 'after' || s.of < w.encounter);
 }
-/** Una celda a mano, y tú sin llaves. */
-export const lockedAt = (w: World): boolean => (w.phase === 'walk' || w.phase === 'prowl') && w.spots.some((s) => isLocked(w, s) && isBeside(w, s));
-
 /** Lo que tiene a mano el héroe, si es que hay algo. */
 export function choreAt(w: World): Chore | null {
   const h = w.hero;
@@ -35,6 +34,28 @@ export function choreAt(w: World): Chore | null {
   if (ward && ward.fire > 0 && ward.hp > 0 && (w.phase === 'fight' || w.phase === 'walk') && Math.abs(h.x - ward.x) < RULES.douseReach && h.z < RULES.douseDepth) return { id: 'fuego', x: ward.x, z: ward.z, need: RULES.douseFor };
   // En plena pelea no se está para registrar nada, pero un fuego se apaga y el Corazón se arranca.
   return w.spots.find((s) => isBeside(w, s) && isReady(w, s)) ?? null;
+}
+
+export interface Hitch { at: Chore & { kind?: Spot['kind'] }; why: Snag; side: 1 | -1 }
+/** Lo más cercano que se podría hacer, y qué falta para hacerlo. `null`: no hay nada, o ya está a mano. */
+export function hitchAt(w: World): Hitch | null {
+  if (w.phase === 'choice' || w.phase === 'end' || w.phase === 'dead' || choreAt(w)) return null;
+  const h = w.hero;
+  const { ward } = w;
+  const side = (x: number): 1 | -1 => (x >= h.x ? 1 : -1);
+  if (ward && ward.fire > 0.5 && ward.hp > 0 && (w.phase === 'fight' || w.phase === 'walk')) {
+    const off = Math.abs(h.x - ward.x);
+    if (off < RULES.douseReach + 70) return { at: { id: 'fuego', x: ward.x, z: ward.z, need: RULES.douseFor }, why: off < RULES.douseReach ? 'deep' : 'far', side: side(ward.x) };
+  }
+  const s = w.spots.filter((o) => !marked(w, o.id) && Math.abs(o.x - h.x) < HAND.sees && !(o.id === 'paga' && isStashed(w)) && !(o.kind === 'mirror' && marked(w, 'mascara')))
+    .sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0];
+  if (!s) return null;
+  const why = (): Snag => {
+    if (isLocked(w, s)) return 'keys';
+    if (isReady(w, s)) return Math.abs(s.x - h.x) < HAND.x ? 'deep' : 'far';
+    return w.phase === 'fight' && s.when !== 'after' && s.when !== 'fight' ? 'foes' : 'later';
+  };
+  return { at: s, why: why(), side: side(s.x) };
 }
 
 /** Un fotograma de faena. Devuelve si queda algo que hacer; lo hecho no se pierde si hay que esconderse a medias. */

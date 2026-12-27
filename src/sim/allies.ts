@@ -1,4 +1,4 @@
-import { ATTACKS, KINDS, RULES } from './tuning';
+import { ATTACKS, CROWD, KINDS, RULES } from './tuning';
 import type { AttackId, Fighter, Kind, World } from './types';
 import { createFighter, DEPTH, isFighting, isFree, isGone, setState, startAttack } from './fighter';
 import { carryOn, join, walk } from './ai';
@@ -49,6 +49,9 @@ function carry(w: World, f: Fighter): void {
 
 /** La tropa que sigue en pie, sin contar al compañero ni a quien lleva el estandarte. */
 export const troop = (w: World): Fighter[] => w.allies.filter((f) => !f.companion && !f.bearer && !isGone(f));
+
+/** Los tuyos, en cifras: quienes pelean ahora, quienes pueden entrar y quienes han caído. `late`: aún no han llegado. */
+export const forces = (w: World): { up: number; reserve: number; lost: number; late: boolean } => ({ up: troop(w).length, reserve: w.reserve, lost: w.stats.lost, late: w.encounter < (w.level.relief ?? 0) });
 
 /** Entra en escena un hombre de la reserva, si queda. */
 function send(w: World, i: number): boolean {
@@ -103,12 +106,19 @@ function pick(w: World, f: Fighter): Fighter | null {
     // El rey los quiere cerca, o plantados en su sitio.
     if (w.setup.king && w.order === 'follow' && Math.abs(o.x - w.hero.x) > RULES.followReach) continue;
     if (w.setup.king && w.order === 'hold' && Math.abs(o.x - w.rally) > RULES.holdReach) continue;
-    const score = Math.abs(o.x - f.x) + Math.abs(o.z - f.z) + (KINDS[o.kind].still ? 2000 : 0) - (KINDS[o.kind].arson ? 260 : 0) - (w.order === 'charge' && ATTACKS[KINDS[o.kind].attacks[0]!]?.ranged ? 600 : 0) - (o.id === f.prey ? 80 : 0);
+    const score = Math.abs(o.x - f.x) + Math.abs(o.z - f.z) + (KINDS[o.kind].still ? 2000 : 0) - (KINDS[o.kind].arson ? 260 : 0) - (w.order === 'charge' && ATTACKS[KINDS[o.kind].attacks[0]!]?.ranged ? 600 : 0) - (o.id === f.prey ? 80 : 0) + (KINDS[o.kind].boss || ATTACKS[KINDS[f.kind].attacks[0]!].ranged ? 0 : CROWD.shared * w.allies.filter((q) => q !== f && q.prey === o.id && !q.bearer && !isGone(q)).length);
     if (score < least) { least = score; best = o; }
   }
   f.prey = best?.id ?? 0;
   return best;
 }
+
+/** Mientras recobra el aliento junto a ti, cada uno en su calle y ninguno en la tuya: la del fondo, primero. */
+const laneBeside = (w: World, i: number): number => {
+  const h = w.hero;
+  const lanes = [h.z - 26, h.z - 52, h.z + 40, h.z + 62].filter((z) => z >= 2 && z <= DEPTH);
+  return lanes[i % lanes.length] ?? h.z;
+};
 
 export function accompany(w: World, f: Fighter, i: number): void {
   if (f.leaves !== undefined) { depart(w, f); return; }
@@ -135,8 +145,14 @@ export function accompany(w: World, f: Fighter, i: number): void {
     if (f.cooldown <= 0 && dist <= reach * 0.9 && Math.abs(dz) <= 14) { startAttack(w, f, attack); return; }
     const want = f.cooldown > 0 ? reach + 50 : reach * 0.78;
     // Quien aguanta da un paso para golpear, pero no sale de la línea.
-    const to = holds ? Math.min(w.rally + 110, Math.max(w.rally - 110, foe.x - side * want)) : foe.x - side * want;
-    walk(f, to - f.x, dz, spec.speed * rush * (f.cooldown > 0 ? 0.8 : 1));
+    // Pega cada uno desde su calle; y si el enemigo es el tuyo, quien ya ha pegado se retira a tu espalda y te deja sitio.
+    const rests = f.cooldown > 0 && Math.abs(foe.x - w.hero.x) < 170 && (foe.x - w.hero.x) * side > 0;
+    const lane = rests ? laneBeside(w, i) - f.z : Math.min(DEPTH, Math.max(0, foe.z + CROWD.lanes[i % CROWD.lanes.length]!)) - f.z;
+    // Con otro de los tuyos ya pegando por este lado, espera detrás de él.
+    const ahead = w.allies.filter((q) => q !== f && q.prey === f.prey && !q.bearer && !isGone(q) && (foe.x - q.x) * side > 0 && Math.abs(foe.x - q.x) < dist).length;
+    const back = rests ? w.hero.x - side * (CROWD.allyRoom + 18 + (i % 3) * 40) : foe.x - side * (want + ahead * CROWD.file);
+    const to = holds ? Math.min(w.rally + 110, Math.max(w.rally - 110, back)) : back;
+    walk(f, to - f.x, lane, spec.speed * rush * (f.cooldown > 0 ? 0.8 : 1));
     return;
   }
   if (w.phase === 'choice' || w.phase === 'end') {

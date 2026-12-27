@@ -143,7 +143,7 @@ export function kill(w: World, f: Fighter, by: 'blade' | 'finisher', heavy = fal
     f.hp = 0;
     f.engaged = 0;
     if (f.companion && f.leaves === undefined && !f.guest) w.stats.felled++;
-    if (!f.companion) { w.stats.lost++; if (!f.bearer && w.level.goals?.some((g) => g.id === 'hombres')) mark(w, `baja${losses(w) + 1}`); }
+    if (!f.companion) { w.stats.lost++; if (f.bearer || f.sworn) w.stats.others++; if (!f.bearer && w.level.goals?.some((g) => g.id === 'hombres')) mark(w, `baja${losses(w) + 1}`); }
     if (f.bearer) mark(w, 'caido');
     setState(f, f.companion ? 'out' : 'dead');
     w.events.push({ type: f.companion ? 'fallen' : 'death', id: f.id, x: f.x, z: f.z });
