@@ -10,6 +10,8 @@ ratón, como siempre. Dentro de una incursión, debajo de la escena salen:
 - un cuadro para escribir la siguiente: Intro o «Jugar»;
 - botones con las más usadas, entre ellas «Salto con mazazo», que rompe escudos.
 
+Al empezar una partida o cambiar de etapa salen unas estampas con texto: «Seguir» pasa a la siguiente y «Saltar» las quita.
+
 Una orden que acaba en `!` se juega entera, sin pararse en los avisos: `esquivar derecha 12, pesado 45!`
 
 La partida se guarda en cada navegador y en cada dirección. Para seguir en otro por donde ibas, añade la pelea del callejón:

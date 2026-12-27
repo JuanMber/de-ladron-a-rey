@@ -12,6 +12,7 @@ etapas (ladrón, mercenario y rey) que cambian cómo se juega.
 - [Diseño de la etapa de mercenario](docs/superpowers/specs/2026-12-23-mercenario-design.md)
 - [Diseño de la etapa de rey](docs/superpowers/specs/2026-12-25-rey-design.md)
 - [Fase 5: progresión, decisiones y consecuencias](docs/superpowers/specs/2026-12-27-trayectoria-design.md)
+- [Fase 6: pulido, accesibilidad y control de calidad](docs/superpowers/specs/2026-12-27-pulido-design.md)
 - [Movimientos especiales y magia robada](docs/superpowers/specs/2026-12-25-movimientos-y-magia-design.md)
 
 ## Estado: las tres etapas se juegan enteras
@@ -56,7 +57,8 @@ Tres etapas, cada una con su mapa de cuatro nodos y su manera de pelear.
 - **Órdenes y reservas** (rey): eliges tropa, le das tres órdenes y cuentas los hombres que quedan. Los que caen faltan en la siguiente, y el pueblo también los cuenta.
 - **Movimientos especiales:** tajo al rodar, salto con mazazo, molinete (desde mercenario) y grito de guerra (rey). La pausa los recuerda.
 - **Magia robada:** la bolsa lleva dos objetos de un solo uso, comprados o quitados a quien los llevaba. Los pergaminos cuestan vida hasta el final de la incursión.
-- **Final:** el epílogo se escribe con lo que hiciste en las tres etapas.
+- **Entre etapas:** unas estampas cuentan cómo pasas de una vida a otra. Se saltan con un botón, Esc o B en el mando.
+- **Final:** un capítulo por etapa con lo que hiciste. Lo que no has jugado se cuenta como pasado, no como tuyo, y se dice qué habría en otra vida.
 
 La partida se guarda en el navegador. Desde el título se puede empezar directamente de
 mercenario o de rey. Faltan por decisión: trepar, antorcha y cuerda. Las tres etapas
@@ -71,24 +73,28 @@ npm install
 npm run dev
 ```
 
-| Acción | Tecla |
-|---|---|
-| Moverse | WASD o flechas |
-| Golpe ligero / pesado | J / K |
-| Bloquear; de ladrón y fuera de la pelea, ir agachado | L |
-| Empellón con el escudo, de mercenario | L y J a la vez |
-| Molinete, desde mercenario | L y K a la vez |
-| Agarrar; otra vez para rematar o lanzar. Por la espalda, robar | I |
-| Esquivar | Espacio |
-| Tajo al rodar / salto con mazazo | Espacio y enseguida J / K |
-| Beber vino | Q |
-| Usar lo de la bolsa / cambiar cuál va primero | E / L y E a la vez |
-| Grito de guerra, de rey y con la furia llena | F |
-| Dar órdenes, de rey: Conmigo, Cargad, Aguantad | O |
-| Ajustes del combate, con `?ajustes` en la dirección | T |
-| Pausa | Esc o P |
+| Acción | Tecla | Mando (nombres de Xbox) |
+|---|---|---|
+| Moverse | WASD o flechas | Palanca izquierda o cruceta |
+| Golpe ligero / pesado | J / K | X / Y |
+| Bloquear; de ladrón y fuera de la pelea, ir agachado | L | LB |
+| Empellón con el escudo, de mercenario | L y J a la vez | LB y X |
+| Molinete, desde mercenario | L y K a la vez | LB y Y |
+| Agarrar; otra vez para rematar o lanzar. Por la espalda, robar. Cerca de una puerta, un cofre o una palanca, usarlos | I | B |
+| Esquivar | Espacio | A |
+| Tajo al rodar / salto con mazazo | Espacio y enseguida J / K | A y enseguida X / Y |
+| Beber vino | Q | LT |
+| Usar lo de la bolsa / cambiar cuál va primero | E / L y E a la vez | RT / LB y RT |
+| Grito de guerra, de rey y con la furia llena | F | R3 o Ver |
+| Dar órdenes, de rey: Conmigo, Cargad, Aguantad | O | RB |
+| Ajustes del combate, con `?ajustes` en la dirección | T | |
+| Pausa | Esc o P | Menú |
 
-En el móvil aparecen mandos táctiles.
+En los menús, el mando mueve el foco con la cruceta; A pulsa, B vuelve y LB y RB cambian de pestaña.
+
+En el móvil aparecen mandos táctiles. Tumbado, la escena llena la pantalla y los mandos quedan dentro; el botón de las esquinas, arriba a la
+derecha, quita además las barras del navegador. Safari no lo permite en el iPhone: allí hay que añadir el juego a la pantalla de inicio, y la partida
+que se abre desde ese icono es otra. Quien prefiera la escena entera, con los mandos fuera, puede quitar «Llenar la pantalla» en Ajustes.
 
 ## Que juegue una IA
 
@@ -125,7 +131,8 @@ Los textos de las lecciones, los consejos y las causas de cada golpe están en [
 
 ## Ajustar el aspecto
 
-Quien juega tiene «Pantalla» en el título y en la pausa: sacudidas de cámara, destellos y acercamientos, y calidad gráfica.
+Quien juega tiene «Ajustes» en el título y en la pausa: volumen de música, efectos y ambiente, sacudidas de cámara, destellos y acercamientos,
+calidad gráfica y si la escena llena la pantalla.
 En automática, el juego pasa a la sencilla si va a tirones. Se guarda aparte de la partida.
 
 Los números del dibujo están en [`src/render/look.ts`](src/render/look.ts):
@@ -175,10 +182,12 @@ Los números están en `RULES`: `wardBurn` a `menDouse` para el fuego, `shadeDep
 ## Código
 
 - `src/campaign`: las reglas del mapa: reputación, botín, precios y consecuencias. Los números están en [`balance.ts`](src/campaign/balance.ts); lo que vuelve de una
-  etapa a otra, en [`echoes.ts`](src/campaign/echoes.ts); la historia que se guarda, en `chronicle.ts`; y lo que se avisa antes de decidir, en `foresee.ts`.
+  etapa a otra, en [`echoes.ts`](src/campaign/echoes.ts); la historia que se guarda, en `chronicle.ts`; lo que se avisa antes de decidir, en `foresee.ts`; y las estampas y el final, en `saga.ts`.
 - `src/sim`: las reglas del combate, sin nada de pantalla. Los niveles son datos en [`levels.ts`](src/sim/levels.ts).
 - `src/sim/tactics.ts`, `lessons.ts`: el reparto de los enemigos alrededor del héroe, y la primera pelea, que enseña a pelear.
 - `src/render`, `src/ui`: lo que se ve y se toca. Las tres etapas están pintadas al óleo; lo propio de la de rey está en `crown.ts`. Quién va vestido de qué en cada nivel lo decide `rigOf`, en `rigs.ts`.
+- `src/pad.ts`, `src/ui/padNav.ts`: el mando, en la pelea y en los menús.
+- `src/render/crowd.ts`: quién se pinta delante cuando se junta mucha gente, para que nunca se te pierda de vista.
 - `src/render/pose.ts`, `body.ts`: la postura de cada momento, y lo que el cuerpo le añade: la sacudida, los pies que no patinan y el giro.
 - `src/render/art`: las láminas pintadas. Cada personaje es una lámina con sus piezas sueltas (`rigs.ts` dice dónde está
   cada una) que `puppet.ts` monta sobre el esqueleto de `pose.ts`. Se preparan con `tools/arte.py`, que necesita Pillow y numpy.

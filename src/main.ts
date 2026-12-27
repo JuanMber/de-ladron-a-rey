@@ -270,6 +270,9 @@ function dressTitle(): void {
   $('btn-new').hidden = !campaign;
   $('btn-war').hidden = campaign?.stage === 'mercenario';
   $('btn-king').hidden = campaign?.stage === 'rey';
+  // Las teclas de otra etapa, cuando lleguen.
+  const stage = campaign?.stage ?? 'ladron';
+  for (const row of $('keys').querySelectorAll<HTMLElement>('[data-from]')) row.hidden = stage === 'ladron' || (stage === 'mercenario' && row.dataset.from === 'rey');
 }
 
 /** Se cierra una etapa y empieza la siguiente. */
