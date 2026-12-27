@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  bidsAt, buy, declines, flee, isOpen, MAX_WINE, newCampaign, nextStage, nodeOf, nodesOf, OFFERS, outcomeOf, ranksAt, refusal,
-  sanitizeCampaign, settle, setupRaid, stageCleared, startOf, take, TROOP_IDS, type Campaign, type Good, type Realm, type TroopId,
+  bidsAt, buy, kingCampaign, declines, flee, isOpen, MAX_WINE, newCampaign, nextStage, nodeOf, nodesOf, OFFERS, outcomeOf, ranksAt, refusal,
+  sanitizeCampaign, settle, setupRaid, stageCleared, startOf, take, TROOP_IDS, veteranCampaign, type Campaign, type Good, type Outcome, type Realm, type TroopId,
 } from '../src/campaign/campaign';
 import { ending, opening, saga } from '../src/campaign/saga';
 import { goalsOf } from '../src/sim/goals';
@@ -78,4 +78,17 @@ describe('vidas enteras', () => {
       expect(ending(c)).toHaveLength(5);
     }, 120000);
   }
+
+  it('repetir una incursión paga cada vez menos y no vuelve a dar botín a elegir', () => {
+    for (const start of [newCampaign(), veteranCampaign(), kingCampaign()]) {
+      for (const { id } of nodesOf(start)) {
+        const o: Outcome = { level: id, ending: 'spared', finished: 0, spared: 4, robbed: 3, weapon: 'sword', uses: 0, wine: 2, against: 'corona', realm: 'clanes', purse: 0 };
+        let c = settle(start, o).campaign;
+        if (c.pending) c = take(c, OFFERS[id][0]!);
+        const pays = Array.from({ length: 6 }, () => { const r = settle(c, o); c = r.campaign; expect(c.pending).toBeNull(); return r.pay.reduce((sum, p) => sum + p.gold, 0); });
+        for (let i = 1; i < pays.length; i++) expect(pays[i], `${id}: ${pays}`).toBeLessThanOrEqual(pays[i - 1]!);
+        expect(pays.at(-1), `${id}: ${pays}`).toBeLessThan(nodeOf(id).gold);
+      }
+    }
+  });
 });
