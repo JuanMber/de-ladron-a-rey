@@ -65,8 +65,8 @@ kbd {
 h1, h2, p, dl, dd { margin: 0; }
 
 .sheet {
-  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2.2cqh;
-  padding: 0 6cqw;
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: safe center; gap: 2.2cqh;
+  padding: 6px 6cqw; overflow-y: auto; touch-action: pan-y;
   background: linear-gradient(90deg, rgba(14, 9, 12, .93) 0, rgba(14, 9, 12, .78) 38%, rgba(14, 9, 12, 0) 78%);
 }
 h1 { font-weight: 700; font-size: clamp(34px, 10.4cqh, 92px); line-height: .95; }
@@ -325,14 +325,18 @@ h2 { font-weight: 700; font-size: clamp(28px, 8cqh, 64px); line-height: 1; }
 .offers b { font-size: 23px; }
 .offers small { color: var(--brass-lit); font-size: 15px; }
 .offers span { font-weight: 400; color: var(--dim); }
-/* Ajustes de pantalla. */
-#look { background: linear-gradient(90deg, #120c0e 0, #120c0e 58%, rgba(18, 12, 14, .72)); }
-#look-options { display: grid; gap: 1.8cqh; }
-.option { display: grid; gap: 6px; }
-.option b { font-size: clamp(16px, 3.4cqh, 24px); color: var(--ink); }
-.option small { display: block; font-size: clamp(14px, 2.8cqh, 19px); color: var(--dim); line-height: 1.2; }
+/* Ajustes de pantalla. Van fuera de la escena, que en un móvil es demasiado baja: ocupan la ventana entera, y «Volver» no se mueve de arriba. */
+#look { position: fixed; inset: 0; z-index: 5; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; background: var(--hide), #1d1210; }
+#look .inner { max-width: 760px; margin: 0 auto; padding: 0 20px 28px; }
+#look header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; background: #1d1210; border-bottom: 1px solid var(--bronze); }
+#look h2 { font-size: clamp(26px, 6vh, 44px); }
+#look-options { display: grid; }
+.option { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 20px; padding: clamp(9px, 2.6vh, 24px) 0; border-bottom: 1px solid rgba(138, 100, 60, .35); }
+.option b { font-size: 19px; color: var(--ink); }
+.option small { display: block; font-size: 15px; color: var(--dim); line-height: 1.2; }
 .choices { display: flex; }
-.choices button { border-radius: 0; margin-left: -1px; min-width: 96px; }
+.choices button { border-radius: 0; margin-left: -1px; min-width: 88px; padding: 0 12px; }
+@media (max-width: 560px) { .option { grid-template-columns: minmax(0, 1fr); } .choices button { flex: 1; min-width: 0; } }
 .choices [aria-pressed=true] { background: var(--parchment); border-color: var(--parchment); color: var(--ink-dark); }
 #nosave { position: absolute; left: 14px; bottom: 10px; font-size: 15px; background: #3d1a14; padding: 4px 10px; border-radius: 3px; }
 [data-mode=map] #tools { right: calc((100vw - min(100vw, 100vh * 16 / 9)) / 2 + 18px); }
@@ -387,10 +391,12 @@ h2 { font-weight: 700; font-size: clamp(28px, 8cqh, 64px); line-height: 1; }
   #stick { bottom: 40px; }
   #pads { bottom: 40px; }
   #title .keys { display: none; }
-  /* La lista de movimientos no cabe sobre la escena: va debajo de los botones. */
+  /* La pausa no cabe sobre la escena: baja por toda la ventana, con los botones de siempre al pie. */
   [data-mode=paused] #stage { overflow: visible; }
-  .moves, .tips { position: absolute; left: 0; right: 0; top: calc(100% + 78px); padding: 0 18px; gap: 7px 18px; font-size: 17px; }
-  .tips { max-width: none; padding-left: 36px; }
+  body:not(.by-turns) #paused { bottom: auto; height: 100dvh; justify-content: flex-start; gap: 14px; padding: 16px 18px 76px; background: rgba(14, 9, 12, .9); }
+  [data-mode=paused]:not(.by-turns) #tools { top: auto; bottom: 14px; }
+  .moves, .tips { gap: 7px 18px; font-size: 17px; }
+  .tips { max-width: none; }
   #paused button { min-width: 0; padding: 0 12px; font-size: 16px; }
   #btn-skip { top: 10px; }
   /* La escena es pequeña: los objetivos van debajo, con los botones. */

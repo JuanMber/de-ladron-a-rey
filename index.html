@@ -62,12 +62,6 @@
       <ul id="tips" class="tips" hidden></ul>
     </section>
 
-    <section id="look" class="sheet" hidden>
-      <h2>Pantalla</h2>
-      <div id="look-options"></div>
-      <button id="btn-look-ok" class="go" type="button">Volver</button>
-    </section>
-
     <section id="fallen" class="sheet" hidden>
       <h2 id="fallen-title">Has caído</h2>
       <p id="fallen-text">Crom no ayuda a nadie.</p>
@@ -121,6 +115,12 @@
     </div>
   </div>
 </main>
+<section id="look" role="dialog" aria-modal="true" aria-labelledby="look-title" hidden>
+  <div class="inner">
+    <header><h2 id="look-title">Pantalla</h2><button id="btn-look-ok" class="go" type="button">Volver</button></header>
+    <div id="look-options"></div>
+  </div>
+</section>
 <section id="turns" aria-label="Jugar por turnos" hidden></section>
 <aside id="tune" aria-label="Ajustes del combate" hidden></aside>
 <script type="module" src="/src/main.ts"></script>

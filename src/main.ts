@@ -103,6 +103,7 @@ function setMode(next: Mode): void {
   $('nodes').hidden = next !== 'map';
   $('panel').hidden = next !== 'map';
   $('look').hidden = true;
+  $('game').inert = false;
   $('hud').hidden = !inRaid();
   $('tools').hidden = next === 'title' || next === 'loading' || next === 'spoils';
   $('btn-pause').hidden = !inRaid();
@@ -232,6 +233,9 @@ function tip(id: TipId): void {
 /** Los ajustes de pantalla, desde el título o desde la pausa. */
 function showLook(on: boolean): void {
   $('look').hidden = !on;
+  // Lo de debajo ni se toca ni se recorre con el tabulador.
+  $('game').inert = on;
+  if (on) $('look').scrollTop = 0;
   $(on ? 'btn-look-ok' : mode === 'paused' ? 'btn-look2' : 'btn-look').focus({ preventScroll: true });
 }
 
