@@ -676,6 +676,13 @@ details > div { display: grid; gap: 10px; padding: 4px 0 8px; }
   .filled.touching #pads button:not(.on, [data-b=cry]) { background: rgba(30, 20, 20, .44); text-shadow: 0 1px 3px #000, 0 0 3px #000; }
   .filled.touching .boss { left: calc(max(18px, env(safe-area-inset-left)) + 134px); right: calc(max(14px, env(safe-area-inset-right)) + 236px); width: auto; transform: none; }
 }
+/* La página no se amplía; si aun así pasa, se vuelve con la pinza o con este botón. */
+body { touch-action: pan-x pan-y; }
+.zoomed, .zoomed * { touch-action: auto !important; }
+#btn-unzoom {
+  position: absolute; left: 0; top: 0; z-index: 9; transform-origin: 0 0; width: max-content; max-width: 92vw; min-height: 48px; padding: 8px 18px;
+  font: 600 18px/1.2 Grenze, Georgia, serif; color: var(--ink); background: var(--card); border: 2px solid var(--brass-lit); border-radius: 4px; cursor: pointer;
+}
 #btn-full svg { display: block; margin: auto; width: 20px; height: 20px; }
 #btn-full[aria-pressed=true] { color: var(--brass-lit); }
 

@@ -42,6 +42,7 @@ import { clock as clockWord } from './beta/diary';
 import { BAND, skips } from './campaign/intro';
 import { Cinema } from './render/cinema';
 import { bindTouch } from './ui/touch';
+import { guardZoom, viewportFor } from './ui/zoom';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 
@@ -188,7 +189,7 @@ function fillScreen(): void {
   const { fill } = viewOpts.screen;
   document.body.classList.toggle('filled', fill && !byTurns);
   // Sin esto, los móviles con muesca dejan una franja vacía a cada lado.
-  $<HTMLMetaElement>('viewport').content = `width=device-width, initial-scale=1${fill ? ', viewport-fit=cover' : ''}`;
+  $<HTMLMetaElement>('viewport').content = viewportFor(fill);
   $('btn-full').setAttribute('aria-pressed', String(document.fullscreenEnabled ? document.fullscreenElement !== null : fill));
 }
 
@@ -808,6 +809,7 @@ function bind(): void {
   $('btn-sound').setAttribute('aria-pressed', String(!sound.muted));
   const paint = buildScreen($('look-options'), viewOpts.screen, fillScreen);
   fillScreen();
+  guardZoom($<HTMLMetaElement>('viewport'), $<HTMLButtonElement>('btn-unzoom'));
   const full = $('btn-full');
   full.addEventListener('click', () => {
     full.blur();
