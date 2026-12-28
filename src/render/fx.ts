@@ -1,17 +1,22 @@
-import type { Hurt, Kind, Order, Refusal, SimEvent, Snag, World } from '../sim/types';
+import type { Fighter, Hurt, Kind, Order, Refusal, SimEvent, Snag, World } from '../sim/types';
 import { FEEL, ITEMS, KINDS, RULES, WEAPONS } from '../sim/tuning';
 import { isFighting } from '../sim/fighter';
 import { VIEW_W } from '../sim/world';
 import { beatOf, isWary } from '../sim/patterns';
 import { glow, type Hue } from './blaze';
 import { puff, PUFFS, splat, SPLATS, stampAt, type Smoke } from './brush';
+import { shieldBits } from './puppet';
 import { GROUND } from './scene';
 
 interface Bit {
   x: number; y: number; vx: number; vy: number; floor: number;
   life: number; max: number; size: number; color: string;
-  kind: 'blood' | 'spark' | 'dust' | 'chunk' | 'smoke' | 'burst' | 'wave' | 'guard'; spin: number; turn: number; form: number;
+  kind: 'blood' | 'spark' | 'dust' | 'chunk' | 'smoke' | 'burst' | 'wave' | 'guard' | 'piece'; spin: number; turn: number; form: number;
+  /** Un trozo pintado, y hacia dónde miraba. */
+  img?: HTMLCanvasElement; face?: number; at?: { x: number; y: number };
 }
+/** Ya en el suelo: se pinta por debajo de quien pelea. */
+const landed = (b: Bit): boolean => b.y >= b.floor && b.vy >= 0;
 interface Stain { x: number; y: number; w: number; life: number; form: number; grow: number }
 /** Hilo de sangre: puntos que vuelan a la vez y se pintan como un solo trazo. */
 interface Strand { pts: { x: number; y: number; vx: number; vy: number }[]; life: number; size: number; floor: number }
@@ -90,6 +95,16 @@ export class Effects {
     this.stains.push({ x, y: GROUND + z + 2, w, life: 1500, form: Math.floor(rand(0, SPLATS)), grow: 0.25 });
   }
 
+  /** Un cuarto del escudo sale dando vueltas y se queda en el suelo. */
+  private piece(f: Fighter, p: ReturnType<typeof shieldBits>[number], dir: number, high: number): void {
+    const x = p.x * (p.flip ? -1 : 1) * f.facing;
+    this.bits.push({
+      x: f.x + f.facing * 30 * KINDS[f.kind].scale + x, y: GROUND + f.z - high + p.y, vx: dir * rand(1.2, 3.4) + Math.sign(x) * rand(0.6, 2), vy: -rand(3, 6.5) + (p.y > 0 ? 2 : 0),
+      floor: GROUND + f.z + rand(-6, 10), life: 0, max: 260 + rand(0, 60), size: p.size, color: '', kind: 'piece', spin: rand(0.05, 0.13) * (Math.sign(x) || 1), turn: 0.06, form: 0,
+      img: p.img, face: f.facing * (p.flip ? -1 : 1), at: { x: p.x / p.size, y: p.y / p.size },
+    });
+  }
+
   private say(id: number, text: string, color = '#f0dcb8', size?: number): void {
     const old = this.words.findIndex((w) => w.id === id);
     if (old >= 0) this.words.splice(old, 1);
@@ -161,7 +176,8 @@ export class Effects {
           this.say(e.id, 'Guardia rota', '#ff9a6a');
           break;
         case 'shieldBreak':
-          this.spray('chunk', 18, e.x, e.z, chest - 10, e.dir, 1.2, '#5a3d2c');
+          this.spray('chunk', 14, e.x, e.z, chest - 10, e.dir, 1.2, '#7a5636');
+          if (who) for (const p of shieldBits(who, w.level.id)) this.piece(who, p, e.dir, chest - 14);
           this.spray('spark', 20, e.x, e.z, chest, e.dir, 1.4, '#ffd890');
           this.say(e.id, 'Escudo roto');
           break;
@@ -353,6 +369,7 @@ if (kind === 'undead') { this.spray('smoke', 16, e.x, e.z, chest - 26, 0, 1, 'as
       ctx.globalAlpha = Math.min(0.82, s.life / 300);
       stampAt(ctx, splat(s.form), x, s.y, s.w * s.grow, s.w * 0.42 * s.grow);
     }
+    for (const b of this.bits) if (b.kind === 'piece' && landed(b)) this.shieldPiece(ctx, b, camX);
     ctx.globalAlpha = 1;
   }
 
@@ -369,6 +386,7 @@ if (kind === 'undead') { this.spray('smoke', 16, e.x, e.z, chest - 26, 0, 1, 'as
     for (const b of this.bits) {
       if (b.kind === 'blood') this.drop(ctx, b, camX);
       else if (b.kind === 'chunk') this.shard(ctx, b, camX);
+      else if (b.kind === 'piece' && !landed(b)) this.shieldPiece(ctx, b, camX);
     }
     ctx.globalAlpha = 1;
     // Lo que da luz va al final, encima de todo.
@@ -417,6 +435,20 @@ if (kind === 'undead') { this.spray('smoke', 16, e.x, e.z, chest - 26, 0, 1, 'as
       }
     }
     ctx.globalAlpha = 1;
+  }
+
+  private shieldPiece(ctx: CanvasRenderingContext2D, b: Bit, camX: number): void {
+    const { img, at } = b;
+    if (!img || !at) return;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, (b.max - b.life) / 40);
+    ctx.translate(b.x - camX, b.y);
+    // En el suelo queda tumbado.
+    if (landed(b)) ctx.scale(1, 0.42);
+    ctx.rotate(b.turn);
+    ctx.scale(b.size * (b.face ?? 1), b.size);
+    ctx.drawImage(img, -img.width / 2 - at.x, -img.height / 2 - at.y);
+    ctx.restore();
   }
 
   /** Astilla o cascote: tres caras, una a la luz. */

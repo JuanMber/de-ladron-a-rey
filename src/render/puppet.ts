@@ -7,6 +7,7 @@ import { art, type SheetName } from './art';
 import { drawTell, joints, knee, HELD, showsWeapon, WEAPON_LENGTH, type FigureState, type Pt } from './figure';
 import { isHeadless } from '../sim/severed';
 import { blaze, flicker, glow } from './blaze';
+import { ruin, type Ruin } from './broken';
 import { drawItem } from './items';
 import { makeCanvas } from './paint';
 import { ARMS, BOW, BUCKLER, faceOn, FOOT, LIMBS, rigOf, SHOTS, type Bone, type Plate, type Rig, type Shield, type Stunt } from './rigs';
@@ -42,10 +43,12 @@ const TURNS: Partial<Record<Kind, Kind>> = { outlaw: 'fiend', usurper: 'naga' };
 
 export function warmPuppets(id: LevelId): void {
   const cast = new Set<SheetName>(['armas', 'armas2', 'escudos', 'caras']);
+  const guards: { rig: Rig }[] = [];
   const add = (kind: Kind, ally = false, armed = false): void => {
     const beast = BEASTS[kind];
     if (beast) { cast.add(beast); return; }
     const rig = rigOf({ kind, ally, companion: false }, id, armed);
+    if (rig?.shield) guards.push({ rig });
     for (const sheet of [rig?.sheet, rig?.head.sheet, rig?.shield?.sheet, rig?.stunts?.shout.sheet, rig?.stunts?.ball.sheet, rig?.stunts?.nape?.sheet]) if (sheet) cast.add(sheet);
   };
   add('hero');
@@ -60,7 +63,30 @@ export function warmPuppets(id: LevelId): void {
   // Con el rey va una de sus tres tropas, y un hechicero puede levantar muertos en cualquier sitio.
   if (nodeOf(id).stage === 'rey') { add('undead'); for (const t of TROOP_IDS) add(TROOPS[t].kind, true); }
   for (const name of sheets.keys()) if (!cast.has(name)) sheets.delete(name);
+  ruins.clear();
   for (const name of cast) for (const shade of ['plain', 'far', 'flash'] as const) shaded(name, shade);
+  for (const { rig } of guards) ruinOf(rig);
+}
+
+/** Cada escudo del reparto, gastado y en trozos. */
+const ruins = new Map<string, Ruin>();
+
+function ruinOf(rig: Rig): Ruin {
+  const p = rig.shield!;
+  const from = p.sheet ?? rig.sheet;
+  const id = `${from} ${p.box[0]}`;
+  let r = ruins.get(id);
+  if (!r) { const img = shaded(from); r = ruin(img, img.width / SHEET, p.box, p.metal ?? false); ruins.set(id, r); }
+  return r;
+}
+
+/** Los trozos en que se parte su escudo, con lo que miden y dónde quedan respecto al pecho; de frente a `facing`. */
+export function shieldBits(f: Fighter, id: LevelId): { img: HTMLCanvasElement; x: number; y: number; size: number; flip: boolean }[] {
+  const rig = rigOf(f, id);
+  if (!rig?.shield) return [];
+  const { box: [, , w, h], size, flip = false } = rig.shield;
+  const k = UNIT * rig.size * size * KINDS[f.kind].scale;
+  return ruinOf(rig).bits.map((b) => ({ img: b.img, x: (b.x - 0.5) * w * k, y: (b.y - 0.5) * h * k, size: k, flip }));
 }
 
 /** Flecha, cuchillo o hacha de `len` de largo, desde su punto de apoyo y apuntando a la derecha. */
@@ -346,14 +372,17 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, rig: Rig, 
   function shield(p: Shield): void {
     // Ni al agacharse se clava en el suelo.
     const at = f.state === 'attack' ? { x: hand2.x, y: Math.min(hand2.y, -52) } : { x: j.chest.x + 30, y: j.chest.y + 26 };
-    plate(p, at, 0.06, unit * p.size, 'plain', p.flip ? -1 : 1, p.sheet);
-    if (f.shield >= KINDS[f.kind].shield * 0.7) return;
-    // Se astilla según aguanta.
-    ctx.strokeStyle = '#0c0808';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(at.x - 8, at.y - 32); ctx.lineTo(at.x + 5, at.y - 14); ctx.lineTo(at.x - 7, at.y + 6); ctx.lineTo(at.x + 6, at.y + 30);
-    ctx.moveTo(at.x + 5, at.y - 14); ctx.lineTo(at.x + 16, at.y - 20);
-    ctx.stroke();
+    const left = f.shield / KINDS[f.kind].shield;
+    if (left >= 0.7) { plate(p, at, 0.06, unit * p.size, 'plain', p.flip ? -1 : 1, p.sheet); return; }
+    // Se mella y se raja según lo que aguanta: el mismo escudo, cada vez más roto.
+    const { worn, split } = ruinOf(rig);
+    const img = left >= 0.35 ? worn : split;
+    const [x, y, w, h] = p.box;
+    ctx.save();
+    ctx.translate(at.x, at.y);
+    ctx.rotate(0.06);
+    ctx.scale(unit * p.size * (p.flip ? -1 : 1), unit * p.size);
+    ctx.drawImage(img, x - p.at[0] - (img.width - w) / 2, y - p.at[1] - (img.height - h) / 2);
+    ctx.restore();
   }
 }

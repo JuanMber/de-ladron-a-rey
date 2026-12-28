@@ -16,7 +16,7 @@ export interface Bone { box: Box; a: Dot; b: Dot }
 export interface Plate { box: Box; at: Dot }
 /** `size`, respecto al cuerpo. Sin `sheet`, viene en la lámina del personaje. */
 /** `flip`: en la lámina mira a la izquierda, hacia quien lo lleva. */
-export interface Shield extends Plate { size: number; sheet?: SheetName; flip?: boolean }
+export interface Shield extends Plate { size: number; sheet?: SheetName; flip?: boolean; metal?: boolean }
 
 /** Los brazos y las piernas caen en el mismo sitio en todas las láminas. */
 export const LIMBS = {
@@ -206,7 +206,7 @@ export const RIGS: Partial<Record<Kind, Rig>> = {
     torso: { box: [297, 90, 249, 337], at: [430, 512] },
     hips: { box: [569, 143, 233, 297], at: [688, 262] },
     cape: { box: [822, 93, 172, 422], at: [908, 112], size: 1.5 },
-    shield: { sheet: 'escudos', box: [358, 44, 309, 488], at: [495, 290], size: 1.36, flip: true },
+    shield: { sheet: 'escudos', box: [358, 44, 309, 488], at: [495, 290], size: 1.36, flip: true, metal: true },
   },
   ape: {
     sheet: 'simio', size: 1.04, girth: 1.5, shoulders: 25, reach: 9, broad: { torso: 1.56, hips: 1.24, arms: 1.8 }, claws: true, fists: true,
@@ -241,7 +241,7 @@ export const RIGS: Partial<Record<Kind, Rig>> = {
     torso: { box: [296, 89, 251, 339], at: [430, 512] },
     hips: { box: [569, 139, 234, 306], at: [688, 262] },
     cape: { box: [820, 92, 175, 424], at: [908, 112], size: 1.55 },
-    shield: { sheet: 'escudos', box: [358, 44, 309, 488], at: [495, 290], size: 1.16, flip: true },
+    shield: { sheet: 'escudos', box: [358, 44, 309, 488], at: [495, 290], size: 1.16, flip: true, metal: true },
   },
   warlock: {
     sheet: 'tsotha', size: 1.1, legs: 1.06, reach: 4, girth: 0.9, shoulders: 13, arm: 'gem', witch: true,
