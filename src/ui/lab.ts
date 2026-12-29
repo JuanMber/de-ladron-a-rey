@@ -143,7 +143,7 @@ export function openLab(root: HTMLElement, opts: ViewOptions, onClose: () => voi
     stop.textContent = running ? 'Parar' : 'Seguir';
     says.forEach(({ v, b }) => b.setAttribute('aria-pressed', String(votes[at] === v)));
     reveal.textContent = shown ? 'Esconder cuál es cuál' : 'Decir cuál es cuál';
-    panes.forEach((p, side) => { p.label.textContent = shown || free ? `${SIDES[side]}: ${motionOf(side) === 'todo' ? 'lo nuevo' : 'lo que hay en el juego'}` : SIDES[side]!; });
+    panes.forEach((p, side) => { p.label.textContent = shown || free ? `${SIDES[side]}: ${motionOf(side) === 'todo' ? 'lo nuevo' : 'lo de antes'}` : SIDES[side]!; });
     note.textContent = free ? 'Los dos hacen lo que pulses: W A S D, J ligero, K pesado, L bloquear, Espacio esquivar, I agarrar, F gritar. Bloquear y golpear a la vez: escudo y molinete.' : LAB_SCENES[at]!.watch;
     const n = votes.filter(Boolean).length;
     const { nuevo, antes, igual } = tally(votes, swapped);

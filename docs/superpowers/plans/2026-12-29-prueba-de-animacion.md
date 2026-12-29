@@ -148,7 +148,7 @@ Todo va en `todo`; `ahora` (lo que hay en el juego) y `antes` no cambian ni un f
 - [x] Quien recibe acusa el golpe en el fotograma en que llega, no después de la pausa.
 - [x] La sala compara `ahora` con `todo` en once escenas nuevas.
 - [x] Pintar tres soldados a la vez cuesta lo mismo que antes.
-- [ ] Que Juan la vea y vote. Solo entonces pasa al juego.
+- [x] Aprobado por Juan: pasa al juego.
 
 ## Después, si sale bien
 

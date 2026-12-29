@@ -69,7 +69,7 @@ applyRigor(tuning, plain, rigor);
 const byTurns = query.has('turnos');
 let turnPanel: TurnPanel | null = null;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const viewOpts: ViewOptions = { calm, grabLabel: 'I', screen: loadScreen(calm), covers: [], crop: 0, pads: 0, motion: 'ahora' };
+const viewOpts: ViewOptions = { calm, grabLabel: 'I', screen: loadScreen(calm), covers: [], crop: 0, pads: 0, motion: 'todo' };
 
 /** La estampa que se está contando, y si detrás va un mapa o un decorado. */
 let story: Story | null = null;
@@ -853,13 +853,12 @@ function bind(): void {
       });
       raids.append(b);
     }
-    // Los golpes que faltaban y los soldados: comparados con lo que hay en el juego, o puestos en estas peleas.
-    viewOpts.motion = 'todo';
+    // El resto de golpes y los soldados: comparados con lo que había, o quitados de estas peleas.
     const moves = strip();
     const room = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Sala de movimiento' });
     room.addEventListener('click', () => { void import('./ui/lab').then(({ openLab }) => { document.activeElement instanceof HTMLElement && document.activeElement.blur(); openLab(document.body, viewOpts, () => room.focus({ preventScroll: true })); }); });
     const style = Object.assign(document.createElement('button'), { type: 'button' });
-    const say = (): void => { style.textContent = `En las peleas, el movimiento: ${viewOpts.motion === 'todo' ? 'el nuevo, con soldados' : 'el que hay en el juego'}`; };
+    const say = (): void => { style.textContent = `En las peleas, el movimiento: ${viewOpts.motion === 'todo' ? 'el del juego, con soldados' : 'el anterior'}`; };
     style.addEventListener('click', () => { view.setMotion(viewOpts.motion === 'todo' ? 'ahora' : 'todo'); say(); });
     say();
     moves.append(room, style);
