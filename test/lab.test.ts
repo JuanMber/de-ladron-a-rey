@@ -3,11 +3,11 @@ import type { SimEvent } from '../src/sim/types';
 import { NO_INPUT } from '../src/sim/world';
 import { LAB_SCENES, LabStage, shuffled, tally } from '../src/ui/labScenes';
 
-/** Una vuelta entera de una escena: lo que hacen el héroe y su rival, y qué ocurre. */
-function play(id: string): { states: string[]; events: SimEvent[]; stage: LabStage; foe: string[] } {
+/** Una vuelta entera de una escena: lo que hacen el héroe y su rival, con qué golpes, y qué ocurre. */
+function play(id: string): { states: string[]; events: SimEvent[]; stage: LabStage; foe: string[]; blows: string[] } {
   const scene = LAB_SCENES.find((s) => s.id === id)!;
   const stage = new LabStage(scene);
-  const [states, events, foe] = [[] as string[], [] as SimEvent[], [] as string[]];
+  const [states, events, foe, blows] = [[] as string[], [] as SimEvent[], [] as string[], [] as string[]];
   for (let i = 0; i < scene.frames; i++) {
     expect(stage.step(NO_INPUT)).toBe(false);
     const h = stage.world.hero;
@@ -15,27 +15,24 @@ function play(id: string): { states: string[]; events: SimEvent[]; stage: LabSta
     if (states.at(-1) !== now) states.push(now);
     events.push(...stage.world.events);
     const other = stage.world.foes[0]?.state;
+    const blow = stage.world.foes[0]?.attack;
+    if (blow && blows.at(-1) !== blow) blows.push(blow);
     if (other && foe.at(-1) !== other) foe.push(other);
   }
-  return { states, events, stage, foe };
+  return { states, events, stage, foe, blows };
 }
 
 describe('la sala de movimiento', () => {
   it('cada escena enseña lo que dice', () => {
-    expect(play('salto').states.some((q) => q.startsWith('attack leap'))).toBe(true);
-    expect(play('salto').events.some((e) => e.type === 'hit')).toBe(true);
-    expect(play('escudo').states).toContain('attack bash 0');
-    expect(play('molinete').states).toContain('attack whirl 0');
-    expect(play('grito').events.some((e) => e.type === 'cry')).toBe(true);
-    const kill = play('remate');
-    expect(kill.states).toEqual(expect.arrayContaining(['reach', 'grab', 'finish']));
-    expect(kill.events.some((e) => e.type === 'finisher')).toBe(true);
-    expect(play('caer').states).toContain('down');
-    expect(play('beber').states).toContain('drink');
-    for (const id of ['guardia', 'lancero', 'mercenario']) {
+    for (const id of ['bandido', 'cultista', 'bruto', 'clan', 'muerto']) {
       const { events, foe } = play(id);
       expect(foe, id).toEqual(expect.arrayContaining(['walk', 'attack']));
-      expect(events.some((e) => e.type === 'block' || e.type === 'clang'), id).toBe(true);
+      expect(events.some((e) => e.type === 'block' || e.type === 'clang' || e.type === 'hit'), id).toBe(true);
+    }
+    for (const id of ['arquero', 'conjuro', 'capitan', 'hachas', 'carga', 'simio']) {
+      const { foe, blows } = play(id);
+      expect(foe.filter((q) => q === 'attack'), id).toHaveLength(1);
+      expect(blows, id).toEqual([LAB_SCENES.find((s) => s.id === id)!.foe!.blow]);
     }
     expect(play('tumbar').foe).toEqual(expect.arrayContaining(['stagger', 'down']));
   });

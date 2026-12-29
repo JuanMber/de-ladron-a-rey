@@ -5,13 +5,16 @@ import { advance, isLying, newAnim, type Anim, type Motion } from '../src/render
 import type { Pose } from '../src/render/pose';
 import { rigOf } from '../src/render/rigs';
 import { isLine } from '../src/render/clips';
+import { isFolk } from '../src/render/folk';
 import { scaleOf } from '../src/render/stance';
-import { timing } from '../src/sim/fighter';
-import type { Fighter, Input, Kind, World } from '../src/sim/types';
+import { startAttack, timing } from '../src/sim/fighter';
+import { ALL_KNACKS } from '../src/sim/knacks';
+import { ALL_PATTERNS } from '../src/sim/patterns';
+import type { AttackId, Fighter, Input, Kind, World } from '../src/sim/types';
 import { createWorld, step } from '../src/sim/world';
 import { kingCampaign, newCampaign, setupRaid, veteranCampaign, type Campaign } from '../src/campaign/campaign';
 import { LEVELS, type LevelId } from '../src/sim/levels';
-import { DEFAULT_TUNING } from '../src/sim/tuning';
+import { DEFAULT_TUNING, KINDS } from '../src/sim/tuning';
 import { dutiful, masher, reader, roller } from './bots';
 import { arena, input } from './helpers';
 
@@ -234,12 +237,12 @@ describe('el resto de golpes del héroe', () => {
     ['grito', [[5, 7, { cry: true }]], { foe: far200, tune: KING }, 10],
   ];
   it.each(MOVES)('%s: da en el mismo fotograma y en el mismo sitio', (_, script, scene, slack) => {
-    const [old, now] = [contact(film('ahora', script, 120, scene)), contact(film('todo', script, 120, scene))];
+    const [old, now] = [contact(film('antes', script, 120, scene)), contact(film('ahora', script, 120, scene))];
     expect(now.frame).toBe(old.frame);
     expect(far(old.tip, now.tip)).toBeLessThan(slack);
   });
   it.each(MOVES)('%s: no se queda clavado mientras se arma, ni con los dos pies en el aire', (_, script, scene) => {
-    const shots = film('todo', script, 120, scene).filter((s) => s.state === 'attack');
+    const shots = film('ahora', script, 120, scene).filter((s) => s.state === 'attack');
     expect(streak(shots.filter((s) => s.t <= s.windup && !s.hitstop), (s, b) => far(s.tip, b.tip) < 0.5)).toBeLessThanOrEqual(3);
     // El salto, claro, sí.
     if (_ !== 'salto') for (const s of shots) expect(Math.min(s.feet[0]!.y, s.feet[1]!.y)).toBeLessThan(1);
@@ -248,18 +251,18 @@ describe('el resto de golpes del héroe', () => {
     const script: Script = [[4, 6, { grab: true }], [30, 32, { heavy: true }]];
     const scene: Scene = { foe: { kind: 'hunter', dx: 60 }, tune: (w) => { w.foes[0]!.hp = 1; } };
     const jump = (m: Motion): number => { const shots = film(m, script, 130, scene); return Math.max(...shots.map((s, i) => (i && s.state === 'finish' ? far(s.hand, shots[i - 1]!.hand) : 0))); };
-    expect(jump('todo')).toBeGreaterThan(20);
-    expect(jump('todo')).toBeLessThan(jump('ahora') * 0.65);
+    expect(jump('ahora')).toBeGreaterThan(20);
+    expect(jump('ahora')).toBeLessThan(jump('antes') * 0.65);
   });
   it('soltar a quien se tiene agarrado es un empujón, no un tropiezo', () => {
     const shots = (m: Motion): Shot[] => film(m, [[4, 6, { grab: true }], [30, 32, { heavy: true }]], 60, { foe: { kind: 'hunter', dx: 60 }, tune: (w) => { w.foes[0]!.hp = 1000; w.foes[0]!.maxHp = 1000; } }).filter((s) => s.state === 'stagger');
-    expect(Math.min(...shots('ahora').map((s) => s.pose.lean))).toBeLessThan(-0.2);
-    expect(Math.min(...shots('todo').map((s) => s.pose.lean))).toBeGreaterThan(0);
+    expect(Math.min(...shots('antes').map((s) => s.pose.lean))).toBeLessThan(-0.2);
+    expect(Math.min(...shots('ahora').map((s) => s.pose.lean))).toBeGreaterThan(0);
   });
 });
 
 describe('caer y levantarse', () => {
-  const shots = film('todo', [], 160, { foe: { kind: 'brute', dx: 90 }, tune: EAGER });
+  const shots = film('ahora', [], 160, { foe: { kind: 'brute', dx: 90 }, tune: EAGER });
   const down = shots.filter((s) => s.state === 'down');
   it('acusa el golpe en el fotograma en que llega, no después de la pausa', () => {
     const hit = shots.findIndex((s) => s.state === 'down');
@@ -279,32 +282,78 @@ describe('los soldados', () => {
   const HOLD: Script = [[0, 200, {}]];
   it.each(FOES)('%s: el golpe llega cuando y adonde llegaba', (kind, dx) => {
     const scene: Scene = { foe: { kind, dx }, tune: EAGER, other: true };
-    const [old, now] = [contact(film('ahora', HOLD, 90, scene)), contact(film('todo', HOLD, 90, scene))];
+    const [old, now] = [contact(film('antes', HOLD, 90, scene)), contact(film('ahora', HOLD, 90, scene))];
     expect(now.frame).toBe(old.frame);
     expect(far(old.tip, now.tip)).toBeLessThan(10);
   });
   it.each(FOES)('%s: avisa con el arma quieta un rato, pero el cuerpo no se congela', (kind, dx) => {
     const armed = (m: Motion): Shot[] => film(m, HOLD, 90, { foe: { kind, dx }, tune: EAGER, other: true }).filter((s) => s.state === 'attack' && s.t <= s.windup && !s.hitstop);
     // El arma se queda casi en su sitio: ese rato es el que se lee.
-    expect(streak(armed('todo'), (s, b) => far(s.tip, b.tip) < 9)).toBeGreaterThanOrEqual(8);
-    expect(streak(armed('todo'), (s, b) => far(s.tip, b.tip) < 0.2)).toBeLessThanOrEqual(3);
+    expect(streak(armed('ahora'), (s, b) => far(s.tip, b.tip) < 9)).toBeGreaterThanOrEqual(8);
+    expect(streak(armed('ahora'), (s, b) => far(s.tip, b.tip) < 0.2)).toBeLessThanOrEqual(3);
   });
   it('cada uno a su manera: ni la guardia ni el tajo del mercenario son los del guardia', () => {
-    const armed = (kind: Kind): Shot => film('todo', HOLD, 90, { foe: { kind, dx: 95 }, tune: EAGER, other: true }).find((s) => s.state === 'attack' && s.t === 5)!;
+    const armed = (kind: Kind): Shot => film('ahora', HOLD, 90, { foe: { kind, dx: 95 }, tune: EAGER, other: true }).find((s) => s.state === 'attack' && s.t === 5)!;
     expect(far(armed('guard').tip, armed('merc').tip)).toBeGreaterThan(60);
   });
-  it('siguen como estaban mientras no se pida lo nuevo, y los demás enemigos también con ello', () => {
+  it('andan como en el juego, se pida lo que se pida para los demás', () => {
     const walk = (m: Motion, kind: Kind): Pose[] => film(m, HOLD, 60, { foe: { kind, dx: 260 }, tune: EAGER, other: true }).map((s) => s.pose);
-    expect(walk('ahora', 'guard')).toEqual(walk('antes', 'guard'));
-    expect(walk('todo', 'guard')).not.toEqual(walk('antes', 'guard'));
-    expect(walk('todo', 'bandit')).toEqual(walk('antes', 'bandit'));
+    expect(walk('ahora', 'guard')).not.toEqual(walk('antes', 'guard'));
+    expect(walk('todo', 'guard')).toEqual(walk('ahora', 'guard'));
     expect((['guard', 'soldier', 'merc'] as const).every(isLine)).toBe(true);
     expect(isLine('captain')).toBe(false);
   });
 });
 
+describe('los demás enemigos de dos piernas', () => {
+  const FOLK = (Object.keys(KINDS) as Kind[]).filter(isFolk);
+  /** Todos los golpes que da: los sueltos, los de sus series y los de sus trucos. */
+  const blows = (kind: Kind): AttackId[] => [...new Set([...KINDS[kind].attacks, ...[...ALL_PATTERNS, ...ALL_KNACKS].filter(([of]) => of === kind).flatMap(([, p]) => p.beats.map((b) => b.attack))])];
+  /** Un golpe suelto, con el héroe lejos. */
+  const swing = (motion: Motion, kind: Kind, id: AttackId): Shot[] => film(motion, [], 150, { foe: { kind, dx: 300 }, other: true, tune: (w) => { w.foes[0]!.shield = 0; startAttack(w, w.foes[0]!, id); } }).filter((s) => s.state === 'attack' && !s.hitstop);
+  const FAR: readonly AttackId[] = ['shoot', 'throwKnife', 'bolt', 'eruption', 'serpents', 'signal', 'pound'];
+
+  it('están todos menos el héroe, los soldados y lo que no tiene dos piernas', () => {
+    expect(FOLK.length).toBeGreaterThanOrEqual(20);
+    for (const kind of ['hero', 'guard', 'soldier', 'merc', 'wolf', 'spider', 'naga', 'iron', 'fiend', 'severed', 'gate'] as const) expect(isFolk(kind), kind).toBe(false);
+  });
+  it.each(FOLK)('%s: cada golpe llega cuando y adonde llegaba, y el aviso se lee', (kind) => {
+    for (const id of blows(kind)) {
+      const [old, now] = [swing('antes', kind, id), swing('todo', kind, id)];
+      const where = `${kind} ${id}`;
+      expect(now.map((s) => s.t), where).toEqual(old.map((s) => s.t));
+      // Lo que se lanza sale de una mano ya extendida: antes iba con retraso.
+      if (!FAR.includes(id)) expect(far(contact(old).tip, contact(now).tip), where).toBeLessThan(15);
+      const armed = now.filter((s) => s.t <= s.windup);
+      expect(streak(armed, (s, b) => far(s.tip, b.tip) < 9), where).toBeGreaterThanOrEqual(7);
+      expect(streak(armed, (s, b) => far(s.tip, b.tip) < 0.2), where).toBeLessThanOrEqual(3);
+      for (const s of now) expect(Math.min(s.feet[0]!.y, s.feet[1]!.y), `${where} ${s.t}`).toBeLessThan(1);
+    }
+  });
+  it('en el juego siguen como estaban hasta que se apruebe', () => {
+    for (const kind of FOLK) expect(swing('ahora', kind, blows(kind)[0]!).map((s) => s.pose), kind).toEqual(swing('antes', kind, blows(kind)[0]!).map((s) => s.pose));
+  });
+  it('si se vuelve justo al empezar el golpe, el arma no salta atrás', () => {
+    const w = arena([{ kind: 'archer', dx: 300 }]);
+    const f = w.foes[0]!;
+    f.facing = 1;
+    const a = newAnim(w, f, 0);
+    startAttack(w, f, 'shoot');
+    f.facing = -1;
+    for (let i = 0; i < 12; i++) { const was = a.pose.w; f.t = i + 1; advance(a, w, f, 0, 'todo', { frozen: false, contact: false }); if (i) expect(Math.abs(a.pose.w - was)).toBeLessThan(0.3); }
+    expect(a.facing).toBe(-1);
+  });
+  it('el muerto arrastra una pierna; el bandido no', () => {
+    const lifts = (kind: Kind): number[] => { const shots = film('todo', [], 90, { foe: { kind, dx: 380 }, tune: EAGER, other: true }).filter((s) => s.state === 'walk'); return [0, 1].map((f) => Math.max(...shots.map((s) => s.feet[f]!.y))).sort((a, b) => a - b); };
+    const [drags, steps] = lifts('undead');
+    expect(steps).toBeGreaterThan(4);
+    expect(drags).toBeLessThan(steps! * 0.5);
+    expect(lifts('bandit')[0]).toBeGreaterThan(4);
+  });
+});
+
 describe('en incursiones enteras', () => {
-  const RAIDS: [LevelId, () => Campaign][] = [['callejon', newCampaign], ['mazmorras', newCampaign], ['aldea', veteranCampaign], ['fortaleza', veteranCampaign], ['shamar', kingCampaign], ['trono', kingCampaign]];
+  const RAIDS: [LevelId, () => Campaign][] = [['callejon', newCampaign], ['mazmorras', newCampaign], ['aldea', veteranCampaign], ['fortaleza', veteranCampaign], ['shamar', kingCampaign], ['trono', kingCampaign], ['torre', newCampaign], ['foso', veteranCampaign], ['alcoba', kingCampaign]];
   it.each(RAIDS)('%s: haga lo que haga, ni se descoyunta ni flota, y la punta pega donde pegaba', (id, make) => {
     const seen = new Set<string>();
     for (const [n, bot] of [masher, dutiful(reader), roller('heavy')].entries()) {
@@ -332,7 +381,7 @@ describe('en incursiones enteras', () => {
     for (const s of ['light', 'heavy', 'dodge', 'stagger', 'finish']) expect([...seen]).toContain(s);
   });
 
-  it.each(RAIDS)('%s: lo mismo con lo nuevo, y también los soldados', (id, make) => {
+  it.each(RAIDS)('%s: lo mismo con todos los demás', (id, make) => {
     for (const [n, bot] of [masher, dutiful(reader), roller('heavy')].entries()) {
       const w = createWorld(7 + n, { ...DEFAULT_TUNING }, LEVELS[id], setupRaid(make(), id));
       const anims = new Map<Fighter, { old: Anim; now: Anim }>();
@@ -341,10 +390,10 @@ describe('en incursiones enteras', () => {
         if (w.phase !== 'dead') w.hero.hp = Math.max(w.hero.hp, i % 1500 < 1300 ? 60 : 0);
         const pause = { frozen: w.hitstop > 0, contact: w.hitstop > 0 && w.events.some((e) => e.type === 'hit') };
         for (const f of [w.hero, ...w.foes, ...w.allies]) {
-          if (f.kind !== 'hero' && !isLine(f.kind)) continue;
+          if (f.kind !== 'hero' && !isLine(f.kind) && !isFolk(f.kind)) continue;
           let a = anims.get(f);
           if (!a) anims.set(f, a = { old: newAnim(w, f, 0), now: newAnim(w, f, 0) });
-          advance(a.old, w, f, i / 60, 'ahora', pause);
+          advance(a.old, w, f, i / 60, 'antes', pause);
           advance(a.now, w, f, i / 60, 'todo', pause);
           const p = a.now.pose;
           const where = `${id} ${n} ${i} ${f.kind} ${f.state} ${f.attack ?? ''} ${f.t}`;
@@ -352,7 +401,7 @@ describe('en incursiones enteras', () => {
           if (f.lift >= 1 || isLying(f) || ['down', 'dodge', 'held'].includes(f.state)) continue;
           for (const [x, y, z] of [[p.f1x, p.f1y, p.f1z], [p.f2x, p.f2y, p.f2z]] as const) if (Math.hypot(x - p.hx, p.hip - 8.5 + z - y) >= 98) throw new Error(`pierna estirada: ${where}`);
           if (Math.min(p.f1y, p.f2y) >= 1) throw new Error(`flota: ${where}`);
-          if (f.kind === 'hero' || f.state !== 'attack' || f.t !== timing(w, f, f.attack!).windup || w.hitstop > 0 || a.old.facing !== a.now.facing) continue;
+          if (!isLine(f.kind) || f.state !== 'attack' || f.t !== timing(w, f, f.attack!).windup || w.hitstop > 0 || a.old.facing !== a.now.facing) continue;
           const tip = (q: Pose): { x: number; y: number } => { const j = joints(q, rigOf(f, id)!); return { x: j.hand.x + j.tipDir.x * 100, y: j.hand.y + j.tipDir.y * 100 }; };
           expect(far(tip(a.old.pose), tip(p)), where).toBeLessThan(15);
         }

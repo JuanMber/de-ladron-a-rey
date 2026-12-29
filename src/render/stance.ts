@@ -1,7 +1,7 @@
 import { KINDS } from '../sim/tuning';
 import type { Fighter, Kind } from '../sim/types';
 import { isHeadless } from '../sim/severed';
-import type { Pose } from './pose';
+import { p, type Pose } from './pose';
 
 /**
  * Cómo está de pie y cómo anda cada uno: es lo que lo distingue de lejos.
@@ -60,6 +60,9 @@ const STANCES: Partial<Record<Kind, Stance>> = {
 const BLIND: Stance = { rest: { hip: 72, lean: 0.3, s1: 1.25, e1: 1.75, w: 2.1, s2: 1.55, e2: 1.75, f1x: 30, f2x: -26 }, len: 18, roll: 1 };
 
 export const stanceOf = (f: Pick<Fighter, 'kind' | 'stage'>): Stance => (isHeadless(f as Fighter) ? BLIND : STANCES[f.kind] ?? PLAIN);
+
+/** Su guardia, sobre la postura de base. */
+export const restOf = (kind: Kind): Pose => p((STANCES[kind] ?? PLAIN).rest);
 
 export const scaleOf = (f: Pick<Fighter, 'kind' | 'z'>): number => KINDS[f.kind].scale * (0.93 + (f.z / 110) * 0.12);
 

@@ -73,7 +73,7 @@ const bellow: Swing = {
   back: p({ hip: 66, hx: -6, lean: 0.42, head: 0.4, s1: 0.5, e1: 1.6, w: 2.2, s2: 0.6, e2: 1.8, f1x: 34, f2x: -38 }),
   hit: p({ hip: 84, hx: 4, lean: -0.24, head: -0.22, s1: 3.0, e1: 3.1, w: 3.05, s2: -1.5, e2: -1.9, f1x: 36, f2x: -40 }),
 };
-const swings: Record<AttackId, Swing> = {
+export const swings: Record<AttackId, Swing> = {
   roll, leap, whirl, cry: bellow,
   claw: chop, pierce: thrust, shoot: bow, throwKnife: chop, serpents: cast, bolt: cast, eruption: cast,
   swoop: cast,
@@ -147,7 +147,7 @@ function gait(f: Fighter, { rest, walk, bob = 1, roll = 0, limp }: Stance): Pose
 }
 
 /** Cada cual pelea también a su altura: el golpe es el mismo, el cuerpo que lo da no. */
-function mould(pose: Pose, rest: Pose, k = 0.55): Pose {
+export function mould(pose: Pose, rest: Pose, k = 0.55): Pose {
   return { ...pose, hip: pose.hip + (rest.hip - base.hip) * k, lean: pose.lean + (rest.lean - base.lean) * k, head: pose.head + (rest.head - base.head) * k };
 }
 

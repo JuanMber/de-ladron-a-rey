@@ -43,8 +43,8 @@ export function drag(feet: readonly Foot[], moved: number, depth: number): void 
   for (const f of feet) { f.x -= moved; f.z -= depth; }
 }
 
-/** Andando. Devuelve los pies que acaban de pisar. */
-export function strideTo(p: Pose, feet: readonly [Foot, Foot], walk: Walk, fresh: boolean, moved: number, depth: number, long: number, phase: number): (0 | 1)[] {
+/** Andando. Devuelve los pies que acaban de pisar. `high`: cuánto levanta cada uno; 0, lo arrastra. */
+export function strideTo(p: Pose, feet: readonly [Foot, Foot], walk: Walk, fresh: boolean, moved: number, depth: number, long: number, phase: number, high: readonly [number, number] = [1, 1]): (0 | 1)[] {
   const dist = Math.hypot(moved, depth);
   const dir = { x: moved / dist, z: depth / dist };
   const len = strideIn(long, dir);
@@ -81,7 +81,7 @@ export function strideTo(p: Pose, feet: readonly [Foot, Foot], walk: Walk, fresh
   const side = (i ? -APART : APART) * Math.abs(dir.z);
   const reach = len * (1 + 2 * (1 - u));
   const k = Math.min(0.999, (u - walk.from) / Math.max(0.05, 1 - walk.from));
-  fly(p, feet[i], i, dir.x * reach + side, dir.z * reach, k, lerp(6, 13, Math.abs(dir.x)) * Math.min(1, (1 - walk.from) * 1.5));
+  fly(p, feet[i], i, dir.x * reach + side, dir.z * reach, k, high[i] * lerp(6, 13, Math.abs(dir.x)) * Math.min(1, (1 - walk.from) * 1.5));
   return landed;
 }
 

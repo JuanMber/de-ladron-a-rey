@@ -2,8 +2,9 @@ import { timing } from '../sim/fighter';
 import { ATTACKS, FEEL, KINDS, RULES } from '../sim/tuning';
 import type { Fighter, World } from '../sim/types';
 import { joltDecay, plant, stepUp, swapSides, type Jolt } from './body';
-import { ACTS, clipFor, clipOf, ease, FEET, isLine, phaseOf, poseAt, type Clip } from './clips';
+import { ACTS, clipFor, ease, FEET, isLine, phaseOf, poseAt, type Clip } from './clips';
 import { swayed, type Hang } from './cloth';
+import { actOf, blowOf, isFolk } from './folk';
 import { blend, intent, lerp, p, poseFor, type Extra, type Pose } from './pose';
 import { paceOf, scaleOf, stanceOf, strideOf } from './stance';
 import { beatOf } from '../sim/patterns';
@@ -11,13 +12,13 @@ import { isHeadless } from '../sim/severed';
 import { drag, footwork, placeFeet, still, strideTo, type Foot, type Walk } from './steps';
 
 /**
- * Cómo se mueven. `antes`: de una pose a otra. `ahora`: el héroe, con poses intermedias, peso y pasos de verdad
- * en lo que más hace. `todo`: el héroe entero, y también los soldados.
+ * Cómo se mueven. `antes`: de una pose a otra. `ahora`: el héroe y los soldados, con poses intermedias, peso y
+ * pasos de verdad. `todo`: también los demás que andan sobre dos piernas, jefes incluidos.
  */
 export type Motion = 'antes' | 'ahora' | 'todo';
 
 /** A quién le toca lo nuevo. */
-export const renewed = (motion: Motion, f: Fighter): boolean => motion !== 'antes' && (f.kind === 'hero' || (motion === 'todo' && isLine(f.kind) && !isHeadless(f)));
+export const renewed = (motion: Motion, f: Fighter): boolean => motion !== 'antes' && (f.kind === 'hero' || (!isHeadless(f) && (isLine(f.kind) || (motion === 'todo' && isFolk(f.kind)))));
 
 export const isLying = (f: Fighter): boolean => f.state === 'dead' || f.state === 'finished' || f.state === 'out';
 
@@ -76,8 +77,7 @@ export function advance(a: Anim, w: World, f: Fighter, time: number, motion: Mot
   if (f.state !== 'attack' || f.t < 2) a.stopped = false;
   const extra = extraOf(w, f, a);
   const now = renewed(motion, f);
-  const full = motion === 'todo';
-  const { pose, rate, play } = now ? newPose(a, w, f, time, extra, full) : { ...poseFor(w, f, time, extra), play: null };
+  const { pose, rate, play } = now ? newPose(a, w, f, time, extra) : { ...poseFor(w, f, time, extra), play: null };
   if (frozen && !contact) {
     if (a.jolt) a.pose = keepFeet(blend(a.pose, pose, FEEL.creep), a.pose, now);
     if (a.jolt && now && f.lift < 1 && f.state !== 'down') withinReach(a.pose, false);
@@ -85,7 +85,7 @@ export function advance(a: Anim, w: World, f: Fighter, time: number, motion: Mot
   }
   if (a.jolt && !contact) a.jolt = joltDecay(a.jolt);
   const brisk = contact && a.jolt ? Math.max(rate, FEEL.snap) : rate;
-  if (now) return { landed: renew(a, f, pose, brisk, play, full) };
+  if (now) return { landed: renew(a, f, pose, brisk, play) };
 
   if (f.facing !== a.facing) { swapSides(a.pose); a.facing = f.facing; }
   const lying = isLying(f) || f.state === 'down';
@@ -112,11 +112,14 @@ const CALM = ['idle', 'walk', 'sneak', 'block'];
 interface Play { clip: Clip; phase: number; ahead: number; rest: Pose }
 
 /** El golpe que está dando, si es de los contados por poses. */
-function swinging(a: Anim, w: World, f: Fighter, full: boolean): Play | null {
+function swinging(a: Anim, w: World, f: Fighter): Play | null {
   const id = f.attack!;
-  const clip = full ? clipFor(f.kind, id, f.swing, a.from) : clipOf(id, f.swing, a.from);
-  if (!clip || beatOf(f)?.bait) return null;
+  const clip = clipFor(f.kind, id, f.swing, a.from) ?? blowOf(f.kind, id);
+  const beat = beatOf(f);
+  // Provocar, rezar y esperar a que vuelva el hacha tienen su propia postura.
+  if (!clip || beat?.bait || beat?.chant) return null;
   const { windup, active, total } = timing(w, f, id);
+  if (beat?.waits && f.t > windup + 6) return null;
   return { clip, phase: phaseOf(f.t, windup, active, total), ahead: ATTACKS[id].lunge * Math.max(0, Math.min(active, windup + active - f.t)), rest: p(stanceOf(f).rest) };
 }
 /** Lo que tarda en reaccionar no depende de lo que dure el golpe recibido. */
@@ -125,40 +128,39 @@ const FALL = 28;
 const RISE = 20;
 /** Lo demás que hace contado por poses: rematar, echar mano, beber, encajar, caer y levantarse. */
 function acting(a: Anim, f: Fighter, extra: Extra): Play | null {
-  const play = (clip: Clip, phase: number): Play => ({ clip, phase: Math.max(0, Math.min(3, phase)), ahead: 0, rest: p(stanceOf(f).rest) });
+  const play = (act: keyof typeof ACTS, phase: number): Play => ({ clip: actOf(f.kind, act), phase: Math.max(0, Math.min(3, phase)), ahead: 0, rest: p(stanceOf(f).rest) });
   // El golpe se acusa en el mismo fotograma en que llega: es lo que se ve durante la pausa del impacto.
   const t = ['finish', 'reach', 'drink'].includes(f.state) ? f.t : f.t + 5;
   // Quien ya estaba en el suelo no vuelve a caer.
   const lain = a.from.rot < -1;
   switch (f.state) {
-    case 'finish': return play(ACTS.finish, phaseOf(t, RULES.finishImpact, 8, RULES.finishFrames));
-    case 'reach': return play(ACTS.reach, phaseOf(t, RULES.grabWindup, 8, RULES.grabMiss));
-    case 'drink': return play(ACTS.drink, phaseOf(t, 13, RULES.drinkFrames - 24, RULES.drinkFrames));
+    case 'finish': return play('finish', phaseOf(t, RULES.finishImpact, 8, RULES.finishFrames));
+    case 'reach': return play('reach', phaseOf(t, RULES.grabWindup, 8, RULES.grabMiss));
+    case 'drink': return play('drink', phaseOf(t, 13, RULES.drinkFrames - 24, RULES.drinkFrames));
     case 'stagger': {
       if (extra.rebound) return null;
       const long = Math.max(1, f.duration);
-      if (heaving(a, f)) return play(ACTS.heave, (3 * f.t) / long);
-      return play(a.pushed ? ACTS.pitched : ACTS.reeling, long < RECOIL * 2 ? (3 * t) / long : t < RECOIL ? t / RECOIL : 1 + (2 * (t - RECOIL)) / (long - RECOIL));
+      if (heaving(a, f)) return play('heave', (3 * f.t) / long);
+      return play(a.pushed ? 'pitched' : 'reeling', long < RECOIL * 2 ? (3 * t) / long : t < RECOIL ? t / RECOIL : 1 + (2 * (t - RECOIL)) / (long - RECOIL));
     }
     case 'down': {
-      if (isLine(f.kind) || f.kind === 'hero') {
+      {
         const up = Math.max(1, f.duration - RISE + 5);
         const fall = Math.min(FALL, up);
-        return play(ACTS.thrown, t >= up ? 2 + (t - up) / Math.max(1, f.duration + 5 - up) : lain ? 1 + t / up : t < fall ? t / fall : 1 + (t - fall) / Math.max(1, up - fall));
+        return play('thrown', t >= up ? 2 + (t - up) / Math.max(1, f.duration + 5 - up) : lain ? 1 + t / up : t < fall ? t / fall : 1 + (t - fall) / Math.max(1, up - fall));
       }
-      return null;
     }
     // De un golpe que lo levanta, sale despedido; si no, se le doblan las rodillas.
-    case 'dead': return play(a.flung ? ACTS.slain : ACTS.crumpled, lain ? 3 : t / FALL);
-    case 'finished': return play(ACTS.skewered, lain ? 3 : t < 22 ? t / 22 : 1 + (t - 22) / 20);
-    case 'out': return play(ACTS.crumpled, lain ? 3 : t / 24);
+    case 'dead': return play(a.flung ? 'slain' : 'crumpled', lain ? 3 : t / FALL);
+    case 'finished': return play('skewered', lain ? 3 : t < 22 ? t / 22 : 1 + (t - 22) / 20);
+    case 'out': return play('crumpled', lain ? 3 : t / 24);
     default: return null;
   }
 }
 /** Suelta a quien tenía agarrado: el juego lo cuenta como un tropiezo, pero es un empujón. */
 export const heaving = (a: Anim, f: Fighter): boolean => f.kind === 'hero' && f.state === 'stagger' && a.before.startsWith('grab') && !a.jolt;
 
-function newPose(a: Anim, w: World, f: Fighter, time: number, extra: Extra, full: boolean): { pose: Pose; rate: number; play: Play | null } {
+function newPose(a: Anim, w: World, f: Fighter, time: number, extra: Extra): { pose: Pose; rate: number; play: Play | null } {
   const act = `${f.state} ${f.attack ?? ''} ${f.swing}`;
   if (act !== a.act || f.t < a.t) {
     [a.before, a.act] = [a.act, act];
@@ -168,7 +170,7 @@ function newPose(a: Anim, w: World, f: Fighter, time: number, extra: Extra, full
     a.flung = Math.abs(f.vx) > 5;
   }
   a.t = f.t;
-  const play = f.state === 'attack' ? (extra.stopped ? null : swinging(a, w, f, full)) : full ? acting(a, f, extra) : null;
+  const play = f.state === 'attack' ? (extra.stopped ? null : swinging(a, w, f)) : acting(a, f, extra);
   if (play) {
     const { clip, phase, rest } = play;
     // Si ya ha pedido el siguiente golpe, no vuelve a la guardia: se queda armado donde está.
@@ -182,7 +184,7 @@ function newPose(a: Anim, w: World, f: Fighter, time: number, extra: Extra, full
   }
   if (f.state === 'dodge') return { ...rolling(f), play };
   const { pose, rate } = poseFor(w, f, time, extra);
-  if (f.state === 'walk' && !f.exhausted && (f.kind === 'hero' || f.mood === 'firm')) return { pose: f.kind === 'hero' ? gait(a, pose) : intent(w, f, march(a, f)), rate: 0.5, play };
+  if (f.state === 'walk' && !f.exhausted && (f.kind === 'hero' || f.mood === 'firm')) return { pose: f.kind === 'hero' ? gait(a, pose) : intent(w, f, isFolk(f.kind) ? amble(a, f) : march(a, f)), rate: 0.5, play };
   return { pose, rate, play };
 }
 /** Solo alrededor del contacto. */
@@ -222,7 +224,29 @@ function march(a: Anim, f: Fighter): Pose {
   };
 }
 
-function renew(a: Anim, f: Fighter, pose: Pose, rate: number, play: Play | null, full: boolean): (0 | 1)[] {
+/** Los demás, cada cual con su cuerpo: hay quien se bambolea, quien se desliza y quien tira de una pierna. */
+function amble(a: Anim, f: Fighter): Pose {
+  const { rest, walk, bob = 1, roll = 0, limp } = stanceOf(f);
+  const from = p({ ...rest, ...walk });
+  const u = a.walk.n % 1;
+  const side = Math.abs(a.walk.dir.x);
+  const open = Math.max(-1, Math.min(1, (a.pose.f1x - a.pose.f2x) / (2 * strideOf(f)))) * side;
+  const out = {
+    ...from, hip: from.hip - 4 * bob + Math.sin(Math.PI * Math.min(1, u * 1.08)) * 6 * bob, hx: from.hx + Math.sin(Math.PI * 2 * u) * 1.2 * bob + open * 4 * roll, lean: from.lean + open * 0.07 * roll,
+    s1: from.s1 + open * 0.14 * bob, w: from.w + open * 0.07 * bob, s2: lerp(0.15, from.s2, 0.6) - open * 0.4 * Math.max(0.3, bob), e2: lerp(0.9, from.e2, 0.6) - open * 0.25 * Math.max(0.3, bob), tw: -open * 0.34 * Math.max(0.3, bob),
+  };
+  if (limp) { const sink = Math.max(0, open); out.hip -= sink * 9; out.lean += sink * 0.14; }
+  return out;
+}
+
+/** Quien arrastra los pies casi no los levanta; el cojo, uno nada. */
+function pickUp(f: Fighter): readonly [number, number] {
+  const { len = 30, limp } = stanceOf(f);
+  const k = Math.min(1, len / 26);
+  return [k, limp ? 0 : k];
+}
+
+function renew(a: Anim, f: Fighter, pose: Pose, rate: number, play: Play | null): (0 | 1)[] {
   const s = scaleOf(f);
   turning(a, f);
   const dx = f.x - a.lastX;
@@ -242,9 +266,10 @@ function renew(a: Anim, f: Fighter, pose: Pose, rate: number, play: Play | null,
   if (footed) {
     keepFeet(next, a.pose, true);
     // Quien arma el golpe mientras viene a por ti, lo hace andando.
-    const chasing = full && f.kind !== 'hero' && f.state === 'attack' && (!play || play.phase < 0.75) && Math.hypot(dx, depth) > 0.6;
+    const running = play?.clip.run === true && play.phase > 0.95 && play.phase < 2.1;
+    const chasing = f.kind !== 'hero' && f.state === 'attack' && (!play || play.phase < 0.75 || running) && Math.hypot(dx, depth) > 0.6;
     if ((f.state === 'walk' || f.state === 'sneak' || chasing) && Math.hypot(dx, depth) > 0.2 && !jumped) {
-      landed = strideTo(next, a.feet, a.walk, !a.walking, moved, depth, strideOf(f), Math.abs(f.walked) / paceOf(f));
+      landed = strideTo(next, a.feet, a.walk, !a.walking, moved, depth, running ? 46 : strideOf(f), Math.abs(f.walked) / paceOf(f), isFolk(f.kind) && f.mood !== 'flee' ? pickUp(f) : undefined);
       a.walking = true;
       a.phase = play?.phase ?? 0;
     } else {
@@ -287,9 +312,9 @@ function withinReach(p: Pose, crouch: boolean): void {
     const across = p[x] - p.hx;
     const rise = (hip: number): number => hip - 8.5 + p[z] - p[y];
     if (Math.hypot(across, rise(p.hip)) <= LEG) continue;
-    // Ni con la pierna recta llega: el pie estaba muy hacia quien mira.
-    if (!crouch && rise(p.hip) > LEG) p[z] -= rise(p.hip) - LEG;
     if (crouch) p.hip -= Math.min(7, Math.max(0, rise(p.hip) - Math.sqrt(Math.max(0, LEG * LEG - across * across))));
+    // Ni con la pierna recta llega: el pie estaba muy hacia quien mira.
+    if (rise(p.hip) > LEG) p[z] -= rise(p.hip) - LEG;
     const most = Math.sqrt(Math.max(0, LEG * LEG - rise(p.hip) ** 2));
     p[x] = p.hx + Math.max(-most, Math.min(most, across));
   }
@@ -303,7 +328,8 @@ function turning(a: Anim, f: Fighter): void {
   const side = a.turn < 0 ? -1 : 1;
   if (side !== a.facing) {
     a.facing = side;
-    for (const q of [a.pose, a.from]) { swapSides(q); q.w = Math.PI * 2 - q.w; q.lean = -q.lean; q.head = -q.head; }
+    // Si se vuelve ya golpeando, el golpe sale de donde estaba: girarlo devolvía el arma atrás durante un instante.
+    for (const q of isFolk(f.kind) && f.state === 'attack' ? [a.pose] : [a.pose, a.from]) { swapSides(q); q.w = Math.PI * 2 - q.w; q.lean = -q.lean; q.head = -q.head; }
     a.feet.reverse();
     for (const foot of a.feet) foot.x = -foot.x;
     a.walk.n += 1;

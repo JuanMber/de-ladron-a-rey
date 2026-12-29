@@ -12,8 +12,10 @@ export interface Clip {
   steps: readonly Step[];
   /** No pisa: los pies van donde diga cada pose. */
   loose?: true;
+  /** Mientras da, va corriendo: los pies son los de la carrera. */
+  run?: true;
 }
-interface Key { at: number; pose: Pose }
+export interface Key { at: number; pose: Pose }
 /** `home`: vuelve a donde lo tiene en guardia. */
 export interface Step { at: number; by: number; foot: 0 | 1; x: number; high?: number; home?: true }
 
@@ -51,8 +53,8 @@ export function poseAt(clip: Clip, phase: number, from: Pose, rest?: Pose): Pose
 /** Media armónica: con dos tramos en sentidos contrarios, para; si no, sigue sin pasarse. */
 const slope = (a: number, b: number): number => (a * b <= 0 ? 0 : (2 * a * b) / (a + b));
 
-const k = (at: number, o: Partial<Pose>): Key => ({ at, pose: p(o) });
-const REST = k(3, {});
+export const k = (at: number, o: Partial<Pose>): Key => ({ at, pose: p(o) });
+export const REST = k(3, {});
 /** El pie de delante y luego el de atrás, de vuelta a la guardia. */
 const back = (from: number): Step[] => [{ at: from, by: from + 0.28, foot: 0, x: 24, home: true }, { at: from + 0.3, by: from + 0.55, foot: 1, x: -26, home: true }];
 

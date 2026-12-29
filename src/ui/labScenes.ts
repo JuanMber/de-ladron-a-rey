@@ -1,7 +1,7 @@
-import { createFighter, isGone } from '../sim/fighter';
+import { createFighter, isGone, startAttack } from '../sim/fighter';
 import { LEVELS } from '../sim/levels';
 import { DEFAULT_TUNING } from '../sim/tuning';
-import type { Fighter, Input, Kind, World } from '../sim/types';
+import type { AttackId, Fighter, Input, Kind, World } from '../sim/types';
 import { createWorld, NO_INPUT, step } from '../sim/world';
 
 /** Lo que se repite en la sala de movimiento: qué se pulsa, cuándo y contra quién. */
@@ -12,8 +12,8 @@ export interface LabScene {
   frames: number;
   keys: readonly (readonly [from: number, to: number, keys: Partial<Input>])[];
   z?: number;
-  /** Con quién se practica, a qué distancia, y en qué fotograma ataca. `weak`: le queda un golpe; `struck`: tumba de un golpe; `walks`: viene andando. */
-  foe?: { dx: number; strikes?: number; kind?: Kind; weak?: true; walks?: true };
+  /** Con quién se practica, a qué distancia, y en qué fotograma ataca. `weak`: le queda un golpe; `walks`: viene andando; `blow`: con qué, si no es lo que elija. */
+  foe?: { dx: number; strikes?: number; kind?: Kind; weak?: true; walks?: true; blow?: AttackId };
   /** Con escudo, y con el grito cargado. */
   king?: true;
   /** El golpe que recibe el héroe lo tumba. */
@@ -22,19 +22,21 @@ export interface LabScene {
   hurt?: true;
 }
 
-/** Lo que está por decidir: el resto de golpes del héroe y los soldados. Lo de la ronda anterior ya ganó. */
+/** Lo que está por decidir: los demás enemigos de dos piernas. Lo de las rondas anteriores ya ganó. */
+const GUARD = [[20, 150, { block: true }]] as const;
 export const LAB_SCENES: readonly LabScene[] = [
-  { id: 'salto', name: 'Golpe en salto', watch: 'Cómo coge impulso, el cuerpo en el aire y la caída con todo el peso.', frames: 150, foe: { dx: 260 }, keys: [[10, 30, { x: 1 }], [20, 21, { x: 1, dodge: true }], [28, 34, { x: 1, heavy: true }]] },
-  { id: 'escudo', name: 'Golpe de escudo', watch: 'El hombro que empuja detrás del escudo, y el paso.', frames: 120, king: true, foe: { dx: 92 }, keys: [[8, 26, { block: true }], [22, 24, { block: true, light: true }]] },
-  { id: 'molinete', name: 'Molinete', watch: 'Cómo se enrosca, los pies durante la vuelta y cómo se frena.', frames: 140, king: true, foe: { dx: 100 }, keys: [[8, 26, { block: true }], [22, 24, { block: true, heavy: true }]] },
-  { id: 'grito', name: 'Grito de guerra', watch: 'Cómo coge aire y cómo lo suelta.', frames: 140, king: true, foe: { dx: 240 }, keys: [[14, 16, { cry: true }]] },
-  { id: 'remate', name: 'Agarrar y rematar', watch: 'La mano que lo busca, la estocada y cómo saca la hoja.', frames: 170, foe: { dx: 66, weak: true }, keys: [[12, 14, { grab: true }], [40, 42, { heavy: true }]] },
-  { id: 'caer', name: 'Caer y levantarse', watch: 'La caída, el rebote en el suelo y cómo se pone en pie.', frames: 170, fells: true, foe: { dx: 92, strikes: 6 }, keys: [] },
-  { id: 'beber', name: 'Beber', watch: 'La mano al odre, el trago y cómo vuelve a la guardia.', frames: 110, hurt: true, keys: [[14, 16, { drink: true }]] },
-  { id: 'guardia', name: 'El guardia ataca', watch: 'Mira al guardia: cómo anda, cómo avisa del tajo y cómo lo da.', frames: 190, foe: { dx: 230, walks: true, strikes: 8 }, keys: [[20, 150, { block: true }]] },
-  { id: 'lancero', name: 'El lancero ataca', watch: 'Mira al lancero: el paso, la lanza que recoge y la estocada.', frames: 190, foe: { dx: 260, kind: 'soldier', walks: true, strikes: 8 }, keys: [[20, 150, { block: true }]] },
-  { id: 'mercenario', name: 'El mercenario ataca', watch: 'Mira al mercenario: que no parezca un guardia con otra ropa.', frames: 190, foe: { dx: 230, kind: 'merc', walks: true, strikes: 8 }, keys: [[20, 150, { block: true }]] },
-  { id: 'tumbar', name: 'Tumbar a un guardia', watch: 'Mira al guardia: cómo encaja el tajo, cómo cae y cómo se levanta.', frames: 210, foe: { dx: 100 }, keys: [[12, 14, { light: true }], [70, 72, { heavy: true }]] },
+  { id: 'bandido', name: 'El bandido', watch: 'Mira al bandido: cómo se acerca agachado, de dónde saca el puñal y cómo se retira.', frames: 180, foe: { dx: 230, kind: 'bandit', walks: true, strikes: 8 }, keys: GUARD },
+  { id: 'cultista', name: 'El cultista', watch: 'Mira al cultista: la cuchillada de arriba abajo.', frames: 190, foe: { dx: 230, kind: 'cultist', walks: true, strikes: 8 }, keys: GUARD },
+  { id: 'bruto', name: 'El bruto', watch: 'Mira al bruto: el peso al andar, la maza que sube y el golpe que se lo lleva detrás.', frames: 230, foe: { dx: 230, kind: 'brute', walks: true, strikes: 8 }, keys: [[20, 190, { block: true }]] },
+  { id: 'clan', name: 'El guerrero del norte', watch: 'Mira al guerrero: el hacha con las dos manos y cómo la recoge.', frames: 200, foe: { dx: 230, kind: 'clansman', walks: true, strikes: 8 }, keys: GUARD },
+  { id: 'muerto', name: 'El muerto viviente', watch: 'Mira al muerto: la pierna que arrastra y el zarpazo.', frames: 250, foe: { dx: 200, kind: 'undead', walks: true, strikes: 8 }, keys: [[20, 200, { block: true }]] },
+  { id: 'arquero', name: 'El arquero', watch: 'Mira al arquero: cómo tensa, aguanta y suelta.', frames: 150, foe: { dx: 330, kind: 'archer', strikes: 14, blow: 'shoot' }, keys: [[20, 120, { block: true }]] },
+  { id: 'conjuro', name: 'El conjuro', watch: 'Mira al hechicero: de dónde saca el conjuro y cómo lo lanza.', frames: 170, foe: { dx: 330, kind: 'sorcerer', strikes: 14, blow: 'bolt' }, keys: GUARD },
+  { id: 'capitan', name: 'El capitán', watch: 'Mira al capitán: cómo arma el tajo y cómo vuelve a ponerse en guardia.', frames: 150, foe: { dx: 105, kind: 'captain', strikes: 14, blow: 'cut' }, keys: [[14, 110, { block: true }]] },
+  { id: 'hachas', name: 'El golpe a dos manos', watch: 'Mira al del hacha: el cuerpo que se dobla hacia atrás y todo lo que baja con ella.', frames: 190, foe: { dx: 150, kind: 'chief', strikes: 14, blow: 'execute' }, keys: [] },
+  { id: 'carga', name: 'La carga', watch: 'Mira al general: cómo se agacha, los pies mientras corre y cómo se frena.', frames: 200, foe: { dx: 330, kind: 'general', strikes: 14, blow: 'charge' }, keys: [] },
+  { id: 'simio', name: 'El simio', watch: 'Mira al simio: los puños arriba y el golpe contra el suelo.', frames: 210, foe: { dx: 230, kind: 'ape', strikes: 14, blow: 'pound' }, keys: [] },
+  { id: 'tumbar', name: 'Tumbar a un guerrero', watch: 'Mira al del norte: cómo encaja el tajo, cómo cae y cómo se levanta.', frames: 230, foe: { dx: 100, kind: 'clansman' }, keys: [[12, 14, { light: true }], [70, 72, { heavy: true }]] },
 ];
 
 const HOME = LEVELS.callejon.encounters[0]!.x;
@@ -82,7 +84,7 @@ export class LabStage {
       if (scene?.fells && f.attack === 'slash') f.attack = 'execute';
       // El de prácticas solo ataca cuando le toca, y mientras tanto no se mueve del sitio.
       const strikes = scene?.foe?.strikes;
-      if (scene && strikes === this.frame) f.cooldown = 0;
+      if (scene && strikes === this.frame) { if (scene.foe!.blow) startAttack(w, f, scene.foe!.blow); else f.cooldown = 0; }
       else if (scene && f.state !== 'attack' && (strikes === undefined || this.frame < strikes || this.frame > strikes + 12)) f.cooldown = 999;
     }
     const at = f && f.state !== 'stagger' && f.state !== 'down' && f.state !== 'held' && scene && !scene.foe?.walks ? f.x : null;

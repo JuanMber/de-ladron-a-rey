@@ -150,11 +150,18 @@ Todo va en `todo`; `ahora` (lo que hay en el juego) y `antes` no cambian ni un f
 - [x] Pintar tres soldados a la vez cuesta lo mismo que antes.
 - [x] Aprobado por Juan: pasa al juego.
 
+## Tercera parte: los demás enemigos
+
+`ahora` pasa a ser lo que hay en el juego (héroe y soldados) y `todo` suma a los demás, jefes incluidos.
+
+- [x] Un golpe propio por enemigo y ataque (`folk.ts`). El contacto sale de la postura de siempre: mismo fotograma, mismo sitio.
+- [x] Cada uno anda a su manera: el muerto arrastra una pierna, el bandido va agachado, el bruto pesa.
+- [x] Encajar, caer, levantarse y morir, a la altura de cada uno.
+- [x] El aviso se sigue leyendo: el arma se queda casi quieta antes de dar.
+- [x] La sala compara los dos en doce escenas nuevas.
+- [ ] Que Juan lo vea y decida.
+
 ## Después, si sale bien
 
-1. **Héroe completo:** el resto de golpes, caer, levantarse, rematar y beber.
-2. **Enemigos por familias:** soldados, bandidos, brutos y gente de Set, cada una con sus golpes. Los avisos se vuelven a medir con los jugadores simulados.
-3. **Jefes con cuerpo humano**, uno a uno.
-4. **Luz:** el reflejo en la hoja, al final y con mesura.
-
-Las criaturas (lobo, araña, serpiente, demonio, gigante de hierro) tienen su propio esqueleto y quedan fuera.
+1. **Criaturas:** lobo, araña, serpiente, demonio y gigante de hierro. Tienen su propio esqueleto: son un trabajo aparte.
+2. **Luz:** el reflejo en la hoja, al final y con mesura.
