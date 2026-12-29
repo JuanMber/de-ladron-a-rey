@@ -178,6 +178,8 @@ Lo que un nivel puede pedir, y ya funciona:
 - `runs` sin `ward`: el que echa a correr a dar el aviso. Con `unless` en una pelea, `asleep` no vale si ese aviso llegó.
 - `gaps`: boquetes por los que se cae al río ([`river.ts`](src/sim/river.ts)). Quien cae se lleva sus monedas; los jefes, tú y los tuyos no caéis.
 - **Series de los jefes** ([`patterns.ts`](src/sim/patterns.ts)): todos los jefes pelean en series fijas y en orden. Cada golpe puede llegar tarde (`hold`) o ser un amago (`feint`); si no te da, el jefe queda vendido (`open`). Encima, cada uno tiene su truco ([`tricks.ts`](src/sim/tricks.ts)): lo que hace falta para abrirlo (`key`) es distinto en cada pelea. `VITE_PRUEBA=1 npx vite build` hace una versión con botones para ir directo a ellos, que no guarda partida.
+- **Trucos de los comunes** ([`knacks.ts`](src/sim/knacks.ts)): en la etapa de ladrón, cada enemigo común tiene uno, con las mismas piezas que las series de los jefes. Salen por cuenta (`tricks`), nunca en la lección ni en la primera pelea. Cada uno lleva su consejo: `knackTip` al caer y `knackBrief` la primera vez que te alcanza.
+- **Dificultad** ([`rigor.ts`](src/campaign/rigor.ts)): tres juegos de cambios sobre los ajustes de `tuning.ts`. Normal no cambia nada. Se guarda aparte de la partida y solo toca a los enemigos, no a tus compañeros.
 - `calls`: el que pide flechas con el cuerno. Al tercer toque, además, llega ayuda.
 - el objetivo `publico`: la grada, que premia la variedad y tira regalos ([`arena.ts`](src/sim/arena.ts)). `captive`: quien pelea a la fuerza y, si vive, vuelve a tu lado.
 - `keys` en un enemigo y `kind` en un `spot`: celdas (`cell`) y la puerta de tus cosas (`gear`), que piden llaves; un fuego de brujo (`fire`) o el

@@ -812,9 +812,11 @@ function bind(): void {
     confirmFirst(id, 'Se borrará la partida. ¿Seguro?', skip);
   }
   if (import.meta.env.VITE_PRUEBA) {
-    // Versión de prueba: del título, directo a cada jefe.
+    // Versión de prueba: del título, directo a cada jefe, o a los enemigos comunes de la etapa de ladrón.
+    const whole = { ...LEVELS };
     const row = $('btn-start').parentElement!;
-    const list = Object.assign(document.createElement('div'), { className: 'row' });
+    const strip = (): HTMLElement => { const d = document.createElement('div'); d.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;flex:0 0 100%'; return d; };
+    const list = strip();
     const trials: readonly [string, LevelId, () => Campaign, Realm?][] = [
       ['El Capitán', 'callejon', newCampaign], ['El Tuerto', 'caravana', newCampaign], ['Sacerdote de Set', 'mazmorras', newCampaign], ['Yara', 'torre', newCampaign],
       ['Brenna', 'aldea', veteranCampaign], ['Caballero de bronce', 'puente', veteranCampaign, 'corona'], ['Murtagh', 'puente', veteranCampaign, 'clanes'],
@@ -826,14 +828,26 @@ function bind(): void {
       b.addEventListener('click', () => {
         sound.unlock();
         campaign = { ...make(), halfway: { id, at: LEVELS[id].encounters.length - 1 } };
-        Object.assign(LEVELS, { [id]: bossOnly(LEVELS[id]) });
+        Object.assign(LEVELS, whole, { [id]: bossOnly(whole[id]) });
         // En el puente espera quien peor te quiera.
         if (foe) campaign.standing[foe].favor = -9;
         enter(id);
       });
       list.append(b);
     }
-    row.before(list);
+    const raids = strip();
+    for (const [name, id, at] of [['Callejón', 'callejon', 1], ['Caravana', 'caravana', 0], ['Mazmorras', 'mazmorras', 0], ['Torre', 'torre', 0]] as const) {
+      const b = Object.assign(document.createElement('button'), { type: 'button', textContent: name });
+      b.addEventListener('click', () => {
+        sound.unlock();
+        // El callejón, desde la segunda pelea: en la primera se aprende y nadie saca trucos.
+        campaign = { ...newCampaign(), halfway: at ? { id, at } : null };
+        Object.assign(LEVELS, whole);
+        enter(id);
+      });
+      raids.append(b);
+    }
+    row.prepend(raids, list);
   }
   $('btn-resume').addEventListener('click', () => { sound.unlock(); setMode('play'); });
   $('btn-tips').addEventListener('click', () => showTips());
