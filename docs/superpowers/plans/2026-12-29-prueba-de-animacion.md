@@ -1,0 +1,146 @@
+# Prueba de animación: plan
+
+**Objetivo:** una sala donde comparar al héroe de ahora con uno renovado, a velocidad normal y a cámara lenta, para decidir con los ojos si la fase de animación merece la pena antes de tocar a nadie más.
+
+**Enfoque:** la simulación no cambia. Dos `View` leen el mismo `World`: una con el movimiento de `antes` y otra con el de `ahora`. Lo nuevo vive detrás de una opción que en el juego público sigue en `antes` hasta que Juan lo apruebe.
+
+**Tecnología:** la de siempre (TypeScript, Canvas 2D, Vite, Vitest). Sin motor ni bibliotecas nuevas.
+
+**Encargo:** los seis puntos del comentario sobre el movimiento, resumidos en la tabla de abajo.
+
+## Qué hay de cierto en cada punto
+
+Medido fotograma a fotograma en el callejón (60 por segundo), versión `f0f599e`.
+
+| Punto | Lo que se ve hoy | Veredicto |
+|---|---|---|
+| 1. Poses intermedias | En el golpe pesado, la postura se queda casi quieta unos 10 fotogramas con la espada en alto (del 14 al 24) y otros 10 tras dar (del 32 al 41). Al descargar, cadera, tronco y brazo arrancan en el mismo fotograma | Cierto. Es lo que más delata a la marioneta |
+| 2. Andar | De lado, el pie apoyado no patina (0,1 px). Hacia el fondo, sí: 63 px en un paso, porque anda de perfil mientras sube | Cierto a medias: falta el fondo |
+| 2. Frenar y girar | Al parar, los dos pies saltan a la vez. Girar son 3 fotogramas en los que la figura se estrecha | Cierto |
+| 3. Encadenar | No vuelve a la postura neutra: cada golpe nace de donde está el cuerpo. Pero el camino es siempre el mismo, y entre el cuerpo y el ovillo de la voltereta hay un corte de un fotograma | Cierto a medias |
+| 4. Músculos y ropa | La capa ya ondea por tiras. El tronco, el faldón y el pelo son rígidos | Cierto |
+| 5. Personalidad | Hay unas 25 maneras de estar y de andar (`stance.ts`). Los golpes sí se comparten: guardia, capitán y otros usan el mismo tajo | Cierto en los golpes |
+| 6. Escenario | Ya hay luz de antorcha sobre el cuerpo, filo de luz y reflejo en el suelo mojado. No hay salpicaduras al pisar ni sombra de cada pie | Cierto a medias |
+
+## Límites
+
+- Nada de `src/sim` cambia: daño, alcance, ventanas de cancelación y duración de cada golpe se quedan como están.
+- En el fotograma del contacto, la punta de la espada está donde estaba (menos de 10 unidades de diferencia): el golpe que se ve es el que da.
+- Los avisos de los enemigos no se tocan en la prueba.
+- Con el movimiento reducido activado (`calm`), ni faldón con inercia ni salpicaduras.
+- El juego público no cambia sin aprobación. La sala solo existe en la versión de prueba (`VITE_PRUEBA`).
+- Nada de interpolar imágenes con IA. Si hace falta arte nuevo, se dice antes el coste.
+- `index.html` no puede pasar de 16 MiB; hoy ocupa 15,52 MB.
+
+## Lo que más fácil se rompe
+
+1. Atacar en pleno giro: el golpe sale hacia el lado nuevo desde su primer fotograma.
+2. Cancelar un golpe a medias con la voltereta: el cuerpo sigue desde donde estaba, sin salto.
+3. Recibir un golpe a mitad de una secuencia: la sacudida se suma y la secuencia se abandona limpia.
+4. Las dificultades cambian la duración de la preparación: la secuencia se ajusta y el contacto no se mueve.
+5. La pausa del impacto: la secuencia se detiene con ella y no se adelanta.
+
+## Archivos
+
+| Archivo | Qué hace |
+|---|---|
+| `src/render/motion.ts` (nuevo) | Un paso de animación de una figura; sale de `View.step` para poder medirlo sin lienzo |
+| `src/render/clips.ts` (nuevo) | Secuencias de poses y su lectura por fases |
+| `src/render/steps.ts` (nuevo) | Pisadas: arrancar, frenar, girar y andar hacia el fondo |
+| `src/render/cloth.ts` (nuevo) | Tronco y faldón por tiras |
+| `src/ui/lab.ts` (nuevo) | La sala |
+| `pose.ts`, `body.ts`, `puppet.ts`, `view.ts`, `fx.ts`, `main.ts` | Enganches |
+| `test/motion.test.ts` (nuevo) | Las medidas de este plan, como pruebas |
+
+---
+
+### Tarea 1: la sala y la vara de medir
+
+**Interfaces que deja:**
+- `type Motion = 'antes' | 'ahora'`; `ViewOptions.motion?: Motion` (sin él, `antes`).
+- `advance(a: Anim, w: World, f: Fighter, time: number, motion: Motion, struck: boolean): void` en `motion.ts`.
+- `film(motion: Motion, keys: Script, frames: number): Shot[]` en `test/motion.test.ts`; `Shot` lleva la postura, la punta del arma y los dos pies en el mundo.
+- `openLab(root: HTMLElement): () => void` en `lab.ts`; devuelve cómo cerrarla.
+
+- [ ] Prueba «lo de antes no cambia»: golpe pesado desde parado; cadera 86,0 en el fotograma 23 del golpe, 59,0 en el 27 y 54,4 en el 33.
+- [ ] Sacar `advance` de `View.step` sin cambiar nada; pasa la prueba y toda la batería.
+- [ ] Sala: dos lienzos, el mismo mundo y la misma tecla para los dos. En vertical, uno encima del otro.
+- [ ] Velocidad: normal, mitad, un cuarto y fotograma a fotograma.
+- [ ] Ocho secuencias en bucle: andar y frenar, girar, ir al fondo, tres tajos, golpe pesado, parar y contraatacar, voltereta y tajo, encajar un golpe. Un guardia de prácticas da pie a las que lo necesitan: sin pelea, cubrirse es ir agachado.
+- [ ] «A mando»: jugar en la sala y cambiar de una versión a otra sin parar.
+- [ ] «A» y «B» en orden al azar, con un botón que dice cuál es cuál. No se guarda ni se envía nada.
+- [ ] Botón «Sala de movimiento» en el título de la versión de prueba.
+
+### Tarea 2: el golpe pesado, con peso
+
+**Interfaces que deja** (`clips.ts`):
+- `interface Clip { keys: readonly { at: number; pose: Pose }[]; early?: Partial<Record<keyof Pose, number>> }`. Fases: 0 empieza, 1 contacto, 2 deja de dar, 3 acaba.
+- `phaseOf(t: number, windup: number, active: number, total: number): number`
+- `poseAt(clip: Clip, phase: number, from: Pose): Pose`. `from` es la postura que tenía al empezar; `early` adelanta unas partes a otras, nunca retrasa el arma.
+
+- [ ] Pruebas del golpe pesado en `ahora`:
+  - nunca más de 3 fotogramas seguidos con la punta del arma quieta (menos de 0,5 unidades) antes del contacto;
+  - la cadera avanza al menos 3 fotogramas antes de que caiga la espada;
+  - la punta en el contacto, a menos de 10 unidades de la de `antes`, en las tres dificultades;
+  - durante la pausa del impacto la fase no avanza.
+- [ ] Secuencia de siete poses: guardia, carga sobre la pierna de atrás, espada arriba con la cadera ya girando, descarga, golpe, el peso se pasa de largo, y se empuja con el pie de delante para volver.
+- [ ] Mirarla a un cuarto de velocidad y corregir a ojo antes de seguir.
+
+### Tarea 3: pisar, frenar, girar y andar al fondo
+
+**Interfaces que deja:** `Pose` gana `f1z` y `f2z` (0 por defecto); `plant(p, moved, depth?)`; `strideTo(f: Fighter, from: Pose, dir: { x: number; z: number }): Pose` en `steps.ts`.
+
+- [ ] Pruebas en `ahora`:
+  - el pie apoyado se mueve menos de 2 px, de lado, al fondo y en diagonal;
+  - al arrancar, andar y frenar nunca están los dos pies en el aire;
+  - al girar, la cabeza llega antes que el tronco, y todo acaba en 8 fotogramas;
+  - un ataque en pleno giro sale hacia el lado nuevo desde su primer fotograma.
+- [ ] Arranque: el cuerpo se vence hacia delante antes de alargar el paso. Frenado: un paso corto y el tronco atrás.
+- [ ] La velocidad del héroe no cambia: la zancada se abre y se cierra al arrancar, al frenar y sin aliento.
+
+### Tarea 4: encadenar
+
+**Usa:** `poseAt` con `from`. **Deja:** secuencias para los tres tajos, `roll` y la salida de la voltereta.
+
+- [ ] Pruebas en `ahora`:
+  - entre un fotograma y el siguiente, la mano salta menos de 45 unidades al pasar de voltereta a tajo, de guardia a tajo y de un golpe cancelado a voltereta (si `antes` ya lo cumple, que no empeore);
+  - en el tajo de salida de la voltereta el brazo no tapa la cara más de 4 fotogramas (hoy, unos 15).
+- [ ] Voltereta: agacharse antes del ovillo y salir de él sobre una rodilla, para que el cambio de dibujo no se note.
+- [ ] Parar y contraatacar: la espada cae desde la guardia alta, sin volver a armarse por detrás.
+
+### Tarea 5: cuerpo y ropa, sin arte nuevo
+
+**Interfaces que deja** (`cloth.ts`): `twist(ctx, plate, angle: number, bands?: number): void`; `interface Hang { x: number; v: number }`; `sway(h: Hang, pull: number): Hang`.
+
+- [ ] Pruebas: el faldón parado vuelve a su sitio en menos de 40 fotogramas; con `calm` no se mueve.
+- [ ] Tronco en seis tiras: los hombros giran respecto a la cadera al cargar y al descargar. Faldón en cinco tiras, con inercia.
+- [ ] Medir en `Shamu`: pintar una escena cuesta como mucho un 10 % más que antes. Si no, menos tiras.
+- [ ] Si a ojo no basta, proponer una lámina con el tronco girado y el pelo suelto, con su coste, y esperar respuesta. El pelo va pegado a la cabeza: sin esa pieza, moverlo deformaría la cara.
+
+### Tarea 6: pisar el suelo
+
+- [ ] Sombra pequeña bajo cada pie, que se aclara al levantarlo.
+- [ ] Salpicadura corta al apoyar, solo donde el suelo está mojado (`wet` de 0,5 o más) y como mucho tres gotas por paso.
+- [ ] Prueba: ni una gota en la caravana; ninguna con `calm`.
+
+### Tarea 7: enseñarla y decidir
+
+- [ ] Toda la batería, tipos limpios y la sala vista en 1280×800, 844×390 y 390×844.
+- [ ] El paquete público no contiene «Sala de movimiento».
+- [ ] Actualizar la versión de prueba privada.
+
+**Cómo se prueba con personas** (Juan, su amigo y dos o tres jugadores):
+1. Ver las ocho secuencias sin saber cuál es cuál y decir A, B o igual.
+2. Repetir a cámara lenta y apuntar lo que chirríe.
+3. Jugar cinco minutos «a mando» cambiando de versión: ¿responde igual de rápido?
+
+**Se sigue adelante si** la nueva gana en al menos cinco de las ocho para la mayoría y nadie nota los mandos más lentos. La secuencia que pierda se rehace o se queda como estaba.
+
+## Después, si sale bien
+
+1. **Héroe completo:** el resto de golpes, caer, levantarse, rematar y beber.
+2. **Enemigos por familias:** soldados, bandidos, brutos y gente de Set, cada una con sus golpes. Los avisos se vuelven a medir con los jugadores simulados.
+3. **Jefes con cuerpo humano**, uno a uno.
+4. **Luz:** el reflejo en la hoja, al final y con mesura.
+
+Las criaturas (lobo, araña, serpiente, demonio, gigante de hierro) tienen su propio esqueleto y quedan fuera.
