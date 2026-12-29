@@ -69,7 +69,7 @@ applyRigor(tuning, plain, rigor);
 const byTurns = query.has('turnos');
 let turnPanel: TurnPanel | null = null;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const viewOpts: ViewOptions = { calm, grabLabel: 'I', screen: loadScreen(calm), covers: [], crop: 0, pads: 0 };
+const viewOpts: ViewOptions = { calm, grabLabel: 'I', screen: loadScreen(calm), covers: [], crop: 0, pads: 0, motion: 'ahora' };
 
 /** La estampa que se está contando, y si detrás va un mapa o un decorado. */
 let story: Story | null = null;
@@ -859,7 +859,6 @@ function bind(): void {
     room.addEventListener('click', () => { void import('./ui/lab').then(({ openLab }) => { document.activeElement instanceof HTMLElement && document.activeElement.blur(); openLab(document.body, viewOpts, () => room.focus({ preventScroll: true })); }); });
     const style = Object.assign(document.createElement('button'), { type: 'button' });
     const say = (): void => { style.textContent = `En las peleas, el héroe se mueve: ${viewOpts.motion === 'ahora' ? 'como el nuevo' : 'como antes'}`; };
-    viewOpts.motion = 'ahora';
     style.addEventListener('click', () => { view.setMotion(viewOpts.motion === 'ahora' ? 'antes' : 'ahora'); say(); });
     say();
     moves.append(room, style);

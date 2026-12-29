@@ -127,7 +127,7 @@ Medido fotograma a fotograma en el callejón (60 por segundo), versión `f0f599e
 
 - [x] Toda la batería, tipos limpios y la sala vista en 1280×800, 844×390 y 390×844.
 - [x] El paquete público no contiene «Sala de movimiento».
-- [ ] Actualizar la versión de prueba privada.
+- [x] Actualizar la versión de prueba privada.
 
 **Cómo se prueba con personas** (Juan, su amigo y dos o tres jugadores):
 1. Ver las ocho secuencias sin saber cuál es cuál y decir A, B o igual.
@@ -135,6 +135,8 @@ Medido fotograma a fotograma en el callejón (60 por segundo), versión `f0f599e
 3. Jugar cinco minutos «a mando» cambiando de versión: ¿responde igual de rápido?
 
 **Se sigue adelante si** la nueva gana en al menos cinco de las ocho para la mayoría y nadie nota los mandos más lentos. La secuencia que pierda se rehace o se queda como estaba.
+
+**Resultado (29-12-2026):** el nuevo gana en las ocho escenas para Juan, que lo aprueba para el juego. Nadie más ha votado todavía.
 
 ## Después, si sale bien
 

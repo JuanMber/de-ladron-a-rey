@@ -69,6 +69,7 @@ export function advance(a: Anim, w: World, f: Fighter, time: number, motion: Mot
   const { pose, rate } = now ? heroPose(a, w, f, time, extra) : poseFor(w, f, time, extra);
   if (frozen && !contact) {
     if (a.jolt) a.pose = keepFeet(blend(a.pose, pose, FEEL.creep), a.pose, now);
+    if (a.jolt && now && f.lift < 1 && f.state !== 'down') withinReach(a.pose, false);
     return null;
   }
   if (a.jolt && !contact) a.jolt = joltDecay(a.jolt);
@@ -109,7 +110,7 @@ function heroPose(a: Anim, w: World, f: Fighter, time: number, extra: Extra): { 
       const again = phase > 2.3 && (w.buffer?.action === 'light' || w.buffer?.action === 'heavy');
       const pose = poseAt(clip, again ? 2.3 + (phase - 2.3) * 0.25 : phase, a.from);
       // Pegado a quien golpea, echa el cuerpo atrás: es el filo lo que llega, no el puño.
-      if (extra.gap !== undefined && f.attack !== 'roll') pose.hx -= Math.max(0, Math.min(24, FEEL.elbowRoom - extra.gap / scaleOf(f))) * near(phase);
+      if (extra.gap !== undefined) pose.hx -= Math.max(0, Math.min(24, FEEL.elbowRoom - extra.gap / scaleOf(f))) * near(phase);
       return { pose, rate: phase > 2 ? 0.6 : 1 };
     }
   }
@@ -177,6 +178,9 @@ function renew(a: Anim, w: World, f: Fighter, pose: Pose, rate: number): (0 | 1)
     }
   } else { a.walking = false; for (const foot of a.feet) foot.k = 1; }
 
+  // En pleno golpe la cadera no se toca: movería la punta de la espada.
+  if (footed) withinReach(next, f.state !== 'attack');
+
   // Al arrancar se vence hacia delante; al frenar, atrás. Se le pasa solo.
   const late = Math.max(-3.6, Math.min(3.6, (dx - a.carried) * a.facing));
   a.carried += (dx - a.carried) * (CALM.includes(f.state) ? 0.16 : 0.4);
@@ -196,6 +200,19 @@ function renew(a: Anim, w: World, f: Fighter, pose: Pose, rate: number): (0 | 1)
   if (curled) a.tuck = (f.vx * f.facing < 0 ? -1 : 1) * (0.5 + Math.max(0, Math.min(1, k)) * (Math.PI * 2 - 0.5));
   a.melt = Math.max(0, Math.min(1, a.melt + (balled ? 0.5 : -0.5)));
   return landed;
+}
+
+/** Lo que da de sí una pierna. Si el cuerpo se va más lejos, se agacha si puede y, si no basta, arrastra el pie. */
+const LEG = 97;
+function withinReach(p: Pose, crouch: boolean): void {
+  for (const [x, y, z] of [['f1x', 'f1y', 'f1z'], ['f2x', 'f2y', 'f2z']] as const) {
+    const across = p[x] - p.hx;
+    const rise = (hip: number): number => hip - 8.5 + p[z] - p[y];
+    if (Math.hypot(across, rise(p.hip)) <= LEG) continue;
+    if (crouch) p.hip -= Math.min(7, Math.max(0, rise(p.hip) - Math.sqrt(Math.max(0, LEG * LEG - across * across))));
+    const most = Math.sqrt(Math.max(0, LEG * LEG - rise(p.hip) ** 2));
+    p[x] = p.hx + Math.max(-most, Math.min(most, across));
+  }
 }
 
 /** Primero la cabeza, luego el cuerpo; el arma cruza por delante, no aparece al otro lado. */

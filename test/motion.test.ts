@@ -7,7 +7,11 @@ import { rigOf } from '../src/render/rigs';
 import { scaleOf } from '../src/render/stance';
 import { timing } from '../src/sim/fighter';
 import type { Input, Kind, World } from '../src/sim/types';
-import { step } from '../src/sim/world';
+import { createWorld, step } from '../src/sim/world';
+import { kingCampaign, newCampaign, setupRaid, veteranCampaign, type Campaign } from '../src/campaign/campaign';
+import { LEVELS, type LevelId } from '../src/sim/levels';
+import { DEFAULT_TUNING } from '../src/sim/tuning';
+import { dutiful, masher, reader, roller } from './bots';
 import { arena, input } from './helpers';
 
 /** Lo que se ve en cada fotograma, en píxeles del mundo. */
@@ -209,5 +213,35 @@ describe('lo que cuelga', () => {
     expect(h.x).toBeLessThan(-0.5);
     for (let i = 0; i < 40; i++) h = swayed(h, 0);
     expect(Math.abs(h.x)).toBeLessThan(0.05);
+  });
+});
+
+describe('en incursiones enteras', () => {
+  const RAIDS: [LevelId, () => Campaign][] = [['callejon', newCampaign], ['mazmorras', newCampaign], ['aldea', veteranCampaign], ['fortaleza', veteranCampaign], ['shamar', kingCampaign], ['trono', kingCampaign]];
+  it.each(RAIDS)('%s: haga lo que haga, ni se descoyunta ni flota, y la punta pega donde pegaba', (id, make) => {
+    const seen = new Set<string>();
+    for (const [n, bot] of [masher, dutiful(reader), roller('heavy')].entries()) {
+      const w = createWorld(7 + n, { ...DEFAULT_TUNING }, LEVELS[id], setupRaid(make(), id));
+      const h = w.hero;
+      const [old, now] = [newAnim(w, h, 0), newAnim(w, h, 0)];
+      const tip = (a: typeof now): { x: number; y: number } => { const j = joints(a.pose, rigOf(h, id)!); return { x: j.hand.x + j.tipDir.x * WEAPON_LENGTH.sword, y: j.hand.y + j.tipDir.y * WEAPON_LENGTH.sword }; };
+      for (let i = 0; i < 4000; i++) {
+        // Cada tanto, algo que el jugador simulado no haría.
+        step(w, { ...bot(w), ...(i % 97 === 0 && { grab: true }), ...(i % 173 === 0 && { block: true, light: true }), ...(i % 211 === 0 && { cry: true }), ...(i % 331 === 0 && { drink: true }) });
+        if (w.phase !== 'dead') h.hp = Math.max(h.hp, i % 1500 < 1300 ? 60 : 0);
+        const pause = { frozen: w.hitstop > 0, contact: w.hitstop > 0 && w.events.some((e) => e.type === 'hit') };
+        advance(old, w, h, i / 60, 'antes', pause);
+        advance(now, w, h, i / 60, 'ahora', pause);
+        seen.add(h.attack && h.state === 'attack' ? h.attack : h.state);
+        const p = now.pose;
+        const where = `${id} ${n} ${i} ${h.state} ${h.attack ?? ''} ${h.t}`;
+        if (!Object.values(p).every(Number.isFinite)) throw new Error(`postura rota: ${where}`);
+        if (h.lift >= 1 || ['down', 'dead', 'dodge', 'held'].includes(h.state)) continue;
+        for (const [x, y, z] of [[p.f1x, p.f1y, p.f1z], [p.f2x, p.f2y, p.f2z]] as const) expect(Math.hypot(x - p.hx, p.hip - 8.5 + z - y), where).toBeLessThan(98);
+        expect(Math.min(p.f1y, p.f2y), where).toBeLessThan(1);
+        if (h.attack && h.t === timing(w, h, h.attack).windup && w.hitstop <= 0 && h.state === 'attack' && old.facing === now.facing) expect(far(tip(old), tip(now)), where).toBeLessThan(15);
+      }
+    }
+    for (const s of ['light', 'heavy', 'dodge', 'stagger', 'finish']) expect([...seen]).toContain(s);
   });
 });
