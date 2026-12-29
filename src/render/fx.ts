@@ -117,6 +117,7 @@ export class Effects {
     for (const e of events) {
       if (e.type === 'erupt') {
         if (e.kind === 'lotus') { this.spray('smoke', 18, e.x, e.z, 40, 0, 1.6, 'lotus'); continue; }
+        if (e.kind === 'blaze') { this.spray('spark', 22, e.x, e.z, 14, 0, 1.6, '#ffb25a'); this.spray('smoke', 8, e.x, e.z, 16, 0, 1, 'soot'); continue; }
         const green = e.kind === 'serpent';
         if (e.kind === 'arrows' || e.kind === 'quake') { this.spray(e.kind === 'quake' ? 'chunk' : 'dust', 10, e.x, e.z, 10, 0, 1, e.kind === 'quake' ? '#5b463c' : 'dust'); continue; }
         this.spray('spark', 14, e.x, e.z, 14, 0, 1.6, green ? '#b8f08a' : '#d8ff9a');

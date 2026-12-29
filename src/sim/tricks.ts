@@ -1,4 +1,4 @@
-import { ATTACKS, RULES } from './tuning';
+import { ATTACKS, KINDS, RULES } from './tuning';
 import type { Fighter, Hazard, Projectile, World } from './types';
 import { createFighter, DEPTH, hurt, impact, isFighting, isGone, random, release, setState, specOf, startAttack, timing, vanish, type Blow } from './fighter';
 import { answerOf, beatOf, isSet } from './patterns';
@@ -32,7 +32,8 @@ export function tricked(w: World, f: Fighter, blow: Blow, front: boolean): 'open
   if (!combo && answerOf(f) && front && blow.attacker?.kind === 'hero' && isSet(f)) return 'riposte';
   if (!combo || !beat || !f.attack || (blow.attacker?.kind !== 'hero' && !blow.mine)) return null;
   const arming = f.t < timing(w, f, f.attack).windup;
-  if (beat.bait) return !front || blow.mine ? 'open' : 'riposte';
+  // Tras el escudo no hay quien le entre, salvo por detrás o de un empellón.
+  if (beat.bait) return !front || blow.mine || (blow.id === 'bash' && !KINDS[f.kind].boss) ? 'open' : 'riposte';
   if ((beat.chant || beat.mirror) && arming) return 'open';
   if (combo.key === 'behind' && !front) return 'open';
   return null;

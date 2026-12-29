@@ -24,7 +24,7 @@ const KEYS: Record<string, string> = {
 const REFLEXES = 14;
 /** El brillo del arma sale este rato antes del golpe: lo pinta `View`. */
 const GLINT = RULES.glint;
-const HAZARDS: Record<Hazard['kind'], string> = { serpent: 'serpientes en el suelo', fire: 'fuego en el suelo', arrows: 'círculo de flechas', quake: 'el suelo se agrieta', lotus: 'nube de loto' };
+const HAZARDS: Record<Hazard['kind'], string> = { serpent: 'serpientes en el suelo', fire: 'fuego en el suelo', arrows: 'círculo de flechas', quake: 'el suelo se agrieta', lotus: 'nube de loto', blaze: 'antorcha: el suelo arde ahí' };
 
 export interface Warning {
   /** `amaga`: levanta el arma. `brilla`: el arma ya brilla. `vuela`: viene un proyectil. `suelo`: el suelo avisa. */

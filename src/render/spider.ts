@@ -37,11 +37,12 @@ const STUNG = as({ y: -46, turn: 0.26, fang: 0.5, wide: 1.1 });
 const SPITTING = as({ y: -66, turn: -0.26, fang: -0.35 });
 const HURT = as({ y: -52, turn: -0.16, fang: -0.2, wide: 0.86 });
 
-function shapeOf(f: Fighter, time: number): Shape {
+function shapeOf(f: Fighter, time: number, armed?: number): Shape {
   const alive = as({ y: REST.y + Math.sin(time * 3) * 1.6, fang: 0.12 + Math.sin(time * 5) * 0.06 });
   if (f.state === 'stagger') return HURT;
   if (f.state === 'attack' && f.attack) {
-    const { windup, active, recovery } = ATTACKS[f.attack];
+    const { active, recovery } = ATTACKS[f.attack];
+    const windup = armed || ATTACKS[f.attack].windup;
     const past = f.t - windup;
     if (f.attack === 'drop') {
       if (past < 0) return between(HANGING, FALLING, ease((past + 13) / 10));
@@ -56,7 +57,7 @@ function shapeOf(f: Fighter, time: number): Shape {
 }
 
 export function drawSpider(ctx: Ctx, f: Fighter, lift: number, s: Look): void {
-  const q = shapeOf(f, s.time);
+  const q = shapeOf(f, s.time, s.windup);
   // Muerta queda panza arriba, con las patas encogidas.
   const dead = isFlat(f.state);
   const over = dead ? ease(f.t / 16) : 0;

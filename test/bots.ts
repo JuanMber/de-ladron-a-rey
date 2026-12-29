@@ -1,5 +1,5 @@
 import { ATTACKS, KINDS, RULES, WEAPONS } from '../src/sim/tuning';
-import { isFighting, isGone, timing } from '../src/sim/fighter';
+import { isFighting, isGone, isRed, timing } from '../src/sim/fighter';
 import type { Fighter, Input, World } from '../src/sim/types';
 import { canFinish, canSpare, grabTarget, heldFoe, retry, step } from '../src/sim/world';
 import { hasPurse, marked } from '../src/sim/goals';
@@ -11,6 +11,9 @@ import { armless } from '../src/sim/tricks';
 import { input } from './helpers';
 
 export type Bot = (w: World) => Input;
+
+/** Hasta cuándo quema lo que hay en el suelo. */
+const hotFor = (z: World['hazards'][number]): number => (z.kind === 'blaze' ? RULES.hazardWarn + RULES.blazeFor : 60);
 
 const rank = (w: World, f: Fighter): number =>
   Math.abs(f.x - w.hero.x) + (KINDS[f.kind].still ? 3000 : 0) - (w.ward && KINDS[f.kind].arson && f.x > w.lockX ? 1500 : 0) - (f.runs && !w.ward && f.stage > 0 ? 1500 : 0);
@@ -59,7 +62,7 @@ export const wary: Bot = (w) => {
   const held = heldFoe(w);
   if (held) return input({ grab: h.t > 12 && w.frame % 6 === 0 });
 
-  const fire = w.hazards.find((z) => z.t > 14 && z.t < 60 && Math.abs(z.x - h.x) < 58 && Math.abs(z.z - h.z) < 34);
+  const fire = w.hazards.find((z) => z.t > 14 && z.t < hotFor(z) && Math.abs(z.x - h.x) < 58 && Math.abs(z.z - h.z) < 34);
   if (fire?.kind === 'arrows' && w.setup.veteran && h.stamina > 25) return input({ block: true });
   if (fire) return input({ x: h.x - w.camX < 200 ? 1 : h.x - w.camX > 760 ? -1 : Math.sign(h.x - fire.x) || 1, z: h.z > 55 ? -1 : 1, dodge: fire.t > 36 && h.state !== 'dodge' });
   const shot = w.shots.find((s) => s.life < 200 && (h.x - s.x) * s.vx > 0 && Math.abs(h.x - s.x) < 130 && Math.abs(s.z - h.z) < 34);
@@ -76,7 +79,7 @@ export const wary: Bot = (w) => {
   if (threat) {
     const toward = threat.x > h.x ? 1 : -1;
     const left = timing(w, threat, threat.attack!).windup - threat.t;
-    if (ATTACKS[threat.attack!].topples) return left < 8 ? input({ dodge: h.state !== 'dodge', x: -toward, z: h.z > 55 ? -1 : 1 }) : input();
+    if (isRed(threat.attack!)) return left < 8 ? input({ dodge: h.state !== 'dodge', x: -toward, z: h.z > 55 ? -1 : 1 }) : input();
     return input({ block: true, x: toward });
   }
   const crowd = w.foes.some((o) => isFighting(o) && Math.abs(o.x - h.x) < 150 && o.state !== 'down');
@@ -110,10 +113,13 @@ export const reader: Bot = (w) => {
   const h = w.hero;
   const f = w.foes.find((o) => isTaught(o) && isFighting(o));
   const base = wary(w);
+  // Quien provoca tras el escudo: se le espera, no se le pega de frente.
+  const wall = w.foes.find((o) => !isTaught(o) && beatOf(o)?.bait && isFighting(o) && Math.abs(o.x - h.x) < 170 && Math.abs(o.z - h.z) < 30 && (h.x - o.x) * o.facing > 0);
+  if (wall && (base.light || base.heavy)) return input({ block: true, x: Math.sign(wall.x - h.x) });
   if (!f || w.phase !== 'fight' || h.state === 'dodge') return base;
   // El de Brenna es girarse con ella, y eso ya lo hace quien lee los golpes. Cebarse con ella deja la espalda a sus lobos.
   if (f.kind === 'lieutenant') return base;
-  const danger = w.hazards.some((z) => z.t > 8 && z.t < 60 && Math.abs(z.x - h.x) < 58 && Math.abs(z.z - h.z) < 34);
+  const danger = w.hazards.some((z) => z.t > 8 && z.t < hotFor(z) && Math.abs(z.x - h.x) < 58 && Math.abs(z.z - h.z) < 34);
   const beat = beatOf(f);
   const t = f.attack ? timing(w, f, f.attack) : null;
   // Fotogramas que le faltan para soltar el golpe.
@@ -255,7 +261,8 @@ export const bridger: Bot = (w) => {
   }
   // Se planta en el boquete y deja que vengan.
   const gap = w.level.gaps?.find(([a, b]) => a > w.camX + 60 && b < w.camX + 900);
-  if (gap && w.encounter < 3) {
+  // Los arqueros no vienen: si solo quedan ellos, hay que ir.
+  if (gap && w.encounter < 3 && w.foes.some((f) => isFighting(f) && f.mood === 'firm' && KINDS[f.kind].keeps === undefined)) {
     const [x, z] = [(gap[0] + gap[1]) / 2 - 30, 12];
     const near = w.foes.some((f) => isFighting(f) && Math.abs(f.x - h.x) < 130 && Math.abs(f.z - h.z) < 24 && f.state !== 'down');
     if (!near && (Math.abs(h.x - x) > 30 || h.z > z + 6)) return input({ x: Math.abs(h.x - x) > 30 ? Math.sign(x - h.x) : 0, z: h.z > z + 6 ? -1 : 0 });
@@ -283,7 +290,7 @@ export function clumsy(every = 24): Bot {
     if (heldFoe(w)) return (plan = input({ grab: true }));
     const threat = w.foes.find((o) => o.state === 'attack' && o.attack && o.t > 10 && o.t < timing(w, o, o.attack).windup
       && (o.x - h.x) * h.facing > 0 && Math.abs(o.x - h.x) < ATTACKS[o.attack].reach + 30 && Math.abs(o.z - h.z) < 34);
-    if (threat) return (plan = ATTACKS[threat.attack!].topples ? input({ dodge: true, x: -h.facing }) : input({ block: true, x: h.facing }));
+    if (threat) return (plan = isRed(threat.attack!) ? input({ dodge: true, x: -h.facing }) : input({ block: true, x: h.facing }));
     if (h.hp < h.maxHp * 0.35 && w.wine > 0) return (plan = input({ drink: true }));
     if (Math.abs(f.x - h.x) > 100 || Math.abs(f.z - h.z) > 20) return (plan = input(approach(w, f, 85)));
     const x = Math.sign(f.x - h.x) * 0.3;

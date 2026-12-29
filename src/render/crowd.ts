@@ -1,5 +1,5 @@
 import { ATTACKS, KINDS } from '../sim/tuning';
-import { isFighting, isGone, timing } from '../sim/fighter';
+import { isFighting, isGone, isRed, timing } from '../sim/fighter';
 import { beatOf } from '../sim/patterns';
 import type { Fighter, World } from '../sim/types';
 import { VIEW_W } from '../sim/world';
@@ -14,7 +14,7 @@ export function windingUp(w: World, f: Fighter): { k: number; red: boolean } | n
   if (f.ally || f.kind === 'hero' || f.hidden || f.state !== 'attack' || !f.attack || isGone(f)) return null;
   const { windup } = timing(w, f, f.attack);
   if (f.t >= windup) return null;
-  return { k: f.t / windup, red: ATTACKS[f.attack].topples };
+  return { k: f.t / windup, red: isRed(f.attack) };
 }
 
 /** Le ha llegado el turno y va a por ti. Quien ya estaba encima pasa directo a armar el golpe. */

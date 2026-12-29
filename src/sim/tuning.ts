@@ -715,6 +715,9 @@ export const RULES = {
   poisonBite: 2.6,
   lotusRadius: 135,
   lotusFor: 110,
+  /** La antorcha en el suelo: cuánto arde y cada cuánto vuelve a quemarte. */
+  blazeFor: 150,
+  blazeEvery: 55,
   serpentBite: 18,
   serpents: 6,
   /** Lo que se nota en un jefe: el pergamino ayuda, pero no gana la pelea. */

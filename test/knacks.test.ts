@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { applyRigor, RIGOR_IDS, RIGORS, sanitizeRigor } from '../src/campaign/rigor';
 import { newCampaign, setupRaid } from '../src/campaign/campaign';
 import { begin } from '../src/sim/ai';
-import { ALL_KNACKS, dueKnack, knackBrief, KNACKS, knackTip, PRAYER } from '../src/sim/knacks';
+import { ALL_KNACKS, CROWN, dueKnack, knackBrief, knackOf, KNACKS, knackTip, PRAYER, WAR } from '../src/sim/knacks';
 import { LEVELS } from '../src/sim/levels';
 import { ALL_PATTERNS, isWary } from '../src/sim/patterns';
 import { DEFAULT_TUNING, sanitizeTuning } from '../src/sim/tuning';
-import { setState } from '../src/sim/fighter';
+import { setState, timing } from '../src/sim/fighter';
 import type { Kind, SimEvent, World } from '../src/sim/types';
 import { createWorld, step } from '../src/sim/world';
 import { clumsy, play, reader, type Bot } from './bots';
@@ -36,7 +36,7 @@ function facing(kind: Kind, dx = 80): World {
 describe('los trucos de los enemigos comunes', () => {
   it('cada uno tiene el suyo, no lo comparte con nadie y se explica', () => {
     const shouts = [...ALL_KNACKS, ...ALL_PATTERNS].map(([, p]) => p.shout).filter(Boolean);
-    expect(new Set(ALL_KNACKS.map(([, p]) => p.id)).size).toBe(7);
+    expect(new Set(ALL_KNACKS.map(([, p]) => p.id)).size).toBe(16);
     for (const [kind, p] of ALL_KNACKS) {
       expect(knackTip(kind, p.id).length).toBeGreaterThan(60);
       expect(knackBrief(kind, p.id).length).toBeLessThan(80);
@@ -48,7 +48,7 @@ describe('los trucos de los enemigos comunes', () => {
     for (const kind of Object.keys(KNACKS) as Kind[]) expect(isWary(facing(kind).foes[0]!)).toBe(false);
   });
 
-  it('van por cuenta: uno de cada dos golpes, y ninguno mientras se aprende a pelear ni fuera de la primera etapa', () => {
+  it('van por cuenta: uno de cada dos golpes, y ninguno mientras se aprende a pelear', () => {
     const w = facing('guard');
     w.tuning.tricks = 0.5;
     const f = w.foes[0]!;
@@ -58,8 +58,6 @@ describe('los trucos de los enemigos comunes', () => {
     w.tuning.tricks = 1;
     expect(dueKnack(w, f)).not.toBeNull();
     const plain = w.setup;
-    w.setup = { ...plain, veteran: true };
-    expect(dueKnack(w, f)).toBeNull();
     w.setup = { ...plain, novice: true };
     expect(dueKnack(w, f)).toBeNull();
   });
@@ -148,6 +146,177 @@ describe('los trucos de los enemigos comunes', () => {
     expect(until(rise(60), still, trick, 20)).toBeDefined();
     expect(until(rise(180), still, trick, 60)).toBeUndefined();
     expect(until(rise(60), shield, bare)).toBeDefined();
+  });
+});
+
+type Stage = 'mercenario' | 'rey';
+/** Como `facing`, en una etapa posterior. */
+function later(kind: Kind, dx: number, stage: Stage, more: Kind[] = []): World {
+  const w = arena([{ kind, dx }, ...more.map((k, i) => ({ kind: k, dx: -300 - i * 60 }))], { tricks: 1 });
+  w.lesson = null;
+  w.setup = { ...w.setup, veteran: true, king: stage === 'rey' };
+  w.foes[0]!.cooldown = 0;
+  return w;
+}
+/** Se aparta de su calle cuando ya no corrige. */
+const aside: Bot = (w) => {
+  const f = w.foes[0]!;
+  return input({ z: f.combo && f.attack && timing(w, f, f.attack).windup - f.t < 14 && Math.abs(f.z - w.hero.z) < 40 ? -1 : 0 });
+};
+/** En guardia hasta que brilla en rojo; entonces rueda, y al acabar vuelve a cubrirse. */
+const wise = (red: string): Bot => (w) => {
+  const f = w.foes[0]!;
+  const to = Math.sign(f.x - w.hero.x);
+  if (f.attack === red) { const left = timing(w, f, f.attack).windup - f.t; return input({ dodge: left < 8 && left > 0, x: left < 8 ? -to : 0 }); }
+  return input({ block: true, x: to });
+};
+const untouched = (w: World): void => { expect(w.hero.hp).toBe(w.hero.maxHp); expect(w.stats.hitsTaken).toBe(0); };
+
+describe('los trucos de la etapa de mercenario', () => {
+  it('se suman a los de antes', () => {
+    const w = later('merc', 80, 'mercenario');
+    for (const [k, p] of Object.entries({ ...KNACKS, ...WAR })) expect(knackOf(w, k as Kind)).toBe(p);
+    expect(knackOf(facing('guard'), 'merc')).toBeUndefined();
+  });
+
+  it('no los usan contigo ni los tuyos ni quien pelea con otro', () => {
+    const w = later('merc', 80, 'mercenario');
+    const f = w.foes[0]!;
+    expect(dueKnack(w, f)).toBe(WAR.merc);
+    f.prey = 99;
+    expect(dueKnack(w, f)).toBeNull();
+    f.prey = 0;
+    f.ally = true;
+    expect(dueKnack(w, f)).toBeNull();
+  });
+
+  it('lancero: devuelve lo que le das de frente, el empellón lo abre y sin escudo no puede', () => {
+    const start = (): World => { const w = later('soldier', 90, 'mercenario'); until(w, still, trick, 60); for (let i = 0; i < 12; i++) step(w, input()); return w; };
+    const w = start();
+    const poke: Bot = (o) => input({ light: o.frame % 10 === 0 });
+    expect(until(w, poke, (e) => e.type === 'pattern' && e.shout === '¡Picaste!', 60)).toBeDefined();
+    expect(until(w, still, hurt, 60)).toMatchObject({ combo: 'muralla' });
+    const v = start();
+    const shove: Bot = (o) => input({ block: true, light: o.hero.state === 'block' && o.frame % 6 === 0 });
+    expect(until(v, shove, bare, 40)).toBeDefined();
+    untouched(v);
+    // Quien no pica solo tiene que parar la lanza.
+    const p = start();
+    expect(until(p, shield, bare)).toBeDefined();
+    untouched(p);
+    const n = later('soldier', 90, 'mercenario');
+    n.foes[0]!.shield = 0;
+    expect(dueKnack(n, n.foes[0]!)).toBeNull();
+  });
+
+  it('cimmerio: embiste recto; la guardia no basta y apartarse de su calle, sí', () => {
+    const a = later('clansman', 260, 'mercenario');
+    expect(until(a, still, hurt)).toMatchObject({ combo: 'carga', heavy: true });
+    const b = later('clansman', 260, 'mercenario');
+    expect(until(b, aside, bare)).toBeDefined();
+    untouched(b);
+  });
+
+  it('mercenario: abre la guardia de un empellón y entonces pega; rodar a tiempo lo deja vendido', () => {
+    const a = later('merc', 90, 'mercenario');
+    expect(until(a, shield, (e) => e.type === 'guardBreak' && e.id === 0)).toBeDefined();
+    expect(until(a, shield, (e) => hurt(e) && 'damage' in e && e.damage > 0, 60)).toMatchObject({ combo: 'amago' });
+    const b = later('merc', 90, 'mercenario');
+    expect(until(b, wise('bash'), bare)).toBeDefined();
+    untouched(b);
+  });
+
+  it('lobo: salta de lejos, y al caer sin presa está vendido', () => {
+    const a = later('wolf', 230, 'mercenario');
+    expect(until(a, still, hurt)).toMatchObject({ combo: 'salto' });
+    for (const bot of [aside, shield]) {
+      const b = later('wolf', 230, 'mercenario');
+      expect(until(b, bot, bare)).toBeDefined();
+      untouched(b);
+    }
+  });
+
+  it('incendiario: el suelo arde donde estabas, quema al que se queda y también a los suyos', () => {
+    const a = later('torcher', 300, 'mercenario');
+    expect(until(a, still, hurt)).toMatchObject({ combo: 'antorcha' });
+    const hits = a.stats.hitsTaken;
+    for (let i = 0; i < 140; i++) step(a, input());
+    expect(a.stats.hitsTaken).toBeGreaterThan(hits);
+    const b = later('torcher', 300, 'mercenario');
+    expect(until(b, still, (e) => e.type === 'pattern', 120)).toBeDefined();
+    while (!b.hazards.length) step(b, input());
+    const [z] = b.hazards;
+    for (let i = 0; i < 40; i++) step(b, input({ x: -1 }));
+    b.foes[0]!.x = z!.x;
+    b.foes[0]!.z = z!.z;
+    b.foes[0]!.safe = 0;
+    setState(b.foes[0]!, 'idle');
+    expect(until(b, () => input({ x: -1 }), (e) => e.type === 'hit' && e.id === b.foes[0]!.id, 20)).toMatchObject({ by: 'torcher' });
+    untouched(b);
+    // Y se apaga.
+    for (let i = 0; i < 260 && b.hazards.includes(z!); i++) step(b, input({ x: -1 }));
+    expect(b.hazards.includes(z!)).toBe(false);
+  });
+});
+
+describe('los trucos de la etapa de rey', () => {
+  it('los viejos conocidos traen otro final', () => {
+    const w = later('guard', 80, 'rey');
+    for (const [k, p] of Object.entries(CROWN)) { expect(knackOf(w, k as Kind)).toBe(p); expect(p.id).not.toBe(KNACKS[k as keyof typeof CROWN].id); }
+    expect(knackOf(w, 'cultist')).toBe(KNACKS.cultist);
+    expect(knackOf(w, 'wolf')).toBe(WAR.wolf);
+  });
+
+  it('guardia: a los dos tajos les sigue un tercero en rojo', () => {
+    const a = later('guard', 80, 'rey');
+    expect(until(a, still, trick, 60)).toMatchObject({ shout: CROWN.guard.shout });
+    expect(until(a, shield, (e) => e.type === 'block' && 'heavy' in e && e.heavy === true)).toBeDefined();
+    const b = later('guard', 80, 'rey');
+    expect(until(b, wise('execute'), bare)).toBeDefined();
+    untouched(b);
+  });
+
+  it('bandido: cruza dos veces, y acaba donde empezó', () => {
+    const w = later('bandit', 80, 'rey');
+    const sides = new Set<number>();
+    const watch: Bot = (o) => { if (o.foes[0]!.beat === 1) sides.add(Math.sign(o.foes[0]!.x - o.hero.x)); return shield(o); };
+    expect(until(w, watch, bare)).toBeDefined();
+    expect(sides.size).toBe(2);
+    expect(w.foes[0]!.x).toBeGreaterThan(w.hero.x);
+    untouched(w);
+  });
+
+  it('arquero: tras el salto, dos flechas', () => {
+    const w = later('archer', 100, 'rey');
+    expect(until(w, still, trick, 30)).toMatchObject({ shout: CROWN.archer.shout });
+    const f = w.foes[0]!;
+    let arrows = 0;
+    for (let i = 0; i < 160 && f.combo; i++) { const n = w.nextId; step(w, shield(w)); if (w.nextId > n) arrows++; }
+    expect(arrows).toBe(2);
+    untouched(w);
+  });
+
+  it('bruto: el último mazazo va hacia atrás', () => {
+    const w = later('brute', 100, 'rey');
+    const f = w.foes[0]!;
+    f.shield = 0;
+    begin(w, f, CROWN.brute, w.hero);
+    const { facing: first } = f;
+    // Quien le gana la espalda y se queda allí, se lo lleva.
+    w.hero.x = f.x + 90;
+    w.hero.z = f.z;
+    w.hero.facing = -1;
+    expect(until(w, still, hurt)).toMatchObject({ combo: 'revuelta' });
+    expect(f.beat).toBe(2);
+    expect(f.facing).toBe(-first);
+  });
+
+  it('cultista: levanta a cualquiera de los suyos que haya caído', () => {
+    const w = later('cultist', 300, 'rey', ['merc']);
+    setState(w.foes[1]!, 'dead');
+    w.foes[1]!.t = 100;
+    expect(until(w, still, (e) => e.type === 'summon', 300)).toBeDefined();
+    expect(w.foes.filter((f) => f.kind === 'undead')).toHaveLength(1);
   });
 });
 

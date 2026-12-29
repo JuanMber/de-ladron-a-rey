@@ -52,7 +52,7 @@ const HINTS: Record<LevelId, readonly (Hint | null)[]> = {
     ['Brillo rojo: no lo pares, esquívalo', 'Brillo rojo: no lo pares, esquívalo'],
   ],
   foso: [
-    ['Los lobos saltan. Páralos con el escudo y pega después', 'Los lobos saltan. Páralos con el escudo y pega después'],
+    ['Los lobos saltan de lejos. Páralos con el escudo y pega después', 'Los lobos saltan de lejos. Páralos con el escudo y pega después'],
     ['El del hacha es un cautivo: pelea porque le obligan. Vencido, tú decides', 'El del hacha es un cautivo: pelea porque le obligan. Vencido, tú decides'],
     null,
     ['El simio embiste a ciegas. Que se encuentre la empalizada, no a ti', 'El simio embiste a ciegas. Que se encuentre la empalizada, no a ti'],

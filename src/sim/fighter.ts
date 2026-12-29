@@ -91,6 +91,9 @@ function howHurt(h: Fighter, { fromX, magic }: Blow): Hurt {
   return ['attack', 'drink', 'use', 'reach', 'grab', 'toil'].includes(h.state) ? 'open' : 'front';
 }
 
+/** Lo que no se para con la guardia: tumba, o te la abre de un empellón. Va en rojo. */
+export const isRed = (id: AttackId): boolean => ATTACKS[id].topples || id === 'bash';
+
 /** Fotogramas reales de un golpe con los ajustes actuales. */
 export function timing(w: World, f: Fighter, id: AttackId): { windup: number; active: number; total: number } {
   const a = specOf(w, f, id);

@@ -32,11 +32,12 @@ const PUNCHED = as({ hip: 88, hx: 16, lean: 0.34, head: -0.15, s1: 1.45, e1: 1.5
 const REELING = as({ hip: 88, hx: -8, lean: -0.3, head: -0.25, s1: -0.7, e1: -0.1, s2: 1.0, e2: 1.7, f1x: -24, f2x: 26 });
 const FALLEN = as({ hip: 96, lean: -0.05, head: -0.1, s1: -0.4, e1: -0.1, s2: 0.5, e2: 0.4, f1x: -8, f2x: 18, rot: -1.5, up: 36 });
 
-function shapeOf(f: Fighter, time: number): Shape {
+function shapeOf(f: Fighter, time: number, armed?: number): Shape {
   if (isFlat(f.state)) return between(REELING, FALLEN, ease(f.t / 22));
   if (f.state === 'stagger') return { ...REELING, lean: REELING.lean + Math.sin(time * 26) * 0.02 };
   if (f.state === 'attack' && f.attack) {
-    const { windup, active, recovery } = ATTACKS[f.attack];
+    const { active, recovery } = ATTACKS[f.attack];
+    const windup = armed || ATTACKS[f.attack].windup;
     const [back, hit] = f.attack === 'cuff' ? [COCKED, PUNCHED] : [RAISED, SMASHED];
     const past = f.t - windup;
     if (past < 0) return between(REST, back, ease((f.t / windup) * 1.5));
@@ -52,7 +53,7 @@ function shapeOf(f: Fighter, time: number): Shape {
 const hang = (o: Pt, a: number, len: number): Pt => ({ x: o.x + Math.sin(a) * len, y: o.y + Math.cos(a) * len });
 
 export function drawIron(ctx: CanvasRenderingContext2D, f: Fighter, s: Look): void {
-  const q = shapeOf(f, s.time);
+  const q = shapeOf(f, s.time, s.windup);
   const dead = f.state === 'dead';
   const open = f.stage > 0;
   // Al morir, el hierro se enfría.

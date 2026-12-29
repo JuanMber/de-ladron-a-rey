@@ -217,7 +217,7 @@ export interface Projectile {
 /** Lo que brota del suelo o cae del cielo: avisa, estalla y se apaga. */
 export interface Hazard {
   id: number;
-  kind: 'serpent' | 'fire' | 'arrows' | 'quake' | 'lotus';
+  kind: 'serpent' | 'fire' | 'arrows' | 'quake' | 'lotus' | 'blaze';
   x: number;
   z: number;
   /** Fotogramas desde que apareció; negativo si aún espera su turno. */
@@ -226,6 +226,9 @@ export interface Hazard {
   hit: boolean;
   /** La has soltado tú: va contra los demás. */
   mine?: boolean;
+  /** La antorcha: desde dónde viene por el aire, y cuándo te quemó por última vez. */
+  from?: { x: number; z: number };
+  burnt?: number;
   /** A quién sigue por debajo del suelo. */
   prey?: number;
   /** A quiénes ha dado ya, cuando puede dar a varios. */

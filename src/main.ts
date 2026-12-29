@@ -812,7 +812,7 @@ function bind(): void {
     confirmFirst(id, 'Se borrará la partida. ¿Seguro?', skip);
   }
   if (import.meta.env.VITE_PRUEBA) {
-    // Versión de prueba: del título, directo a cada jefe, o a los enemigos comunes de la etapa de ladrón.
+    // Versión de prueba: del título, directo a cada jefe, o a los enemigos comunes de cada etapa.
     const whole = { ...LEVELS };
     const row = $('btn-start').parentElement!;
     const strip = (): HTMLElement => { const d = document.createElement('div'); d.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;flex:0 0 100%'; return d; };
@@ -836,12 +836,18 @@ function bind(): void {
       list.append(b);
     }
     const raids = strip();
-    for (const [name, id, at] of [['Callejón', 'callejon', 1], ['Caravana', 'caravana', 0], ['Mazmorras', 'mazmorras', 0], ['Torre', 'torre', 0]] as const) {
+    // Donde hay `at`, desde esa pelea: en la primera del callejón se aprende y nadie saca trucos.
+    const commons: readonly [string, LevelId, () => Campaign, number?, Realm?][] = [
+      ['Callejón', 'callejon', newCampaign, 1], ['Caravana', 'caravana', newCampaign], ['Mazmorras', 'mazmorras', newCampaign], ['Torre', 'torre', newCampaign],
+      ['Aldea', 'aldea', veteranCampaign], ['Puente, cimmerios', 'puente', veteranCampaign, 0, 'clanes'], ['Puente, Aquilonia', 'puente', veteranCampaign, 0, 'corona'], ['Foso', 'foso', veteranCampaign],
+      ['Alcoba', 'alcoba', kingCampaign], ['Shamar', 'shamar', kingCampaign], ['Shamu', 'shamu', kingCampaign], ['Trono', 'trono', kingCampaign],
+    ];
+    for (const [name, id, make, at, foe] of commons) {
       const b = Object.assign(document.createElement('button'), { type: 'button', textContent: name });
       b.addEventListener('click', () => {
         sound.unlock();
-        // El callejón, desde la segunda pelea: en la primera se aprende y nadie saca trucos.
-        campaign = { ...newCampaign(), halfway: at ? { id, at } : null };
+        campaign = { ...make(), halfway: at ? { id, at } : null };
+        if (foe) campaign.standing[foe].favor = -9;
         Object.assign(LEVELS, whole);
         enter(id);
       });

@@ -1,6 +1,6 @@
 import type { LevelId } from '../sim/levels';
 import { ATTACKS, FEEL, RULES, KINDS, TELL } from '../sim/tuning';
-import { isFighting, isGone, shielded, timing } from '../sim/fighter';
+import { isFighting, isGone, isRed, shielded, timing } from '../sim/fighter';
 import { beatOf } from '../sim/patterns';
 import type { Fighter, Kind, SimEvent, World } from '../sim/types';
 import { canFinish, grabTarget, handAt, heldFoe, isDrunk, VIEW_W } from '../sim/world';
@@ -359,7 +359,7 @@ export class View {
     const { ctx } = this;
     const mood = MOODS[w.level.id];
     for (const f of all) if (f.kind === 'torcher' && isFighting(f)) lamp(f.x - camX + 40 * f.facing, GROUND + f.z - 120, 190, 'fire', 0.5);
-    for (const h of w.hazards) if (h.kind === 'fire' && h.t > RULES.hazardWarn) lamp(h.x - camX, GROUND + h.z - 30, 200, 'witch', 0.8);
+    for (const h of w.hazards) if (h.kind === 'fire' && h.t > RULES.hazardWarn) lamp(h.x - camX, GROUND + h.z - 30, 200, 'witch', 0.8); else if (h.kind === 'blaze' && h.t > RULES.hazardWarn && h.t < RULES.hazardWarn + RULES.blazeFor) lamp(h.x - camX, GROUND + h.z - 30, 210, 'fire', 0.8);
     const k = this.canvas.width / VIEW_W;
     for (const f of all) {
       const s = scaleOf(f);
@@ -480,9 +480,11 @@ export class View {
     const s = scaleOf(f);
     let tell = 0;
     let danger = false;
+    // Las criaturas se mueven con esto: la dificultad lo cambia.
+    const armed = f.attack ? timing(w, f, f.attack).windup : 0;
     if (f.kind !== 'hero' && !f.ally && f.state === 'attack' && f.attack) {
       const { windup } = timing(w, f, f.attack);
-      danger = ATTACKS[f.attack].topples;
+      danger = isRed(f.attack);
       const left = windup - f.t;
       // Asoma ya visible y crece hasta el golpe.
       if (left > 0 && left < RULES.glint) tell = 1 - (left / RULES.glint) * 0.7;
@@ -501,7 +503,7 @@ export class View {
     const facing = beast ? f.facing : (a.turn < 0 ? -1 : 1) * Math.max(FEEL.thin, Math.abs(a.turn));
     ctx.scale(s * facing * spin(w, f), s);
     if (beast) { const n = nudge(a.jolt, f, reaction); ctx.translate(n.x, 0); ctx.rotate(n.turn); }
-    if (beast) beast.draw(ctx, f, { flash, tell, danger, time: this.time + f.id * 0.7 }, s);
+    if (beast) beast.draw(ctx, f, { flash, tell, danger, time: this.time + f.id * 0.7, windup: armed }, s);
     else drawPuppet(ctx, f, rigOf(f, w.level.id, marked(w, 'arnes'))!, { pose: shaken(a.pose, a.jolt, reaction), tell, danger, flash, time: this.time + f.id * 0.7, sway: a.sway, weapon: f.kind === 'hero' ? w.weapon : undefined, shield: f.kind === 'hero' && shielded(w), item: f.kind === 'hero' && f.t < RULES.useAt + (w.using === 'veneno' ? 14 : 0) ? w.using : null, venom: f.kind === 'hero' && w.venom > 0, ...stunt(w, f), mien: mienOf(w, f, a.jolt !== null && a.jolt.how !== 'stopped') });
     if (f.kind === 'hero' && w.webbed > 0) drawWeb(ctx, w.webbed / RULES.webFor, this.time);
     ctx.restore();

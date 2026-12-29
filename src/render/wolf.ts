@@ -24,10 +24,12 @@ const UNIT = 0.15;
 const MIDDLE: Dot = [478, 512];
 
 /** Un lobo pintado, mirando a la derecha y con el origen entre las patas. */
-export function drawWolf(ctx: Ctx, f: Fighter, s: { flash: number; tell: number; time: number }): void {
+export function drawWolf(ctx: Ctx, f: Fighter, s: { flash: number; tell: number; time: number; windup?: number }): void {
   const lying = f.state === 'dead' || f.state === 'down' || f.state === 'finished' || f.state === 'out';
   const biting = f.state === 'attack';
-  const { windup, active } = ATTACKS.bite;
+  const blow = ATTACKS[f.attack === 'pounce' ? 'pounce' : 'bite'];
+  const { active } = blow;
+  const windup = s.windup || blow.windup;
   const crouch = biting && f.t < windup ? Math.min(1, f.t / 12) : 0;
   const leap = biting && f.t >= windup && f.t < windup + active + 6 ? Math.sin(((f.t - windup) / (active + 6)) * Math.PI) : 0;
   const run = f.state === 'walk';

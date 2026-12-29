@@ -339,6 +339,7 @@ function playOn(w: World, f: Fighter, h: Fighter): boolean {
   if (next && (given || struck)) {
     f.beat++;
     if (!combo.blind) f.facing = h.x >= f.x ? 1 : -1;
+    else if (combo.beats[f.beat]!.turns) f.facing = f.facing === 1 ? -1 : 1;
     startBeat(w, f, h);
     return true;
   }

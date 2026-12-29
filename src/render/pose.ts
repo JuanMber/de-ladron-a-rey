@@ -192,6 +192,8 @@ export function poseFor(w: World, f: Fighter, time: number, extra: Extra = {}): 
     case 'attack': {
       const beat = beatOf(f);
       // Provoca: la espada baja y los brazos abiertos. Quien reza los levanta y se mece.
+      // Quien provoca tras el escudo se encoge detrás.
+      if (beat?.bait && f.shield > 0) return { pose: mould(p({ hip: 60, hx: 2, lean: 0.2, head: 0.1 + Math.sin(time * 6) * 0.03, s1: -0.5, e1: 0.5, w: 1.2, s2: 1.35, e2: 1.9, f1x: 34, f2x: -36 }), rest, 0.4), rate: 0.4 };
       if (beat?.bait) return { pose: p({ hip: 85, lean: -0.24, head: 0.12 + Math.sin(time * 5) * 0.05, s1: -0.75, e1: -0.5, w: -0.35, s2: 1.1, e2: 0.7 + Math.sin(time * 7) * 0.35, f1x: 26, f2x: -20 }), rate: 0.25 };
       if (beat?.chant && f.t < timing(w, f, f.attack!).windup - 14) return { pose: p({ hip: 78, lean: -0.2 + Math.sin(time * 4) * 0.07, head: -0.3, s1: 2.5, e1: 2.95, w: 3.1, s2: 2.4, e2: 2.95, f1x: 18, f2x: -20 }), rate: 0.2 };
       // Con el hacha en el aire, espera con la mano tendida.

@@ -36,12 +36,13 @@ const CLAWED = as({ hy: -60, hx: -34, turn: 0.02, head: 0.05, h1x: 126, h1y: 30,
 const HURT = as({ hy: -66, hx: -56, turn: -0.52, head: -0.3, h1x: 30, h1y: 34, h2x: 58, h2y: 44 });
 const FELLED = as({ hy: -24, hx: -50, turn: 0.1, head: 0.75, h1x: 88, h2x: 104, f1x: -118, f2x: -104 });
 
-function shapeOf(f: Fighter, time: number): { shape: Shape; bite: boolean; arc: number } {
+function shapeOf(f: Fighter, time: number, armed?: number): { shape: Shape; bite: boolean; arc: number } {
   const breathe = Math.sin(time * 4) * 1.4;
   if (isFlat(f.state)) return { shape: between(HURT, FELLED, ease(f.t / 14)), bite: false, arc: 0 };
   if (f.state === 'stagger') return { shape: HURT, bite: true, arc: 0 };
   if (f.state !== 'attack' || !f.attack) return { shape: as({ hy: REST.hy + breathe }), bite: false, arc: 0 };
-  const { windup, active, recovery } = ATTACKS[f.attack];
+  const { active, recovery } = ATTACKS[f.attack];
+  const windup = armed || ATTACKS[f.attack].windup;
   const past = f.t - windup;
   if (f.attack === 'pounce') {
     if (past < 0) return { shape: between(REST, COILED, ease((f.t - 12) / 14)), bite: f.t > 16, arc: 0 };
@@ -63,7 +64,7 @@ export function drawFiend(ctx: Ctx, f: Fighter, s: Look): void {
   const fade = dead ? Math.max(0, 1 - Math.max(0, f.t - 40) / 70) : 1;
   if (dead) drawLurk(ctx, f, s.time, Math.min(1, f.t / 40) * fade, false);
   if (fade <= 0) return;
-  const { shape: q, bite, arc } = shapeOf(f, s.time);
+  const { shape: q, bite, arc } = shapeOf(f, s.time, s.windup);
   ctx.save();
   ctx.globalAlpha *= fade;
   // Sale del suelo, y muerto vuelve a hundirse en él.

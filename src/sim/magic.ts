@@ -1,4 +1,4 @@
-import { ATTACKS, RULES } from './tuning';
+import { ATTACKS, KINDS, RULES } from './tuning';
 import type { AttackId, Fighter, Hazard, Projectile, World } from './types';
 import { DEPTH, hurt, isFighting, isGone, random, shielded } from './fighter';
 import { mine } from './items';
@@ -16,7 +16,7 @@ function shoot(w: World, f: Fighter, h: Fighter, kind: Projectile['kind'], speed
 }
 
 /** Qué golpe es cada cosa que brota. */
-const HARM: Record<Hazard['kind'], AttackId> = { serpent: 'serpents', fire: 'eruption', arrows: 'signal', quake: 'pound', lotus: 'serpents' };
+const HARM: Record<Hazard['kind'], AttackId> = { serpent: 'serpents', fire: 'eruption', arrows: 'signal', quake: 'pound', lotus: 'serpents', blaze: 'burn' };
 
 function sprout(w: World, kind: Hazard['kind'], x: number, z: number, delay: number, f?: Fighter): void {
   w.hazards.push({ id: w.nextId++, kind, x, z, t: -delay, damage: ATTACKS[HARM[kind]].damage, hit: false, ...(f && { by: { kind: f.kind, combo: f.combo?.id } }) });
@@ -31,13 +31,33 @@ export function volley(w: World, n = 4): void {
   }
 }
 
+/** La antorcha vuela a donde estás y prende el suelo. */
+function hurl(w: World, f: Fighter, h: Fighter): void {
+  w.hazards.push({ id: w.nextId++, kind: 'blaze', x: h.x, z: h.z, t: 0, damage: ATTACKS.burn.damage, hit: false, struck: [], from: { x: f.x + f.facing * 30, z: f.z }, by: { kind: f.kind, combo: f.combo?.id } });
+}
+
+/** El suelo que arde: a ti te quema cada poco mientras no salgas; a ellos, una vez. */
+function smoulder(w: World, z: Hazard, open: boolean): void {
+  if (z.t < RULES.hazardWarn || z.t >= RULES.hazardWarn + RULES.blazeFor) return;
+  const r = RULES.hazardRadius;
+  const inside = (v: Fighter): boolean => ((v.x - z.x) / r) ** 2 + ((v.z - z.z) / (r * 0.55)) ** 2 <= 1;
+  const burn = (v: Fighter): void => hurt(w, v, { id: 'burn', fromX: z.x === v.x ? v.x + v.facing : z.x, damage: z.damage, magic: true, by: z.by });
+  const h = w.hero;
+  if (open && h.lift <= 24 && inside(h) && z.t - (z.burnt ?? -RULES.blazeEvery) >= RULES.blazeEvery) { z.burnt = z.t; burn(h); }
+  for (const v of [...w.foes, ...w.allies]) {
+    if (z.struck!.includes(v.id) || isGone(v) || !isFighting(v) || v.safe > 0 || v.state === 'down' || v.state === 'held' || KINDS[v.kind].still || KINDS[v.kind].boss || !inside(v)) continue;
+    z.struck!.push(v.id);
+    burn(v);
+  }
+}
+
 /** El momento en que la flecha sale o el conjuro se suelta. */
 export function unleash(w: World, f: Fighter, h: Fighter = w.hero): void {
   const id = f.attack!;
   const damage = ATTACKS[id].damage * (f.illusion ? 0.5 : 1);
   switch (id) {
     case 'shoot': shoot(w, f, h, 'arrow', 9.5, damage); break;
-    case 'throwKnife': if (f.combo && f.kind === 'warlord') shoot(w, f, h, 'axe', RULES.axeSpeed, ATTACKS.cut.damage); else shoot(w, f, h, 'knife', 11, damage); break;
+    case 'throwKnife': if (f.kind === 'torcher') { hurl(w, f, h); break; } if (f.combo && f.kind === 'warlord') shoot(w, f, h, 'axe', RULES.axeSpeed, ATTACKS.cut.damage); else shoot(w, f, h, 'knife', 11, damage); break;
     case 'bolt':
       shoot(w, f, h, 'bolt', 5.6, damage);
       // Lo que se puede devolver sale solo: tres a la vez no habría quien los leyera.
@@ -96,6 +116,7 @@ export function stepMagic(w: World): void {
     // El fuego busca tus pies en el momento de asomar: hay que seguir moviéndose.
     if (z.t === 0 && z.kind === 'fire') { z.x = h.x; z.z = h.z; }
     if (z.t === RULES.hazardWarn) w.events.push({ type: 'erupt', kind: z.kind, x: z.x, z: z.z });
+    if (z.kind === 'blaze') { smoulder(w, z, open); continue; }
     if (!live || z.hit || h.safe > 0 || h.hp <= 0 || h.state === 'down' || h.state === 'finish') continue;
     // En pleno salto, lo que brota del suelo pasa por debajo.
     if (h.lift > 24 && z.kind !== 'arrows') continue;
@@ -106,5 +127,5 @@ export function stepMagic(w: World): void {
     const steel = z.kind === 'arrows';
     hurt(w, h, { id: HARM[z.kind], fromX: z.x === h.x ? h.x + h.facing : z.x, damage: z.damage, magic: !(steel && shielded(w)), overhead: steel, by: z.by });
   }
-  w.hazards = w.hazards.filter((z) => z.t < RULES.hazardWarn + (z.kind === 'lotus' ? RULES.lotusFor : RULES.hazardActive) + 24);
+  w.hazards = w.hazards.filter((z) => z.t < RULES.hazardWarn + (z.kind === 'lotus' ? RULES.lotusFor : z.kind === 'blaze' ? RULES.blazeFor : RULES.hazardActive) + 24);
 }

@@ -18,6 +18,8 @@ export interface Beat {
   chant?: true;
   /** Baja la guardia y provoca: a quien pica le responde con `riposte`. */
   bait?: true;
+  /** En una serie a ciegas, este lo da hacia el otro lado. */
+  turns?: true;
   /** Aparece con dos copias. */
   mirror?: true;
   /** Lanza el hacha y no puede hacer nada hasta que vuelva. */

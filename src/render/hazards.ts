@@ -1,6 +1,6 @@
 import { RULES } from '../sim/tuning';
 import { isGone, timing } from '../sim/fighter';
-import type { World } from '../sim/types';
+import type { Hazard, World } from '../sim/types';
 import { art } from './art';
 import { blaze, ember, glow } from './blaze';
 import { puff, ring, stampAt } from './brush';
@@ -19,6 +19,7 @@ export function drawHazards(ctx: Ctx, w: World, time: number): void {
     const past = z.t - RULES.hazardWarn;
     const fade = past > RULES.hazardActive ? Math.max(0, 1 - (past - RULES.hazardActive) / 24) : 1;
     if (z.kind === 'lotus') { lotus(ctx, z.id, x, y, z.t, time); continue; }
+    if (z.kind === 'blaze') { torch(ctx, w, z, x, y, time); continue; }
     const steel = z.kind === 'arrows' || z.kind === 'quake';
     // El cerco avisa de lo que te hace daño a ti: lo que sueltas tú no lo lleva.
     if (z.mine) glow(ctx, x, y, 110 * warn, 30 * warn, 0.5 * warn * fade, z.kind === 'arrows' ? 'fire' : 'witch');
@@ -31,12 +32,36 @@ export function drawHazards(ctx: Ctx, w: World, time: number): void {
       else if (z.kind === 'fire') {
         ctx.globalAlpha = 1;
         glow(ctx, x, y - 50, 230, 250, 0.55 * up, 'witch');
-        for (const [ox, size] of [[-17, 1.25], [18, 1.4], [0, 1.95]] as const) blaze(ctx, x + ox, y + 8, time * 1.4 + z.id + ox, size * up, 'witch', 26);
+        for (const [ox, size] of [[-17, 1.25], [18, 1.4], [0, 1.95]] as const) blaze(ctx, x + ox, y + 8, time * 1.4 + z.id + 20 + ox, size * up, 'witch', 26);
         glow(ctx, x, y - 26, 54, 96, 0.8 * up, 'witch');
       } else serpent(ctx, z.id, x, y, up, time);
     }
     ctx.globalAlpha = 1;
   }
+}
+
+/** La antorcha por el aire, el cerco donde va a caer y el suelo que arde. */
+function torch(ctx: Ctx, w: World, z: Hazard, x: number, y: number, time: number): void {
+  const k = Math.min(1, z.t / RULES.hazardWarn);
+  const left = RULES.hazardWarn + RULES.blazeFor - z.t;
+  const fade = Math.max(0, Math.min(1, left / 24 + 0.4));
+  warning(ctx, x, y, k, fade, true, z.id);
+  if (k < 1) {
+    const [fx, fy] = [z.from!.x - w.camX, GROUND + z.from!.z - 130];
+    const [tx, ty] = [fx + (x - fx) * k, fy + (y - 6 - fy) * k - Math.sin(k * Math.PI) * 90];
+    ctx.save();
+    ctx.translate(tx, ty);
+    ctx.rotate(Math.sign(x - fx || 1) * z.t * 0.36);
+    ctx.strokeStyle = '#4a2f1c'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0, 22); ctx.lineTo(0, -14); ctx.stroke();
+    ctx.restore();
+    glow(ctx, tx, ty, 110, 100, 0.55);
+    blaze(ctx, tx, ty + 6, time * 1.6 + z.id, 0.75, 'fire', 16);
+    return;
+  }
+  const up = Math.min(1, (z.t - RULES.hazardWarn) / 8) * fade;
+  glow(ctx, x, y - 26, 210, 130, 0.45 * up);
+  for (const [ox, oy, size] of [[-30, -4, 0.8], [28, -6, 0.9], [-12, 6, 1.05], [14, 8, 0.95], [0, -8, 1.15]] as const) blaze(ctx, x + ox, y + oy, time * 1.3 + z.id + 40 + ox, size * up, 'fire', 16);
 }
 
 /** Nube de loto negro: se abre deprisa, se queda baja y se deshace. */

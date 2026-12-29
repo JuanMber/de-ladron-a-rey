@@ -37,7 +37,7 @@ const REELING = as({ waist: 70, hx: -14, lean: -0.44, head: -0.2, s1: -0.6, e1: 
 const BOWED = as({ waist: 44, hx: 10, lean: 0.74, head: 0.2, s1: 0.5, e1: 0.2, s2: 0.6, e2: 0.4 });
 const FALLEN = as({ waist: 22, hx: 10, lean: 1.52, head: -1.1, s1: 1.3, e1: 1.5, s2: 1.5, e2: 1.7 });
 
-function shapeOf(f: Fighter, time: number): { shape: Shape; bite: boolean } {
+function shapeOf(f: Fighter, time: number, armed?: number): { shape: Shape; bite: boolean } {
   const sway = Math.sin(time * 2.1);
   const alive = as({ waist: 74 + sway * 2.4, hx: Math.sin(time * 1.3) * 5, lean: REST.lean + Math.sin(time * 1.3 + 0.8) * 0.05, head: Math.sin(time * 1.3 + 2) * 0.05 });
   if (isFlat(f.state)) return { shape: between(BOWED, FALLEN, ease(f.t / 18)), bite: f.state === 'down' };
@@ -46,7 +46,7 @@ function shapeOf(f: Fighter, time: number): { shape: Shape; bite: boolean } {
   if (f.state === 'stagger') return f.duration > 90 ? { shape: between(BOWED, REARED, ease((f.t - 14) / 40)), bite: f.t > 38 } : { shape: REELING, bite: true };
   if (f.state !== 'attack' || !f.attack) return { shape: f.state === 'walk' ? { ...alive, lean: 0.1 + sway * 0.05 } : alive, bite: false };
   const { active, recovery } = ATTACKS[f.attack];
-  const windup = ATTACKS[f.attack].windup + holdOf(f);
+  const windup = armed || ATTACKS[f.attack].windup + holdOf(f);
   const past = f.t - windup;
   if (f.attack === 'fang') {
     if (past < 0) return { shape: between(alive, REARED, ease((f.t / windup) * 1.6)), bite: f.t > windup * 0.45 };
@@ -138,7 +138,7 @@ function drawTail(ctx: Ctx, pts: readonly Pt[], flash: number): void {
 const hang = (o: Pt, a: number, len: number): Pt => ({ x: o.x + Math.sin(a) * len, y: o.y + Math.cos(a) * len });
 
 export function drawNaga(ctx: Ctx, f: Fighter, s: Look): void {
-  const { shape: q, bite } = shapeOf(f, s.time);
+  const { shape: q, bite } = shapeOf(f, s.time, s.windup);
   ctx.save();
   const { plate, bone } = kit(ctx, 'serpiente', UNIT, s.flash);
   const waist = { x: q.hx, y: -q.waist };

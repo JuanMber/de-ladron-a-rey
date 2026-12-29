@@ -1113,6 +1113,6 @@ export function sanitizeCampaign(raw: unknown): Campaign | null {
     log: Array.isArray(r.log) ? r.log.filter((t): t is string => typeof t === 'string').map((t) => rename(t).slice(0, 200)).slice(0, MAX_LOG) : [],
     // Quien ya venía jugando no vuelve a la escuela.
     taught: typeof r.taught === 'boolean' ? r.taught : r.stage === 'rey' || r.stage === 'mercenario' || num(r.raids, 0, 9999, 0) > 0 || Object.keys(done).length > 0 || Object.keys(searched).length > 0,
-    told: (Array.isArray(r.told) ? r.told : []).filter((t): t is string => typeof t === 'string').map((t) => t.slice(0, 20)).slice(0, 20),
+    told: (Array.isArray(r.told) ? r.told : []).filter((t): t is string => typeof t === 'string').map((t) => t.slice(0, 20)).slice(0, 60),
   };
 }
