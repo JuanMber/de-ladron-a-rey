@@ -12,13 +12,13 @@ import { isHeadless } from '../sim/severed';
 import { drag, footwork, placeFeet, still, strideTo, type Foot, type Walk } from './steps';
 
 /**
- * Cómo se mueven. `antes`: de una pose a otra. `ahora`: el héroe y los soldados, con poses intermedias, peso y
- * pasos de verdad. `todo`: también los demás que andan sobre dos piernas, jefes incluidos.
+ * Cómo se mueven. `antes`: de una pose a otra. `ahora`, lo que hay en el juego: todos los que andan sobre dos
+ * piernas, con poses intermedias, peso y pasos de verdad. `todo`: además, lo que esté a prueba.
  */
 export type Motion = 'antes' | 'ahora' | 'todo';
 
 /** A quién le toca lo nuevo. */
-export const renewed = (motion: Motion, f: Fighter): boolean => motion !== 'antes' && (f.kind === 'hero' || (!isHeadless(f) && (isLine(f.kind) || (motion === 'todo' && isFolk(f.kind)))));
+export const renewed = (motion: Motion, f: Fighter): boolean => motion !== 'antes' && (f.kind === 'hero' || (!isHeadless(f) && (isLine(f.kind) || isFolk(f.kind))));
 
 export const isLying = (f: Fighter): boolean => f.state === 'dead' || f.state === 'finished' || f.state === 'out';
 

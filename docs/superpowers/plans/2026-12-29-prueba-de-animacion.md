@@ -159,7 +159,7 @@ Todo va en `todo`; `ahora` (lo que hay en el juego) y `antes` no cambian ni un f
 - [x] Encajar, caer, levantarse y morir, a la altura de cada uno.
 - [x] El aviso se sigue leyendo: el arma se queda casi quieta antes de dar.
 - [x] La sala compara los dos en doce escenas nuevas.
-- [ ] Que Juan lo vea y decida.
+- [x] Aprobado por Juan: pasa al juego.
 
 ## Después, si sale bien
 

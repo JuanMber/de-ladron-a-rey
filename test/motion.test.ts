@@ -319,7 +319,7 @@ describe('los demás enemigos de dos piernas', () => {
   });
   it.each(FOLK)('%s: cada golpe llega cuando y adonde llegaba, y el aviso se lee', (kind) => {
     for (const id of blows(kind)) {
-      const [old, now] = [swing('antes', kind, id), swing('todo', kind, id)];
+      const [old, now] = [swing('antes', kind, id), swing('ahora', kind, id)];
       const where = `${kind} ${id}`;
       expect(now.map((s) => s.t), where).toEqual(old.map((s) => s.t));
       // Lo que se lanza sale de una mano ya extendida: antes iba con retraso.
@@ -330,9 +330,6 @@ describe('los demás enemigos de dos piernas', () => {
       for (const s of now) expect(Math.min(s.feet[0]!.y, s.feet[1]!.y), `${where} ${s.t}`).toBeLessThan(1);
     }
   });
-  it('en el juego siguen como estaban hasta que se apruebe', () => {
-    for (const kind of FOLK) expect(swing('ahora', kind, blows(kind)[0]!).map((s) => s.pose), kind).toEqual(swing('antes', kind, blows(kind)[0]!).map((s) => s.pose));
-  });
   it('si se vuelve justo al empezar el golpe, el arma no salta atrás', () => {
     const w = arena([{ kind: 'archer', dx: 300 }]);
     const f = w.foes[0]!;
@@ -340,11 +337,11 @@ describe('los demás enemigos de dos piernas', () => {
     const a = newAnim(w, f, 0);
     startAttack(w, f, 'shoot');
     f.facing = -1;
-    for (let i = 0; i < 12; i++) { const was = a.pose.w; f.t = i + 1; advance(a, w, f, 0, 'todo', { frozen: false, contact: false }); if (i) expect(Math.abs(a.pose.w - was)).toBeLessThan(0.3); }
+    for (let i = 0; i < 12; i++) { const was = a.pose.w; f.t = i + 1; advance(a, w, f, 0, 'ahora', { frozen: false, contact: false }); if (i) expect(Math.abs(a.pose.w - was)).toBeLessThan(0.3); }
     expect(a.facing).toBe(-1);
   });
   it('el muerto arrastra una pierna; el bandido no', () => {
-    const lifts = (kind: Kind): number[] => { const shots = film('todo', [], 90, { foe: { kind, dx: 380 }, tune: EAGER, other: true }).filter((s) => s.state === 'walk'); return [0, 1].map((f) => Math.max(...shots.map((s) => s.feet[f]!.y))).sort((a, b) => a - b); };
+    const lifts = (kind: Kind): number[] => { const shots = film('ahora', [], 90, { foe: { kind, dx: 380 }, tune: EAGER, other: true }).filter((s) => s.state === 'walk'); return [0, 1].map((f) => Math.max(...shots.map((s) => s.feet[f]!.y))).sort((a, b) => a - b); };
     const [drags, steps] = lifts('undead');
     expect(steps).toBeGreaterThan(4);
     expect(drags).toBeLessThan(steps! * 0.5);
@@ -394,7 +391,7 @@ describe('en incursiones enteras', () => {
           let a = anims.get(f);
           if (!a) anims.set(f, a = { old: newAnim(w, f, 0), now: newAnim(w, f, 0) });
           advance(a.old, w, f, i / 60, 'antes', pause);
-          advance(a.now, w, f, i / 60, 'todo', pause);
+          advance(a.now, w, f, i / 60, 'ahora', pause);
           const p = a.now.pose;
           const where = `${id} ${n} ${i} ${f.kind} ${f.state} ${f.attack ?? ''} ${f.t}`;
           if (!Object.values(p).every(Number.isFinite)) throw new Error(`postura rota: ${where}`);
