@@ -138,6 +138,18 @@ Medido fotograma a fotograma en el callejón (60 por segundo), versión `f0f599e
 
 **Resultado (29-12-2026):** el nuevo gana en las ocho escenas para Juan, que lo aprueba para el juego. Nadie más ha votado todavía.
 
+## Segunda parte: el resto del héroe y los soldados
+
+Todo va en `todo`; `ahora` (lo que hay en el juego) y `antes` no cambian ni un fotograma: comprobado comparando 24 incursiones enteras.
+
+- [x] Héroe: salto, golpe de escudo, molinete, grito, agarrar y rematar, soltar de un empujón, beber, encajar, caer, levantarse y morir.
+- [x] Soldados (`guard`, `soldier`, `merc`): andar pisando, y un ataque propio para cada uno. También cuando son aliados.
+- [x] El golpe llega en el mismo fotograma y al mismo sitio; el aviso se sigue leyendo.
+- [x] Quien recibe acusa el golpe en el fotograma en que llega, no después de la pausa.
+- [x] La sala compara `ahora` con `todo` en once escenas nuevas.
+- [x] Pintar tres soldados a la vez cuesta lo mismo que antes.
+- [ ] Que Juan la vea y vote. Solo entonces pasa al juego.
+
 ## Después, si sale bien
 
 1. **Héroe completo:** el resto de golpes, caer, levantarse, rematar y beber.

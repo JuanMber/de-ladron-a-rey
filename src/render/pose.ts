@@ -170,7 +170,7 @@ function past({ back, hit }: Swing): Pose {
 }
 
 /** Lo que se le ve venir antes de que alce el arma: quien va a por ti se encoge y la adelanta; quien espera la baja; a quien le queda un golpe se le doblan las piernas. */
-function intent(w: World, f: Fighter, pose: Pose): Pose {
+export function intent(w: World, f: Fighter, pose: Pose): Pose {
   if (f.kind === 'hero' || f.ally || w.phase !== 'fight' || !f.aware || f.mood !== 'firm' && f.mood !== 'doubt') return pose;
   const { attacks, boss, keeps } = KINDS[f.kind];
   if (!boss && !KINDS[f.kind].beast && canFinish(w, f)) return droop(pose, TELL.spent);

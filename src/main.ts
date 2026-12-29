@@ -853,13 +853,14 @@ function bind(): void {
       });
       raids.append(b);
     }
-    // El movimiento nuevo del héroe: comparado con el de antes, o puesto en estas peleas.
+    // Los golpes que faltaban y los soldados: comparados con lo que hay en el juego, o puestos en estas peleas.
+    viewOpts.motion = 'todo';
     const moves = strip();
     const room = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Sala de movimiento' });
     room.addEventListener('click', () => { void import('./ui/lab').then(({ openLab }) => { document.activeElement instanceof HTMLElement && document.activeElement.blur(); openLab(document.body, viewOpts, () => room.focus({ preventScroll: true })); }); });
     const style = Object.assign(document.createElement('button'), { type: 'button' });
-    const say = (): void => { style.textContent = `En las peleas, el héroe se mueve: ${viewOpts.motion === 'ahora' ? 'como el nuevo' : 'como antes'}`; };
-    style.addEventListener('click', () => { view.setMotion(viewOpts.motion === 'ahora' ? 'antes' : 'ahora'); say(); });
+    const say = (): void => { style.textContent = `En las peleas, el movimiento: ${viewOpts.motion === 'todo' ? 'el nuevo, con soldados' : 'el que hay en el juego'}`; };
+    style.addEventListener('click', () => { view.setMotion(viewOpts.motion === 'todo' ? 'ahora' : 'todo'); say(); });
     say();
     moves.append(room, style);
     row.prepend(moves, raids, list);

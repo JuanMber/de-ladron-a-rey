@@ -103,14 +103,14 @@ export function placeFeet(p: Pose, feet: readonly [Foot, Foot], to: Pose, quick 
 }
 
 /** Los pasos de un golpe. `ahead`: lo que le queda por avanzar al cuerpo, para pisar donde va a acabar. */
-export function footwork(p: Pose, feet: readonly [Foot, Foot], steps: readonly Step[], was: number, phase: number, ahead: number): (0 | 1)[] {
+export function footwork(p: Pose, feet: readonly [Foot, Foot], steps: readonly Step[], was: number, phase: number, ahead: number, home: Pose): (0 | 1)[] {
   const landed: (0 | 1)[] = [];
   for (const i of [0, 1] as const) {
     const foot = feet[i];
     const s = steps.find((q) => q.foot === i && phase > q.at && was < q.by);
     if (!s) { if (foot.k < 1) land(p, foot, i); p[Y[i]] = 0; continue; }
     if (foot.k >= 1 || was <= s.at) lift(p, foot, i);
-    fly(p, foot, i, s.x + (s.by < 1 ? 0 : ahead), 0, (phase - s.at) / (s.by - s.at), s.high ?? 6);
+    fly(p, foot, i, (s.home ? home[X[i]] : s.x) + (s.by < 1 ? 0 : ahead), 0, (phase - s.at) / (s.by - s.at), s.high ?? 6);
     if (foot.k >= 1) landed.push(i);
   }
   return landed;

@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { joints, WEAPON_LENGTH } from '../src/render/figure';
 import { swayed } from '../src/render/cloth';
-import { advance, newAnim, type Motion } from '../src/render/motion';
+import { advance, isLying, newAnim, type Anim, type Motion } from '../src/render/motion';
 import type { Pose } from '../src/render/pose';
 import { rigOf } from '../src/render/rigs';
+import { isLine } from '../src/render/clips';
 import { scaleOf } from '../src/render/stance';
 import { timing } from '../src/sim/fighter';
-import type { Input, Kind, World } from '../src/sim/types';
+import type { Fighter, Input, Kind, World } from '../src/sim/types';
 import { createWorld, step } from '../src/sim/world';
 import { kingCampaign, newCampaign, setupRaid, veteranCampaign, type Campaign } from '../src/campaign/campaign';
 import { LEVELS, type LevelId } from '../src/sim/levels';
@@ -20,7 +21,7 @@ interface Shot {
   tip: { x: number; y: number }; hand: { x: number; y: number }; feet: { x: number; z: number; y: number }[]; face: number; windup: number;
 }
 type Script = readonly (readonly [from: number, to: number, keys: Partial<Input>])[];
-interface Scene { foe?: { kind: Kind; dx: number }; z?: number; tune?: (w: World) => void }
+interface Scene { foe?: { kind: Kind; dx: number }; z?: number; tune?: (w: World) => void; /** A quién se sigue: al enemigo, no al héroe. */ other?: boolean }
 
 const gap = (p: { x: number; y: number }, a: { x: number; y: number }, b: { x: number; y: number }): number => {
   const [dx, dy] = [b.x - a.x, b.y - a.y];
@@ -29,11 +30,12 @@ const gap = (p: { x: number; y: number }, a: { x: number; y: number }, b: { x: n
 };
 
 /** Rueda una secuencia sin lienzo, con el paso de animación del juego. */
-function film(motion: Motion, script: Script, frames: number, { foe, z = 50, tune }: Scene = {}): Shot[] {
+function film(motion: Motion, script: Script, frames: number, { foe, z = 50, tune, other }: Scene = {}): Shot[] {
   const w = arena(foe ? [foe] : []);
   w.hero.z = z;
   tune?.(w);
-  const h = w.hero;
+  const h = other ? w.foes[0]! : w.hero;
+  const long = h.kind === 'soldier' ? WEAPON_LENGTH.spear : WEAPON_LENGTH.sword;
   const a = newAnim(w, h, 0);
   const out: Shot[] = [];
   for (let i = 0; i < frames; i++) {
@@ -46,7 +48,7 @@ function film(motion: Motion, script: Script, frames: number, { foe, z = 50, tun
     const p = a.pose;
     out.push({
       frame: i, state: h.state, t: h.t, hitstop: w.hitstop, pose: { ...p }, facing: a.facing, turn: a.turn, look: a.look, melt: a.melt,
-      hand: at(j.hand), tip: at({ x: j.hand.x + j.tipDir.x * WEAPON_LENGTH.sword, y: j.hand.y + j.tipDir.y * WEAPON_LENGTH.sword }),
+      hand: at(j.hand), tip: at({ x: j.hand.x + j.tipDir.x * long, y: j.hand.y + j.tipDir.y * long }),
       feet: [[p.f1x, p.f1z, p.f1y], [p.f2x, p.f2z, p.f2y]].map(([x, d, y]) => ({ x: h.x + x! * a.facing * s, z: h.z + d! * s, y: y! })),
       face: Math.min(gap({ x: j.head.x + 6, y: j.head.y }, j.shoulder, j.elbow), gap({ x: j.head.x + 6, y: j.head.y }, j.elbow, j.hand)),
       windup: h.attack ? timing(w, h, h.attack).windup : 0,
@@ -216,6 +218,91 @@ describe('lo que cuelga', () => {
   });
 });
 
+/** Rey con escudo y el grito cargado, y alguien a quien pegar que aguanta. */
+const KING = (w: World): void => { w.setup = { ...w.setup, veteran: true, king: true }; w.fury = 100; for (const f of w.foes) Object.assign(f, { hp: 900, maxHp: 900 }); };
+/** Quien tiene enfrente ataca en cuanto puede. */
+const EAGER = (w: World): void => { w.tuning.tricks = 0; Object.assign(w.foes[0]!, { aware: true, cooldown: 0 }); };
+const contact = (shots: readonly Shot[]): Shot => shots.find((q, i, all) => q.state === 'attack' && q.t === q.windup && all[i - 1]?.t !== q.t)!;
+
+describe('el resto de golpes del héroe', () => {
+  const far200 = { kind: 'hunter', dx: 200 } as const;
+  const near85 = { kind: 'hunter', dx: 85 } as const;
+  const MOVES: [string, Script, Scene, number][] = [
+    ['salto', [[4, 5, { dodge: true, x: 1 }], [12, 18, { heavy: true, x: 1 }]], { foe: far200, tune: KING }, 10],
+    ['golpe de escudo', [[2, 14, { block: true }], [13, 14, { block: true, light: true }]], { foe: near85, tune: KING }, 22],
+    ['molinete', [[2, 14, { block: true }], [13, 14, { block: true, heavy: true }]], { foe: near85, tune: KING }, 10],
+    ['grito', [[5, 7, { cry: true }]], { foe: far200, tune: KING }, 10],
+  ];
+  it.each(MOVES)('%s: da en el mismo fotograma y en el mismo sitio', (_, script, scene, slack) => {
+    const [old, now] = [contact(film('ahora', script, 120, scene)), contact(film('todo', script, 120, scene))];
+    expect(now.frame).toBe(old.frame);
+    expect(far(old.tip, now.tip)).toBeLessThan(slack);
+  });
+  it.each(MOVES)('%s: no se queda clavado mientras se arma, ni con los dos pies en el aire', (_, script, scene) => {
+    const shots = film('todo', script, 120, scene).filter((s) => s.state === 'attack');
+    expect(streak(shots.filter((s) => s.t <= s.windup && !s.hitstop), (s, b) => far(s.tip, b.tip) < 0.5)).toBeLessThanOrEqual(3);
+    // El salto, claro, sí.
+    if (_ !== 'salto') for (const s of shots) expect(Math.min(s.feet[0]!.y, s.feet[1]!.y)).toBeLessThan(1);
+  });
+  it('remata sin que la espada aparezca de golpe al otro lado', () => {
+    const script: Script = [[4, 6, { grab: true }], [30, 32, { heavy: true }]];
+    const scene: Scene = { foe: { kind: 'hunter', dx: 60 }, tune: (w) => { w.foes[0]!.hp = 1; } };
+    const jump = (m: Motion): number => { const shots = film(m, script, 130, scene); return Math.max(...shots.map((s, i) => (i && s.state === 'finish' ? far(s.hand, shots[i - 1]!.hand) : 0))); };
+    expect(jump('todo')).toBeGreaterThan(20);
+    expect(jump('todo')).toBeLessThan(jump('ahora') * 0.65);
+  });
+  it('soltar a quien se tiene agarrado es un empujón, no un tropiezo', () => {
+    const shots = (m: Motion): Shot[] => film(m, [[4, 6, { grab: true }], [30, 32, { heavy: true }]], 60, { foe: { kind: 'hunter', dx: 60 }, tune: (w) => { w.foes[0]!.hp = 1000; w.foes[0]!.maxHp = 1000; } }).filter((s) => s.state === 'stagger');
+    expect(Math.min(...shots('ahora').map((s) => s.pose.lean))).toBeLessThan(-0.2);
+    expect(Math.min(...shots('todo').map((s) => s.pose.lean))).toBeGreaterThan(0);
+  });
+});
+
+describe('caer y levantarse', () => {
+  const shots = film('todo', [], 160, { foe: { kind: 'brute', dx: 90 }, tune: EAGER });
+  const down = shots.filter((s) => s.state === 'down');
+  it('acusa el golpe en el fotograma en que llega, no después de la pausa', () => {
+    const hit = shots.findIndex((s) => s.state === 'down');
+    expect(shots[hit]!.hitstop).toBeGreaterThan(0);
+    expect(shots[hit]!.pose.lean).toBeLessThan(shots[hit - 1]!.pose.lean - 0.2);
+  });
+  it('toca el suelo de espaldas, rebota y sube por una rodilla', () => {
+    expect(Math.min(...down.map((s) => s.pose.rot))).toBeLessThan(-1.45);
+    const kneel = down.filter((s) => s.pose.rot > -0.3 && s.t > 20);
+    expect(Math.min(...kneel.map((s) => s.pose.hip))).toBeLessThan(56);
+    expect(kneel.at(-1)!.pose.hip).toBeGreaterThan(70);
+  });
+});
+
+describe('los soldados', () => {
+  const FOES: [Kind, number][] = [['guard', 95], ['merc', 95], ['soldier', 140]];
+  const HOLD: Script = [[0, 200, {}]];
+  it.each(FOES)('%s: el golpe llega cuando y adonde llegaba', (kind, dx) => {
+    const scene: Scene = { foe: { kind, dx }, tune: EAGER, other: true };
+    const [old, now] = [contact(film('ahora', HOLD, 90, scene)), contact(film('todo', HOLD, 90, scene))];
+    expect(now.frame).toBe(old.frame);
+    expect(far(old.tip, now.tip)).toBeLessThan(10);
+  });
+  it.each(FOES)('%s: avisa con el arma quieta un rato, pero el cuerpo no se congela', (kind, dx) => {
+    const armed = (m: Motion): Shot[] => film(m, HOLD, 90, { foe: { kind, dx }, tune: EAGER, other: true }).filter((s) => s.state === 'attack' && s.t <= s.windup && !s.hitstop);
+    // El arma se queda casi en su sitio: ese rato es el que se lee.
+    expect(streak(armed('todo'), (s, b) => far(s.tip, b.tip) < 9)).toBeGreaterThanOrEqual(8);
+    expect(streak(armed('todo'), (s, b) => far(s.tip, b.tip) < 0.2)).toBeLessThanOrEqual(3);
+  });
+  it('cada uno a su manera: ni la guardia ni el tajo del mercenario son los del guardia', () => {
+    const armed = (kind: Kind): Shot => film('todo', HOLD, 90, { foe: { kind, dx: 95 }, tune: EAGER, other: true }).find((s) => s.state === 'attack' && s.t === 5)!;
+    expect(far(armed('guard').tip, armed('merc').tip)).toBeGreaterThan(60);
+  });
+  it('siguen como estaban mientras no se pida lo nuevo, y los demás enemigos también con ello', () => {
+    const walk = (m: Motion, kind: Kind): Pose[] => film(m, HOLD, 60, { foe: { kind, dx: 260 }, tune: EAGER, other: true }).map((s) => s.pose);
+    expect(walk('ahora', 'guard')).toEqual(walk('antes', 'guard'));
+    expect(walk('todo', 'guard')).not.toEqual(walk('antes', 'guard'));
+    expect(walk('todo', 'bandit')).toEqual(walk('antes', 'bandit'));
+    expect((['guard', 'soldier', 'merc'] as const).every(isLine)).toBe(true);
+    expect(isLine('captain')).toBe(false);
+  });
+});
+
 describe('en incursiones enteras', () => {
   const RAIDS: [LevelId, () => Campaign][] = [['callejon', newCampaign], ['mazmorras', newCampaign], ['aldea', veteranCampaign], ['fortaleza', veteranCampaign], ['shamar', kingCampaign], ['trono', kingCampaign]];
   it.each(RAIDS)('%s: haga lo que haga, ni se descoyunta ni flota, y la punta pega donde pegaba', (id, make) => {
@@ -243,5 +330,33 @@ describe('en incursiones enteras', () => {
       }
     }
     for (const s of ['light', 'heavy', 'dodge', 'stagger', 'finish']) expect([...seen]).toContain(s);
+  });
+
+  it.each(RAIDS)('%s: lo mismo con lo nuevo, y también los soldados', (id, make) => {
+    for (const [n, bot] of [masher, dutiful(reader), roller('heavy')].entries()) {
+      const w = createWorld(7 + n, { ...DEFAULT_TUNING }, LEVELS[id], setupRaid(make(), id));
+      const anims = new Map<Fighter, { old: Anim; now: Anim }>();
+      for (let i = 0; i < 2500; i++) {
+        step(w, { ...bot(w), ...(i % 97 === 0 && { grab: true }), ...(i % 173 < 2 && { block: true, light: i % 173 === 1 }), ...(i % 149 < 2 && { block: true, heavy: i % 149 === 1 }), ...(i % 211 === 0 && { cry: true }), ...(i % 331 === 0 && { drink: true }) });
+        if (w.phase !== 'dead') w.hero.hp = Math.max(w.hero.hp, i % 1500 < 1300 ? 60 : 0);
+        const pause = { frozen: w.hitstop > 0, contact: w.hitstop > 0 && w.events.some((e) => e.type === 'hit') };
+        for (const f of [w.hero, ...w.foes, ...w.allies]) {
+          if (f.kind !== 'hero' && !isLine(f.kind)) continue;
+          let a = anims.get(f);
+          if (!a) anims.set(f, a = { old: newAnim(w, f, 0), now: newAnim(w, f, 0) });
+          advance(a.old, w, f, i / 60, 'ahora', pause);
+          advance(a.now, w, f, i / 60, 'todo', pause);
+          const p = a.now.pose;
+          const where = `${id} ${n} ${i} ${f.kind} ${f.state} ${f.attack ?? ''} ${f.t}`;
+          if (!Object.values(p).every(Number.isFinite)) throw new Error(`postura rota: ${where}`);
+          if (f.lift >= 1 || isLying(f) || ['down', 'dodge', 'held'].includes(f.state)) continue;
+          for (const [x, y, z] of [[p.f1x, p.f1y, p.f1z], [p.f2x, p.f2y, p.f2z]] as const) if (Math.hypot(x - p.hx, p.hip - 8.5 + z - y) >= 98) throw new Error(`pierna estirada: ${where}`);
+          if (Math.min(p.f1y, p.f2y) >= 1) throw new Error(`flota: ${where}`);
+          if (f.kind === 'hero' || f.state !== 'attack' || f.t !== timing(w, f, f.attack!).windup || w.hitstop > 0 || a.old.facing !== a.now.facing) continue;
+          const tip = (q: Pose): { x: number; y: number } => { const j = joints(q, rigOf(f, id)!); return { x: j.hand.x + j.tipDir.x * 100, y: j.hand.y + j.tipDir.y * 100 }; };
+          expect(far(tip(a.old.pose), tip(p)), where).toBeLessThan(15);
+        }
+      }
+    }
   });
 });
