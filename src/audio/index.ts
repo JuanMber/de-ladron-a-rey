@@ -1,5 +1,5 @@
 import type { StageId } from '../campaign/campaign';
-import type { SimEvent, World } from '../sim/types';
+import type { Fighter, SimEvent, World } from '../sim/types';
 import { Bed } from './bed';
 import { Effects } from './effects';
 import { Mixer } from './mixer';
@@ -47,6 +47,9 @@ export class Stage {
     this.ready = this.mix.ready;
   }
 
+  /** Lo que mide cada paso: tiene que sonar lo que se ve. */
+  paced(pace: (f: Fighter) => number): void { this.effects.pace = pace; }
+
   play(events: readonly SimEvent[], w: World): void {
     this.effects.play(events, w);
     for (const e of events) if (e.type === 'finisher' || e.type === 'clear') this.bed.cheer(1); else if (e.type === 'fall') this.bed.cheer(0.5);
@@ -71,6 +74,7 @@ export class Stage {
 export class Sound {
   private ctx: AudioContext | null = null;
   private stage: Stage | null = null;
+  private pace: ((f: Fighter) => number) | null = null;
   private held = false;
   readonly volume: Volume = loadVolume();
   get muted(): boolean { return this.volume.muted; }
@@ -83,6 +87,7 @@ export class Sound {
       if (session) session.type = 'playback';
       this.ctx = new AudioContext({ latencyHint: 'interactive' });
       this.stage = new Stage(this.ctx);
+      if (this.pace) this.stage.paced(this.pace);
       this.stage.mix.volume(this.muted ? 0 : 1);
       for (const { id } of CHANNELS) this.stage.mix.level(id, gainOf(this.volume[id]));
     } catch { this.ctx = null; this.stage = null; }
@@ -108,6 +113,7 @@ export class Sound {
     if (this.ctx) void (on ? this.ctx.suspend() : this.ctx.resume()).catch(() => {});
   }
 
+  paced(pace: (f: Fighter) => number): void { this.pace = pace; this.stage?.paced(pace); }
   update(scene: Scene): void { if (!this.held) this.stage?.update(scene); }
   play(events: readonly SimEvent[], w: World): void { this.stage?.play(events, w); }
   announce(cue: Cue, stage: StageId): void { this.stage?.announce(cue, stage); }

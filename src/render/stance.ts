@@ -22,6 +22,26 @@ export interface Stance {
   limp?: boolean;
 }
 
+/** Su paso de verdad, para lo deprisa que va: con menos, corretea; con más, flota. `run`: 0, anda; 1, corre. */
+interface Tread { len: number; bob: number; run?: number }
+const TREADS: Partial<Record<Kind, Tread>> = {
+  hero: { len: 41, bob: 1, run: 0.75 },
+  guard: { len: 30, bob: 0.9 }, soldier: { len: 29, bob: 0.9 }, captain: { len: 32, bob: 0.9 }, knight: { len: 27, bob: 1 }, archer: { len: 33, bob: 1 },
+  bandit: { len: 42, bob: 0.9, run: 1 }, hunter: { len: 36, bob: 1, run: 0.45 }, torcher: { len: 30, bob: 1.3 }, lieutenant: { len: 44, bob: 1, run: 0.8 },
+  cultist: { len: 32, bob: 0.8, run: 0.5 }, undead: { len: 21, bob: 1 }, priest: { len: 25, bob: 0.6 }, sorcerer: { len: 23, bob: 0.55 }, warlock: { len: 26, bob: 0.8 },
+  brute: { len: 28, bob: 1.1 }, clansman: { len: 37, bob: 1.1, run: 0.3 }, warlord: { len: 36, bob: 1.1, run: 0.2 }, ape: { len: 34, bob: 1.3, run: 0.2 }, overlord: { len: 27, bob: 1.1 },
+  merc: { len: 36, bob: 1, run: 0.1 }, chief: { len: 40, bob: 1, run: 0.6 }, outlaw: { len: 39, bob: 1, run: 0.5 }, general: { len: 34, bob: 1 }, usurper: { len: 36, bob: 1, run: 0.1 },
+};
+/** Cómo pisa ahora mismo. `back`: retrocede, a pasos cortos y sin echarse adelante; huyendo, corre. */
+export function treadOf(f: Fighter, back: boolean): Required<Tread> {
+  const { len, bob, run = 0 } = isHeadless(f) ? { len: 20, bob: 1 } : TREADS[f.kind] ?? { len: 30, bob: 1 };
+  if (f.mood === 'flee') return { len: 44, bob: 1, run: 1 };
+  return back || f.exhausted || f.mood === 'doubt' ? { len: len * 0.72, bob: bob * 0.7, run: 0 } : { len, bob, run };
+}
+
+/** Lo que avanza en el mundo con cada paso de esos. */
+export const treadLong = (f: Fighter): number => 2 * treadOf(f, false).len * scaleOf(f);
+
 const PLAIN: Stance = { rest: {}, walk: { s1: 0.2, e1: 1.2, w: 2 } };
 
 const STANCES: Partial<Record<Kind, Stance>> = {

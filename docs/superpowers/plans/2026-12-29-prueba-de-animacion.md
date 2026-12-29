@@ -173,6 +173,19 @@ Todo va en `todo`; `ahora` (lo que hay en el juego) y `antes` no cambian ni un f
 - [x] La sala compara los dos en doce escenas nuevas.
 - [ ] Que Juan lo apruebe para el juego.
 
+## Quinta parte: andar y correr
+
+Juan ve mejor lo nuevo en general, pero el lobo se desliza al correr, y algún otro personaje al avanzar. Medido, eran tres cosas:
+
+- [x] **Lobo, araña y demonio de hierro:** la pata que iba por el aire frenaba al acercarse al suelo y nunca pisaba. La prueba de «no patina» no lo veía: solo miraba las apoyadas. Ahora otra exige que cada pata pise en cada ciclo.
+- [x] **Lobo:** galope con el lomo que se encoge y se estira (`bowed`, en `limbs.ts`). Hacia atrás no galopa.
+- [x] **A dos piernas:** cada cual con el paso de su velocidad (`TREADS`, en `stance.ts`). El pie se despega por el talón y pasa bajo el cuerpo, en vez de llegar pronto y esperar. Quien va deprisa, corre.
+- [x] **En la melé:** el juego hace andar y parar en fotogramas alternos, y el paso empezaba de cero cada vez. `paced`, en `steps.ts`, mira hacia dónde va de verdad.
+- [x] Seis escenas nuevas en la sala. Todo en `todo`; lo que hay en el juego no cambia.
+- [ ] Que Juan lo apruebe para el juego, con las criaturas.
+
+Al pasarlo al juego: `ahora` toma `pace`, `treadOf` y `treadLong` para las pisadas.
+
 ## Después, si sale bien
 
 1. **Luz:** el reflejo en la hoja, al final y con mesura.

@@ -4,6 +4,7 @@ import type { Fighter, World } from '../sim/types';
 import { curve, phaseOf } from './clips';
 import type { Motion } from './motion';
 import { scaleOf } from './stance';
+import { newPace, paced, type Pace } from './steps';
 
 /**
  * Cómo se mueve lo que no es una persona: patas que pisan y se quedan donde pisan,
@@ -24,6 +25,8 @@ export interface Gait {
   /** En qué momento del ciclo pisa cada una. */
   falls: readonly number[];
   high: number;
+  /** Lo que se queda atrás al despegar, y lo que se pasa de largo antes de pisar. */
+  trail?: number; reach?: number;
 }
 /** Una pata que no pisa: dónde la lleva la postura, y cuánto manda (0, está en el suelo). */
 export interface Held { k: number; x: number; h: number }
@@ -33,6 +36,7 @@ export interface Breed<S extends Shape> {
   doing(f: Fighter, c: Now): Doing<S>;
   /** Dónde pisa cada pata, parado. */
   paws: readonly { x: number; z: number }[];
+  /** Con signo: hacia atrás no se corre igual. */
   gait?(speed: number): Gait;
   /** El sitio de cada pata en esta postura, si no es el de reposo. */
   home?(i: number, q: S): number;
@@ -53,7 +57,7 @@ export interface Life {
   paws: Paw[]; cycle: number; walking: boolean; /** Si anda hacia delante o hacia atrás. */ way: number;
   /** Hacia dónde está dibujado (de -1 a 1) y de qué lado. */
   turn: number; side: 1 | -1;
-  lastX: number; lastZ: number; speed: number;
+  lastX: number; lastZ: number; speed: number; pace: Pace;
   /** Lo que se queda atrás cuando el cuerpo arranca, y lo que cede bajo su peso. */
   drag: Spring; dip: Spring;
   /** Lo que lleva escondido, de 0 a 1. */
@@ -86,7 +90,7 @@ const JUMP = 40;
 const born = (breed: Breed<Shape>, f: Fighter): Life => ({
   act: '', before: '', t: 0, age: 0, q: { ...breed.rest }, from: { ...breed.rest }, phase: 0,
   paws: breed.paws.map(({ x, z }) => ({ x, z, h: 0, fx: x, fz: z, fh: 0, u: 1, n: 1, high: 0, up: false })), cycle: 0, walking: false, way: 1,
-  turn: f.facing, side: f.facing, lastX: f.x, lastZ: f.z, speed: 0, drag: { x: 0, v: 0 }, dip: { x: 0, v: 0 }, sunk: f.hidden ? 1 : 0, landed: [], thud: false, spot: { x: f.x, z: f.z },
+  turn: f.facing, side: f.facing, lastX: f.x, lastZ: f.z, speed: 0, pace: newPace(), drag: { x: 0, v: 0 }, dip: { x: 0, v: 0 }, sunk: f.hidden ? 1 : 0, landed: [], thud: false, spot: { x: f.x, z: f.z },
 });
 
 /** Lo que tarda en acusar un golpe, en caer y en levantarse. */
@@ -131,9 +135,10 @@ export function live(was: Life | undefined, breed: Breed<Shape>, w: World, f: Fi
     a.paws.forEach((p, i) => { const j = mirror(breed, i); [p.x, p.fx, p.u, p.h] = [xs[j]!, xs[j]!, 1, 0]; if (us[j]! < 1) p.u = 1; });
     a.drag.x = -a.drag.x; a.drag.v = -a.drag.v;
   }
-  const dx = f.x - a.lastX;
-  const jumped = Math.abs(dx) > JUMP || !was;
-  const [moved, depth] = jumped ? [0, 0] : [(dx * side) / s, (f.z - a.lastZ) / s];
+  const jumped = Math.abs(f.x - a.lastX) > JUMP || !was;
+  const { dx, dz } = jumped ? { dx: 0, dz: 0 } : paced(a.pace, f.x - a.lastX, f.z - a.lastZ, f.state === 'idle' || f.state === 'walk');
+  if (jumped) a.pace = newPace();
+  const [moved, depth] = [(dx * side) / s, dz / s];
   [a.lastX, a.lastZ] = [f.x, f.z];
   const before = a.speed;
   a.speed += (moved - a.speed) * 0.25;
@@ -146,7 +151,9 @@ export function live(was: Life | undefined, breed: Breed<Shape>, w: World, f: Fi
   }
   a.t = f.t;
   const now: Now = { w, time: time + f.id * 0.7, life: a, cycle: a.cycle, windup: f.attack ? timing(w, f, f.attack).windup : 0, speed: a.speed, pushed: Math.sign(f.vx * side) };
-  const todo = breed.doing(f, now);
+  // Anda si va a algún sitio, no si el juego lo hace titubear.
+  const calm = f.state === 'idle' || f.state === 'walk';
+  const todo = breed.doing(calm && (f.state === 'walk') !== a.pace.on ? { ...f, state: a.pace.on ? 'walk' : 'idle' } : f, now);
   let treads: readonly Tread[] | undefined;
   const last = a.phase;
   if ('keys' in todo) {
@@ -184,23 +191,26 @@ function tread(a: Life, breed: Breed<Shape>, f: Fighter, moved: number, depth: n
   if (jumped) paws.forEach((p, i) => { p.x = home(i); p.z = breed.paws[i]!.z; p.u = 1; p.h = 0; });
   const down = (p: Paw, i: number): void => { p.u = 1; p.h = 0; a.landed.push(i); };
   const lift = (p: Paw, n: number, high: number): void => { p.u = 0; p.fx = p.x; p.fz = p.z; p.fh = p.h; p.n = n; p.high = high; };
-  const fly = (p: Paw, i: number, x: number, z: number, u: number): void => {
+  const fly = (p: Paw, i: number, x: number, z: number, u: number, trail = 0, reach = 0): void => {
     p.u = Math.min(1, u);
     const k = soft(p.u);
-    p.x = lerp(p.fx, x, k);
+    // Al despegar sigue hacia atrás un poco; antes de pisar se estira más allá y recoge.
+    p.x = lerp(p.fx, x, k) + (p.u < 0.5 ? -trail : reach) * Math.sin(Math.PI * 2 * (p.u % 0.5));
     p.z = lerp(p.fz, z, k);
     p.h = Math.max(Math.sin(Math.PI * p.u) * p.high, p.fh * (1 - k));
     if (p.u >= 1) down(p, i);
   };
-  const dist = Math.hypot(moved, depth);
-  const gait = breed.gait?.(Math.abs(a.speed));
-  const walking = gait && f.state === 'walk' && dist > 0.12;
+  const s = scaleOf(f);
+  const [ahead, deep] = [(a.pace.x * a.side) / s, a.pace.z / s];
+  const dist = Math.hypot(ahead, deep);
+  const gait = breed.gait?.(a.speed);
+  const walking = gait && a.pace.on;
   const held = paws.map((_, i) => breed.held?.(i, a.q) ?? { k: 0, x: 0, h: 0 });
   // La que iba por el aire al arrancar, al pararse o al cambiar de sentido sigue desde donde está.
-  const way = walking && Math.abs(moved) > 0.3 * dist ? Math.sign(moved) : a.way;
+  const way = walking && Math.abs(ahead) > 0.3 * dist ? Math.sign(ahead) : a.way;
   if (!!walking !== a.walking || way !== a.way) for (const p of paws) if (p.u < 1) lift(p, breed.quick, p.high);
   if (walking) {
-    const dir = { x: moved / dist, z: depth / dist };
+    const dir = { x: ahead / dist, z: deep / dist };
     const long = 1 / Math.hypot(dir.x / gait.long, dir.z / (gait.long * DEEP));
     const swing = 1 - gait.duty;
     // Al arrancar sale primero la que más atrás se ha quedado.
@@ -219,8 +229,8 @@ function tread(a: Life, breed: Breed<Shape>, f: Fighter, moved: number, depth: n
       if (p.u >= 1 && ((at < swing * 0.6 && behind < half * 0.6) || behind < -half * 1.35 || Math.abs(p.z - hz) > WIDE)) lift(p, 0, gait.high * (0.5 + 0.5 * Math.abs(dir.x)));
       if (p.u >= 1) return;
       // Si salió tarde aprieta el paso, pero nunca da un tirón.
-      const left = Math.max(at < swing ? (swing - at) * long : 0, 0.12 * long);
-      fly(p, i, hx + dir.x * half, hz + dir.z * half, p.u + Math.min(HASTE, ((1 - p.u) * dist) / Math.max(dist, left)));
+      const left = at < swing ? (swing - at) * long : 0;
+      fly(p, i, hx + dir.x * half, hz + dir.z * half, p.u + Math.min(HASTE, ((1 - p.u) * dist) / Math.max(dist, left)), (gait.trail ?? 0) * dir.x, (gait.reach ?? 0) * dir.x);
     });
   } else {
     const busy = paws.some((p) => p.u < 1);

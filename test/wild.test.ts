@@ -28,7 +28,8 @@ function watcher(w: World): (i: number, see: (f: Fighter, was: Life, now: Life, 
       const was = old && structuredClone(old);
       const now = live(old, breedOf(f), w, f, i / 60, pause);
       lives.set(f, now);
-      if (was) see(f, was, now, now.lastX - was.lastX);
+      // Lo que cuenta es dónde se dibuja.
+      if (was) see(f, was, now, now.lastX + now.pace.off - was.lastX - was.pace.off);
     }
   };
 }
@@ -71,6 +72,30 @@ describe('el movimiento nuevo de las criaturas', () => {
     // El aviso se sostiene: ese rato es el que se lee.
     expect(path.slice(0, windup).filter((x) => x < rest - (rest - back) * 0.6).length).toBeGreaterThanOrEqual(8);
     expect(Math.abs(path.at(-1)! - rest)).toBeLessThan(3);
+  });
+
+  it.each([['wolf', 4.3], ['wolf', 1.6], ['wolf', -2], ['spider', 3], ['iron', 1.5]] as const)('%s a %d: en cada ciclo, cada pata se levanta, barre el suelo y vuelve a pisar', (kind, speed) => {
+    const w = arena([{ kind, dx: 600 }]);
+    const f = w.foes[0]!;
+    let a: Life | undefined;
+    const paws = breedOf(f).paws.map(() => ({ lands: 0, up: 0, min: Infinity, max: -Infinity }));
+    let [cycles, last] = [0, 0];
+    setState(f, 'walk');
+    for (let i = 0; i < 300; i++) {
+      f.x += speed * f.facing;
+      a = live(a, breedOf(f), w, f, i / 60, { frozen: false, contact: false });
+      if (i < 60) { last = a.cycle; continue; }
+      if (a.cycle < last) cycles++;
+      last = a.cycle;
+      a.paws.forEach((p, j) => { const o = paws[j]!; if (p.u < 1) o.up++; o.min = Math.min(o.min, p.x); o.max = Math.max(o.max, p.x); });
+      for (const j of a.landed) paws[j]!.lands++;
+    }
+    expect(cycles).toBeGreaterThan(2);
+    for (const o of paws) {
+      expect(Math.abs(o.lands - cycles)).toBeLessThanOrEqual(1);
+      expect(o.up / 240).toBeLessThan(0.8);
+      expect(o.max - o.min).toBeGreaterThan(speed === 4.3 ? 60 : 28);
+    }
   });
 
   it('al caer da una sola vez contra el suelo, y al levantarse vuelve a su postura', () => {

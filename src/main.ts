@@ -13,6 +13,7 @@ import { Controls } from './input';
 import { forPad, PadReader, type namesOf, type Nav } from './pad';
 import { loadArt } from './render/art';
 import { FixedStep } from './loop';
+import { paceOf, treadLong } from './render/stance';
 import { View, type ViewOptions } from './render/view';
 import { bossOnly, LEVELS, type LevelId } from './sim/levels';
 import { ITEMS, KINDS, RULES, WEAPONS } from './sim/tuning';
@@ -853,13 +854,13 @@ function bind(): void {
       });
       raids.append(b);
     }
-    // Las criaturas: comparadas con lo que hay en el juego, o puestas en estas peleas.
+    // Andar, correr y las criaturas: comparados con lo que hay en el juego, o puestos en estas peleas.
     viewOpts.motion = 'todo';
     const moves = strip();
     const room = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Sala de movimiento' });
     room.addEventListener('click', () => { void import('./ui/lab').then(({ openLab }) => { document.activeElement instanceof HTMLElement && document.activeElement.blur(); openLab(document.body, viewOpts, () => room.focus({ preventScroll: true })); }); });
     const style = Object.assign(document.createElement('button'), { type: 'button' });
-    const say = (): void => { style.textContent = `En las peleas, el movimiento: ${viewOpts.motion === 'todo' ? 'el nuevo, también en las criaturas' : 'el que hay en el juego'}`; };
+    const say = (): void => { style.textContent = `En las peleas, el movimiento: ${viewOpts.motion === 'todo' ? 'el nuevo, al andar y en las criaturas' : 'el que hay en el juego'}`; sound.paced(viewOpts.motion === 'todo' ? treadLong : paceOf); };
     style.addEventListener('click', () => { view.setMotion(viewOpts.motion === 'todo' ? 'ahora' : 'todo'); say(); });
     say();
     moves.append(room, style);

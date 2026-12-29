@@ -35,6 +35,8 @@ describe('la sala de movimiento', () => {
       expect(blows[0], id).toBe(LAB_SCENES.find((s) => s.id === id)!.foe!.blow);
       expect(states.some((q) => q === 'stagger' || q === 'down'), id).toBe(true);
     }
+    for (const id of ['guardia', 'bandido', 'cultista', 'yara', 'simio']) expect(play(id).foe[0], id).toBe('walk');
+    expect(play('correr').states).toContain('walk');
     expect(play('tumbar').foe).toEqual(expect.arrayContaining(['stagger', 'down']));
     expect(play('derrumbe').foe.at(-1)).toBe('dead');
   });

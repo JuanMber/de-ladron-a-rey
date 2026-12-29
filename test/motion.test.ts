@@ -299,7 +299,8 @@ describe('los soldados', () => {
   it('andan como en el juego, se pida lo que se pida para los demás', () => {
     const walk = (m: Motion, kind: Kind): Pose[] => film(m, HOLD, 60, { foe: { kind, dx: 260 }, tune: EAGER, other: true }).map((s) => s.pose);
     expect(walk('ahora', 'guard')).not.toEqual(walk('antes', 'guard'));
-    expect(walk('todo', 'guard')).toEqual(walk('ahora', 'guard'));
+    // La marcha está otra vez a prueba.
+    expect(walk('todo', 'guard')).not.toEqual(walk('ahora', 'guard'));
     expect((['guard', 'soldier', 'merc'] as const).every(isLine)).toBe(true);
     expect(isLine('captain')).toBe(false);
   });

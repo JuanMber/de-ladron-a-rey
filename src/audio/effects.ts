@@ -37,6 +37,9 @@ export class Effects {
   private pant = 0;
   private groaned = new Map<number, number>();
 
+  /** Lo que mide cada paso: el que se ve es el que suena. */
+  pace: (f: Fighter) => number = paceOf;
+
   constructor(private readonly m: Mixer) {}
 
   private at(w: World, x: number, o: Touch = {}): Touch {
@@ -230,7 +233,7 @@ export class Effects {
     const near = [w.hero, ...[...w.foes, ...w.allies].filter((f) => f.state === 'walk' && Math.abs(f.x - w.camX - 480) < 560).slice(0, 4)];
     const dirt = DIRT.includes(w.level.id);
     for (const f of near) {
-      const n = Math.floor(f.walked / paceOf(f));
+      const n = Math.floor(f.walked / this.pace(f));
       const before = this.steps.get(f.id);
       this.steps.set(f.id, n);
       if (before === undefined || before === n) continue;

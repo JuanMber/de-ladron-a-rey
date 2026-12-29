@@ -72,10 +72,11 @@ export function drawWolf(ctx: Ctx, f: Fighter, s: { flash: number; tell: number;
 }
 
 /**
+ * `arch`: el lomo encogido (+) o estirado (-).
  * `y`: lo que baja el lomo; `pitch`: morro abajo (+) o arriba (-); `nx`, `ny`: lo que estira el cuello.
  * `fa` y `ha`: cuánto manda la postura en las patas de delante y de detrás; `fx`, `fh`, `hx`, `hh`, dónde las lleva.
  */
-const REST = { x: 0, y: 0, pitch: 0, head: 0, nx: 0, ny: 0, jaw: 0, tail: -0.12, fa: 0, fx: 0, fh: 0, ha: 0, hx: 0, hh: 0 };
+const REST = { x: 0, y: 0, pitch: 0, head: 0, nx: 0, ny: 0, jaw: 0, tail: -0.12, fa: 0, fx: 0, fh: 0, ha: 0, hx: 0, hh: 0, arch: 0 };
 type Shape = typeof REST;
 const as = (o: Partial<Shape>): Shape => ({ ...REST, ...o });
 const at = (when: number, o: Partial<Shape>): Beat<Shape> => ({ at: when, pose: as(o) });
@@ -112,6 +113,8 @@ const FALL = [
 
 /** Delante cerca, detrás cerca, delante lejos, detrás lejos. */
 const PAWS = [{ x: 38, z: 0 }, { x: -40, z: 0 }, { x: 46, z: -5 }, { x: -32, z: -5 }] as const;
+/** De aquí para arriba, galopa. */
+const FAST = 2.4;
 const isFront = (i: number): boolean => i % 2 === 0;
 const wave = (cycle: number, peak: number): number => Math.cos((cycle - peak) * Math.PI * 2);
 
@@ -119,7 +122,7 @@ export const WOLF: Breed<Shape> = {
   rest: REST, paws: PAWS, slack: 30, quick: 8,
   held: (i, q) => (isFront(i) ? { k: Math.min(1, q.fa), x: PAWS[i]!.x + q.fx + (i > 1 ? -5 : 0), h: q.fh * (i > 1 ? 0.8 : 1) } : { k: Math.min(1, q.ha), x: PAWS[i]!.x + q.hx + (i > 1 ? 4 : 0), h: q.hh * (i > 1 ? 1.15 : 1) }),
   // A la carrera, primero las de detrás y luego las de delante; al paso, cruzadas.
-  gait: (speed) => (speed > 2.6 ? { long: 116, duty: 0.36, falls: [0.52, 0.1, 0.42, 0], high: 15 } : { long: 74, duty: 0.56, falls: [0, 0.5, 0.5, 0], high: 9 }),
+  gait: (speed) => (speed > FAST ? { long: 104, duty: 0.38, falls: [0.54, 0.11, 0.43, 0], high: 19, trail: 17, reach: 15 } : speed < 0 ? { long: 58, duty: 0.6, falls: [0, 0.5, 0.5, 0], high: 8 } : { long: 74, duty: 0.52, falls: [0, 0.54, 0.5, 0.04], high: 11, trail: 6, reach: 5 }),
   doing(f, c) {
     switch (f.state) {
       case 'attack': return { keys: f.attack === 'pounce' ? POUNCE : BITE, phase: blow(f, c) };
@@ -128,8 +131,8 @@ export const WOLF: Breed<Shape> = {
       case 'kneel': case 'held': return { to: as({ x: -4, y: 9, pitch: 0.04, head: 0.2, ny: 6, jaw: 1, tail: -0.5 }), rate: 0.25 };
       case 'walk': {
         const k = c.cycle;
-        // Se estira al despegar y se recoge en el aire: el lomo cabecea con cada apoyo.
-        if (Math.abs(c.speed) > 2.6) return { to: as({ y: -wave(k, 0.95) * 5, pitch: -wave(k, 0.14) * 0.1, head: wave(k, 0.2) * 0.08 + 0.06, nx: 5 + wave(k, 0.3) * 3, ny: 4, tail: 0.36 + wave(k, 0.45) * 0.14 }), rate: 0.55 };
+        // Encogido en el aire, mete las patas de detrás; estirado, empuja con ellas y alcanza con las de delante.
+        if (c.speed > FAST) return { to: as({ x: wave(k, 0.4) * 3, y: 2 - wave(k, 0.96) * 6, pitch: -wave(k, 0.17) * 0.13, arch: wave(k, 0) , head: wave(k, 0.24) * 0.1 + 0.06, nx: 5 + wave(k, 0.42) * 5, ny: 3 + wave(k, 0.7) * 3, tail: 0.3 + wave(k, 0.55) * 0.24 }), rate: 0.75 };
         return { to: as({ y: 2 - wave(k * 2, 0.35) * 1.8, pitch: wave(k * 2, 0.1) * 0.018, head: 0.08, nx: 2, ny: 6, tail: -0.05 + wave(k, 0.2) * 0.08 }), rate: 0.4 };
       }
       default: {
@@ -144,9 +147,11 @@ export const WOLF: Breed<Shape> = {
 function paint(ctx: Ctx, s: { flash: number; tell: number; time: number; life: Life }): void {
   const { life } = s;
   const q = life.q as Shape;
-  const { plate: put, limb } = kit(ctx, 'lobo', UNIT, s.flash);
+  const { plate: put, bowed, limb } = kit(ctx, 'lobo', UNIT, s.flash);
   const mid = { x: q.x, y: -48 + q.y + life.dip.x };
-  const on = (x: number, y: number): Pt => ({ x: mid.x + x * Math.cos(q.pitch) - y * Math.sin(q.pitch), y: mid.y + x * Math.sin(q.pitch) + y * Math.cos(q.pitch) });
+  const long = 1 - q.arch * 0.06;
+  const bend = (x: number): number => q.arch * 9 * ((x / 46) ** 2 - 0.35);
+  const on = (at: number, down: number, x = at * long, y = down + bend(at)): Pt => ({ x: mid.x + x * Math.cos(q.pitch) - y * Math.sin(q.pitch), y: mid.y + x * Math.sin(q.pitch) + y * Math.cos(q.pitch) });
   const leg = (i: number, shade: 'plain' | 'far'): void => {
     const front = isFront(i);
     const l = front ? FRONT : HIND;
@@ -157,7 +162,8 @@ function paint(ctx: Ctx, s: { flash: number; tell: number; time: number; life: L
   leg(3, 'far');
   leg(2, 'far');
   put({ box: TAIL, at: TAIL_ROOT }, on(-43, -9), q.tail + q.pitch * 0.5 - life.drag.x * 0.35 + life.dip.x * 0.02, 'plain', { flip: true });
-  put({ box: BODY, at: MIDDLE }, mid, q.pitch);
+  if (Math.abs(q.arch) < 0.03) put({ box: BODY, at: MIDDLE }, mid, q.pitch);
+  else bowed({ box: BODY, at: MIDDLE }, mid, q.pitch, long, bend);
   leg(1, 'plain');
   leg(0, 'plain');
   const open = q.jaw > 0.5;

@@ -22,9 +22,15 @@ export interface LabScene {
   hurt?: true;
 }
 
-/** Lo que está por decidir: las criaturas. Lo de las rondas anteriores ya ganó. */
+/** Lo que está por decidir: cómo se anda y se corre, y las criaturas. Los golpes de las rondas anteriores ya ganaron. */
 export const LAB_SCENES: readonly LabScene[] = [
-  { id: 'lobo', name: 'El lobo corre', watch: 'Mira al lobo: la carrera, dónde pisa y el mordisco.', frames: 190, foe: { dx: 380, kind: 'wolf', walks: true, strikes: 8, blow: 'bite' }, keys: [[20, 150, { block: true }]] },
+  { id: 'correr', name: 'Tú corres', watch: 'Mírate a ti: cómo pasa cada pie por debajo del cuerpo y cuándo pisa.', frames: 190, keys: [[10, 85, { x: 1 }], [95, 170, { x: -1 }]] },
+  { id: 'guardia', name: 'El guardia avanza', watch: 'Mira al guardia: el largo del paso y cómo lleva el peso de un pie al otro.', frames: 170, foe: { dx: 400, kind: 'guard', walks: true }, keys: [] },
+  { id: 'bandido', name: 'El bandido corre', watch: 'Mira al bandido: la carrera, el pie que empuja atrás y la rodilla que sube.', frames: 115, foe: { dx: 400, kind: 'bandit', walks: true }, keys: [] },
+  { id: 'cultista', name: 'El cultista se acerca', watch: 'Mira al cultista: antes daba pasitos muy cortos y parecía deslizarse.', frames: 190, foe: { dx: 400, kind: 'cultist', walks: true }, keys: [] },
+  { id: 'yara', name: 'El hechicero camina', watch: 'Mira al hechicero: camina despacio, pero camina.', frames: 110, foe: { dx: 590, kind: 'sorcerer', walks: true }, keys: [] },
+  { id: 'simio', name: 'El simio se acerca', watch: 'Mira al simio: las zancadas y cómo se bambolea.', frames: 190, foe: { dx: 400, kind: 'ape', walks: true }, keys: [] },
+  { id: 'lobo', name: 'El lobo corre', watch: 'Mira al lobo: cómo se encoge y se estira al galopar, y el mordisco.', frames: 190, foe: { dx: 380, kind: 'wolf', walks: true, strikes: 8, blow: 'bite' }, keys: [[20, 150, { block: true }]] },
   { id: 'salto', name: 'El lobo salta', watch: 'Mira al lobo: cómo se encoge antes, y cómo cae después.', frames: 170, foe: { dx: 240, kind: 'wolf', strikes: 14, blow: 'pounce' }, keys: [] },
   { id: 'tumbar', name: 'Tumbar a un lobo', watch: 'Mira al lobo: cómo encaja el tajo, cómo cae y cómo se levanta.', frames: 220, foe: { dx: 100, kind: 'wolf' }, keys: [[12, 14, { light: true }], [70, 72, { heavy: true }]] },
   { id: 'arana', name: 'La araña pica', watch: 'Mira a la araña: las patas al acercarse, cómo se yergue y cómo clava.', frames: 210, foe: { dx: 168, kind: 'spider', walks: true, strikes: 0, blow: 'sting', as: { stage: 2 } }, keys: [] },

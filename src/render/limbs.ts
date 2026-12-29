@@ -13,6 +13,8 @@ export interface Look { flash: number; tell: number; danger: boolean; time: numb
 export interface Kit {
   /** Pieza que gira por `at` y se planta en un punto. */
   plate(p: Plate, at: Pt, angle: number, shade?: Shade, o?: { flip?: boolean; alpha?: number }): void;
+  /** Como `plate`, pero el lomo se dobla: `bend` dice cuánto baja cada punto a lo largo. */
+  bowed(p: Plate, at: Pt, angle: number, long: number, bend: (x: number) => number): void;
   /** Hueso entre dos puntos. Con `stretch` llega justo; sin él, conserva su largo. */
   bone(b: Bone, from: Pt, to: Pt, shade?: Shade, stretch?: boolean): void;
   /** Dos huesos que doblan hacia `bend` para poner la punta en su sitio. Devuelve la articulación y la punta. */
@@ -42,6 +44,24 @@ export function kit(ctx: Ctx, sheet: SheetName, unit: number, flash: number): Ki
       stamp(p.box, p.at, shade, alpha);
       ctx.restore();
     },
+    bowed(p, at, angle, long, bend) {
+      const [x, y, w, h] = p.box;
+      const each = w / BOWS;
+      ctx.save();
+      ctx.translate(at.x, at.y);
+      ctx.rotate(angle);
+      ctx.scale(unit * long, unit);
+      for (let i = 0; i < BOWS; i++) {
+        const from = x + each * i - p.at[0];
+        const [a, b] = [bend(from * unit) / unit, bend((from + each) * unit) / unit];
+        const slope = (b - a) / each;
+        ctx.save();
+        ctx.transform(1, slope, 0, 1, 0, a - slope * from);
+        stamp([x + each * i, y, each + (i < BOWS - 1 ? 1.5 : 0), h], p.at, 'plain');
+        ctx.restore();
+      }
+      ctx.restore();
+    },
     bone(b, from, to, shade = 'plain', stretch = false) {
       const [bx, by] = [b.b[0] - b.a[0], b.b[1] - b.a[1]];
       ctx.save();
@@ -69,6 +89,8 @@ export function kit(ctx: Ctx, sheet: SheetName, unit: number, flash: number): Ki
   return kitted;
 }
 
+/** En cuántas tiras se dobla un lomo. */
+const BOWS = 9;
 const span = ({ a, b }: Bone, unit: number): number => Math.hypot(b[0] - a[0], b[1] - a[1]) * unit;
 
 /** De una postura a otra, número a número. */

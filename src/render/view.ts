@@ -421,7 +421,13 @@ export class View {
       const k = Math.max(0.3, 1 - f.lift / 420);
       const wide = (lying ? beast.flat : beast.shade) * s * k;
       const [x, y, thick] = [f.x - camX - (f.kind === 'naga' ? 42 * f.facing * s : 0), GROUND + f.z + 2, Math.max(6, Math.min(11, wide * 0.14)) * s];
-      if (detail.fine) { castShade(ctx, x, y, wide, thick, litBy(lamps, x, y - 60), k); return; }
+      if (detail.fine) {
+        castShade(ctx, x, y, wide, thick, litBy(lamps, x, y - 60), k);
+        // Cada pata que pisa, con su mancha: es lo que la clava al suelo.
+        const life = this.lives.get(f);
+        if (life && !lying && f.lift < 1 && life.paws.length < 5) for (const p of life.paws) smear(ctx, f.x + life.pace.off - camX + p.x * s * life.side, y + p.z * s, (f.kind === 'iron' ? 24 : 11) * s, (f.kind === 'iron' ? 6 : 3.5) * s, SHADE.foot * Math.max(0, 1 - p.h / 10));
+        return;
+      }
       ctx.fillStyle = `rgba(6,4,7,${0.55 * k})`;
       ctx.beginPath(); ctx.ellipse(x, y, wide, thick, 0, 0, 7); ctx.fill();
       return;
@@ -485,7 +491,8 @@ export class View {
     const shiver = a.jolt && a.jolt.how !== 'stopped' ? (a.jolt.heavy ? FEEL.tremble.heavy : FEEL.tremble.light) * reaction * Math.min(1, w.hitstop / 5) : 0;
     const jolt = !this.opts.screen.intense ? 0 : w.hitstop % 2 ? shiver : -shiver;
     ctx.save();
-    ctx.translate(f.x - w.camX + jolt, GROUND + f.z - (f.kind === 'hero' ? f.lift : 0));
+    const steady = this.lives.get(f)?.pace.off ?? a.pace?.off ?? 0;
+    ctx.translate(f.x + steady - w.camX + jolt, GROUND + f.z - (f.kind === 'hero' ? f.lift : 0));
     // Borracho, se bambolea sobre los pies.
     if (f.kind === 'hero' && this.tipsy > 0 && !isLying(f) && f.state !== 'down') ctx.rotate(Math.sin(this.time * 2.6) * 0.075 * this.tipsy);
     const beast = CREATURES[f.kind];
