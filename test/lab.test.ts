@@ -24,21 +24,14 @@ function play(id: string): { states: string[]; events: SimEvent[]; stage: LabSta
 
 describe('la sala de movimiento', () => {
   it('cada escena enseña lo que dice', () => {
-    for (const id of ['lobo', 'arana', 'serpiente', 'hierro', 'cuerpo']) {
-      const { events, foe, blows } = play(id);
-      expect(foe.slice(0, 2), id).toEqual(['walk', 'attack']);
-      expect(blows.at(-1), id).toBe(LAB_SCENES.find((s) => s.id === id)!.foe!.blow);
-      expect(events.some((e) => e.type === 'block' || e.type === 'hit'), id).toBe(true);
-    }
-    for (const id of ['salto', 'hilo', 'cola', 'demonio', 'cabeza']) {
-      const { states, blows } = play(id);
-      expect(blows[0], id).toBe(LAB_SCENES.find((s) => s.id === id)!.foe!.blow);
-      expect(states.some((q) => q === 'stagger' || q === 'down'), id).toBe(true);
-    }
-    for (const id of ['guardia', 'bandido', 'cultista', 'yara', 'simio']) expect(play(id).foe[0], id).toBe('walk');
-    expect(play('correr').states).toContain('walk');
-    expect(play('tumbar').foe).toEqual(expect.arrayContaining(['stagger', 'down']));
-    expect(play('derrumbe').foe.at(-1)).toBe('dead');
+    expect(play('giro').states).toContain('walk');
+    expect(play('ligeros').states).toEqual(expect.arrayContaining(['attack light 0', 'attack light 1', 'attack light 2']));
+    expect(play('pesado').states.some((s) => s.startsWith('attack heavy'))).toBe(true);
+    const { events, foe } = play('aviso');
+    expect(foe).toContain('attack');
+    expect(events.some((e) => e.type === 'block')).toBe(true);
+    expect(play('guardia').foe[0]).toBe('walk');
+    expect(play('hacha').foe[0]).toBe('walk');
   });
   it('acaba quieto, vuelve a empezar igual y no se queda sin rival', () => {
     for (const s of LAB_SCENES) {

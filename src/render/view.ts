@@ -17,7 +17,8 @@ import { drawSpider, drawWeb, SPIDER } from './spider';
 import type { Look } from './limbs';
 import { rigOf, type Mien } from './rigs';
 import { glow, lamp, lamps } from './blaze';
-import { Bench, castShade, type Cutout, litBy, smear, streak } from './light';
+import { hushed, sheenOf } from './gleam';
+import { Bench, castShade, type Cutout, type Lit, litBy, smear, streak } from './light';
 import { Lens } from './lens';
 import { detail, FONT, INK, LIGHT, MOODS, Pace, type Screen, SHADE } from './look';
 import { sweep } from './brush';
@@ -62,6 +63,8 @@ const WET = 0.5;
 /** Lo que mueve a la figura, y lo que deja al pasar. */
 interface Trace extends Anim {
   trail: { x: number; y: number; bx: number; by: number }[];
+  /** Lo deprisa que gira el arma, de 0 a 1. */
+  rush: number;
   /** Ya ha dado contra el suelo. */
   landed: boolean;
 }
@@ -70,6 +73,8 @@ export interface ViewOptions {
   calm: boolean;
   /** Cómo se mueve el héroe. Sin decir nada, como hasta ahora. */
   motion?: Motion;
+  /** Reflejos en las hojas. */
+  gleam?: boolean;
   /** Se cuenta una historia: ni rótulos ni flechas encima de la imagen. */
   quiet?: boolean;
   grabLabel: string;
@@ -136,6 +141,8 @@ export class View {
 
   setMotion(motion: Motion): void { this.opts.motion = motion; this.lives.clear(); }
 
+  setGleam(on: boolean): void { this.opts.gleam = on; }
+
   reset(): void { this.anims.clear(); this.lives.clear(); this.fx.clear(); this.lens.reset(); }
 
   /** Un paso de animación por cada paso de simulación. */
@@ -164,6 +171,7 @@ export class View {
       const beat = advance(a, w, f, this.time, this.opts.motion ?? 'antes', { frozen, contact });
       const beast = CREATURES[f.kind];
       if (beast && isWild(this.opts.motion ?? 'antes', f)) this.creature(beast, live(this.lives.get(f), beast.breed, w, f, this.time, { frozen, contact }), w, f);
+      a.rush += (Math.min(1, Math.abs(a.pose.w + a.pose.rot - was.w - was.rot) / 0.09) - a.rush) * 0.3;
       // En la pausa, la estela se recoge: lo que tiene que verse es el golpe.
       if (!beat) { a.trail.splice(0, 2); continue; }
       const lying = isLying(f) || f.state === 'down';
@@ -201,7 +209,7 @@ export class View {
 
   private anim(w: World, f: Fighter): Trace {
     let a = this.anims.get(f);
-    if (!a) { a = { ...newAnim(w, f, this.time), trail: [], landed: isLying(f) }; this.anims.set(f, a); }
+    if (!a) { a = { ...newAnim(w, f, this.time), trail: [], rush: 0, landed: isLying(f) }; this.anims.set(f, a); }
     return a;
   }
 
@@ -356,8 +364,8 @@ export class View {
       const x = f.x - camX;
       const [left, right, high] = this.reach(w, f);
       if (x + right < 0 || x - left > VIEW_W) continue;
-      const c = this.bench.cut([x - left, feet - high, left + right, high + 26], k, (at) => this.body(at, w, f));
       const lit = litBy(lamps, x, feet - 90 * s);
+      const c = this.bench.cut([x - left, feet - high, left + right, high + 26], k, (at) => this.body(at, w, f, lit));
       const strong = isLying(f) ? 0.45 : f.kind === 'hero' ? LIGHT.hero : windingUp(w, f) ? LIGHT.threat : 1;
       this.bench.shine(c, mood, lit, k, x, feet - f.lift, strong * (1 + this.flash * 0.9));
       this.cuts.set(f, c);
@@ -471,7 +479,7 @@ export class View {
     return 1;
   }
 
-  private body(ctx: Ctx, w: World, f: Fighter): void {
+  private body(ctx: Ctx, w: World, f: Fighter, lit?: Lit): void {
     const a = this.anim(w, f);
     const s = scaleOf(f);
     let tell = 0;
@@ -502,7 +510,9 @@ export class View {
     ctx.scale(s * facing * spin(w, f), s);
     if (beast) { const n = nudge(a.jolt, f, reaction); ctx.translate(n.x, 0); ctx.rotate(n.turn); }
     if (beast) beast.draw(ctx, f, { flash, tell, danger, time: this.time + f.id * 0.7, windup: armed, life }, s);
-    else drawPuppet(ctx, f, rigOf(f, w.level.id, marked(w, 'arnes'))!, { pose: shaken(a.pose, a.jolt, reaction), tell, danger, flash, time: this.time + f.id * 0.7, sway: a.sway, weapon: f.kind === 'hero' ? w.weapon : undefined, shield: f.kind === 'hero' && shielded(w), item: f.kind === 'hero' && f.t < RULES.useAt + (w.using === 'veneno' ? 14 : 0) ? w.using : null, venom: f.kind === 'hero' && w.venom > 0, ...stunt(w, f), ...(renewed(this.opts.motion ?? 'antes', f) ? { ...(f.kind === 'hero' && { tuck: a.melt > 0 ? a.tuck : null, melt: a.melt }), look: a.look, hang: this.opts.calm ? 0 : a.hang.x } : {}), mien: renewed(this.opts.motion ?? 'antes', f) && heaving(a, f) ? 'fury' : mienOf(w, f, a.jolt !== null && a.jolt.how !== 'stopped') });
+    // Con los destellos quitados, tampoco los hay en las hojas.
+    const sheen = lit && this.opts.gleam && !this.opts.calm && this.opts.screen.intense ? sheenOf(MOODS[w.level.id], lit, facing * spin(w, f) < 0 ? -1 : 1, hushed(f, f.attack ? armed + timing(w, f, f.attack).active : 0)) : undefined;
+    if (!beast) drawPuppet(ctx, f, rigOf(f, w.level.id, marked(w, 'arnes'))!, { sheen, rush: a.rush, pose: shaken(a.pose, a.jolt, reaction), tell, danger, flash, time: this.time + f.id * 0.7, sway: a.sway, weapon: f.kind === 'hero' ? w.weapon : undefined, shield: f.kind === 'hero' && shielded(w), item: f.kind === 'hero' && f.t < RULES.useAt + (w.using === 'veneno' ? 14 : 0) ? w.using : null, venom: f.kind === 'hero' && w.venom > 0, ...stunt(w, f), ...(renewed(this.opts.motion ?? 'antes', f) ? { ...(f.kind === 'hero' && { tuck: a.melt > 0 ? a.tuck : null, melt: a.melt }), look: a.look, hang: this.opts.calm ? 0 : a.hang.x } : {}), mien: renewed(this.opts.motion ?? 'antes', f) && heaving(a, f) ? 'fury' : mienOf(w, f, a.jolt !== null && a.jolt.how !== 'stopped') });
     if (f.kind === 'hero' && w.webbed > 0) drawWeb(ctx, w.webbed / RULES.webFor, this.time);
     ctx.restore();
   }

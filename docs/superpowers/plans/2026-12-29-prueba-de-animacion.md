@@ -186,6 +186,10 @@ Juan ve mejor lo nuevo en general, pero el lobo se desliza al correr, y algún o
 
 Ya en el juego: `ahora` es todo lo aprobado y `todo` desaparece. La sala compara con `antes`.
 
-## Después, si sale bien
+## Sexta parte: el reflejo de la hoja
 
-1. **Luz:** el reflejo en la hoja, al final y con mesura.
+- [x] La luz del sitio, o la del fuego cercano, corre por la hoja al girarla (`gleam.ts`). Solo en el metal; quieta, la mitad.
+- [x] No se confunde con el aviso: un enemigo que arma el golpe no lleva reflejo hasta que el golpe ha pasado, y el resto del tiempo brilla menos que el héroe.
+- [x] Sin reflejo con el movimiento reducido, con los destellos quitados y en calidad baja.
+- [x] Seis escenas en la sala. Pintarlo cuesta un 1 % más con ocho figuras.
+- [ ] Que Juan lo apruebe para el juego.

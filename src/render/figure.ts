@@ -1,6 +1,7 @@
 import type { Fighter, Kind, WeaponId, ItemId } from '../sim/types';
 import type { Pose } from './pose';
 import { emit } from './blaze';
+import type { Sheen } from './gleam';
 import type { Mien } from './rigs';
 
 type Arm = WeaponId | 'club' | 'greatsword' | 'bow' | 'staff' | 'claw' | 'torch';
@@ -42,6 +43,9 @@ export interface FigureState {
   sway: number;
   /** Lo que tiene en la mano mientras lo usa. */
   item?: ItemId | null;
+  /** La luz que recibe la hoja, y lo deprisa que se mueve, de 0 a 1. */
+  sheen?: Sheen;
+  rush?: number;
   /** La hoja va untada. */
   venom?: boolean;
   /** El héroe lleva la rodela. */

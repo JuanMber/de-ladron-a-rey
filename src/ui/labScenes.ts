@@ -22,26 +22,14 @@ export interface LabScene {
   hurt?: true;
 }
 
-/** Cómo se anda y se corre, y las criaturas: lo último que entró en el juego. */
+/** Lo que está a prueba: el reflejo en las hojas. */
 export const LAB_SCENES: readonly LabScene[] = [
-  { id: 'correr', name: 'Tú corres', watch: 'Mírate a ti: cómo pasa cada pie por debajo del cuerpo y cuándo pisa.', frames: 190, keys: [[10, 85, { x: 1 }], [95, 170, { x: -1 }]] },
-  { id: 'guardia', name: 'El guardia avanza', watch: 'Mira al guardia: el largo del paso y cómo lleva el peso de un pie al otro.', frames: 170, foe: { dx: 400, kind: 'guard', walks: true }, keys: [] },
-  { id: 'bandido', name: 'El bandido corre', watch: 'Mira al bandido: la carrera, el pie que empuja atrás y la rodilla que sube.', frames: 115, foe: { dx: 400, kind: 'bandit', walks: true }, keys: [] },
-  { id: 'cultista', name: 'El cultista se acerca', watch: 'Mira al cultista: antes daba pasitos muy cortos y parecía deslizarse.', frames: 190, foe: { dx: 400, kind: 'cultist', walks: true }, keys: [] },
-  { id: 'yara', name: 'El hechicero camina', watch: 'Mira al hechicero: camina despacio, pero camina.', frames: 110, foe: { dx: 590, kind: 'sorcerer', walks: true }, keys: [] },
-  { id: 'simio', name: 'El simio se acerca', watch: 'Mira al simio: las zancadas y cómo se bambolea.', frames: 190, foe: { dx: 400, kind: 'ape', walks: true }, keys: [] },
-  { id: 'lobo', name: 'El lobo corre', watch: 'Mira al lobo: cómo se encoge y se estira al galopar, y el mordisco.', frames: 190, foe: { dx: 380, kind: 'wolf', walks: true, strikes: 8, blow: 'bite' }, keys: [[20, 150, { block: true }]] },
-  { id: 'salto', name: 'El lobo salta', watch: 'Mira al lobo: cómo se encoge antes, y cómo cae después.', frames: 170, foe: { dx: 240, kind: 'wolf', strikes: 14, blow: 'pounce' }, keys: [] },
-  { id: 'tumbar', name: 'Tumbar a un lobo', watch: 'Mira al lobo: cómo encaja el tajo, cómo cae y cómo se levanta.', frames: 220, foe: { dx: 100, kind: 'wolf' }, keys: [[12, 14, { light: true }], [70, 72, { heavy: true }]] },
-  { id: 'arana', name: 'La araña pica', watch: 'Mira a la araña: las patas al acercarse, cómo se yergue y cómo clava.', frames: 210, foe: { dx: 168, kind: 'spider', walks: true, strikes: 0, blow: 'sting', as: { stage: 2 } }, keys: [] },
-  { id: 'hilo', name: 'La araña cae del techo', watch: 'Mira a la araña: cómo se descuelga, cómo cede al caer y cómo vuelve a subir.', frames: 230, foe: { dx: 90, kind: 'spider', strikes: 24, blow: 'drop', as: { stage: 1, lift: 350 } }, keys: [] },
-  { id: 'serpiente', name: 'La serpiente muerde', watch: 'Mira a la serpiente: la cola al avanzar, el cuello hacia atrás y el mordisco.', frames: 240, foe: { dx: 260, kind: 'naga', walks: true, strikes: 8, blow: 'fang' }, keys: [] },
-  { id: 'cola', name: 'La serpiente barre', watch: 'Mira a la serpiente: de dónde sale el coletazo y cómo se le va el cuerpo detrás.', frames: 170, foe: { dx: 110, kind: 'naga', strikes: 14, blow: 'tail' }, keys: [] },
-  { id: 'demonio', name: 'El demonio del anillo', watch: 'Mira al demonio: cómo sale del suelo, cómo cae sobre ti y cómo vuelve a hundirse.', frames: 230, foe: { dx: 230, kind: 'fiend', strikes: 20, blow: 'pounce', as: { hidden: true } }, keys: [] },
-  { id: 'hierro', name: 'El demonio de hierro', watch: 'Mira al de hierro: el peso de cada paso y el martillazo.', frames: 300, foe: { dx: 230, kind: 'iron', walks: true, strikes: 8, blow: 'hammer' }, keys: [] },
-  { id: 'derrumbe', name: 'Cae el de hierro', watch: 'Mira al de hierro: cómo duda antes de caer y cómo da contra el suelo.', frames: 160, foe: { dx: 130, kind: 'iron', dies: 24 }, keys: [] },
-  { id: 'cabeza', name: 'La cabeza cortada', watch: 'Mira a la cabeza: cómo baja, cómo se echa atrás y cómo se lanza.', frames: 210, foe: { dx: 250, kind: 'severed', strikes: 40, blow: 'swoop', as: { lift: 205 } }, keys: [] },
-  { id: 'cuerpo', name: 'El cuerpo sin cabeza', watch: 'Mira al cuerpo: cómo va hacia donde te oye y cómo descarga el golpe.', frames: 200, foe: { dx: 200, kind: 'warlock', walks: true, strikes: 8, blow: 'chop', as: { stage: 4 } }, keys: [[8, 10, { light: true }]] },
+  { id: 'giro', name: 'Te vuelves', watch: 'Mira tu espada: la luz viene de la derecha, y la hoja no brilla igual hacia un lado que hacia el otro.', frames: 170, keys: [[20, 60, { x: 1 }], [75, 125, { x: -1 }]] },
+  { id: 'ligeros', name: 'Tres tajos', watch: 'Mira tu espada: cómo corre la luz por la hoja entre un tajo y el siguiente.', frames: 230, foe: { dx: 105 }, keys: [[14, 16, { light: true }], [34, 36, { light: true }], [66, 68, { light: true }]] },
+  { id: 'pesado', name: 'El tajo pesado', watch: 'Mira tu espada: al cargarla en alto y al recogerla.', frames: 150, foe: { dx: 105 }, keys: [[14, 16, { heavy: true }]] },
+  { id: 'aviso', name: 'El guardia te ataca', watch: 'Mira al guardia: el destello que avisa del golpe tiene que verse igual de claro en los dos.', frames: 170, foe: { dx: 118, strikes: 20, blow: 'slash' }, keys: [[20, 110, { block: true }]] },
+  { id: 'guardia', name: 'El guardia se acerca', watch: 'Mira al guardia: brilla menos que tú, para que se siga viendo quién va a golpear.', frames: 170, foe: { dx: 330, kind: 'guard', walks: true }, keys: [] },
+  { id: 'hacha', name: 'El hacha', watch: 'Mira al cimmerio: brilla el acero, no el mango.', frames: 190, foe: { dx: 330, kind: 'clansman', walks: true }, keys: [] },
 ];
 
 const HOME = LEVELS.callejon.encounters[0]!.x;

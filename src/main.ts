@@ -854,7 +854,8 @@ function bind(): void {
       });
       raids.append(b);
     }
-    // El movimiento del juego comparado con el que tenía al principio, en la sala o en estas peleas.
+    // El reflejo de las hojas, a prueba: comparado con el juego en la sala, o puesto en estas peleas. El movimiento viejo sigue para comparar.
+    viewOpts.gleam = true;
     const moves = strip();
     const room = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Sala de movimiento' });
     room.addEventListener('click', () => { void import('./ui/lab').then(({ openLab }) => { document.activeElement instanceof HTMLElement && document.activeElement.blur(); openLab(document.body, viewOpts, () => room.focus({ preventScroll: true })); }); });
@@ -862,7 +863,11 @@ function bind(): void {
     const say = (): void => { style.textContent = `En las peleas, el movimiento: ${viewOpts.motion === 'antes' ? 'el viejo' : 'el del juego'}`; sound.paced(viewOpts.motion === 'antes' ? paceOf : treadLong); };
     style.addEventListener('click', () => { view.setMotion(viewOpts.motion === 'antes' ? 'ahora' : 'antes'); say(); });
     say();
-    moves.append(room, style);
+    const shine = Object.assign(document.createElement('button'), { type: 'button' });
+    const tell = (): void => { shine.textContent = `En las peleas, las hojas: ${viewOpts.gleam ? 'con reflejo' : 'sin reflejo'}`; };
+    shine.addEventListener('click', () => { view.setGleam(!viewOpts.gleam); tell(); });
+    tell();
+    moves.append(room, shine, style);
     row.prepend(moves, raids, list);
   }
   $('btn-resume').addEventListener('click', () => { sound.unlock(); setMode('play'); });

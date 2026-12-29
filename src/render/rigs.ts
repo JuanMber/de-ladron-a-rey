@@ -326,17 +326,17 @@ export const SHOTS = {
 } as const satisfies Record<string, Plate & { tip: number; sheet?: SheetName }>;
 
 /** Empuñadura en `at`; `tip`, dónde acaba la punta. */
-/** `flip`: en la lámina la hoja mira al revés; en la mano va hacia delante. */
-export const ARMS: Partial<Record<WeaponId | 'club' | 'torch' | 'kris' | 'serpent' | 'gem', Plate & { tip: number; sheet?: SheetName; flip?: boolean }>> = {
-  sword: { box: [46, 34, 692, 158], at: [160, 117], tip: 728 },
-  greatsword: { box: [44, 190, 874, 173], at: [225, 269], tip: 910 },
-  dagger: { box: [46, 364, 442, 100], at: [150, 414], tip: 478 },
-  spear: { box: [46, 482, 934, 64], at: [308, 514], tip: 972 },
-  axe: { box: [46, 556, 638, 184], at: [175, 685], tip: 672, flip: true },
-  mace: { box: [46, 742, 578, 120], at: [175, 800], tip: 616 },
+/** `flip`: en la lámina la hoja mira al revés; en la mano va hacia delante. `metal`: el trozo que refleja. */
+export const ARMS: Partial<Record<WeaponId | 'club' | 'torch' | 'kris' | 'serpent' | 'gem', Plate & { tip: number; sheet?: SheetName; flip?: boolean; metal?: Plate['box'] }>> = {
+  sword: { box: [46, 34, 692, 158], at: [160, 117], tip: 728, metal: [236, 90, 492, 52] },
+  greatsword: { box: [44, 190, 874, 173], at: [225, 269], tip: 910, metal: [306, 240, 600, 56] },
+  dagger: { box: [46, 364, 442, 100], at: [150, 414], tip: 478, metal: [206, 390, 272, 48] },
+  spear: { box: [46, 482, 934, 64], at: [308, 514], tip: 972, metal: [802, 484, 170, 60] },
+  axe: { box: [46, 556, 638, 184], at: [175, 685], tip: 672, flip: true, metal: [512, 558, 164, 92] },
+  mace: { box: [46, 742, 578, 120], at: [175, 800], tip: 616, metal: [480, 746, 136, 112] },
   club: { box: [46, 864, 638, 136], at: [150, 933], tip: 674 },
   torch: { sheet: 'armas2', box: [50, 888, 524, 95], at: [180, 935], tip: 560 },
-  kris: { sheet: 'armas2', box: [50, 742, 520, 126], at: [150, 800], tip: 566 },
+  kris: { sheet: 'armas2', box: [50, 742, 520, 126], at: [150, 800], tip: 566, metal: [280, 774, 288, 62] },
   serpent: { sheet: 'armas2', box: [50, 338, 930, 140], at: [440, 408], tip: 974 },
   gem: { sheet: 'armas2', box: [50, 500, 928, 124], at: [440, 562], tip: 952 },
 };

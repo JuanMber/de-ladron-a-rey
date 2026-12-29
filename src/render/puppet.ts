@@ -9,6 +9,7 @@ import { isHeadless } from '../sim/severed';
 import { blaze, flicker, glow } from './blaze';
 import { skirt, twisted } from './cloth';
 import { ruin, type Ruin } from './broken';
+import { gleamOn } from './gleam';
 import { drawItem } from './items';
 import { makeCanvas } from './paint';
 import { ARMS, BOW, BUCKLER, faceOn, FOOT, LIMBS, rigOf, SHOTS, type Bone, type Plate, type Rig, type Shield, type Stunt } from './rigs';
@@ -304,6 +305,7 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, rig: Rig, 
     ctx.scale(size, w.flip ? -size : size);
     ctx.translate(-w.at[0], -w.at[1]);
     stamp(from, w.box, 'plain');
+    if (w.metal && s.sheen && !s.venom && s.tell <= 0) shimmer(from, w.metal, Math.atan2(j.tipDir.y, j.tipDir.x) + pose.rot);
     if (s.tell > 0) {
       ctx.globalAlpha = base * 0.75 * s.tell;
       stamp(from, w.box, s.danger ? 'danger' : 'flash');
@@ -329,6 +331,29 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, rig: Rig, 
     ctx.globalAlpha = base;
     if (s.tell > 0) drawTell(ctx, len, s.tell, s.danger ? '255,74,40' : rig.witch ? '176,255,120' : '255,232,190', s.time);
     ctx.restore();
+  }
+
+  /** Enciende una franja de la propia pintura, a rebanadas: se ven las mellas y no sale de la hoja. */
+  function shimmer(from: SheetName, [x, y, w, h]: Plate['box'], angle: number): void {
+    const g = gleamOn(angle, s.sheen!, s.rush ?? 0);
+    if (!g) return;
+    const slices = 9;
+    const wide = (g.wide * 2 * w) / slices;
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < slices; i++) {
+      const left = x + (g.at - g.wide) * w + i * wide;
+      const [a, b] = [Math.max(x, left), Math.min(x + w, left + wide)];
+      if (b - a < 0.5) continue;
+      const k = Math.sin(((i + 0.5) / slices) * Math.PI) ** 2 * g.k * base;
+      for (const [shade, much] of [['plain', 0.7], ['flash', 0.75]] as const) {
+        const img = shaded(from, shade);
+        const q = img.width / SHEET;
+        ctx.globalAlpha = k * much;
+        ctx.drawImage(img, a * q, y * q, (b - a) * q, h * q, a, y, b - a, h);
+      }
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = base;
   }
 
   /** La cuerda va aparte, para que se tense de verdad; las palas se doblan con ella. */
