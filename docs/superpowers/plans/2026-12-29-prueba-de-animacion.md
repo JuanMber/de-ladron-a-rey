@@ -192,4 +192,4 @@ Ya en el juego: `ahora` es todo lo aprobado y `todo` desaparece. La sala compara
 - [x] No se confunde con el aviso: un enemigo que arma el golpe no lleva reflejo hasta que el golpe ha pasado, y el resto del tiempo brilla menos que el héroe.
 - [x] Sin reflejo con el movimiento reducido, con los destellos quitados y en calidad baja.
 - [x] Seis escenas en la sala. Pintarlo cuesta un 1 % más con ocho figuras.
-- [ ] Que Juan lo apruebe para el juego.
+- [x] Que Juan lo apruebe para el juego.

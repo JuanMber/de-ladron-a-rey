@@ -70,7 +70,7 @@ applyRigor(tuning, plain, rigor);
 const byTurns = query.has('turnos');
 let turnPanel: TurnPanel | null = null;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const viewOpts: ViewOptions = { calm, grabLabel: 'I', screen: loadScreen(calm), covers: [], crop: 0, pads: 0, motion: 'ahora' };
+const viewOpts: ViewOptions = { calm, grabLabel: 'I', screen: loadScreen(calm), covers: [], crop: 0, pads: 0, motion: 'ahora', gleam: true };
 
 /** La estampa que se está contando, y si detrás va un mapa o un decorado. */
 let story: Story | null = null;
@@ -854,8 +854,7 @@ function bind(): void {
       });
       raids.append(b);
     }
-    // El reflejo de las hojas, a prueba: comparado con el juego en la sala, o puesto en estas peleas. El movimiento viejo sigue para comparar.
-    viewOpts.gleam = true;
+    // El juego comparado con lo que había antes: en la sala, las hojas sin reflejo; en estas peleas, también el movimiento viejo.
     const moves = strip();
     const room = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Sala de movimiento' });
     room.addEventListener('click', () => { void import('./ui/lab').then(({ openLab }) => { document.activeElement instanceof HTMLElement && document.activeElement.blur(); openLab(document.body, viewOpts, () => room.focus({ preventScroll: true })); }); });

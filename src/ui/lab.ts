@@ -44,7 +44,7 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''):
   return e;
 };
 
-/** La sala de movimiento: lo que hay en el juego y lo que está a prueba, haciendo lo mismo a la vez. Devuelve cómo cerrarla. */
+/** La sala de movimiento: lo último que entró en el juego y lo que había antes, haciendo lo mismo a la vez. Devuelve cómo cerrarla. */
 export function openLab(root: HTMLElement, opts: ViewOptions, onClose: () => void): () => void {
   const box = el('section', 'lab');
   box.setAttribute('role', 'dialog');
@@ -142,7 +142,7 @@ export function openLab(root: HTMLElement, opts: ViewOptions, onClose: () => voi
     stop.textContent = running ? 'Parar' : 'Seguir';
     says.forEach(({ v, b }) => b.setAttribute('aria-pressed', String(votes[at] === v)));
     reveal.textContent = shown ? 'Esconder cuál es cuál' : 'Decir cuál es cuál';
-    panes.forEach((p, side) => { p.label.textContent = shown || free ? `${SIDES[side]}: ${isNew(side) ? 'con reflejo' : 'como en el juego'}` : SIDES[side]!; });
+    panes.forEach((p, side) => { p.label.textContent = shown || free ? `${SIDES[side]}: ${isNew(side) ? 'con reflejo, como en el juego' : 'sin reflejo'}` : SIDES[side]!; });
     note.textContent = free ? 'Los dos hacen lo que pulses: W A S D, J ligero, K pesado, L bloquear, Espacio esquivar, I agarrar, F gritar. Bloquear y golpear a la vez: escudo y molinete.' : LAB_SCENES[at]!.watch;
     const n = votes.filter(Boolean).length;
     const { nuevo, antes, igual } = tally(votes, swapped);

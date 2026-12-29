@@ -22,7 +22,7 @@ export interface LabScene {
   hurt?: true;
 }
 
-/** Lo que está a prueba: el reflejo en las hojas. */
+/** Lo último que entró en el juego: el reflejo en las hojas. */
 export const LAB_SCENES: readonly LabScene[] = [
   { id: 'giro', name: 'Te vuelves', watch: 'Mira tu espada: la luz viene de la derecha, y la hoja no brilla igual hacia un lado que hacia el otro.', frames: 170, keys: [[20, 60, { x: 1 }], [75, 125, { x: -1 }]] },
   { id: 'ligeros', name: 'Tres tajos', watch: 'Mira tu espada: cómo corre la luz por la hoja entre un tajo y el siguiente.', frames: 230, foe: { dx: 105 }, keys: [[14, 16, { light: true }], [34, 36, { light: true }], [66, 68, { light: true }]] },
