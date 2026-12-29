@@ -449,9 +449,17 @@ details > div { display: grid; gap: 10px; padding: 4px 0 8px; }
 #look header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; background: #1d1210; border-bottom: 1px solid var(--bronze); }
 #look h2 { font-size: clamp(26px, 6vh, 44px); }
 /* De rey hay dos filas más, y tienen que caber. */
-#title:has(#keys [data-from=rey]:not([hidden])) .keys { gap: .3cqh 24px; }
+#title:has(#keys [data-from=rey]:not([hidden])) .keys { grid-template-columns: repeat(4, auto); gap: .8cqh 24px; justify-content: start; }
 #title:has(#keys [data-from=rey]:not([hidden])) .keys kbd { line-height: 1.4; }
 #look-options { display: grid; }
+/* En el título, la dificultad va en su propia línea bajo los botones, sin raya y con la explicación al lado. */
+#title-rigor { flex: 0 0 100%; }
+#title-rigor .option { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 0; border: 0; }
+#title-rigor .option p { display: contents; }
+#title-rigor .option b { flex: none; }
+#title-rigor .option small { order: 3; flex: 1 1 15em; max-width: 24em; }
+#title-rigor .choices button { min-height: 38px; }
+@media (max-aspect-ratio: 1/1) { #title-rigor { margin-top: 10px; } #title-rigor .option b, #title-rigor .choices { flex: 1 0 100%; } }
 #look .row { display: flex; flex-wrap: wrap; gap: 8px; }
 #look-pad .keys { grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 6px 32px; padding: 14px 0; font-size: 17px; }
 #look-pad .keys div { display: flex; justify-content: space-between; grid-column: auto; }

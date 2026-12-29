@@ -43,7 +43,10 @@ import { BAND, skips } from './campaign/intro';
 import { Cinema } from './render/cinema';
 import { bindTouch } from './ui/touch';
 import { guardZoom, viewportFor } from './ui/zoom';
+import { applyRigor, loadRigor, RIGORS, saveRigor } from './campaign/rigor';
+import { buildRigor } from './ui/rigor';
 import { tipOf } from './sim/patterns';
+import { knackBrief, knackTip } from './sim/knacks';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 
@@ -58,7 +61,10 @@ const query = new URLSearchParams(location.search);
 const tinkering = import.meta.env.DEV || query.has('ajustes');
 /** Lo que está por decidir y se prueba en esta partida (`?beta&prueba=…`). Jugando normal, nada. */
 const variants = variantsFrom(query);
-const tuning = Object.assign(loadTuning(tinkering), changesOf(variants));
+const plain = Object.assign(loadTuning(tinkering), changesOf(variants));
+let rigor = loadRigor();
+const tuning = { ...plain };
+applyRigor(tuning, plain, rigor);
 /** Con `?turnos` en la dirección, el combate espera a que le digan qué hacer. */
 const byTurns = query.has('turnos');
 let turnPanel: TurnPanel | null = null;
@@ -427,12 +433,14 @@ function showTips(on = $('tips').hidden): void {
 }
 
 /** Un consejo que se da una sola vez en la partida, cuando hace falta. */
-function tip(id: TipId): void {
+function tip(id: TipId): void { remind(id, tipText(id, touching)); }
+/** Lo mismo, con cualquier texto: el truco de un enemigo se cuenta la primera vez que te alcanza. */
+function remind(id: string, text: string): void {
   if (!campaign || world.lesson || campaign.told.includes(id)) return;
   // Lo que pasa con el objetivo se lee primero; el consejo ya volverá a venir a cuento.
   if (Object.values(settled).some((at) => world.frame >= at && world.frame - at < 260)) return;
   campaign.told = [...campaign.told, id];
-  say(tipText(id, touching), 420);
+  say(text, 420);
 }
 
 /** Los ajustes de pantalla, desde el título o desde la pausa. */
@@ -514,8 +522,10 @@ function advance(): void {
     if (e.type === 'clang' && e.id !== 0 && world.hero.state === 'stagger' && ++clangs % 4 === 0) say(shieldHint(touching), 360);
     if (e.type === 'shieldBreak' && e.id !== 0) clangs = 0;
     if (e.type === 'hit' && e.id === 0) {
-      lastBlow = { who: e.by ? KINDS[e.by].name : '', how: e.how ?? 'front', red: e.heavy, lesson: e.by && e.combo ? tipOf(e.by, e.combo) : '' };
-      if (e.how === 'back' && ++backs === 2) tip('espalda');
+      lastBlow = { who: e.by ? KINDS[e.by].name : '', how: e.how ?? 'front', red: e.heavy, lesson: e.by && e.combo ? tipOf(e.by, e.combo) || knackTip(e.by, e.combo) : '' };
+      const trick = e.by && e.combo ? knackBrief(e.by, e.combo) : '';
+      if (trick) remind(`truco-${e.combo}`, trick);
+      else if (e.how === 'back' && ++backs === 2) tip('espalda');
       else if (e.heavy && e.how !== 'back') tip('rojo');
     }
     if (e.type === 'goal') {
@@ -573,7 +583,8 @@ function fallenTip(): string {
     why && world.ward?.hp !== 0 ? `${why}.` : '',
     world.foes.some((f) => f.encounter === world.encounter && KINDS[f.kind].shield > 0 && f.shield <= 0) ? 'El escudo que has roto seguirá roto, también si huyes.' : '',
     world.foes.some((f) => f.encounter === world.encounter && f.kind === 'gate') ? `Lo que ya le has quitado a la puerta no lo recupera. Con la catapulta (${touching ? 'Agarrar' : keyName('grab')}) cae mucho antes.` : '',
-    world.falls + 1 >= RULES.mercyAt && !boss ? 'Ya te conocen: vendrán de uno en uno.' : '',
+    world.falls + 1 >= world.tuning.mercyAt && world.tuning.maxAttackers > 1 && !boss ? 'Ya te conocen: vendrán de uno en uno.' : '',
+    world.falls >= 3 && rigor !== 'facil' ? 'Si se te atraganta, en la pausa, en Ajustes, puedes bajar la dificultad.' : '',
     world.encounter > 0 ? `Si huyes, al volver sigues por esta pelea${purse() >= 15 && !world.setup.king ? `, y con ${purse()} de oro algo te venderán en la taberna` : ''}.` : '',
   ].filter(Boolean).join(' ');
 }
@@ -832,6 +843,13 @@ function bind(): void {
   const mute = (m: boolean): void => { sound.unlock(); sound.setMuted(m); $('btn-sound').setAttribute('aria-pressed', String(!m)); paintSound(); };
   const paintSound = buildVolume($('look-sound'), sound.volume, { mute, level: (c, k) => { sound.unlock(); sound.setLevel(c, k); }, done: (c) => sound.sample(c) });
   $('btn-sound').setAttribute('aria-pressed', String(!sound.muted));
+  buildRigor([$('title-rigor'), $('look-rigor')], () => rigor, (id) => {
+    if (id === rigor) return;
+    rigor = id;
+    saveRigor(id);
+    applyRigor(tuning, plain, id);
+    desk?.note('dificultad', RIGORS[id].name);
+  });
   const paint = buildScreen($('look-options'), viewOpts.screen, fillScreen);
   fillScreen();
   guardZoom($<HTMLMetaElement>('viewport'), $<HTMLButtonElement>('btn-unzoom'));
@@ -895,7 +913,7 @@ function boot(): void {
   if (matchMedia('(pointer: coarse)').matches) useTouch();
   const start = $<HTMLButtonElement>('btn-start');
   start.disabled = false;
-  if (TRIAL !== null) desk = new Desk($('beta'), $('diary'), showDiary, () => [touching ? 'táctil' : 'teclado', ...variants.length ? [`con cambios: ${variants.join(', ')}`] : []].join('; '));
+  if (TRIAL !== null) desk = new Desk($('beta'), $('diary'), showDiary, () => [touching ? 'táctil' : 'teclado', `dificultad: ${RIGORS[rigor].name}`, ...variants.length ? [`con cambios: ${variants.join(', ')}`] : []].join('; '));
   dressTitle();
   readyFilm();
   requestAnimationFrame(frame);

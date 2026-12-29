@@ -89,7 +89,7 @@ describe('lo que está por decidir', () => {
       w.falls = falls;
       return mercyOf(w);
     };
-    expect([at(9, 0), at(RULES.mercyAt - 1, 1), at(RULES.mercyAt, 1), at(30, 1)]).toEqual([0, 0, 1, RULES.mercy.most]);
+    expect([at(9, 0), at(DEFAULT_TUNING.mercyAt - 1, 1), at(DEFAULT_TUNING.mercyAt, 1), at(30, 1)]).toEqual([0, 0, 1, RULES.mercy.most]);
     expect(1 - RULES.mercy.soft * RULES.mercy.most * VARIANTS.respiro.bossMercy).toBeGreaterThan(0.5);
   });
 });

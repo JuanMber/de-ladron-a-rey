@@ -39,7 +39,7 @@ export function deploy(w: World): void {
 /** Si se amontonan a un lado, uno de los que saben rodear pasa al otro. De uno en uno, y si hay hueco. */
 function surround(w: World, crew: Fighter[], to: Fighter): void {
   for (const f of crew) if (f.engaged > 0 || random(w) < 0.03) f.flank = sideOf(f, to);
-  if (w.falls >= RULES.mercyAt || crew.some((f) => crossing(f, to))) return;
+  if (w.falls >= w.tuning.mercyAt || crew.some((f) => crossing(f, to))) return;
   const [right, left] = [1, -1].map((s) => crew.filter((f) => f.flank === s)) as [Fighter[], Fighter[]];
   const [full, thin] = right.length > left.length ? [right, left] : [left, right];
   const over: 1 | -1 = full === right ? -1 : 1;
@@ -96,7 +96,7 @@ export function post(w: World, f: Fighter, to: Fighter): { x: number; z: number;
 
 /** Acabado el golpe, el lobo no se queda: sigue de largo y vuelve por el otro lado. */
 export function moveOn(w: World, f: Fighter, to: Fighter): void {
-  if (wayOf(f.kind) !== 'pack' || w.falls >= RULES.mercyAt) return;
+  if (wayOf(f.kind) !== 'pack' || w.falls >= w.tuning.mercyAt) return;
   const now = sideOf(f, to);
   const mates = (s: 1 | -1): number => w.foes.filter((o) => o !== f && o.prey === f.prey && ranked(o) && o.flank === s).length;
   const over = -now as 1 | -1;

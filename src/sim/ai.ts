@@ -8,7 +8,8 @@ import { drift, grope, isHeadless } from './severed';
 import { unmask, WAYS } from './beasts';
 import { drill } from './lessons';
 import { watch } from './stealth';
-import { beatOf, isTaught, nextPattern } from './patterns';
+import { beatOf, isTaught, nextPattern, type Pattern } from './patterns';
+import { dueKnack, graspFor, jumpFor, KNACK_FROM, prayerFor, toRaise } from './knacks';
 import { armless, expose, scatter, split } from './tricks';
 import { mark, marked, isHeartless } from './goals';
 import { laneOpen, moveOn, post, waits, wayOf } from './tactics';
@@ -55,7 +56,10 @@ function newCooldown(w: World, f: Fighter): number {
   // Sin escudo, las flechas pesan más: el arquero tira menos mientras otros te tienen ocupado.
   const crossfire = f.kind === 'archer' && !f.ally && !w.setup.veteran && w.foes.some((o) => KINDS[o.kind].keeps === undefined && o.aware && isFighting(o) && !isGone(o));
   const rest = KINDS[f.kind].boss ? 1 + RULES.mercy.rest * mercyOf(w) : 1;
-  return Math.round((min + random(w) * (max - min)) * pace * rest * (helped ? 2.2 : crossfire ? 1.5 : 1));
+  // La dificultad es cosa de los enemigos: tus compañeros pelean siempre igual. Y quien tira de lejos no aprieta más mientras hay un jefe.
+  const cover = KINDS[f.kind].keeps !== undefined && !KINDS[f.kind].boss && w.foes.some((o) => o !== f && KINDS[o.kind].boss && isFighting(o) && !isGone(o));
+  const haste = f.ally ? 1 : cover ? Math.max(1, w.tuning.foeRest) : w.tuning.foeRest;
+  return Math.round((min + random(w) * (max - min)) * pace * rest * haste * (helped ? 2.2 : crossfire ? 1.5 : 1));
 }
 
 /** Los buenos esgrimistas leen al héroe y levantan la espada ante golpes ligeros. */
@@ -232,13 +236,18 @@ const startReach = (id: AttackId): number => START[id] ?? ATTACKS[id].reach * 0.
 
 /** Empieza la serie que toca. */
 export function openPattern(w: World, f: Fighter): void {
-  f.combo = nextPattern(f, isHeartless(w));
+  begin(w, f, nextPattern(f, isHeartless(w)), w.hero);
+  if (f.combo!.beats[0]!.mirror) split(w, f);
+}
+
+/** Empieza esta, sea de un jefe o el truco de uno cualquiera. */
+export function begin(w: World, f: Fighter, p: Pattern, h: Fighter): void {
+  f.combo = p;
   f.beat = 0;
   f.turn++;
   f.since = w.frame;
-  startBeat(w, f, w.hero);
-  if (f.combo.beats[0]!.mirror) split(w, f);
-  w.events.push({ type: 'pattern', id: f.id, shout: f.combo.shout, x: f.x, z: f.z });
+  startBeat(w, f, h);
+  w.events.push({ type: 'pattern', id: f.id, shout: p.shout, x: f.x, z: f.z });
 }
 
 function startBeat(w: World, f: Fighter, h: Fighter): void {
@@ -257,13 +266,23 @@ function leapTo(f: Fighter, h: Fighter): boolean {
   const go = beatOf(f)?.go;
   if (!go || !f.drift || f.t > RULES.goFor) return false;
   const past = (h.x - f.x) * f.drift > 0 || go === 'past';
-  if (past && (f.x - h.x) * f.drift > 96) { f.drift = 0; return false; }
+  if (past && (f.x - h.x) * f.drift > (KINDS[f.kind].boss ? 96 : 78)) { if (!KINDS[f.kind].boss) f.flank = f.drift > 0 ? 1 : -1; f.drift = 0; return false; }
   f.x += f.drift * (past ? RULES.goSpeed : RULES.awaySpeed);
   return true;
 }
 
-/** Un rezo que nadie corta: se cura y levanta a otro. */
+/** Un rezo que nadie corta: se cura y levanta a otro. El de un cultista solo levanta a uno que haya caído. */
 function answered(w: World, f: Fighter): void {
+  if (!KINDS[f.kind].boss) {
+    const c = toRaise(w);
+    if (!c) return;
+    const u = join(w, 'undead', c.x, c.z);
+    u.risen = true;
+    setState(u, 'down', 50);
+    setState(c, 'gone');
+    w.events.push({ type: 'summon', id: u.id, x: u.x, z: u.z });
+    return;
+  }
   f.hp = Math.min(f.maxHp, f.hp + f.maxHp * RULES.chantHeals);
   w.events.push({ type: 'mend', id: f.id, x: f.x, z: f.z });
   if (w.foes.filter((o) => o.kind === 'undead' && isFighting(o) && !isGone(o)).length < RULES.chantDead) raise(w, 1);
@@ -276,7 +295,8 @@ function playOn(w: World, f: Fighter, h: Fighter): boolean {
   const { ranged } = ATTACKS[f.attack!];
   const { windup, active, total } = timing(w, f, f.attack!);
   const next = f.beat < 0 ? undefined : combo.beats[f.beat + 1];
-  if (ranged && f.t === windup) { unleash(w, f, h); if (chant) answered(w, f); if (thrown) w.events.push({ type: 'bare', id: f.id, x: f.x, z: f.z }); }
+  if (chant && f.t === windup) answered(w, f);
+  if (ranged && f.t === windup) { unleash(w, f, h); if (thrown) w.events.push({ type: 'bare', id: f.id, x: f.x, z: f.z }); }
   if (leapTo(f, h)) { f.facing = h.x >= f.x ? 1 : -1; return true; }
   if (combo.blind) {
     // Avanza por donde iba, estés o no.
@@ -286,8 +306,9 @@ function playOn(w: World, f: Fighter, h: Fighter): boolean {
     // Mientras arma el golpe te sigue; al final ya no corrige, y por ahí se le escapa.
     f.facing = h.x >= f.x ? 1 : -1;
     const far = Math.abs(h.x - f.x) - ATTACKS[f.attack!].reach * 0.72;
-    if (far > 0 && f.attack !== 'charge') f.x += f.facing * Math.min(RULES.beatStep, far);
-    if (KINDS[f.kind].keeps === undefined) f.z += Math.max(-1.3, Math.min(1.3, h.z - f.z));
+    // Quien reza no se mueve del sitio.
+    if (far > 0 && f.attack !== 'charge' && !chant) f.x += f.facing * Math.min(RULES.beatStep, far);
+    if (KINDS[f.kind].keeps === undefined && !chant) f.z += Math.max(-1.3, Math.min(1.3, h.z - f.z));
   }
   // Con el hacha en el aire no puede hacer nada.
   if (thrown && f.t > windup) {
@@ -392,8 +413,11 @@ function depart(w: World, f: Fighter): void {
   walk(f, away * 200, 0, 2.5);
 }
 
+const reachableNow = (h: Fighter): boolean => !['down', 'finish'].includes(h.state) && h.safe < 10;
+
 export function think(w: World, f: Fighter): void {
   const spec = KINDS[f.kind];
+  const pace = spec.speed * (f.ally ? 1 : w.tuning.foeSpeed);
   if (spec.still) return;
   if (w.ending === 'spared' && f.mood === 'surrender') { depart(w, f); return; }
   const own = WAYS[f.kind];
@@ -439,6 +463,8 @@ export function think(w: World, f: Fighter): void {
 
   if (dash(w, f)) return;
   f.facing = side;
+  const grasp = w.phase === 'fight' && graspFor(w, f, h);
+  if (grasp) { begin(w, f, grasp, h); return; }
   if (f.cooldown > 0) f.cooldown--;
   // La daga huele la sangre: si bebes o te falta el aliento, se decide antes.
   if (f.cooldown > 0 && f.prey === 0 && wayOf(f.kind) === 'flank' && (h.exhausted || h.state === 'drink')) f.cooldown--;
@@ -451,7 +477,7 @@ export function think(w: World, f: Fighter): void {
   // Nadie pelea desde fuera de la pantalla: primero entra.
   if (f.x < w.lockX + 24 || f.x > w.lockX + 936) {
     f.facing = f.x < w.lockX + 480 ? 1 : -1;
-    walk(f, f.facing * 100, (h.z - f.z) * 0.3, spec.speed);
+    walk(f, f.facing * 100, (h.z - f.z) * 0.3, pace);
     return;
   }
   if (spec.boss) {
@@ -466,17 +492,24 @@ export function think(w: World, f: Fighter): void {
     return;
   }
 
+  const prayer = reachableNow(h) ? prayerFor(w, f, h) : null;
+  if (prayer) { f.stage = 1; begin(w, f, prayer, h); return; }
+
   // Turnos: solo unos pocos atacan a la vez; el resto acecha. Los de lejos llevan su propia cuenta.
   const far = spec.keeps !== undefined;
   const busy = w.foes.filter((o) => o !== f && o.engaged > 0 && o.prey === f.prey && isFighting(o) && !isGone(o) && (KINDS[o.kind].keeps !== undefined) === far).length;
   // Ni con un jefe delante: a ese hay que aprendérselo.
-  const limit = w.falls >= RULES.mercyAt && !w.foes.some((o) => KINDS[o.kind].boss && isFighting(o)) ? 1 : far ? Math.min(2, w.tuning.maxAttackers) : w.tuning.maxAttackers;
-  const reachable = !['down', 'finish'].includes(h.state) && h.safe < 10;
+  const boss = w.foes.some((o) => KINDS[o.kind].boss && isFighting(o) && !isGone(o));
+  // La gente de armas de las etapas siguientes viene como mucho de dos en dos: tres a la vez no dejan leer nada.
+  const limit = w.falls >= w.tuning.mercyAt && !boss ? 1 : far || boss || w.setup.veteran ? Math.min(2, w.tuning.maxAttackers) : w.tuning.maxAttackers;
+  const reachable = reachableNow(h);
   // Mientras un jefe encadena, los demás hacen corro: así se le lee.
-  const hush = !spec.boss && f.prey === 0 && w.foes.some((o) => o.combo !== null && o.prey === 0);
+  const hush = !spec.boss && f.prey === 0 && w.foes.some((o) => o.combo !== null && KINDS[o.kind].boss && o.prey === 0);
   if (f.engaged === 0 && !hush && f.cooldown <= 0 && busy < limit && reachable && (far || laneOpen(w, f, h, limit))) f.engaged = 1;
 
   if (far) {
+    const jump = jumpFor(w, f, h);
+    if (jump) { begin(w, f, jump, h); return; }
     fightFromAfar(w, f, dz, dist, side);
     return;
   }
@@ -499,23 +532,26 @@ export function think(w: World, f: Fighter): void {
     if (isTaught(f)) {
       const from = startReach(nextPattern(f).beats[0]!.attack);
       if (dist <= from && Math.abs(dz) <= 12) openPattern(w, f);
-      else walk(f, dist <= from ? 0 : dx - side * from * 0.86, dz, spec.speed);
+      else walk(f, dist <= from ? 0 : dx - side * from * 0.86, dz, pace);
       return;
     }
     const reach = ATTACKS[spec.attacks[0]!].reach;
     const want = reach * 0.78;
-    if (dist <= reach * 0.9 && Math.abs(dz) <= 12) {
+    const knack = dueKnack(w, f);
+    if (dist <= Math.max(reach * 0.9, (knack && KNACK_FROM[f.kind]) || 0) && Math.abs(dz) <= 12) {
       if (waits(w, f)) { if (f.state === 'walk') setState(f, 'idle'); return; }
+      if (knack) { begin(w, f, knack, h); return; }
+      f.turn++;
       startAttack(w, f, chooseAttack(w, f, dist));
       return;
     }
-    walk(f, dx - side * want, dz, spec.speed);
+    walk(f, dx - side * want, dz, pace);
     return;
   }
 
   // Acecho: cada uno en su sitio del corro, sin hacer cola ni taparse.
   const at = post(w, f, h);
-  if (Math.abs(at.x - f.x) > 22 || Math.abs(at.z - f.z) > 9) walk(f, at.x - f.x, at.z - f.z, spec.speed * at.pace);
+  if (Math.abs(at.x - f.x) > 22 || Math.abs(at.z - f.z) > 9) walk(f, at.x - f.x, at.z - f.z, pace * at.pace);
   else if (f.state === 'walk') setState(f, 'idle');
 }
 
@@ -542,6 +578,6 @@ function fightFromAfar(w: World, f: Fighter, dz: number, dist: number, side: 1 |
   else if (dist > keep * 1.35) tx = f.x + side * 90;
   tx = Math.min(w.lockX + 900, Math.max(w.lockX + 60, tx));
   const tz = f.kind === 'archer' ? dz : dz * 0.4;
-  if (Math.abs(tx - f.x) > 4 || Math.abs(tz) > 10) walk(f, tx - f.x, tz, spec.speed * (dist < 140 ? 1 : 0.75));
+  if (Math.abs(tx - f.x) > 4 || Math.abs(tz) > 10) walk(f, tx - f.x, tz, spec.speed * (f.ally ? 1 : w.tuning.foeSpeed) * (dist < 140 ? 1 : 0.75));
   else if (f.state === 'walk') setState(f, 'idle');
 }

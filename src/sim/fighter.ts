@@ -81,7 +81,7 @@ const LAST = new Set<Kind>(['usurper', 'naga']);
 
 /** Con un jefe delante y ya varias caídas, cuánto afloja. */
 export const mercyOf = (w: World): number =>
-  (w.tuning.bossMercy > 0 && w.falls >= RULES.mercyAt && w.foes.some((f) => KINDS[f.kind].boss && !isGone(f)) ? w.tuning.bossMercy * Math.min(RULES.mercy.most, w.falls + 1 - RULES.mercyAt) : 0);
+  (w.tuning.bossMercy > 0 && w.falls >= w.tuning.mercyAt && w.foes.some((f) => KINDS[f.kind].boss && !isGone(f)) ? w.tuning.bossMercy * Math.min(RULES.mercy.most, w.falls + 1 - w.tuning.mercyAt) : 0);
 
 /** Cómo le ha entrado al héroe, para poder contárselo. */
 function howHurt(h: Fighter, { fromX, magic }: Blow): Hurt {
@@ -96,7 +96,7 @@ export function timing(w: World, f: Fighter, id: AttackId): { windup: number; ac
   const a = specOf(w, f, id);
   // Quien duda, tarda más en decidirse a golpear.
   const nerve = f.mood === 'doubt' ? 1.25 : 1;
-  const windup = Math.max(1, Math.round(a.windup * (f.kind === 'hero' ? w.tuning.heroWindup : w.tuning.foeWindup * nerve * (f.ally ? 1 : patience(w)))));
+  const windup = Math.max(1, Math.round(a.windup * (f.kind === 'hero' ? w.tuning.heroWindup : nerve * (f.ally ? 1 : w.tuning.foeWindup * patience(w)))));
   const mine = f.attack === id;
   const all = windup + (mine ? holdOf(f) : 0);
   // Quien corre hasta la pared no para antes.

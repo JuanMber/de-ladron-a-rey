@@ -28,6 +28,15 @@ export interface Tuning {
   /** Enemigos. */
   maxAttackers: number;
   fearOnFinish: number;
+  /** Lo que descansan entre golpe y golpe, y a qué paso se mueven. */
+  foeRest: number;
+  foeSpeed: number;
+  /** Qué parte de sus golpes son su truco (`knacks.ts`). */
+  tricks: number;
+  /** Cuánto dura la abertura de quien queda vendido. */
+  opening: number;
+  /** Caídas en la misma pelea a partir de las cuales vienen de uno en uno. */
+  mercyAt: number;
   // Lo que está por decidir. Tal como están aquí, el juego de siempre; se cambian en las pruebas con gente (`src/beta/variants.ts`).
   /** Cuánto más avisa el final de la primera incursión, jefe incluido. */
   firstBoss: number;
@@ -57,6 +66,11 @@ export const DEFAULT_TUNING: Readonly<Tuning> = {
   particles: 1,
   maxAttackers: 2,
   fearOnFinish: 45,
+  foeRest: 1,
+  foeSpeed: 1,
+  tricks: 0.5,
+  opening: 1,
+  mercyAt: 2,
   firstBoss: 1,
   bossMercy: 0,
   heavyCost: 1,
@@ -90,6 +104,11 @@ export const TUNING_FIELDS: readonly TuningField[] = [
   { key: 'staminaRegen', label: 'Recuperación de estamina', group: 'Daño y estamina', min: 0.1, max: 2, step: 0.05 },
   { key: 'maxAttackers', label: 'Atacantes a la vez', group: 'Enemigos', min: 1, max: 4, step: 1 },
   { key: 'fearOnFinish', label: 'Miedo tras un remate', group: 'Enemigos', min: 0, max: 100, step: 5 },
+  { key: 'foeRest', label: 'Descanso entre golpes', group: 'Enemigos', min: 0.3, max: 2, step: 0.05 },
+  { key: 'foeSpeed', label: 'Paso de los enemigos', group: 'Enemigos', min: 0.6, max: 1.5, step: 0.02 },
+  { key: 'tricks', label: 'Parte de sus golpes que son truco', group: 'Enemigos', min: 0, max: 1, step: 0.05 },
+  { key: 'opening', label: 'Cuánto quedan vendidos', group: 'Enemigos', min: 0.5, max: 2, step: 0.05 },
+  { key: 'mercyAt', label: 'Caídas hasta que vienen de uno en uno', group: 'Enemigos', min: 1, max: 99, step: 1 },
   { key: 'firstBoss', label: 'Aviso del primer jefe', group: 'Por decidir', min: 1, max: 1.6, step: 0.05 },
   { key: 'bossMercy', label: 'Los jefes aflojan si caes mucho', group: 'Por decidir', min: 0, max: 2, step: 0.25 },
   { key: 'heavyCost', label: 'Cansancio del golpe pesado', group: 'Por decidir', min: 1, max: 2, step: 0.05 },
@@ -453,9 +472,7 @@ export const RULES = {
   shieldBreath: 40,
   /** Sin escudo propio, tras un golpe nadie más empieza el suyo durante este rato, ni dos a la vez con menos de esto entre medias. */
   beat: 40,
-  /** Caídas en la misma pelea a partir de las cuales vienen de uno en uno. */
-  mercyAt: 2,
-  /** Si los jefes aflojan (`Tuning.bossMercy`): por cada caída desde `mercyAt`, y hasta cuántas, lo que descansan de más y lo que pegan de menos. */
+  /** Si los jefes aflojan (`Tuning.bossMercy`): por cada caída desde `Tuning.mercyAt`, y hasta cuántas, lo que descansan de más y lo que pegan de menos. */
   mercy: { most: 3, rest: 0.3, soft: 0.12 },
   dodgeCost: 22,
   dodgeFrames: 24,

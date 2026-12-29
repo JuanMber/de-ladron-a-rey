@@ -12,14 +12,14 @@ const SNEAK: Hint = ['La luz del suelo es lo que ven. Mantén L para ir agachado
 const HINTS: Record<LevelId, readonly (Hint | null)[]> = {
   callejon: [
     ['Cuando el arma brille, bloquea con L o esquiva con Espacio', 'Cuando el arma brille, bloquea o esquiva'],
-    ['Los de la daga buscan tu espalda. Muévete para tenerlos a todos del mismo lado', 'Los de la daga buscan tu espalda. Muévete para tenerlos a todos del mismo lado'],
+    ['Los de la daga te cruzan para pincharte por detrás. Gírate en cuanto pasen, y se quedarán vendidos', 'Los de la daga te cruzan para pincharte por detrás. Gírate en cuanto pasen, y se quedarán vendidos'],
     ['Están de espaldas. Agachado, con L, no te oyen: róbales con I o pasa pegado a los portales, a oscuras', 'Están de espaldas. Agachado, con Bloquear, no te oyen: róbales con Agarrar o pasa pegado a los portales, a oscuras'],
     ['El acero ligero rebota en el escudo. Rómpelo con K, o de un salto: Espacio y enseguida K', 'El acero ligero rebota en el escudo. Rómpelo con Pesado, o de un salto: Esquivar y enseguida Pesado'],
     ['Brillo rojo: no lo pares, esquívalo', 'Brillo rojo: no lo pares, esquívalo'],
   ],
   caravana: [
     SNEAK,
-    ['Las flechas se paran de frente. Ve a por el arquero', 'Las flechas se paran de frente. Ve a por el arquero'],
+    ['Arqueros por los dos lados. Si te arrimas saltan atrás: llévalos contra el borde, que ahí no pueden', 'Arqueros por los dos lados. Si te arrimas saltan atrás: llévalos contra el borde, que ahí no pueden'],
     ['El ojo dice cuánto les falta para verte; la flecha, que van a darse la vuelta', 'El ojo dice cuánto les falta para verte; la flecha, que van a darse la vuelta'],
     ['Detrás de estos está el cofre. Primero el bruto; el arquero tarda en acercarse', 'Detrás de estos está el cofre. Primero el bruto; el arquero tarda en acercarse'],
     ['Primero su arquero. Si no, te tendrán a tiro los dos', 'Primero su arquero. Si no, te tendrán a tiro los dos'],
@@ -27,7 +27,7 @@ const HINTS: Record<LevelId, readonly (Hint | null)[]> = {
   mazmorras: [
     ['Ese es el carcelero. Llega a su espalda agachado, con L, y quítale las llaves con I', 'Ese es el carcelero. Llega a su espalda agachado, con Bloquear, y quítale las llaves con Agarrar'],
     ['Tus cosas están tras la puerta de madera. Ábrela cuando el que pasea se aleje: lo empezado no se pierde. Si no te oyen, no despertarán a los muertos', 'Tus cosas están tras la puerta de madera. Ábrela cuando el que pasea se aleje: lo empezado no se pierde. Si no te oyen, no despertarán a los muertos'],
-    ['Los muertos se levantan. Acábalos con K o rematándolos', 'Los muertos se levantan. Acábalos con el golpe pesado o rematándolos'],
+    ['Los muertos se levantan: acábalos con K. Y al cultista que rece, dale antes de que termine', 'Los muertos se levantan: acábalos con el golpe pesado. Y al cultista que rece, dale antes de que termine'],
     ['Un bruto y dos por los lados. Aquí es donde vendrían bien unos amigos', 'Un bruto y dos por los lados. Aquí es donde vendrían bien unos amigos'],
     ['Las serpientes van en línea: sal hacia arriba o hacia abajo. Y no lo dejes rezar', 'Las serpientes van en línea: sal hacia arriba o hacia abajo. Y no lo dejes rezar'],
   ],

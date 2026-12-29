@@ -13,7 +13,7 @@ import { input } from './helpers';
 export type Bot = (w: World) => Input;
 
 const rank = (w: World, f: Fighter): number =>
-  Math.abs(f.x - w.hero.x) + (KINDS[f.kind].still ? 3000 : 0) - (w.ward && KINDS[f.kind].arson && f.x > w.lockX ? 1500 : 0);
+  Math.abs(f.x - w.hero.x) + (KINDS[f.kind].still ? 3000 : 0) - (w.ward && KINDS[f.kind].arson && f.x > w.lockX ? 1500 : 0) - (f.runs && !w.ward && f.stage > 0 ? 1500 : 0);
 const nearest = (w: World): Fighter | null =>
   w.foes.filter((f) => (isFighting(f) && f.state !== 'down' && f.lift < RULES.overhead && !f.hidden) || (f.mood === 'flee' && !isGone(f)))
     .sort((a, b) => rank(w, a) - rank(w, b))[0] ?? null;

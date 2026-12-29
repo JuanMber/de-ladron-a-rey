@@ -21,6 +21,7 @@ import { hasPurse, isAsleep, isSly, mark, marked, marksBefore, pursue } from './
 import { openGate, please, weigh } from './arena';
 import { hush, plunge, tips } from './river';
 import { returnShots } from './tricks';
+import { wildTargets } from './knacks';
 import { disband, riot, takeKeys } from './jail';
 import { kindle } from './heist';
 
@@ -831,7 +832,7 @@ export function step(w: World, input: Input): void {
   // Un golpe se oye: atacar a quien no te ha visto da la alarma.
   const struck = unaware.find((f) => f.sinceHit === 0 || (f.state === 'dead' && f.t === 0));
   if (struck) alarm(w, struck);
-  for (const f of w.foes) resolveAttack(w, f, w.allies.length ? [h, ...w.allies] : [h]);
+  for (const f of w.foes) resolveAttack(w, f, [h, ...w.allies, ...wildTargets(w, f)]);
 
   smoulder(w);
   kindle(w);

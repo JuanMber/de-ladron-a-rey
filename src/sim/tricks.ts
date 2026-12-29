@@ -9,8 +9,9 @@ import { answerOf, beatOf, isSet } from './patterns';
  */
 
 /** Lo deja vendido. */
-export function expose(w: World, f: Fighter, open: number): void {
+export function expose(w: World, f: Fighter, wide: number): void {
   if (f.hp <= 0 || !isFighting(f)) return;
+  const open = Math.round(wide * w.tuning.opening);
   release(w, f);
   setState(f, 'stagger', open);
   f.wise = false;

@@ -38,6 +38,8 @@ export interface Pattern {
   key?: Key;
   /** Ya no se vuelve hacia ti hasta acabarla. */
   blind?: true;
+  /** Pega a quien pille, también a los suyos. */
+  wild?: true;
   /** Con lo que castiga a quien pica en un `bait`. */
   riposte?: Beat;
   /** Lo que se cuenta a quien cae con ella. */

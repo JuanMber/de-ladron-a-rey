@@ -142,7 +142,7 @@ export const LEVELS: Readonly<Record<LevelId, Level>> = {
       { x: 1950, foes: [
         { kind: 'archer', from: 'right', z: 30, carries: 'loto' },
         { kind: 'bandit', from: 'right', z: 75, far: 60 },
-        { kind: 'bandit', from: 'left', z: 50, far: 60 },
+        { kind: 'archer', from: 'left', z: 85, far: 120 },
       ], asleep: [
         // Dormidos alrededor de la lumbre: no ven, pero oyen los pasos.
         { kind: 'archer', from: 'right', z: 25, at: 300, looks: 1, dozes: true, carries: 'loto' },
