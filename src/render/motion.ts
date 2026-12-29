@@ -18,7 +18,7 @@ import { drag, footwork, placeFeet, still, strideTo, type Foot, type Walk } from
 export type Motion = 'antes' | 'ahora' | 'todo';
 
 /** A quién le toca lo nuevo. */
-export const renewed = (motion: Motion, f: Fighter): boolean => motion !== 'antes' && (f.kind === 'hero' || (!isHeadless(f) && (isLine(f.kind) || isFolk(f.kind))));
+export const renewed = (motion: Motion, f: Fighter): boolean => motion !== 'antes' && (f.kind === 'hero' || isLine(f.kind) || (isFolk(f.kind) && (motion === 'todo' || !isHeadless(f))));
 
 export const isLying = (f: Fighter): boolean => f.state === 'dead' || f.state === 'finished' || f.state === 'out';
 

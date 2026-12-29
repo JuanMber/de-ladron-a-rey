@@ -2,12 +2,13 @@ import type { SheetName } from './art';
 import type { Pt } from './figure';
 import { shaded } from './puppet';
 import type { Bone, Box, Dot, Plate } from './rigs';
+import type { Life } from './wild';
 
 type Ctx = CanvasRenderingContext2D;
 type Shade = 'plain' | 'far';
 
 /** Lo que recibe quien pinta una criatura. */
-export interface Look { flash: number; tell: number; danger: boolean; time: number; /** Lo que tarda de verdad en soltar el golpe. */ windup?: number }
+export interface Look { flash: number; tell: number; danger: boolean; time: number; /** Lo que tarda de verdad en soltar el golpe. */ windup?: number; /** Cómo se mueve de la forma nueva; sin ella, como siempre. */ life?: Life }
 
 export interface Kit {
   /** Pieza que gira por `at` y se planta en un punto. */

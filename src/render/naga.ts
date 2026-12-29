@@ -5,6 +5,8 @@ import { drawTell, type Pt } from './figure';
 import { between, carried, ease, isFlat, kit, tellColor, type Look } from './limbs';
 import { shaded } from './puppet';
 import type { Bone, Box, Dot, Plate } from './rigs';
+import { scaleOf } from './stance';
+import { blow, fall, recoil, type Beat, type Breed } from './wild';
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -60,10 +62,11 @@ function shapeOf(f: Fighter, time: number, armed?: number): { shape: Shape; bite
 }
 
 /** Por dónde va la cola: sigue la espalda desde la cintura, baja al suelo y corre hasta la punta. */
-function trail(q: Shape, f: Fighter, time: number): Pt[] {
+function trail(q: Shape, f: Fighter, time: number, crawl?: number): Pt[] {
   const { waist, hx } = q;
   const flat = isFlat(f.state);
-  const pace = f.state === 'walk' ? time * 7 : time * 1.8;
+  // Las curvas se quedan en el sitio del suelo por el que pasa: avanza por ellas, no con ellas.
+  const pace = crawl ?? (f.state === 'walk' ? time * 7 : time * 1.8);
   // En el barrido da la vuelta entera, vista casi de canto.
   const turn = Math.PI * (1 + 2 * q.spread);
   const [cx, cy] = [-Math.cos(turn), Math.sin(turn)];
@@ -138,7 +141,8 @@ function drawTail(ctx: Ctx, pts: readonly Pt[], flash: number): void {
 const hang = (o: Pt, a: number, len: number): Pt => ({ x: o.x + Math.sin(a) * len, y: o.y + Math.cos(a) * len });
 
 export function drawNaga(ctx: Ctx, f: Fighter, s: Look): void {
-  const { shape: q, bite } = shapeOf(f, s.time, s.windup);
+  const { life } = s;
+  const { shape: q, bite } = life ? { shape: { ...(life.q as Wild), hx: life.q.hx! - life.drag.x * 3, lean: life.q.lean! - life.drag.x * 0.09, head: life.q.head! + life.drag.x * 0.05 }, bite: life.q.jaw! > 0.5 } : shapeOf(f, s.time, s.windup);
   ctx.save();
   const { plate, bone } = kit(ctx, 'serpiente', UNIT, s.flash);
   const waist = { x: q.hx, y: -q.waist };
@@ -150,7 +154,7 @@ export function drawNaga(ctx: Ctx, f: Fighter, s: Look): void {
     bone(bite || !i ? CLAW : FIST, elbow, hang(elbow, b, 29), shade);
     bone(UPPER, from, elbow, shade);
   };
-  const pts = trail(q, f, s.time);
+  const pts = trail(q, f, s.time, life && (f.walked / scaleOf(f)) * CRAWL + s.time * 0.9);
   arm(1, q.s2, q.e2);
   drawTail(ctx, pts, s.flash);
   plate(TORSO, waist, q.lean);
@@ -165,3 +169,50 @@ export function drawNaga(ctx: Ctx, f: Fighter, s: Look): void {
   }
   ctx.restore();
 }
+
+/** Lo que mide una curva de la cola, en vueltas por unidad: la misma que separa las rodajas en `trail`. */
+const CRAWL = 1.25 / 32;
+const POISED = { ...REST, jaw: 0 };
+type Wild = typeof POISED;
+const like = (o: Partial<Wild>): Wild => ({ ...POISED, ...o });
+const at = (when: number, o: Partial<Wild>): Beat<Wild> => ({ at: when, pose: like(o) });
+/** Se recoge, se yergue por encima de ti, se queda quieta un instante y cae con todo. Luego no puede con su cabeza. */
+const FANG = [
+  at(0.28, { waist: 70, hx: -10, lean: 0.14, head: -0.04, s1: 0.5, e1: 1.5, s2: 0.9, e2: 1.9 }), at(0.68, { ...REARED, jaw: 1 }), at(0.93, { ...REARED, waist: 110, hx: -36, lean: -0.47, head: 0.48, s1: -1, e1: 0.15, s2: -0.6, e2: 0.7, jaw: 1 }),
+  at(1, { ...BITTEN, waist: 70, hx: 47, lean: 0.98, head: -0.56, jaw: 1 }), at(1.6, { ...BITTEN, waist: 56, hx: 65, lean: 1.27, head: -0.78, jaw: 1 }), at(2, { ...BITTEN, waist: 50, hx: 63, lean: 1.34, head: -0.82, jaw: 1 }),
+  at(2.12, { ...SPENT, waist: 38, lean: 1.54 }), at(2.2, { ...SPENT, waist: 44, lean: 1.44, head: -0.84 }), at(2.32, SPENT), at(2.5, { ...SPENT, waist: 42, lean: 1.46 }), at(2.74, SPENT), at(2.88, { waist: 60, hx: 24, lean: 0.62, head: -0.3 }), at(3, {}),
+];
+/** Se enrosca hacia un lado y suelta la cola: el chasquido llega con el golpe. */
+const LASH = [
+  at(0.4, { ...WOUND, spread: -0.18 }), at(0.86, { ...WOUND, waist: 84, hx: 14, lean: 0.32, spread: -0.42 }), at(1, { waist: 70, hx: -4, lean: -0.1, s1: -0.3, e1: 0.6, s2: 0.2, e2: 1, spread: 0.36, jaw: 1 }),
+  at(1.5, { waist: 68, hx: -10, lean: -0.2, s1: -0.6, e1: 0.2, s2: 0, e2: 0.7, spread: 0.66, jaw: 1 }), at(2, { waist: 70, hx: -4, lean: -0.1, spread: 0.9 }), at(2.35, { spread: 1.02 }), at(3, { spread: 1 }),
+];
+const FLINCH = [at(0.8, { ...REELING, jaw: 1 }), at(1.8, { waist: 68, hx: -6, lean: -0.1, head: 0.1, s1: 0, e1: 0.8, s2: 0.9, e2: 1.7, jaw: 1 }), at(3, {})];
+/** Bajo la corona no había un hombre: se estira desde el suelo y abre la boca. */
+const SHED = [at(0.35, { ...BOWED, waist: 40, lean: 0.84 }), at(0.6, { ...BOWED, waist: 47, lean: 0.66, head: 0.05 }), at(0.8, { ...BOWED, waist: 41, lean: 0.8, head: 0.3 }), at(1.5, { ...REARED, waist: 108, jaw: 1 }), at(2.2, { ...REARED, waist: 104, hx: -22, head: 0.42, jaw: 1 }), at(3, {})];
+/** Se yergue por última vez y se desploma de lado, la cabeza al final. */
+const COLLAPSE = [
+  at(0.3, { waist: 98, hx: -20, lean: -0.42, head: -0.36, s1: -0.9, e1: -0.2, s2: -0.5, e2: 0.3, jaw: 1 }), at(0.55, { ...BOWED, jaw: 1 }), at(0.8, { ...FALLEN, head: -0.8 }), at(0.87, { ...FALLEN, waist: 28, lean: 1.44, head: -0.95 }), at(1, FALLEN), at(2, FALLEN), at(2.6, { ...BOWED }), at(3, {}),
+];
+
+export const NAGA: Breed<Wild> = {
+  rest: POISED, paws: [], slack: 0, quick: 0,
+  doing(f, c) {
+    const { life } = c;
+    // Dada la vuelta entera, la cola está otra vez donde empezó.
+    if (life.q.spread! > 0.5 && f.attack !== 'tail') { life.q.spread! -= 1; life.from.spread! -= 1; }
+    const sway = Math.sin(c.time * 2.1);
+    const alive = { waist: 74 + sway * 2.4, hx: Math.sin(c.time * 1.3) * 5, lean: -0.04 + Math.sin(c.time * 1.3 + 0.8) * 0.05, head: 0.02 - Math.sin(c.time * 1.3 + 0.8) * 0.04, s1: 0.3 + Math.sin(c.time * 1.3) * 0.07, e1: 1.2 + Math.sin(c.time * 1.3 - 0.7) * 0.12, s2: 0.7 + Math.sin(c.time * 1.3 + 0.6) * 0.07, e2: 1.6 + Math.sin(c.time * 1.3) * 0.12 };
+    switch (f.state) {
+      case 'attack': return { keys: f.attack === 'tail' ? LASH : FANG, phase: blow(f, c) };
+      case 'stagger':
+        if (f.duration > 90) { if (life.age < 3) life.from = like(BOWED); return { keys: SHED, phase: (3 * f.t) / f.duration }; }
+        return { keys: FLINCH, phase: recoil(f) };
+      case 'kneel': case 'held': return { to: like({ ...BOWED, waist: 44 + sway * 1.5, lean: 0.74 + sway * 0.03 }), rate: 0.09 };
+      case 'dead': case 'down': case 'finished': case 'out': return { keys: COLLAPSE, phase: fall(f, 40, 26) };
+      // El cuerpo va un poco por delante y se balancea con las curvas que deja detrás.
+      case 'walk': { const k = (f.walked / scaleOf(f)) * CRAWL; return { to: like({ ...alive, waist: 72 + Math.sin(k * 2) * 1.6, hx: 3 + Math.sin(k) * 5, lean: 0.1 * Math.sign(c.speed || 1) + Math.sin(k + 0.9) * 0.05, head: -0.05 - Math.sin(k + 0.9) * 0.045 }), rate: 0.16 }; }
+      default: return { to: like(alive), rate: 0.12 };
+    }
+  },
+};

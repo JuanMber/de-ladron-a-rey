@@ -5,14 +5,15 @@ import { beatOf } from '../sim/patterns';
 import type { Fighter, Kind, SimEvent, World } from '../sim/types';
 import { canFinish, grabTarget, handAt, heldFoe, isDrunk, VIEW_W } from '../sim/world';
 import { Effects } from './fx';
-import { drawWolf } from './wolf';
+import { drawWolf, WOLF } from './wolf';
+import { isWild, live, type Breed, type Life, type Shape } from './wild';
 import { joints, weaponLength, type FigureState } from './figure';
 import { drawPuppet } from './puppet';
-import { drawSevered } from './severed';
-import { drawFiend } from './fiend';
-import { drawIron } from './iron';
-import { drawNaga } from './naga';
-import { drawSpider, drawWeb } from './spider';
+import { drawSevered, SEVERED } from './severed';
+import { drawFiend, FIEND } from './fiend';
+import { drawIron, IRON } from './iron';
+import { drawNaga, NAGA } from './naga';
+import { drawSpider, drawWeb, SPIDER } from './spider';
 import type { Look } from './limbs';
 import { rigOf, type Mien } from './rigs';
 import { glow, lamp, lamps } from './blaze';
@@ -43,14 +44,14 @@ import { paintLevel } from './backdrop';
 
 type Ctx = CanvasRenderingContext2D;
 /** Quien no es un muñeco de nueve piezas: cómo se pinta, su sombra (de pie y en el suelo) y lo alto que llega. */
-interface Creature { draw: (ctx: Ctx, f: Fighter, s: Look, scale: number) => void; shade: number; flat: number; tall: number }
+interface Creature { draw: (ctx: Ctx, f: Fighter, s: Look, scale: number) => void; shade: number; flat: number; tall: number; /** Cómo se mueve de la forma nueva. */ breed: Breed<Shape> }
 export const CREATURES: Partial<Record<Kind, Creature>> = {
-  wolf: { draw: drawWolf, shade: 56, flat: 82, tall: 104 },
-  severed: { draw: (ctx, f, s, k) => drawSevered(ctx, f, f.lift / k, s), shade: 26, flat: 26, tall: 62 },
-  fiend: { draw: drawFiend, shade: 78, flat: 90, tall: 168 },
-  iron: { draw: drawIron, shade: 58, flat: 96, tall: 214 },
-  naga: { draw: drawNaga, shade: 104, flat: 110, tall: 218 },
-  spider: { draw: (ctx, f, s, k) => drawSpider(ctx, f, f.lift / k, s), shade: 98, flat: 78, tall: 124 },
+  wolf: { draw: drawWolf, shade: 56, flat: 82, tall: 104, breed: WOLF },
+  severed: { draw: (ctx, f, s, k) => drawSevered(ctx, f, f.lift / k, s), shade: 26, flat: 26, tall: 62, breed: SEVERED },
+  fiend: { draw: drawFiend, shade: 78, flat: 90, tall: 168, breed: FIEND },
+  iron: { draw: drawIron, shade: 58, flat: 96, tall: 214, breed: IRON },
+  naga: { draw: drawNaga, shade: 104, flat: 110, tall: 218, breed: NAGA },
+  spider: { draw: (ctx, f, s, k) => drawSpider(ctx, f, f.lift / k, s), shade: 98, flat: 78, tall: 124, breed: SPIDER },
 };
 
 /** Puntos de estela por fotograma. */
@@ -87,6 +88,8 @@ export class View {
   private loaded: LevelId | null = null;
   private readonly maps: Partial<Record<StageId, ReturnType<typeof paintMap>>> = {};
   private readonly anims = new Map<Fighter, Trace>();
+  /** Las criaturas, aparte: no tienen postura de persona. */
+  private readonly lives = new Map<Fighter, Life>();
   readonly fx = new Effects();
   private readonly lens = new Lens();
   private readonly bench = new Bench();
@@ -131,9 +134,9 @@ export class View {
     this.canvas.height = h;
   }
 
-  setMotion(motion: Motion): void { this.opts.motion = motion; }
+  setMotion(motion: Motion): void { this.opts.motion = motion; this.lives.clear(); }
 
-  reset(): void { this.anims.clear(); this.fx.clear(); this.lens.reset(); }
+  reset(): void { this.anims.clear(); this.lives.clear(); this.fx.clear(); this.lens.reset(); }
 
   /** Un paso de animación por cada paso de simulación. */
   step(w: World, events: readonly SimEvent[]): void {
@@ -159,6 +162,8 @@ export class View {
       const a = this.anim(w, f);
       const was = a.pose;
       const beat = advance(a, w, f, this.time, this.opts.motion ?? 'antes', { frozen, contact });
+      const beast = CREATURES[f.kind];
+      if (beast && isWild(this.opts.motion ?? 'antes', f)) this.creature(beast, live(this.lives.get(f), beast.breed, w, f, this.time, { frozen, contact }), w, f);
       // En la pausa, la estela se recoge: lo que tiene que verse es el golpe.
       if (!beat) { a.trail.splice(0, 2); continue; }
       const lying = isLying(f) || f.state === 'down';
@@ -169,7 +174,14 @@ export class View {
       this.trace(w, f, a, was);
     }
     const alive = new Set<Fighter>(everyone(w));
-    for (const f of this.anims.keys()) if (!alive.has(f)) this.anims.delete(f);
+    for (const f of this.anims.keys()) if (!alive.has(f)) { this.anims.delete(f); this.lives.delete(f); }
+  }
+
+  /** Lo que deja una criatura en el suelo: salpica donde pisa y levanta polvo donde cae. */
+  private creature(beast: Creature, life: Life, w: World, f: Fighter): void {
+    this.lives.set(f, life);
+    if (life.thud) this.fx.land(f.x - (f.kind === 'iron' ? 90 : 0) * life.side, f.z);
+    if (life.landed.length && !this.opts.calm && MOODS[w.level.id].wet >= WET && beast.breed.paws.length < 5) for (const i of life.landed) this.fx.splash(f.x + life.side * life.paws[i]!.x * scaleOf(f), f.z + life.paws[i]!.z, f.vx);
   }
 
   /** Reparte los golpes del fotograma entre los cuerpos. Devuelve si ha habido alguno. */
@@ -478,10 +490,11 @@ export class View {
     if (f.kind === 'hero' && this.tipsy > 0 && !isLying(f) && f.state !== 'down') ctx.rotate(Math.sin(this.time * 2.6) * 0.075 * this.tipsy);
     const beast = CREATURES[f.kind];
     // Al volverse se estrecha un instante, en vez de aparecer mirando al otro lado.
-    const facing = beast ? f.facing : (a.turn < 0 ? -1 : 1) * Math.max(FEEL.thin, Math.abs(a.turn));
+    const life = this.lives.get(f);
+    const facing = life ? life.side * Math.max(FEEL.thin, Math.abs(life.turn)) : beast ? f.facing : (a.turn < 0 ? -1 : 1) * Math.max(FEEL.thin, Math.abs(a.turn));
     ctx.scale(s * facing * spin(w, f), s);
     if (beast) { const n = nudge(a.jolt, f, reaction); ctx.translate(n.x, 0); ctx.rotate(n.turn); }
-    if (beast) beast.draw(ctx, f, { flash, tell, danger, time: this.time + f.id * 0.7, windup: armed }, s);
+    if (beast) beast.draw(ctx, f, { flash, tell, danger, time: this.time + f.id * 0.7, windup: armed, life }, s);
     else drawPuppet(ctx, f, rigOf(f, w.level.id, marked(w, 'arnes'))!, { pose: shaken(a.pose, a.jolt, reaction), tell, danger, flash, time: this.time + f.id * 0.7, sway: a.sway, weapon: f.kind === 'hero' ? w.weapon : undefined, shield: f.kind === 'hero' && shielded(w), item: f.kind === 'hero' && f.t < RULES.useAt + (w.using === 'veneno' ? 14 : 0) ? w.using : null, venom: f.kind === 'hero' && w.venom > 0, ...stunt(w, f), ...(renewed(this.opts.motion ?? 'antes', f) ? { ...(f.kind === 'hero' && { tuck: a.melt > 0 ? a.tuck : null, melt: a.melt }), look: a.look, hang: this.opts.calm ? 0 : a.hang.x } : {}), mien: renewed(this.opts.motion ?? 'antes', f) && heaving(a, f) ? 'fury' : mienOf(w, f, a.jolt !== null && a.jolt.how !== 'stopped') });
     if (f.kind === 'hero' && w.webbed > 0) drawWeb(ctx, w.webbed / RULES.webFor, this.time);
     ctx.restore();

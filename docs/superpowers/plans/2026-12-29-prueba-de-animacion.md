@@ -161,7 +161,18 @@ Todo va en `todo`; `ahora` (lo que hay en el juego) y `antes` no cambian ni un f
 - [x] La sala compara los dos en doce escenas nuevas.
 - [x] Aprobado por Juan: pasa al juego.
 
+## Cuarta parte: las criaturas
+
+`ahora` es lo que hay en el juego, con todos los enemigos de dos piernas. `todo` suma las criaturas y el cuerpo sin cabeza. Sin arte nuevo y sin tocar `src/sim`.
+
+- [x] Un motor común (`wild.ts`): patas que pisan y se quedan donde pisan, paso según lo que avanza, golpes contados por poses y un cuerpo que tarda en seguirlas.
+- [x] Lobo: galope, mordisco y salto encogiéndose antes. Araña: ocho patas en ola, picotazo, seda, caída y subida por el hilo.
+- [x] Serpiente: la cola avanza por su propio rastro; mordisco y coletazo. Demonio del anillo: sale del suelo y se hunde donde estaba.
+- [x] Demonio de hierro: el peso de cada paso, martillo, puño y derrumbe. Cabeza cortada y cuerpo sin cabeza.
+- [x] Lo que hay en el juego no cambia ni un fotograma, y pintar dos lobos a la vez cuesta un 2 % más.
+- [x] La sala compara los dos en doce escenas nuevas.
+- [ ] Que Juan lo apruebe para el juego.
+
 ## Después, si sale bien
 
-1. **Criaturas:** lobo, araña, serpiente, demonio y gigante de hierro. Tienen su propio esqueleto: son un trabajo aparte.
-2. **Luz:** el reflejo en la hoja, al final y con mesura.
+1. **Luz:** el reflejo en la hoja, al final y con mesura.

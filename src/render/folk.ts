@@ -172,6 +172,9 @@ const FOLK: Partial<Record<Kind, Partial<Record<AttackId, Blow>>>> = {
   warlock: {
     bolt: own(CAST, { gather: { hip: 74, lean: 0.36, head: -0.2, s1: 0.9, e1: 1.6, w: 3, s2: 0.1, e2: 1.6, tw: 0.3 }, armed: { hip: 78, hx: -8, lean: 0, head: -0.16, s1: 1.6, e1: 2.9, w: 3.1, s2: 1.5, e2: 1.8, tw: -0.7 } }),
     eruption: own(CAST, { past: { hip: -10, lean: 0.24, s1: -0.5, e1: -0.6, w: 0, s2: -0.5, e2: -0.6 } }),
+    // Ya sin cabeza, a ciegas: los brazos por delante y el cuerpo que se va detrás de ellos.
+    chop: { gather: { hip: 72, lean: 0.4, s1: 1.4, e1: 1.9, w: 2.3, s2: 1.2, e2: 1.3 }, armed: { hip: 84, hx: -10, lean: -0.24, s1: 2.7, e1: 3.6, w: 4.2, s2: 2.3, e2: 2.9, tw: -0.5 }, past: { hip: -12, hx: 13, lean: 0.34, s2: -0.5, e2: -0.4 }, settle: { hip: 62, hx: 10, lean: 0.8, s1: 0.6, e1: 0.7, w: 0.8, s2: 0.5, e2: 0.6 }, step: 7 },
+    claw: { gather: { hip: 70, lean: 0.44, s1: 0.5, e1: 1.1, w: 1.3, s2: 1.7, e2: 1.9 }, armed: { hip: 77, hx: -11, lean: 0.04, s1: 2.1, e1: 3, w: 3.7, s2: 1.5, e2: 1.7, tw: -0.8 }, past: { hip: -8, hx: 10, lean: 0.26, s2: -0.4, e2: -0.6 }, step: 5 },
   },
   // Baja, de lado y larga.
   lieutenant: {

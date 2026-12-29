@@ -5,6 +5,8 @@ import { puff, stampAt } from './brush';
 import { drawTell } from './figure';
 import { between, carried, ease, isFlat, kit, tellColor, type Look } from './limbs';
 import type { Bone, Dot, Plate } from './rigs';
+import { scaleOf } from './stance';
+import { blow, recoil, soft, type Beat, type Breed, type Life } from './wild';
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -57,6 +59,7 @@ function shapeOf(f: Fighter, time: number, armed?: number): { shape: Shape; bite
 }
 
 export function drawFiend(ctx: Ctx, f: Fighter, s: Look): void {
+  if (s.life) { paint(ctx, f, s, s.life); return; }
   const dead = f.state === 'dead';
   if (f.hidden) { drawLurk(ctx, f, s.time, 1); return; }
   const rising = f.attack === 'pounce' ? ease(f.t / 15) : 1;
@@ -118,5 +121,98 @@ function drawLurk(ctx: Ctx, f: Fighter, time: number, alpha: number, eyes = true
     stampAt(ctx, puff('soot', i % 3), Math.sin(i * 2.4 + time) * 34, -k * 34, 54 * (0.6 + k * 0.5), 30 * (0.6 + k * 0.5));
   }
   if (eyes) for (const dx of [2, 17]) glow(ctx, dx, -5 + Math.sin(time * 3 + f.id) * 1.5, 17, 10, 0.95 * base, 'ruby');
+  ctx.restore();
+}
+
+/** `deep`: lo que aún tiene bajo tierra; `arc`: lo que vuela; `free`: las manos y los pies van con la postura, no con el suelo; `h1`, solo la garra de delante. */
+const WILD = { ...REST, deep: 0, arc: 0, jaw: 0, free: 0, h1: 0 };
+type Wild = typeof WILD;
+const like = (o: Partial<Wild>): Wild => ({ ...WILD, ...o });
+const at = (when: number, o: Partial<Wild>): Beat<Wild> => ({ at: when, pose: like(o) });
+const UNDER: Partial<Wild> = { ...COILED, deep: 130, h1x: 34, h1y: 40, h2x: 50, h2y: 40, free: 1 };
+/** Saca las garras, se agarra al borde, sube el cuerpo a pulso, se encoge y salta. Cae de manos y el resto le pasa por encima. */
+const LEAP = [
+  at(0.16, { ...COILED, deep: 104, hy: -50, h1x: 56, h1y: 122, h2x: 74, h2y: 108, turn: -0.5, head: 0.2, free: 1 }), at(0.26, { ...COILED, deep: 84, hy: -54, h1x: 60, h1y: 84, h2x: 78, h2y: 84, turn: -0.45, free: 1 }),
+  at(0.45, { ...COILED, deep: 6, hy: -70, hx: -44, turn: -0.2, head: 0, h1x: 52, h1y: 6, h2x: 72, h2y: 6, f1x: -56, f2x: -34, jaw: 1, free: 1 }), at(0.62, { ...COILED, hy: -58, h1x: 40, h2x: 60, jaw: 1, free: 1 }),
+  at(0.93, { ...COILED, hy: -48, hx: -64, turn: -0.08, head: -0.2, h1x: 38, h2x: 58, jaw: 1, free: 1 }), at(1.12, { ...FLYING, turn: -0.4, h1x: 88, h1y: 70, h2x: 104, h2y: 84, f1x: -88, f1y: 6, f2x: -72, f2y: 14, arc: 14, jaw: 1, free: 1 }),
+  at(1.5, { ...FLYING, arc: 45, jaw: 1, free: 1 }), at(1.84, { ...FLYING, turn: 0.2, head: -0.1, h1x: 106, h1y: 26, h2x: 120, h2y: 34, f1x: -112, f1y: 74, f2x: -98, f2y: 88, arc: 18, jaw: 1, free: 1 }),
+  at(2, { ...LANDED, hy: -76, hx: -30, turn: 0.4, head: 0.1, h1x: 92, h2x: 108, f1x: -84, f1y: 58, f2x: -66, f2y: 70, jaw: 1, free: 1 }), at(2.12, { ...LANDED, hy: -42, hx: -20, turn: 0.2, head: 0.5, h1x: 92, h2x: 108, f1x: -44, f2x: -18, free: 1 }),
+  at(2.26, { ...LANDED, hy: -55, hx: -32, h1x: 92, h2x: 108, f1x: -44, f2x: -18, free: 1 }), at(2.42, { ...LANDED, hy: -49, hx: -30, turn: 0.21, head: 0.56, h1x: 92, h2x: 108, f1x: -44, f2x: -18, free: 1 }), at(2.58, { ...LANDED, hy: -54, hx: -32, h1x: 92, h2x: 108, f1x: -44, f2x: -18, free: 1 }), at(2.72, { ...LANDED, hy: -50, hx: -32, turn: 0.2, h1x: 92, h2x: 108, f1x: -44, f2x: -18, free: 1 }),
+  at(2.86, { ...REST, hy: -66, hx: -42, turn: -0.08, h1x: 68, h1y: 14, h2x: 88, h2y: 4, free: 1 }), at(3, { free: 1 }),
+];
+/** El zarpazo: la garra sube por detrás de la cabeza y baja barriendo. */
+const RAKE = [
+  at(0.45, { ...CLAWUP, hx: -50, h1x: 30, h1y: 110, h2x: 66, h2y: 6, turn: -0.5, h1: 1 }), at(0.9, { ...CLAWUP, hx: -56, h1x: 34, h1y: 158, h2y: 24, turn: -0.68, jaw: 1, h1: 1 }), at(1, { ...CLAWED, h1x: 122, h1y: 66, turn: -0.08, jaw: 1, h1: 1 }),
+  at(1.6, { ...CLAWED, h1x: 118, h1y: 12, turn: 0.1, hy: -56, jaw: 1, h1: 1 }), at(2, { ...CLAWED, h1x: 92, h1y: 1, turn: 0.13, hy: -56, jaw: 1, h1: 1 }), at(2.5, { hy: -64, hx: -40, turn: -0.06, h1x: 62, h1y: 9, h1: 1 }), at(3, {}),
+];
+const JOLTED = [at(0.9, { ...HURT, jaw: 1, free: 1 }), at(1.6, { ...HURT, hy: -60, turn: -0.3, head: 0.1, h1x: 40, h1y: 8, h2x: 62, h2y: 10, jaw: 1, free: 1 }), at(3, { free: 1 })];
+/** Se encabrita, le fallan los brazos y se queda en el suelo que se lo traga. */
+const FALLS = [at(0.25, { ...HURT, hy: -76, turn: -0.7, h1y: 70, h2y: 84, jaw: 1, free: 1 }), at(0.6, { ...FELLED, hy: -46, turn: 0.1, head: 0.2, f1x: -70, f2x: -54, h1x: 70, h2x: 88, jaw: 1, free: 1 }), at(0.8, { ...FELLED, head: 0.5, jaw: 1, free: 1 }), at(0.88, { ...FELLED, hy: -30, head: 0.62, free: 1 }), at(1, { ...FELLED, free: 1 }), at(3, { ...FELLED, free: 1 })];
+
+const SPOTS = [['h1x', 'h1y'], ['h2x', 'h2y'], ['f1x', 'f1y'], ['f2x', 'f2y']] as const;
+export const FIEND: Breed<Wild> = {
+  rest: WILD, paws: SPOTS.map(([x]) => ({ x: REST[x], z: 0 })), slack: 34, quick: 6,
+  held: (i, q) => ({ k: Math.max(0, Math.min(1, i === 0 ? Math.max(q.free, q.h1) : q.free)), x: q[SPOTS[i]![0]], h: q[SPOTS[i]![1]] }),
+  doing(f, c) {
+    const { life } = c;
+    if (f.hidden) return { to: like({ ...COILED, deep: 150 * life.sunk ** 1.4, h1x: 40, h2x: 58, h1y: 120 * life.sunk, h2y: 110 * life.sunk, free: 1 }), rate: 0.45 };
+    switch (f.state) {
+      case 'attack':
+        if (f.attack === 'rake') return { keys: RAKE, phase: blow(f, c) };
+        // El segundo salto seguido lo da ya fuera.
+        if (f.t < 2 && life.sunk > 0.8) life.from = like(UNDER);
+        return { keys: life.from.deep! > 60 ? LEAP : LEAP.slice(3), phase: blow(f, c) };
+      case 'stagger': return { keys: JOLTED, phase: recoil(f) };
+      case 'dead': case 'down': case 'finished': case 'out': return { keys: FALLS, phase: Math.min(1, (f.t + 3) / 24) };
+      default: return { to: like({ hy: REST.hy + Math.sin(c.time * 4) * 1.4, head: 0.1 + Math.sin(c.time * 4 + 1) * 0.03, free: 1 }), rate: 0.25 };
+    }
+  },
+};
+
+function paint(ctx: Ctx, f: Fighter, s: Look, life: Life): void {
+  const q = life.q as Wild;
+  const dead = f.state === 'dead';
+  if (f.hidden) {
+    drawLurk(ctx, f, s.time, 0.35 + life.sunk * 0.65);
+    if (life.sunk >= 1) return;
+  } else if (q.deep > 2) drawLurk(ctx, f, s.time, 0.4 + 0.6 * Math.min(1, q.deep / 90), q.deep > 80);
+  const fade = dead ? 1 - soft((f.t - 44) / 70) : 1;
+  if (dead) drawLurk(ctx, f, s.time, Math.min(1, f.t / 40) * fade, false);
+  if (fade <= 0) return;
+  ctx.save();
+  ctx.globalAlpha *= fade;
+  // Se hunde donde estaba, aunque la mancha ya corra hacia otro lado.
+  if (f.hidden) ctx.translate(((life.spot.x - f.x) * life.side) / scaleOf(f), (life.spot.z - f.z) / scaleOf(f));
+  const sunk = q.deep + (dead ? (1 - fade) * 60 : 0);
+  if (sunk > 0) { ctx.beginPath(); ctx.rect(-260, -360, 520, 366); ctx.clip(); }
+  ctx.translate(0, sunk - q.arc);
+  const { plate, limb } = kit(ctx, 'demonio', UNIT, s.flash);
+  const hip = { x: q.hx - life.drag.x * 1.5, y: q.hy + life.dip.x };
+  const shoulder = carried(SHOULDER, HIP, hip, q.turn, UNIT);
+  const neck = carried(NECK, HIP, hip, q.turn, UNIT);
+  const paw = (i: number): { x: number; up: number } => ({ x: life.paws[i]!.x, up: life.paws[i]!.h - life.paws[i]!.z });
+  const leg = (i: number, shade: 'plain' | 'far'): void => {
+    const { x, up } = paw(i);
+    const { end } = limb(THIGH, SHIN, { x: hip.x + (shade === 'far' ? 7 : 0), y: hip.y }, { x, y: -10 - up }, -1, shade);
+    plate(FOOT, end, Math.max(0, Math.min(1, up / 40)) * 0.9, shade);
+  };
+  const arm = (i: number, shade: 'plain' | 'far'): void => {
+    const { x, up } = paw(i);
+    limb(ARM, HAND, { x: shoulder.x + (shade === 'far' ? 8 : 0), y: shoulder.y }, { x, y: -PALM - up }, 1, shade);
+  };
+  arm(1, 'far');
+  leg(3, 'far');
+  plate(BODY, hip, q.turn);
+  leg(2, 'plain');
+  const turn = q.head + q.turn * 0.35 - life.drag.x * 0.08;
+  plate(q.jaw > 0.5 ? OPEN : SHUT, neck, turn);
+  arm(0, 'plain');
+  if (!isFlat(f.state)) {
+    const eye = carried(EYE, SHUT.at, neck, turn, UNIT);
+    const alpha = ctx.globalAlpha;
+    glow(ctx, eye.x, eye.y, 24, 17, 0.8 * fade, 'ruby');
+    ctx.globalAlpha = alpha;
+    if (s.tell > 0) { ctx.save(); ctx.translate(eye.x, eye.y); drawTell(ctx, 0, s.tell, tellColor(s.danger), s.time); ctx.restore(); }
+  }
   ctx.restore();
 }

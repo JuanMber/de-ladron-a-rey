@@ -853,13 +853,13 @@ function bind(): void {
       });
       raids.append(b);
     }
-    // Los demás enemigos y los jefes: comparados con lo que hay en el juego, o puestos en estas peleas.
+    // Las criaturas: comparadas con lo que hay en el juego, o puestas en estas peleas.
     viewOpts.motion = 'todo';
     const moves = strip();
     const room = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Sala de movimiento' });
     room.addEventListener('click', () => { void import('./ui/lab').then(({ openLab }) => { document.activeElement instanceof HTMLElement && document.activeElement.blur(); openLab(document.body, viewOpts, () => room.focus({ preventScroll: true })); }); });
     const style = Object.assign(document.createElement('button'), { type: 'button' });
-    const say = (): void => { style.textContent = `En las peleas, el movimiento: ${viewOpts.motion === 'todo' ? 'el nuevo, con todos los enemigos' : 'el que hay en el juego'}`; };
+    const say = (): void => { style.textContent = `En las peleas, el movimiento: ${viewOpts.motion === 'todo' ? 'el nuevo, también en las criaturas' : 'el que hay en el juego'}`; };
     style.addEventListener('click', () => { view.setMotion(viewOpts.motion === 'todo' ? 'ahora' : 'todo'); say(); });
     say();
     moves.append(room, style);

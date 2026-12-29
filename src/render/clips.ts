@@ -34,19 +34,23 @@ const WHOLE = [...BODY, ...FEET] as const;
 /** La postura en una fase, saliendo de `from` y pasando por cada pose sin frenar en ninguna ni pasarse. `rest`: en qué guardia acaba. */
 export function poseAt(clip: Clip, phase: number, from: Pose, rest?: Pose): Pose {
   const keys: readonly Key[] = [{ at: 0, pose: from }, ...clip.keys.map((q) => (q === REST && rest ? { at: 3, pose: rest } : q))];
+  return curve(keys, phase, clip.loose ? WHOLE : BODY, { ...from });
+}
+/** Pasa por todas las poses sin pararse en ninguna: cada número, por su curva. Los que no estén en `channels` se quedan como en `out`. */
+export function curve<T extends Record<C, number>, C extends string>(keys: readonly { at: number; pose: T }[], phase: number, channels: readonly C[], out: T): T {
   let i = 0;
   while (i < keys.length - 2 && phase > keys[i + 1]!.at) i++;
   const [a, b] = [keys[i]!, keys[i + 1]!];
   const [before, after] = [keys[i - 1], keys[i + 2]];
   const h = b.at - a.at;
   const u = Math.max(0, Math.min(1, (phase - a.at) / h));
-  const out = { ...from };
-  for (const c of clip.loose ? WHOLE : BODY) {
+  const to: Record<C, number> = out;
+  for (const c of channels) {
     const d = (b.pose[c] - a.pose[c]) / h;
     const m0 = before ? slope((a.pose[c] - before.pose[c]) / (a.at - before.at), d) : 0;
     const m1 = after ? slope(d, (after.pose[c] - b.pose[c]) / (after.at - b.at)) : 0;
     const [u2, u3] = [u * u, u * u * u];
-    out[c] = (2 * u3 - 3 * u2 + 1) * a.pose[c] + (u3 - 2 * u2 + u) * h * m0 + (3 * u2 - 2 * u3) * b.pose[c] + (u3 - u2) * h * m1;
+    to[c] = (2 * u3 - 3 * u2 + 1) * a.pose[c] + (u3 - 2 * u2 + u) * h * m0 + (3 * u2 - 2 * u3) * b.pose[c] + (u3 - u2) * h * m1;
   }
   return out;
 }
