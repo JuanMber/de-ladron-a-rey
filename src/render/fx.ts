@@ -11,7 +11,7 @@ import { GROUND } from './scene';
 interface Bit {
   x: number; y: number; vx: number; vy: number; floor: number;
   life: number; max: number; size: number; color: string;
-  kind: 'blood' | 'spark' | 'dust' | 'chunk' | 'smoke' | 'burst' | 'wave' | 'guard' | 'piece'; spin: number; turn: number; form: number;
+  kind: 'blood' | 'spark' | 'dust' | 'chunk' | 'smoke' | 'burst' | 'wave' | 'guard' | 'piece' | 'water'; spin: number; turn: number; form: number;
   /** Un trozo pintado, y hacia dónde miraba. */
   img?: HTMLCanvasElement; face?: number; at?: { x: number; y: number };
 }
@@ -78,6 +78,12 @@ export class Effects {
   /** Golpe parado: una media luna de acero ante quien se cubre. Nada más en el juego se ve así. */
   private guard(x: number, z: number, h: number, dir: number, size: number): void {
     if (this.bright > 0) this.bits.push({ x, y: GROUND + z - h, vx: 0, vy: 0, floor: 0, life: 0, max: 13, size, color: 'steel', kind: 'guard', spin: 0, turn: dir > 0 ? Math.PI : 0, form: 0 });
+  }
+
+  /** Una pisada en el suelo mojado: dos o tres gotas, bajas. */
+  splash(x: number, z: number, vx: number): void {
+    const n = Math.min(3, Math.round(3 * this.much));
+    for (let i = 0; i < n; i++) this.bits.push({ x: x + rand(-9, 12), y: GROUND + z - 1, floor: GROUND + z + rand(0, 4), vx: vx * 0.15 + rand(-1.5, 1.5), vy: rand(-2.5, -1.2), life: 0, max: 20, size: rand(1, 1.9), color: 'rgba(150,172,192,.55)', kind: 'water', spin: 0, turn: 0, form: 0 });
   }
 
   /** Un cuerpo que da contra el suelo. */
@@ -325,7 +331,8 @@ if (kind === 'undead') { this.spray('smoke', 16, e.x, e.z, chest - 26, 0, 1, 'as
       if (b.kind === 'burst' || b.kind === 'wave' || b.kind === 'guard') continue;
       if (b.kind === 'dust' || b.kind === 'smoke') { b.x += b.vx * 0.5; b.y += b.vy; b.vx *= 0.94; b.vy *= 0.95; b.size += 0.45; continue; }
       if (b.y >= b.floor && b.vy >= 0) {
-        if (b.kind === 'blood') {
+        if (b.kind === 'water') b.life = b.max;
+        else if (b.kind === 'blood') {
           if (b.form % 2) this.stains.push({ x: b.x, y: b.floor, w: b.size * rand(3, 9), life: 1500, form: b.form % SPLATS, grow: 1 });
           b.life = b.max;
         } else { b.vx *= 0.7; b.vy = 0; b.y = b.floor; b.spin *= 0.6; }
@@ -385,7 +392,7 @@ if (kind === 'undead') { this.spray('smoke', 16, e.x, e.z, chest - 26, 0, 1, 'as
     }
     for (const s of this.strands) this.thread(ctx, s, camX);
     for (const b of this.bits) {
-      if (b.kind === 'blood') this.drop(ctx, b, camX);
+      if (b.kind === 'blood' || b.kind === 'water') this.drop(ctx, b, camX);
       else if (b.kind === 'chunk') this.shard(ctx, b, camX);
       else if (b.kind === 'piece' && !landed(b)) this.shieldPiece(ctx, b, camX);
     }

@@ -54,12 +54,21 @@ export interface FigureState {
   mien?: Mien;
   /** Hecho un ovillo: lo que lleva girado, en radianes. */
   tuck?: number | null;
+  /** Cuánto se ve el ovillo sobre el cuerpo, de 0 a 1: entra y sale fundido. */
+  melt?: number;
+  /** Hacia dónde mira la cabeza respecto al cuerpo: 1, igual; -1, ya se ha vuelto. */
+  look?: number;
+  /** Lo que se ha quedado atrás el faldón. */
+  hang?: number;
   /** Con la mano vacía: ha lanzado lo que llevaba. */
   empty?: boolean;
 }
 
 export const WEAPON_LENGTH: Record<Arm, number> = { sword: 94, spear: 118, dagger: 42, axe: 78, club: 74, greatsword: 114, bow: 20, staff: 84, claw: 10, mace: 70, torch: 52 };
 export const weaponLength = (k: Kind, held?: WeaponId): number => WEAPON_LENGTH[held ?? HELD[k]];
+
+/** Lo que se corren los hombros con el tronco girado del todo. */
+export const TWIST = 9;
 
 /** Corpulencia: talla y medio ancho de hombros. */
 export interface Build { size: number; shoulders: number; /** Lo que alargan los brazos, en cada tramo. */ reach?: number; /** Largo de piernas, respecto a las del héroe. */ legs?: number }
@@ -74,8 +83,11 @@ export function joints(pose: Pose, build: Build): Record<'hand' | 'hand2' | 'tip
   const chest = at(hip, up, 48);
   const mid = at(hip, up, 50 * build.size);
   const across = Math.PI / 2 - pose.lean;
-  const shoulder = at(mid, across, -build.shoulders);
-  const shoulder2 = at(mid, across, build.shoulders);
+  // Al girar el tronco, los hombros se corren y se estrechan.
+  const wide = build.shoulders * (1 - Math.abs(pose.tw) * 0.18);
+  const slide = pose.tw * TWIST;
+  const shoulder = at(mid, across, slide - wide);
+  const shoulder2 = at(mid, across, slide + wide);
   const far = build.reach ?? 0;
   const long = 4 + far;
   const elbow = at(shoulder, pose.s1, 29 + long);

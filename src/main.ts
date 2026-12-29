@@ -853,7 +853,17 @@ function bind(): void {
       });
       raids.append(b);
     }
-    row.prepend(raids, list);
+    // El movimiento nuevo del héroe: comparado con el de antes, o puesto en estas peleas.
+    const moves = strip();
+    const room = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Sala de movimiento' });
+    room.addEventListener('click', () => { void import('./ui/lab').then(({ openLab }) => { document.activeElement instanceof HTMLElement && document.activeElement.blur(); openLab(document.body, viewOpts, () => room.focus({ preventScroll: true })); }); });
+    const style = Object.assign(document.createElement('button'), { type: 'button' });
+    const say = (): void => { style.textContent = `En las peleas, el héroe se mueve: ${viewOpts.motion === 'ahora' ? 'como el nuevo' : 'como antes'}`; };
+    viewOpts.motion = 'ahora';
+    style.addEventListener('click', () => { view.setMotion(viewOpts.motion === 'ahora' ? 'antes' : 'ahora'); say(); });
+    say();
+    moves.append(room, style);
+    row.prepend(moves, raids, list);
   }
   $('btn-resume').addEventListener('click', () => { sound.unlock(); setMode('play'); });
   $('btn-tips').addEventListener('click', () => showTips());

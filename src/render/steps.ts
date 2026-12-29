@@ -1,0 +1,117 @@
+import type { Step } from './clips';
+import { ease } from './clips';
+import { lerp, type Pose } from './pose';
+
+/**
+ * Pisar de verdad: un pie apoyado no se mueve del suelo, y para cambiar de sitio se levanta.
+ * Todo en unidades de la postura, respecto al cuerpo; quien llama ya ha descontado lo que ha andado.
+ */
+export interface Foot {
+  /** De dónde salió. */
+  x: number; z: number;
+  /** Cuánto lleva del paso: 1, en el suelo. */
+  k: number;
+  /** Lo que tarda y lo que se levanta. */
+  n: number; high: number;
+}
+export const still = (): Foot => ({ x: 0, z: 0, k: 1, n: 6, high: 0 });
+
+export interface Walk { /** Pasos dados, con decimales. */ n: number; /** Por dónde iba el paso cuando se levantó el pie. */ from: number; dir: { x: number; z: number } }
+
+const X = ['f1x', 'f2x'] as const;
+const Y = ['f1y', 'f2y'] as const;
+const Z = ['f1z', 'f2z'] as const;
+/** Hacia el fondo se ve menos zancada, y los pies van algo separados. */
+const DEEP = 0.38;
+const APART = 13;
+
+export const strideIn = (long: number, dir: { x: number; z: number }): number => 1 / Math.hypot(dir.x / long, dir.z / (long * DEEP));
+
+function lift(p: Pose, foot: Foot, i: 0 | 1): void { foot.x = p[X[i]]; foot.z = p[Z[i]]; foot.k = 0; }
+function land(p: Pose, foot: Foot, i: 0 | 1): void { foot.k = 1; p[Y[i]] = 0; }
+function fly(p: Pose, foot: Foot, i: 0 | 1, x: number, z: number, k: number, high: number): void {
+  foot.k = Math.min(1, k);
+  foot.high = high;
+  const u = ease(foot.k);
+  p[X[i]] = lerp(foot.x, x, u);
+  p[Z[i]] = lerp(foot.z, z, u);
+  p[Y[i]] = foot.k >= 1 ? 0 : Math.sin(Math.PI * foot.k) * high;
+}
+
+/** Los pies, con el cuerpo: lo que se corre uno, se corre el sitio del que salió el otro. */
+export function drag(feet: readonly Foot[], moved: number, depth: number): void {
+  for (const f of feet) { f.x -= moved; f.z -= depth; }
+}
+
+/** Andando. Devuelve los pies que acaban de pisar. */
+export function strideTo(p: Pose, feet: readonly [Foot, Foot], walk: Walk, fresh: boolean, moved: number, depth: number, long: number, phase: number): (0 | 1)[] {
+  const dist = Math.hypot(moved, depth);
+  const dir = { x: moved / dist, z: depth / dist };
+  const len = strideIn(long, dir);
+  const on = (n: number): 0 | 1 => (Math.floor(n) % 2 === 0 ? 0 : 1);
+  const ahead = (i: 0 | 1): number => p[X[i]] * dir.x + p[Z[i]] * dir.z;
+  const landed: (0 | 1)[] = [];
+  if (fresh) {
+    walk.n = phase;
+    // Se apoya en el que va delante y sale el otro; si uno ya iba por el aire, ese.
+    const flying = feet[0].k < 1 ? 0 : feet[1].k < 1 ? 1 : ahead(0) > ahead(1) ? 1 : 0;
+    if (on(walk.n) === flying) walk.n += 1;
+    lift(p, feet[flying], flying);
+    walk.from = walk.n % 1;
+  } else if (dir.x * walk.dir.x + dir.z * walk.dir.z < -0.2) {
+    // Media vuelta a mitad de paso: el pie que iba por el aire vuelve por donde venía.
+    walk.n = Math.floor(walk.n) + 1 - (walk.n % 1);
+    const i = on(walk.n) ? 0 : 1;
+    lift(p, feet[i], i);
+    walk.from = walk.n % 1;
+  }
+  walk.dir = dir;
+  const before = Math.floor(walk.n);
+  walk.n += dist / (2 * len);
+  if (Math.floor(walk.n) !== before) {
+    const down = on(walk.n);
+    land(p, feet[down], down);
+    landed.push(down);
+    const up = down ? 0 : 1;
+    lift(p, feet[up], up);
+    walk.from = 0;
+  }
+  const u = walk.n % 1;
+  const i = on(walk.n) ? 0 : 1;
+  const side = (i ? -APART : APART) * Math.abs(dir.z);
+  const reach = len * (1 + 2 * (1 - u));
+  const k = Math.min(0.999, (u - walk.from) / Math.max(0.05, 1 - walk.from));
+  fly(p, feet[i], i, dir.x * reach + side, dir.z * reach, k, lerp(6, 13, Math.abs(dir.x)) * Math.min(1, (1 - walk.from) * 1.5));
+  return landed;
+}
+
+/** De pie: cada pie va a su sitio dando un paso, y nunca los dos a la vez. */
+export function placeFeet(p: Pose, feet: readonly [Foot, Foot], to: Pose, quick = 7): (0 | 1)[] {
+  const landed: (0 | 1)[] = [];
+  const off = (i: 0 | 1): number => Math.hypot(to[X[i]] - p[X[i]], to[Z[i]] - p[Z[i]]);
+  if (feet[0].k >= 1 && feet[1].k >= 1) {
+    const i = off(0) >= off(1) ? 0 : 1;
+    if (off(i) > 5) { lift(p, feet[i], i); feet[i].high = Math.min(8, off(i) * 0.3); feet[i].n = quick; }
+  }
+  for (const i of [0, 1] as const) {
+    const foot = feet[i];
+    if (foot.k >= 1) { p[Y[i]] = 0; continue; }
+    fly(p, foot, i, to[X[i]], to[Z[i]], foot.k + 1 / foot.n, Math.max(foot.high, 3));
+    if (foot.k >= 1) landed.push(i);
+  }
+  return landed;
+}
+
+/** Los pasos de un golpe. `ahead`: lo que le queda por avanzar al cuerpo, para pisar donde va a acabar. */
+export function footwork(p: Pose, feet: readonly [Foot, Foot], steps: readonly Step[], was: number, phase: number, ahead: number): (0 | 1)[] {
+  const landed: (0 | 1)[] = [];
+  for (const i of [0, 1] as const) {
+    const foot = feet[i];
+    const s = steps.find((q) => q.foot === i && phase > q.at && was < q.by);
+    if (!s) { if (foot.k < 1) land(p, foot, i); p[Y[i]] = 0; continue; }
+    if (foot.k >= 1 || was <= s.at) lift(p, foot, i);
+    fly(p, foot, i, s.x + (s.by < 1 ? 0 : ahead), 0, (phase - s.at) / (s.by - s.at), s.high ?? 6);
+    if (foot.k >= 1) landed.push(i);
+  }
+  return landed;
+}

@@ -2,7 +2,7 @@ import type { Button, Controls } from '../input';
 
 /** Palanca a la izquierda y botones a la derecha. */
 export function bindTouch(root: HTMLElement, controls: Controls): void {
-  const stick = root.querySelector<HTMLElement>('#stick')!;
+  const stick = root.querySelector<HTMLElement>('#stick, [data-stick]')!;
   const knob = stick.querySelector<HTMLElement>('i')!;
   let finger: number | null = null;
   const move = (e: PointerEvent): void => {

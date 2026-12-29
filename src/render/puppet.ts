@@ -4,9 +4,10 @@ import { ATTACKS, KINDS } from '../sim/tuning';
 import { CLAN } from '../sim/world';
 import type { Fighter, Kind } from '../sim/types';
 import { art, type SheetName } from './art';
-import { drawTell, joints, knee, HELD, showsWeapon, WEAPON_LENGTH, type FigureState, type Pt } from './figure';
+import { drawTell, joints, knee, HELD, showsWeapon, TWIST, WEAPON_LENGTH, type FigureState, type Pt } from './figure';
 import { isHeadless } from '../sim/severed';
 import { blaze, flicker, glow } from './blaze';
+import { skirt, twisted } from './cloth';
 import { ruin, type Ruin } from './broken';
 import { drawItem } from './items';
 import { makeCanvas } from './paint';
@@ -130,18 +131,20 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, rig: Rig, 
     stamp(sheet, b.box, shade);
     ctx.restore();
   };
-  const plate = (p: Plate, at: Pt, angle: number, size: number, shade: Shade = 'plain', wide = 1, from = sheet): void => {
+  /** `cut`: a tiras, para lo que se dobla. */
+  const plate = (p: Plate, at: Pt, angle: number, size: number, shade: Shade = 'plain', wide = 1, from = sheet, cut?: (one: (box: Plate['box']) => void) => void): void => {
     ctx.save();
     ctx.translate(at.x, at.y);
     ctx.rotate(angle);
     ctx.scale(size * wide, size);
     ctx.translate(-p.at[0], -p.at[1]);
-    stamp(from, p.box, shade);
+    if (cut) cut((box) => stamp(from, box, shade)); else stamp(from, p.box, shade);
     ctx.restore();
   };
 
   const { stunts } = rig;
-  if (stunts && s.tuck != null) { tumble(stunts.ball, s.tuck); return; }
+  const melt = s.melt ?? 1;
+  if (stunts && s.tuck != null && melt >= 1) { tumble(stunts.ball, s.tuck, 1); return; }
   const { nape, spine } = (s.behind && stunts) || {};
 
   ctx.save();
@@ -158,7 +161,8 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, rig: Rig, 
   const strapped = shielded && f.state !== 'attack' ? { x: j.chest.x + 30, y: j.chest.y + 26 } : null;
   const hand2 = strapped ?? (drawing ? { x: j.hand.x - j.tipDir.x * (pull + 5), y: j.hand.y - j.tipDir.y * (pull + 5) } : gripping ? { x: j.hand.x - j.tipDir.x * 9, y: j.hand.y - j.tipDir.y * 9 } : j.hand2);
   const elbow2 = drawing ? { x: hand2.x - 21, y: hand2.y + 5 } : gripping || strapped ? { x: (j.shoulder2.x + hand2.x) / 2 - 3, y: (j.shoulder2.y + hand2.y) / 2 + 11 } : j.elbow2;
-  const neck = { x: j.hip.x + Math.sin(pose.lean) * 58 * rig.size + 2, y: j.hip.y - Math.cos(pose.lean) * 58 * rig.size };
+  const slide = pose.tw * TWIST * 0.75;
+  const neck = { x: j.hip.x + Math.sin(pose.lean) * 58 * rig.size + 2 + Math.cos(pose.lean) * slide, y: j.hip.y - Math.cos(pose.lean) * 58 * rig.size + Math.sin(pose.lean) * slide };
 
   if (rig.cape && !spine) cape(rig.cape, neck);
 
@@ -175,30 +179,33 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, rig: Rig, 
   // Al atacar, el escudo se abre con el otro brazo: por detrás, para no tapar el arma ni su aviso.
   if (shielded && f.state === 'attack') shield(rig.shield!);
 
-  const leg = (fx: number, fy: number, front: boolean): void => {
+  const leg = (fx: number, fy: number, fz: number, front: boolean): void => {
     const shade = front ? 'plain' : 'far';
     const hip = { x: j.hip.x + (front ? -3 : 5), y: j.hip.y + 2 };
-    const ankle = { x: fx, y: -fy - 8.5 * rig.size };
+    const ankle = { x: fx, y: fz - fy - 8.5 * rig.size };
     const k = knee(hip, ankle, 40 * (rig.legs ?? 1));
     plate(FOOT, ankle, Math.min(1, fy / 13) * 0.55, unit * Math.min(1.15, rig.girth), shade);
     bone(LIMBS.shin, k, ankle, shade);
     bone(LIMBS.thigh, hip, k, shade);
   };
-  leg(pose.f2x, pose.f2y, false);
-  leg(pose.f1x, pose.f1y, true);
+  leg(pose.f2x, pose.f2y, pose.f2z, false);
+  leg(pose.f1x, pose.f1y, pose.f1z, true);
 
-  plate(rig.hips, j.hip, pose.lean * 0.55 - s.sway * 0.012, unit * (rig.hips.size ?? 1), 'plain', rig.broad?.hips);
+  plate(rig.hips, j.hip, pose.lean * 0.55 - s.sway * 0.012, unit * (rig.hips.size ?? 1), 'plain', rig.broad?.hips, undefined, s.hang === undefined ? undefined : (one) => skirt(ctx, rig.hips, s.hang!, s.time, one));
   if (spine) plate(spine, j.hip, pose.lean, unit * spine.size, 'plain', 0.92 * (rig.broad?.torso ?? 1), spine.sheet);
-  else plate(rig.torso, j.hip, pose.lean, unit, 'plain', 0.92 * (rig.broad?.torso ?? 1));
+  else {
+    const wide = 0.92 * (rig.broad?.torso ?? 1);
+    plate(rig.torso, j.hip, pose.lean, unit, 'plain', wide, undefined, pose.tw ? (one) => twisted(ctx, rig.torso, pose.tw, unit * wide, one) : undefined);
+  }
   // Por detrás, la capa tapa la espalda y la melena cae sobre ella.
   if (spine && rig.cape) cape(rig.cape, neck);
   const face = nape ?? (s.shout ? stunts?.shout : undefined);
   // Al bramar con la hoja en alto, el brazo pasa por detrás de la cabeza: si no, taparía la boca.
   const bawling = f.attack === 'cry' && s.shout;
-  const show = (p: Stunt): void => plate(p, neck, pose.lean * 0.8 + pose.head, unit * p.size, 'plain', 1, p.sheet);
+  const show = (p: Stunt): void => plate(p, neck, pose.lean * 0.8 + pose.head, unit * p.size, 'plain', s.look ?? 1, p.sheet);
   if (face) { if (!bawling) show(face); }
   else if (!isHeadless(f) && s.mien && faceOn(rig, s.mien)) show(faceOn(rig, s.mien)!);
-  else if (!isHeadless(f)) plate(rig.head, neck, pose.lean * 0.8 + pose.head, unit * (rig.head.size ?? 1), 'plain', 1, rig.head.sheet);
+  else if (!isHeadless(f)) plate(rig.head, neck, pose.lean * 0.8 + pose.head, unit * (rig.head.size ?? 1), 'plain', s.look ?? 1, rig.head.sheet);
   else if (f.state !== 'finished' && f.state !== 'dead') { blaze(ctx, neck.x, neck.y + 2, s.time, 0.6, 'witch', 18); ctx.globalAlpha = base; }
 
   // Para echarse algo a la boca o al aire, el arma se guarda; para untarla, no.
@@ -223,15 +230,16 @@ export function drawPuppet(ctx: CanvasRenderingContext2D, f: Fighter, rig: Rig, 
   if (buckler && guarding) cover({ x: hand2.x - 5, y: hand2.y + 12 });
   if (shielded && f.state !== 'attack') shield(rig.shield!);
   ctx.restore();
+  if (stunts && s.tuck != null) tumble(stunts.ball, s.tuck, melt);
 
   /** La voltereta: el cuerpo encogido gira sobre su centro, con la hoja empuñada y un par de estelas detrás. */
-  function tumble(ball: Stunt, turned: number): void {
+  function tumble(ball: Stunt, turned: number, much: number): void {
     const size = unit * ball.size;
     const at = { x: 0, y: -ball.box[3] * size * 0.5 };
     const way = Math.sign(turned) || 1;
     const held = s.weapon && ARMS[s.weapon as keyof typeof ARMS];
     for (const [behind, alpha] of [[0.7, 0.16], [0.36, 0.3], [0, 1]] as const) {
-      ctx.globalAlpha = base * alpha;
+      ctx.globalAlpha = base * alpha * much;
       const angle = turned - way * behind;
       const from = { x: at.x - way * behind * 26, y: at.y };
       plate(ball, from, angle, size, 'plain', 1, ball.sheet);

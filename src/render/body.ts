@@ -58,17 +58,20 @@ export function shaken(p: Pose, j: Jolt | null, amount: number): Pose {
 
 export const joltDecay = (j: Jolt): Jolt | null => (j.k * FEEL.joltDecay < 0.03 ? null : { ...j, k: j.k * FEEL.joltDecay });
 
-/** Los pies se quedan donde pisaban aunque el cuerpo se mueva: `moved`, lo que ha avanzado el cuerpo, en unidades de la postura. */
-export function plant(p: Pose, moved: number): void {
+/** Los pies se quedan donde pisaban aunque el cuerpo se mueva: `moved`, lo que ha avanzado el cuerpo, en unidades de la postura; `depth`, lo mismo hacia quien mira. */
+export function plant(p: Pose, moved: number, depth = 0): void {
   // Un salto de sitio (magia, teletransporte) no estira a nadie.
   if (Math.abs(moved) > 24) return;
   p.f1x -= moved;
   p.f2x -= moved;
+  p.f1z -= depth;
+  p.f2z -= depth;
 }
 
 /** Al volverse, el pie de delante pasa a ser el de atrás: nadie tiene que patinar para cambiar de lado. */
 export function swapSides(p: Pose): void {
   [p.f1x, p.f2x, p.f1y, p.f2y] = [-p.f2x, -p.f1x, p.f2y, p.f1y];
+  [p.f1z, p.f2z, p.tw] = [p.f2z, p.f1z, -p.tw];
   p.hx = -p.hx;
 }
 

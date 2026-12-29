@@ -14,6 +14,10 @@ export interface Pose {
   hip: number; hx: number; lean: number; head: number;
   s1: number; e1: number; s2: number; e2: number; w: number;
   f1x: number; f1y: number; f2x: number; f2y: number;
+  /** Cuánto cae cada pie hacia el fondo (negativo) o hacia quien mira. */
+  f1z: number; f2z: number;
+  /** Los hombros respecto a la cadera: positivo, el del arma se adelanta. */
+  tw: number;
   /** Giro del cuerpo entero, para caídas. */
   rot: number; lift: number;
 }
@@ -21,9 +25,9 @@ export interface Pose {
 const base: Pose = {
   hip: 80, hx: 0, lean: 0.14, head: 0,
   s1: 0.35, e1: 1.45, s2: 0.55, e2: 1.9, w: 2.25,
-  f1x: 24, f1y: 0, f2x: -26, f2y: 0, rot: 0, lift: 0,
+  f1x: 24, f1y: 0, f2x: -26, f2y: 0, f1z: 0, f2z: 0, tw: 0, rot: 0, lift: 0,
 };
-const p = (o: Partial<Pose>): Pose => ({ ...base, ...o });
+export const p = (o: Partial<Pose>): Pose => ({ ...base, ...o });
 
 interface Swing { back: Pose; hit: Pose }
 
@@ -82,7 +86,7 @@ const swings: Record<AttackId, Swing> = {
 };
 const lightVariants = [chop, rising, thrust] as const;
 
-const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
+export const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 
 export function blend(a: Pose, b: Pose, t: number): Pose {
   const out = { ...a };
