@@ -854,14 +854,13 @@ function bind(): void {
       });
       raids.append(b);
     }
-    // Andar, correr y las criaturas: comparados con lo que hay en el juego, o puestos en estas peleas.
-    viewOpts.motion = 'todo';
+    // El movimiento del juego comparado con el que tenía al principio, en la sala o en estas peleas.
     const moves = strip();
     const room = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Sala de movimiento' });
     room.addEventListener('click', () => { void import('./ui/lab').then(({ openLab }) => { document.activeElement instanceof HTMLElement && document.activeElement.blur(); openLab(document.body, viewOpts, () => room.focus({ preventScroll: true })); }); });
     const style = Object.assign(document.createElement('button'), { type: 'button' });
-    const say = (): void => { style.textContent = `En las peleas, el movimiento: ${viewOpts.motion === 'todo' ? 'el nuevo, al andar y en las criaturas' : 'el que hay en el juego'}`; sound.paced(viewOpts.motion === 'todo' ? treadLong : paceOf); };
-    style.addEventListener('click', () => { view.setMotion(viewOpts.motion === 'todo' ? 'ahora' : 'todo'); say(); });
+    const say = (): void => { style.textContent = `En las peleas, el movimiento: ${viewOpts.motion === 'antes' ? 'el viejo' : 'el del juego'}`; sound.paced(viewOpts.motion === 'antes' ? paceOf : treadLong); };
+    style.addEventListener('click', () => { view.setMotion(viewOpts.motion === 'antes' ? 'ahora' : 'antes'); say(); });
     say();
     moves.append(room, style);
     row.prepend(moves, raids, list);

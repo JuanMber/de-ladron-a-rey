@@ -23,7 +23,7 @@ function watcher(w: World): (i: number, see: (f: Fighter, was: Life, now: Life, 
     const all = [w.hero, ...w.foes, ...w.allies];
     const pause = { frozen: w.hitstop > 0, contact: w.hitstop > 0 && w.events.some((e) => joltsOf(e, (q) => all.find((o) => o.id === q)).length > 0) };
     for (const f of all) {
-      if (!isWild('todo', f)) continue;
+      if (!isWild('ahora', f)) continue;
       const old = lives.get(f);
       const was = old && structuredClone(old);
       const now = live(old, breedOf(f), w, f, i / 60, pause);
@@ -46,13 +46,12 @@ function sound(where: string, f: Fighter, was: Life, now: Life, moved: number): 
 }
 
 describe('el movimiento nuevo de las criaturas', () => {
-  it('está a prueba: en el juego de todos no cambia nada', () => {
+  it('está en el juego, y el viejo queda para comparar', () => {
     expect(BEASTS.sort()).toEqual(['fiend', 'iron', 'naga', 'severed', 'spider', 'wolf']);
-    for (const kind of BEASTS) expect([isWild('antes', { kind }), isWild('ahora', { kind }), isWild('todo', { kind })], kind).toEqual([false, false, true]);
+    for (const kind of BEASTS) expect([isWild('antes', { kind }), isWild('ahora', { kind })], kind).toEqual([false, true]);
     const body = arena([{ kind: 'warlock', dx: 200 }]).foes[0]!;
-    expect(renewed('ahora', body)).toBe(true);
     body.stage = 4;
-    expect([renewed('antes', body), renewed('ahora', body), renewed('todo', body)]).toEqual([false, false, true]);
+    expect([renewed('antes', body), renewed('ahora', body)]).toEqual([false, true]);
   });
 
   const BLOWS: [Kind, AttackId, string][] = [['wolf', 'bite', 'x'], ['spider', 'sting', 'x'], ['iron', 'hammer', 'hx'], ['iron', 'cuff', 'hx'], ['naga', 'fang', 'hx'], ['fiend', 'rake', 'hx']];

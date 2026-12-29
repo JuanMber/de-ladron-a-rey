@@ -45,7 +45,7 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''):
   return e;
 };
 
-/** La sala de movimiento: lo que ya está en el juego y lo nuevo, haciendo lo mismo a la vez. Devuelve cómo cerrarla. */
+/** La sala de movimiento: el movimiento del juego y el que tenía al principio, haciendo lo mismo a la vez. Devuelve cómo cerrarla. */
 export function openLab(root: HTMLElement, opts: ViewOptions, onClose: () => void): () => void {
   const box = el('section', 'lab');
   box.setAttribute('role', 'dialog');
@@ -118,7 +118,7 @@ export function openLab(root: HTMLElement, opts: ViewOptions, onClose: () => voi
   box.append(head, pair, foot);
   bindTouch(hands, controls);
 
-  const motionOf = (side: number): Motion => ((side === 0) === (swapped[at] ?? false) ? 'todo' : 'ahora');
+  const motionOf = (side: number): Motion => ((side === 0) === (swapped[at] ?? false) ? 'ahora' : 'antes');
 
   function pick(i: number): void {
     at = i;
@@ -143,11 +143,11 @@ export function openLab(root: HTMLElement, opts: ViewOptions, onClose: () => voi
     stop.textContent = running ? 'Parar' : 'Seguir';
     says.forEach(({ v, b }) => b.setAttribute('aria-pressed', String(votes[at] === v)));
     reveal.textContent = shown ? 'Esconder cuál es cuál' : 'Decir cuál es cuál';
-    panes.forEach((p, side) => { p.label.textContent = shown || free ? `${SIDES[side]}: ${motionOf(side) === 'todo' ? 'lo nuevo' : 'lo que hay en el juego'}` : SIDES[side]!; });
+    panes.forEach((p, side) => { p.label.textContent = shown || free ? `${SIDES[side]}: ${motionOf(side) === 'ahora' ? 'lo nuevo, el del juego' : 'el movimiento viejo'}` : SIDES[side]!; });
     note.textContent = free ? 'Los dos hacen lo que pulses: W A S D, J ligero, K pesado, L bloquear, Espacio esquivar, I agarrar, F gritar. Bloquear y golpear a la vez: escudo y molinete.' : LAB_SCENES[at]!.watch;
     const n = votes.filter(Boolean).length;
     const { nuevo, antes, igual } = tally(votes, swapped);
-    score.textContent = n < votes.length ? `${n} de ${votes.length} contestadas` : `Lo nuevo gana en ${nuevo}, lo que hay en ${antes}, iguales ${igual}`;
+    score.textContent = n < votes.length ? `${n} de ${votes.length} contestadas` : `Lo nuevo gana en ${nuevo}, lo viejo en ${antes}, iguales ${igual}`;
   }
 
   /** Un fotograma del mundo, y los dos héroes lo cuentan cada uno a su manera. */

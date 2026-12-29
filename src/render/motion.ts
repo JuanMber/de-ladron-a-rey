@@ -8,17 +8,16 @@ import { actOf, blowOf, isFolk } from './folk';
 import { blend, intent, lerp, p, poseFor, type Extra, type Pose } from './pose';
 import { paceOf, scaleOf, stanceOf, strideOf, treadOf } from './stance';
 import { beatOf } from '../sim/patterns';
-import { isHeadless } from '../sim/severed';
 import { drag, footwork, newPace, paced, placeFeet, still, strideTo, type Foot, type Pace, type Walk } from './steps';
 
 /**
- * Cómo se mueven. `antes`: de una pose a otra. `ahora`, lo que hay en el juego: todos los que andan sobre dos
- * piernas, con poses intermedias, peso y pasos de verdad. `todo`: además, lo que esté a prueba.
+ * Cómo se mueven. `antes`: de una pose a otra. `ahora`, lo que hay en el juego: poses intermedias, peso
+ * y pasos de verdad, cada cual al suyo.
  */
-export type Motion = 'antes' | 'ahora' | 'todo';
+export type Motion = 'antes' | 'ahora';
 
 /** A quién le toca lo nuevo. */
-export const renewed = (motion: Motion, f: Fighter): boolean => motion !== 'antes' && (f.kind === 'hero' || isLine(f.kind) || (isFolk(f.kind) && (motion === 'todo' || !isHeadless(f))));
+export const renewed = (motion: Motion, f: Fighter): boolean => motion !== 'antes' && (f.kind === 'hero' || isLine(f.kind) || isFolk(f.kind));
 
 export const isLying = (f: Fighter): boolean => f.state === 'dead' || f.state === 'finished' || f.state === 'out';
 
@@ -79,7 +78,7 @@ export function advance(a: Anim, w: World, f: Fighter, time: number, motion: Mot
   if (f.state !== 'attack' || f.t < 2) a.stopped = false;
   const extra = extraOf(w, f, a);
   const now = renewed(motion, f);
-  if (motion !== 'todo') a.pace = null; else a.pace ??= newPace();
+  if (!now) a.pace = null; else a.pace ??= newPace();
   const { pose, rate, play } = now ? newPose(a, w, f, time, extra) : { ...poseFor(w, f, time, extra), play: null };
   if (frozen && !contact) {
     if (a.jolt) a.pose = keepFeet(blend(a.pose, pose, FEEL.creep), a.pose, now);
@@ -191,7 +190,7 @@ function newPose(a: Anim, w: World, f: Fighter, time: number, extra: Extra): { p
     if (f.state === 'walk') return { ...poseFor(w, { ...f, state: 'idle' }, time, extra), play };
   }
   const { pose, rate } = poseFor(w, f, time, extra);
-  if (f.state === 'walk' && !f.exhausted && (f.kind === 'hero' || f.mood === 'firm')) return { pose: f.kind === 'hero' ? gait(a, pose) : intent(w, f, isFolk(f.kind) ? amble(a, f) : march(a, f)), rate: 0.5, play };
+  if (f.state === 'walk' && !f.exhausted && f.kind === 'hero') return { pose: gait(a, pose), rate: 0.5, play };
   return { pose, rate, play };
 }
 /** Solo alrededor del contacto. */
@@ -206,13 +205,12 @@ function rolling(f: Fighter): { pose: Pose; rate: number } {
   return { pose: blend(p({ hip: 46, hx: 6, lean: 0.72, head: -0.45, s1: -0.55, e1: 0.4, w: -0.3, s2: 0.8, e2: 1.3, f1x: 38, f2x: -38, tw: 0.5 }), p({ hip: 70, lean: 0.36, head: -0.12, s1: 0, e1: 1.1, w: 1.2 }), up), rate: 0.5 };
 }
 
-const WALK = { len: 30, run: 0 };
 const HERO = treadOf({ kind: 'hero' } as Fighter, false);
 /** El cuerpo al andar: los hombros van al revés que las piernas, y baja al cargar el peso en cada pie. */
 function gait(a: Anim, from: Pose): Pose {
   const u = a.walk.n % 1;
   const side = Math.abs(a.walk.dir.x);
-  const { len, run } = a.pace ? HERO : WALK;
+  const { len, run } = HERO;
   const open = Math.max(-1, Math.min(1, (a.pose.f1x - a.pose.f2x) / (2 * len))) * side;
   const long = lerp(0.6, 1, side);
   const over = Math.sin(Math.PI * Math.min(1, u * 1.08));
@@ -220,34 +218,6 @@ function gait(a: Anim, from: Pose): Pose {
     ...from, hip: 76 + lerp(over * 5.5, 5 - over * 9, run) * long, hx: Math.sin(Math.PI * 2 * u) * 1.6, lean: lerp(0.06, 0.15 + run * 0.08, side),
     s1: 0.2 + open * 0.24, e1: 1.2 + open * 0.12, w: 2 + open * 0.1, s2: 0.2 - open * 0.7, e2: 0.95 - open * 0.45, tw: -open * 0.55, head: -0.02,
   };
-}
-
-/** El soldado anda a su manera: los mismos pasos, desde su propia guardia y sin soltar el cuerpo. */
-function march(a: Anim, f: Fighter): Pose {
-  const { rest, walk, bob = 1 } = stanceOf(f);
-  const from = p({ ...rest, ...walk });
-  const u = a.walk.n % 1;
-  const side = Math.abs(a.walk.dir.x);
-  const open = Math.max(-1, Math.min(1, (a.pose.f1x - a.pose.f2x) / 48)) * side;
-  return {
-    ...from, hip: from.hip - 4 + Math.sin(Math.PI * Math.min(1, u * 1.08)) * 6 * bob, hx: Math.sin(Math.PI * 2 * u) * 1.2,
-    s1: from.s1 + open * 0.1, w: from.w + open * 0.05, s2: 0.15 - open * 0.42, e2: 0.75 - open * 0.3, tw: -open * 0.32,
-  };
-}
-
-/** Los demás, cada cual con su cuerpo: hay quien se bambolea, quien se desliza y quien tira de una pierna. */
-function amble(a: Anim, f: Fighter): Pose {
-  const { rest, walk, bob = 1, roll = 0, limp } = stanceOf(f);
-  const from = p({ ...rest, ...walk });
-  const u = a.walk.n % 1;
-  const side = Math.abs(a.walk.dir.x);
-  const open = Math.max(-1, Math.min(1, (a.pose.f1x - a.pose.f2x) / (2 * strideOf(f)))) * side;
-  const out = {
-    ...from, hip: from.hip - 4 * bob + Math.sin(Math.PI * Math.min(1, u * 1.08)) * 6 * bob, hx: from.hx + Math.sin(Math.PI * 2 * u) * 1.2 * bob + open * 4 * roll, lean: from.lean + open * 0.07 * roll,
-    s1: from.s1 + open * 0.14 * bob, w: from.w + open * 0.07 * bob, s2: lerp(0.15, from.s2, 0.6) - open * 0.4 * Math.max(0.3, bob), e2: lerp(0.9, from.e2, 0.6) - open * 0.25 * Math.max(0.3, bob), tw: -open * 0.34 * Math.max(0.3, bob),
-  };
-  if (limp) { const sink = Math.max(0, open); out.hip -= sink * 9; out.lean += sink * 0.14; }
-  return out;
 }
 
 const backing = (a: Anim): boolean => a.pace!.x * a.facing < -0.3 * Math.hypot(a.pace!.x, a.pace!.z);
@@ -314,7 +284,7 @@ function renew(a: Anim, f: Fighter, pose: Pose, rate: number, play: Play | null)
       landed = strideTo(next, a.feet, a.walk, !a.walking, (pace.x * a.facing) / s, pace.z / s, len, 0, [Math.max(0.75, k) * (1 + run * 0.7), dragged && Math.max(0.75, dragged) * (1 + run * 0.7)], 4 + run * 12);
       a.walking = true;
       a.phase = 0;
-    } else if (((!pace && f.state === 'walk') || f.state === 'sneak' || chasing) && Math.hypot(dx, depth) > 0.2 && !jumped) {
+    } else if ((f.state === 'sneak' || chasing) && Math.hypot(dx, depth) > 0.2 && !jumped) {
       landed = strideTo(next, a.feet, a.walk, !a.walking, moved, depth, running ? 46 : strideOf(f), Math.abs(f.walked) / paceOf(f), isFolk(f.kind) && f.mood !== 'flee' ? pickUp(f) : undefined);
       a.walking = true;
       a.phase = play?.phase ?? 0;

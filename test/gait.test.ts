@@ -36,15 +36,15 @@ const FOLK: Kind[] = ['hero', 'guard', 'soldier', 'captain', 'knight', 'bandit',
 
 describe('la marcha', () => {
   it.each(FOLK)('%s da pasos de persona: ni corretea ni patina', (kind) => {
-    const { rate, open, slip } = march(kind, 'todo');
+    const { rate, open, slip } = march(kind, 'ahora');
     expect(rate).toBeGreaterThan(0.9);
     expect(rate).toBeLessThan(2.9);
     expect(open).toBeGreaterThan(40);
     expect(slip).toBeLessThan(0.01);
   });
   it('el cultista ya no va a pasitos', () => {
-    expect(march('cultist', 'ahora').rate).toBeGreaterThan(5);
-    expect(march('cultist', 'todo').open).toBeGreaterThan(march('cultist', 'ahora').open * 1.8);
+    expect(march('cultist', 'ahora').rate).toBeLessThan(2.6);
+    expect(march('cultist', 'ahora').open).toBeGreaterThan(march('cultist', 'antes').open * 1.8);
   });
 
   it('empujado adelante y atrás no anda ni tiembla; si avanza a tirones, anda', () => {
@@ -61,11 +61,12 @@ describe('la marcha', () => {
   });
 
   const RAIDS: [LevelId, () => Campaign][] = [['callejon', newCampaign], ['foso', veteranCampaign], ['trono', kingCampaign]];
-  it.each(RAIDS)('en %s se cortan muchas menos zancadas, y nada se descoyunta', (id, make) => {
-    const cuts = (motion: Motion): number => {
+  it.each(RAIDS)('en %s nadie anda y se para a cada momento, y nada se descoyunta', (id, make) => {
+    const cuts = (): number => {
       const w = createWorld(7, { ...DEFAULT_TUNING }, LEVELS[id], setupRaid(make(), id));
       const bot = dutiful(reader);
       const anims = new Map<Fighter, Anim>();
+      const last = new Map<Fighter, number>();
       let [walked, cut] = [0, 0];
       for (let i = 0; i < 2500; i++) {
         step(w, bot(w));
@@ -73,19 +74,20 @@ describe('la marcha', () => {
         const all = [w.hero, ...w.foes, ...w.allies];
         const pause = { frozen: w.hitstop > 0, contact: w.hitstop > 0 && w.events.some((e) => joltsOf(e, (q) => all.find((o) => o.id === q)).length > 0) };
         for (const f of all) {
-          if (!renewed(motion, f)) continue;
+          if (!renewed('ahora', f)) continue;
           const a = anims.get(f) ?? newAnim(w, f, 0);
           anims.set(f, a);
           const was = a.walking;
-          advance(a, w, f, i / 60, motion, pause);
+          advance(a, w, f, i / 60, 'ahora', pause);
           for (const v of Object.values(a.pose)) if (!Number.isFinite(v)) throw new Error(`postura rota: ${id} ${i} ${f.kind}`);
           if (f.kind === 'hero' || (f.state !== 'walk' && f.state !== 'idle')) continue;
           if (a.walking) walked++;
-          if (a.walking !== was) cut++;
+          // Un paso suelto al que lo empujan vale; arrancar y parar en un suspiro, no.
+          if (a.walking !== was) { if (i - (last.get(f) ?? -99) < 6) cut++; last.set(f, i); }
         }
       }
       return cut / walked;
     };
-    expect(cuts('todo')).toBeLessThan(cuts('ahora') * 0.6);
+    expect(cuts()).toBeLessThan(0.01);
   });
 });

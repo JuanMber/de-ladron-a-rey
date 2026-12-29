@@ -22,7 +22,7 @@ export interface LabScene {
   hurt?: true;
 }
 
-/** Lo que está por decidir: cómo se anda y se corre, y las criaturas. Los golpes de las rondas anteriores ya ganaron. */
+/** Cómo se anda y se corre, y las criaturas: lo último que entró en el juego. */
 export const LAB_SCENES: readonly LabScene[] = [
   { id: 'correr', name: 'Tú corres', watch: 'Mírate a ti: cómo pasa cada pie por debajo del cuerpo y cuándo pisa.', frames: 190, keys: [[10, 85, { x: 1 }], [95, 170, { x: -1 }]] },
   { id: 'guardia', name: 'El guardia avanza', watch: 'Mira al guardia: el largo del paso y cómo lleva el peso de un pie al otro.', frames: 170, foe: { dx: 400, kind: 'guard', walks: true }, keys: [] },

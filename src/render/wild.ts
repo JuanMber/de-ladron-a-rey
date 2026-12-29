@@ -267,5 +267,5 @@ const worst = (paws: readonly Paw[], breed: Breed<Shape>, home: (i: number) => n
   return off.indexOf(Math.max(...off));
 };
 
-/** Quién se mueve así: de momento, solo a prueba. El cuerpo sin cabeza va aparte: sigue siendo un hombre. */
-export const isWild = (motion: Motion, f: Pick<Fighter, 'kind'>): boolean => motion === 'todo' && KINDS[f.kind].beast === true;
+/** Quién se mueve así. El cuerpo sin cabeza va aparte: sigue siendo un hombre. */
+export const isWild = (motion: Motion, f: Pick<Fighter, 'kind'>): boolean => motion !== 'antes' && KINDS[f.kind].beast === true;

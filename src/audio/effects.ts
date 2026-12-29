@@ -1,4 +1,4 @@
-import { paceOf } from '../render/stance';
+import { treadLong } from '../render/stance';
 import type { AttackId, Fighter, Kind, SimEvent, World } from '../sim/types';
 import type { Mixer, Take, Touch } from './mixer';
 
@@ -38,7 +38,7 @@ export class Effects {
   private groaned = new Map<number, number>();
 
   /** Lo que mide cada paso: el que se ve es el que suena. */
-  pace: (f: Fighter) => number = paceOf;
+  pace: (f: Fighter) => number = treadLong;
 
   constructor(private readonly m: Mixer) {}
 
